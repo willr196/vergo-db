@@ -204,8 +204,11 @@ test('confirming an owned pending shift records terms and returns worker-safe sh
   const originalUpdate = prismaAny.booking.update;
   const originalTerms = prismaAny.termsVersion.findFirst;
   const originalTokens = prismaAny.pushToken.findMany;
+  const originalUser = prismaAny.user.findUnique;
   const confirmedAt = new Date('2026-08-29T12:00:00.000Z');
   let updateData: any;
+  // Accepting a shift needs a profile photo.
+  prismaAny.user.findUnique = async () => ({ staffAvatar: 'data:image/png;base64,AAAA' });
 
   prismaAny.booking.findFirst = async () => ({
     id: 'shift-1', status: 'PENDING', clientId: 'client-1', eventName: 'Summer Festival', eventDate: new Date('2026-09-01'),
@@ -243,6 +246,7 @@ test('confirming an owned pending shift records terms and returns worker-safe sh
     prismaAny.booking.update = originalUpdate;
     prismaAny.termsVersion.findFirst = originalTerms;
     prismaAny.pushToken.findMany = originalTokens;
+    prismaAny.user.findUnique = originalUser;
   }
 });
 

@@ -9,7 +9,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import express from 'express';
 
-import { prisma, resetDatabase, disconnect, csrfHeaders, inject, workerToken } from './helpers';
+import { prisma, resetDatabase, disconnect, csrfHeaders, inject, workerToken, TEST_PHOTO } from './helpers';
 
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 const { ADMIN_TEST_SESSION_ID } = require('../testing/csrf');
@@ -72,6 +72,8 @@ async function workerWithPack(first: string) {
   }), 201);
   ok(await admin('PATCH', `/workers/${w.id}`, { emergencyContactName: 'Sam', emergencyContactPhone: '07700900001', payrollStatus: 'ACTIVE', roles: ['Bar staff'] }));
   ok(await admin('POST', `/workers/${w.id}/documents/pack`, {}), 201);
+  // Their profile photo, which they add at /staff/profile before taking work.
+  await prisma.user.update({ where: { id: w.id }, data: { staffAvatar: TEST_PHOTO } });
   return w;
 }
 

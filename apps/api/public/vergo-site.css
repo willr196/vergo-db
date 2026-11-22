@@ -1091,15 +1091,7 @@ fieldset { border: none; padding: 0; margin: 0 0 18px; }
 .shift-summary[data-state="warn"] { color: var(--error); }
 .shift-summary[hidden] { display: none; }
 
-/* Live estimate panel + the book/message choice (quote page) */
-.estimate-panel {
-  background: var(--card-fill);
-  border: 1px solid var(--hairline-strong);
-  border-radius: var(--radius);
-  padding: 22px;
-  margin: 0 0 28px;
-}
-.estimate-panel[data-state="empty"] { border-style: dashed; }
+/* Small mono heading (the quick price card) + the book/message choice (quote page) */
 .estimate-label {
   font-family: var(--font-mono);
   font-size: 0.76rem;
@@ -1108,65 +1100,13 @@ fieldset { border: none; padding: 0; margin: 0 0 18px; }
   color: var(--text-muted);
   margin: 0 0 10px;
 }
-.estimate-total {
-  font-family: var(--font-serif);
-  font-size: 56px;
-  line-height: 1;
-  color: var(--accent);
-  margin: 0;
-}
-.estimate-panel[data-state="empty"] .estimate-total { color: var(--text-muted); }
-.estimate-breakdown {
-  list-style: none;
-  margin: 20px 0 0;
-  padding: 0;
-  display: grid;
-  font-size: 0.92rem;
-  color: var(--text-secondary);
-  border-top: 1px solid var(--hairline-soft);
-}
-.estimate-breakdown li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 6px 24px;
-  padding: 11px 0;
-  border-bottom: 1px solid var(--hairline-soft);
-}
-.estimate-breakdown li:last-child { border-bottom: none; }
-.estimate-breakdown li[hidden] { display: none; }
-.estimate-breakdown li span:first-child {
-  color: var(--text-muted);
-  font-size: 0.82rem;
-  letter-spacing: 0.02em;
-  flex: 0 0 auto;
-}
-.estimate-breakdown li span:last-child {
-  color: var(--text);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-  margin-left: auto;
-}
-.estimate-total-caption {
-  margin: 6px 0 0;
-  color: var(--text-muted);
-  font-size: 0.85rem;
-}
-.estimate-panel[data-state="empty"] .estimate-total-caption { display: none; }
-.estimate-notes { margin-top: 18px; display: grid; gap: 10px; }
-.estimate-notes p { margin: 0; color: var(--text-muted); font-size: 0.85rem; line-height: 1.5; }
-
-/* "Update estimate" — a quieter control than the two submit buttons below it,
-   because pressing it must never read as sending the form. */
+/* A quieter button than a submit, for secondary actions. */
 .btn-quiet {
   background: transparent;
   color: var(--text-muted);
   border: 1px solid var(--hairline);
 }
 .btn-quiet:hover, .btn-quiet:focus-visible { border-color: var(--accent); color: var(--accent); }
-.estimate-update { margin-top: 18px; }
 
 .form-actions { display: grid; gap: 14px; margin-top: 24px; }
 .action-choice { display: grid; gap: 8px; }

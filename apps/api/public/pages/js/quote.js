@@ -1,9 +1,7 @@
 /**
- * Quote page — live estimate plus two ways to send it.
- *
- * The estimate is worked out on the page as the client fills the form, so they
- * see the number before committing to anything. The same form then submits under
- * one of two intents:
+ * Quote page — the booking form, sent two ways. No price is shown here (the
+ * quick price card is the ballpark); the figure is still worked out and sent
+ * with the request, for Inbox. The form submits under one of two intents:
  *   BOOKING — "book this", so every detail we need to staff the job is required.
  *   ENQUIRY — "I have a question", so the only thing required is a way to reply.
  * The intent travels with the payload; the API validates each one differently.
@@ -26,22 +24,10 @@
   var bookBtn = document.getElementById('quoteBook');
   var askBtn = document.getElementById('quoteAsk');
 
-  var panel = document.getElementById('estimatePanel');
-  var totalEl = document.getElementById('estimateTotal');
-  var breakdownEl = document.getElementById('estimateBreakdown');
-  var baseLabelEl = document.getElementById('estimateBaseLabel');
-  var baseEl = document.getElementById('estimateBase');
-  var upliftRowEl = document.getElementById('estimateUpliftRow');
-  var upliftLabelEl = document.getElementById('estimateUpliftLabel');
-  var upliftEl = document.getElementById('estimateUplift');
-  var sumEl = document.getElementById('estimateSum');
-  var notesEl = document.getElementById('estimateNotes');
-  var updateBtn = document.getElementById('estimateUpdate');
   var nextDayEl = document.getElementById('shiftEndsNextDay');
   var shiftSummaryEl = document.getElementById('shiftSummary');
   var multiDayEl = document.getElementById('multiDay');
   var endDateField = document.getElementById('eventEndDateField');
-  var captionEl = document.getElementById('estimateCaption');
   var MAX_DAYS = 30;
 
   // What has to be there before we will take a booking. Order matters — it
@@ -106,17 +92,9 @@
     return diff / 60;
   }
 
-  function money(value) {
-    return '£' + value.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  }
-
   function formatHours(value) {
     var rounded = Math.round(value * 100) / 100;
     return rounded + (rounded === 1 ? ' hour' : ' hours');
-  }
-
-  function plural(count, singular, pluralForm) {
-    return count + ' ' + (count === 1 ? singular : pluralForm);
   }
 
   /** "Sat 12 Sep" from a yyyy-mm-dd value, parsed as a plain calendar date so a
@@ -333,116 +311,11 @@
     return out;
   }
 
-  function setCaption(days) {
-    if (!captionEl) return;
-    captionEl.textContent = days > 1
-      ? 'Total for all ' + days + ' days, all priced staff'
-      : 'Total for the shift, all priced staff';
-  }
-
-  function note(text) {
-    var p = document.createElement('p');
-    p.textContent = text;
-    return p;
-  }
-
-  function showPrompt(text) {
-    panel.dataset.state = 'empty';
-    totalEl.textContent = '—';
-    setCaption(Math.min(rangeDays() || 1, MAX_DAYS));
-    breakdownEl.hidden = true;
-    notesEl.textContent = '';
-    notesEl.appendChild(note(text));
-  }
-
-  /** What is still standing between the form and a figure, in the order the
-   *  fields appear. Fed to the prompt so the panel names the gap rather than
-   *  repeating the same sentence whatever is missing. */
-  function missingForEstimate() {
-    var gaps = [];
-    if (multiDay() && !rangeDays()) gaps.push('the last day');
-    if (!form.elements.shiftStart.value) gaps.push('a start time');
-    if (!form.elements.shiftEnd.value) gaps.push('an end time');
-    if (!roleCounts().length) gaps.push('how many of each role you need');
-    return gaps;
-  }
-
+  // No price is shown on this form (the quick price card above it is the
+  // ballpark). calculate() still runs at send time: the figure goes with the
+  // request as estimatedTotal, for Inbox.
   function renderEstimate() {
     renderShiftSummary();
-    var result = calculate();
-
-    if (result.unavailable) {
-      showPrompt('We cannot show the live figure just now. Send this over and we will price it by hand — nothing is booked either way.');
-      return;
-    }
-
-    if (!result.complete) {
-      var gaps = missingForEstimate();
-      if (!gaps.length) {
-        // Times and staff are all in, so the only way through here is an end
-        // time sitting before the start on the same day.
-        showPrompt('Those times do not add up to a shift. Tick "finishes the next day" if it runs into the morning.');
-        return;
-      }
-      showPrompt('Add ' + gaps.join(', ').replace(/, ([^,]*)$/, ' and $1') + ', and the price appears here.');
-      return;
-    }
-
-    // A brief made up only of senior roles has nothing to price at the standard
-    // rate, so there is no figure to show — just the reason why.
-    if (!result.billableCount) {
-      showPrompt('Roles marked "quoted separately" have no standard-rate figure to show. Send this over and we will come back with a price.');
-      return;
-    }
-
-    var q = result.quote;
-    var rates = result.rates;
-    var billedHours = q.billedMinutes / 60;
-    panel.dataset.state = 'ready';
-    totalEl.textContent = money(q.total);
-    breakdownEl.hidden = false;
-    var days = result.days;
-    setCaption(days);
-    baseLabelEl.textContent = plural(q.pricedPeople, 'person', 'people') + ' × ' + formatHours(billedHours) + ' × ' + money(q.rate) +
-      (days > 1 ? ' × ' + days + ' days' : '');
-    baseEl.textContent = money(q.base);
-    upliftRowEl.hidden = !q.afterMidnightMinutes && !q.newYearsEveMinutes;
-    if (q.newYearsEveMinutes && q.afterMidnightMinutes) {
-      // A run that takes in New Year's Eve and other late nights carries both.
-      upliftLabelEl.textContent = 'New Year\'s Eve and after-midnight uplifts';
-      upliftEl.textContent = money(q.uplift);
-    } else if (q.newYearsEveMinutes) {
-      upliftLabelEl.textContent = '+' + Math.round((rates.newYearsEveMultiplier - 1) * 100) + '% on ' +
-        formatHours(q.newYearsEveMinutes / 60) + ' of New Year\'s Eve';
-      upliftEl.textContent = money(q.uplift);
-    } else if (q.afterMidnightMinutes) {
-      upliftLabelEl.textContent = '+' + Math.round((rates.afterMidnightMultiplier - 1) * 100) + '% on ' +
-        formatHours(q.afterMidnightMinutes / 60) + ' after midnight';
-      upliftEl.textContent = money(q.uplift);
-    }
-    sumEl.textContent = money(q.total);
-
-    notesEl.textContent = '';
-    if (q.billedMinutes > q.workedMinutes) {
-      notesEl.appendChild(note(
-        q.workedMinutes < rates.minimumHours * 60
-          ? 'The ' + rates.minimumHours + '-hour minimum applies: ' + formatHours(billedHours) + ' billed per person.'
-          : 'Billed in ' + rates.overrunBlockMinutes + '-minute blocks: ' + formatHours(billedHours) + ' per person.'
-      ));
-    }
-    if (result.level === 'premium') {
-      notesEl.appendChild(note('Premium: ' + rates.premiumDefinition));
-    }
-    if (result.hasSenior) {
-      notesEl.appendChild(note('Roles marked "quoted separately" are not included in this figure.'));
-    }
-    if (result.hasOther) {
-      notesEl.appendChild(note('"Something else" is estimated at this rate until we confirm the role.'));
-    }
-    if (days > 1) {
-      notesEl.appendChild(note('Priced as the same times and staff every day. Tell us below if any day is different.'));
-    }
-    notesEl.appendChild(note('An estimate, not an invoice. We confirm the figure before anything is charged.'));
   }
 
   function clearErrors() {
@@ -682,7 +555,7 @@
   });
 
   // A redraw is cheap and happens on every keystroke, so one bad value must not
-  // be able to take the panel down for the rest of the session.
+  // be able to take the form's summaries down for the rest of the session.
   function refresh() {
     try {
       syncNextDay();
@@ -701,32 +574,6 @@
   if (nextDayEl) {
     nextDayEl.addEventListener('change', function () {
       nextDayTouched = true;
-    });
-  }
-
-  // The explicit ask. Nothing here that typing does not already do — its job is
-  // to confirm out loud that the figure on screen is the current one, and to say
-  // what is missing when there is no figure yet.
-  if (updateBtn) {
-    updateBtn.addEventListener('click', function () {
-      refresh();
-      var result = calculate();
-      if (result.unavailable) {
-        showStatus('The live rate card has not loaded, so there is no figure to show. Send it over and we will price it by hand.', 'info');
-        return;
-      }
-      if (result.complete && result.billableCount) {
-        showStatus('Estimate updated: ' + money(result.total) + (result.days > 1 ? ' for all ' + result.days + ' days.' : ' for the shift.'), 'success');
-      } else {
-        var gaps = missingForEstimate();
-        showStatus(
-          gaps.length
-            ? 'Nothing to price yet — add ' + gaps.join(', ').replace(/, ([^,]*)$/, ' and $1') + '.'
-            : 'Nothing to price yet. Send it over and we will come back with a figure.',
-          gaps.length ? 'error' : 'info'
-        );
-      }
-      if (panel && panel.scrollIntoView) panel.scrollIntoView({ block: 'center', behavior: 'smooth' });
     });
   }
 

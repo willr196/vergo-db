@@ -26,8 +26,45 @@
     box.hidden = false;
   }
 
+  // ── Kept through a logout ──────────────────────────────────────────────
+  // A session can time out while someone is filling this in. What they typed
+  // is held in this tab (sessionStorage: gone when the tab closes), only for
+  // the same account, and put back once they have logged in again.
+  var DRAFT_KEY = 'vergo.staffProfileDraft';
+  var DRAFT_FIELDS = ['firstName', 'lastName', 'phone', 'postcode', 'experienceSummary', 'availability', 'emergencyContactName', 'emergencyContactPhone'];
+
+  function saveDraft() {
+    if (!profile || body.hidden) return;
+    var values = {};
+    DRAFT_FIELDS.forEach(function (name) {
+      var el = profileForm.elements[name];
+      if (el) values[name] = el.value;
+    });
+    values.roles = Array.prototype.slice.call(rolesBox.querySelectorAll('input:checked')).map(function (b) { return b.value; });
+    try { window.sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ userId: profile.id, savedAt: Date.now(), values: values })); } catch (e) { /* storage off: nothing kept */ }
+  }
+
+  /** Puts a kept draft back, once, for the same account and within a day. */
+  function restoreDraft(p) {
+    var draft = null;
+    try {
+      draft = JSON.parse(window.sessionStorage.getItem(DRAFT_KEY) || 'null');
+      window.sessionStorage.removeItem(DRAFT_KEY);
+    } catch (e) { return; }
+    if (!draft || draft.userId !== p.id || !draft.values || Date.now() - draft.savedAt > 24 * 60 * 60 * 1000) return;
+    DRAFT_FIELDS.forEach(function (name) {
+      var el = profileForm.elements[name];
+      if (el && typeof draft.values[name] === 'string') el.value = draft.values[name];
+    });
+    if (Array.isArray(draft.values.roles)) {
+      Array.prototype.forEach.call(rolesBox.querySelectorAll('input'), function (b) { b.checked = draft.values.roles.indexOf(b.value) !== -1; });
+    }
+    show('profileStatus', 'We kept what you had typed before you were logged out. Check it, then save.', 'info');
+  }
+
   function toLogin(expired) {
-    window.location.replace('/staff/login' + (expired ? '?expired=1' : ''));
+    saveDraft();
+    window.location.replace('/staff/login?' + (expired ? 'expired=1&' : '') + 'next=' + encodeURIComponent('/staff/profile'));
   }
 
   function request(method, url, payload) {
@@ -122,6 +159,7 @@
         return;
       }
       fill(p);
+      restoreDraft(p);
     })
     .catch(function (err) {
       if (err && err.message === 'signed-out') return;

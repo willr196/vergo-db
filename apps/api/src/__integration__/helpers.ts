@@ -139,6 +139,9 @@ export async function createClient(overrides: Record<string, unknown> = {}) {
   });
 }
 
+/** A real 1x1 PNG, as a worker's profile photo. */
+export const TEST_PHOTO = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
+
 export async function createWorker(overrides: Record<string, unknown> = {}) {
   return prisma.user.create({
     data: {
@@ -151,6 +154,8 @@ export async function createWorker(overrides: Record<string, unknown> = {}) {
       staffAvailable: true,
       niLiable: false,
       pensionEnrolled: false,
+      // Set up: has the profile photo the API asks for before applying or accepting.
+      staffAvatar: TEST_PHOTO,
       ...overrides,
     },
   });

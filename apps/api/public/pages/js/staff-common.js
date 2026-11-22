@@ -31,6 +31,12 @@
           toLogin(data.code === 'SESSION_EXPIRED' || data.code === 'SESSION_IDLE');
           throw new Error('signed-out');
         }
+        // The API will not take an application or an accepted shift without a
+        // photo (the Ops staff can take one off): set up the profile first.
+        if (res.status === 403 && data.code === 'PHOTO_REQUIRED' && window.location.pathname !== '/staff/profile') {
+          window.location.assign('/staff/profile');
+          throw new Error('signed-out');
+        }
         return { status: res.status, body: data };
       });
     });

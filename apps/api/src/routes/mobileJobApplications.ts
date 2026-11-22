@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { prisma } from '../prisma';
+import { PHOTO_REQUIRED, hasStaffPhoto } from '../services/staffPhoto';
 import { requireUserJwt } from '../middleware/jwtAuth';
 import { sendJobApplicationNotification, sendJobApplicationConfirmation } from '../services/email';
 import { sendPushToClient } from '../services/notifications';
@@ -43,6 +44,8 @@ r.post('/', async (req, res, next) => {
       }
       return res.status(400).json({ ok: false, error: 'Already applied' });
     }
+    // A replay above still returns what was made; a new application needs the photo.
+    if (!(await hasStaffPhoto(userId))) return res.status(403).json(PHOTO_REQUIRED);
 
     const job = await prisma.job.findUnique({
       where: { id: data.jobId },

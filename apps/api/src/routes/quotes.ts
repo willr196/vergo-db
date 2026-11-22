@@ -550,7 +550,7 @@ r.post("/", quoteLimiter, async (req, res, next) => {
               <tr><td style="padding: 8px; border: 1px solid #ddd; font-weight: bold;">Service level</td><td style="padding: 8px; border: 1px solid #ddd;">${safe(quoteDetails.serviceLevel)}</td></tr>
               <tr><td style="padding: 8px; border: 1px solid #ddd; font-weight: bold;">Roles</td><td style="padding: 8px; border: 1px solid #ddd;">${safe(quoteDetails.staffByRole || quoteDetails.roles)}</td></tr>
               <tr><td style="padding: 8px; border: 1px solid #ddd; font-weight: bold;">Dress Code</td><td style="padding: 8px; border: 1px solid #ddd;">${safe(quoteDetails.dressCode)}</td></tr>
-              <tr><td style="padding: 8px; border: 1px solid #ddd; font-weight: bold;">Estimate shown on page</td><td style="padding: 8px; border: 1px solid #ddd;">${safe(quoteDetails.estimatedTotal)}</td></tr>
+              <tr><td style="padding: 8px; border: 1px solid #ddd; font-weight: bold;">Estimate (rate card, not shown to the client)</td><td style="padding: 8px; border: 1px solid #ddd;">${safe(quoteDetails.estimatedTotal)}</td></tr>
               <tr><td style="padding: 8px; border: 1px solid #ddd; font-weight: bold;">Message</td><td style="padding: 8px; border: 1px solid #ddd;">${safe(quoteDetails.message)}</td></tr>
             </table>
             <p style="margin-top: 20px; color: #666; font-size: 12px;">Submitted: ${safe(quoteDetails.submittedAt)}</p>
@@ -604,7 +604,6 @@ r.post("/", quoteLimiter, async (req, res, next) => {
                   ${data.location ? `<p><strong>Location:</strong> ${safe(data.location)}</p>` : ''}
                   ${data.dressCode ? `<p><strong>Dress code:</strong> ${safe(data.dressCode)}</p>` : ''}
                   ${data.shiftStart && data.shiftEnd ? `<p><strong>Times:</strong> ${safe(data.shiftStart)} - ${safe(data.shiftEnd)}${data.shiftEndsNextDay ? ' (next day)' : ''}${data.eventEndDate ? ', each day' : ''}</p>` : ''}
-                  ${data.estimatedTotal ? `<p><strong>Estimate shown on the page:</strong> £${safe(data.estimatedTotal.toLocaleString())}</p><p style="color: #666; font-size: 12px; margin: 4px 0 0;">An estimate, not a final invoice. We confirm the figure before anything is charged.</p>` : ''}
                   ${savedQuoteId ? `<p style="color: #666; font-size: 12px;"><strong>Reference:</strong> ${safe(savedQuoteId)}</p>` : ''}
                 </div>` : ''}
                 

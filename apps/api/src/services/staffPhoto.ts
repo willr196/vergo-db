@@ -29,3 +29,19 @@ export function decodeStoredPhoto(dataUrl: string | null | undefined) {
   if (!match) return null;
   return { mimeType: match[1].toLowerCase(), buffer: Buffer.from(match[2], 'base64') };
 }
+
+/**
+ * The staff pages ask for a photo before anything else; this holds the API to
+ * the same rule, so the app and a direct call cannot skip it. Clients see the
+ * photo of whoever is sent to them, so nobody takes work without one.
+ */
+export const PHOTO_REQUIRED = {
+  ok: false,
+  code: 'PHOTO_REQUIRED',
+  error: 'Add your profile photo first. Clients see it when we send you to them.',
+} as const;
+
+export async function hasStaffPhoto(userId: string): Promise<boolean> {
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { staffAvatar: true } });
+  return Boolean(user?.staffAvatar);
+}

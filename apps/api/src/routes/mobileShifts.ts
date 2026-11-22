@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { prisma } from '../prisma';
+import { PHOTO_REQUIRED, hasStaffPhoto } from '../services/staffPhoto';
 import { requireUserJwtOrSession } from '../middleware/jwtAuth';
 import { sendPushToClient } from '../services/notifications';
 import { PRICING, ON_COSTS, splitAllInPay } from '../config/pricing';
@@ -433,6 +434,8 @@ r.post('/:id/confirm', async (req, res, next) => {
     if (existing.status !== 'PENDING') {
       return res.status(409).json({ ok: false, error: 'Only pending shifts can be confirmed' });
     }
+    // Declining, checking in and the rest stay open: someone on site must never be locked out.
+    if (!(await hasStaffPhoto(req.auth!.userId))) return res.status(403).json(PHOTO_REQUIRED);
 
     // An Ops shift waits for an agreement the worker has been sent and can
     // agree themselves, in My documents. With none issued it is the office's

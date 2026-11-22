@@ -12,6 +12,7 @@ import {
 import { sendPushToUser } from "../services/notifications";
 import { summariseChecks } from "../services/rightToWork";
 import { addPersonToAppJob, removePersonFromAppJob } from "../scheduling/appJobs";
+import { PHOTO_REQUIRED, hasStaffPhoto } from "../services/staffPhoto";
 
 const r = Router();
 
@@ -104,6 +105,7 @@ r.post("/", requireUser, async (req, res, next) => {
   try {
     const userId = req.session.userId!;
     const data = applySchema.parse(req.body);
+    if (!(await hasStaffPhoto(userId))) return res.status(403).json(PHOTO_REQUIRED);
     
     const job = await prisma.job.findUnique({
       where: { id: data.jobId },

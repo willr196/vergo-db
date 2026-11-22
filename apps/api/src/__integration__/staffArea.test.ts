@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import express from 'express';
 import bcrypt from 'bcrypt';
 
-import { prisma, resetDatabase, disconnect, inject, createClient, createBooking, workerToken } from './helpers';
+import { prisma, resetDatabase, disconnect, inject, createClient, createBooking, workerToken, TEST_PHOTO } from './helpers';
 
 function createUserApp() {
   // eslint-disable-next-line @typescript-eslint/no-var-requires
@@ -28,6 +28,8 @@ function createUserApp() {
   app.use('/api/v1/mobile/shifts', mobileShifts);
   app.use('/api/v1/user', userAuth);
   app.use('/api/v1/job-applications', jobApplications);
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  app.use('/api/v1/mobile/job-applications', require('../routes/mobileJobApplications').default);
   app.use((err: any, _req: any, res: any, _next: any) => res.status(500).json({ ok: false, error: String(err?.message ?? err) }));
   return app;
 }
@@ -36,12 +38,13 @@ const app = createUserApp();
 const call = (method: string, url: string, body?: unknown, headers: Record<string, string> = {}) =>
   inject(app, { method, url, headers, body });
 
-async function staffMember(email: string) {
+async function staffMember(email: string, photo: string | null = TEST_PHOTO) {
   return prisma.user.create({
     data: {
       email, firstName: 'Pat', lastName: 'Worker', userType: 'JOB_SEEKER', staffTier: 'STANDARD',
       passwordHash: await bcrypt.hash('Pat-Pass-123', 4), emailVerified: true,
       workerProfile: { create: {} },
+      staffAvatar: photo,
     },
   });
 }
@@ -92,14 +95,28 @@ test('a worker sees and answers their own shifts on the website, and the app tok
   assert.equal(app.body.data.shifts[0].status, 'CONFIRMED');
 });
 
-test('staff apply for jobs on the board; the photo is asked for once, at profile setup, not here', async () => {
-  await staffMember('photo.worker@example.com');
+test('no photo, no applying or accepting (declining still works); once the photo is in, they apply', async () => {
+  const noPhoto = await staffMember('photo.worker@example.com', null);
   // Roles are reference data and survive resetDatabase, so this may exist already.
   const role = await prisma.role.upsert({ where: { name: 'Waiting staff' }, create: { name: 'Waiting staff' }, update: {} });
   const job = await prisma.job.create({
     data: { title: 'Wedding waiting staff', description: 'Silver service for 120 guests', location: 'Surrey', roleId: role.id, status: 'OPEN', staffNeeded: 4, eventDate: daysFromNow(10) },
   });
   const cookie = await login('photo.worker@example.com');
+
+  // Without a photo the API refuses, with a code the staff pages send to setup.
+  const refused = await call('POST', '/api/v1/job-applications', { jobId: job.id }, { cookie });
+  assert.equal(refused.statusCode, 403, refused.raw);
+  assert.equal(refused.body.code, 'PHOTO_REQUIRED');
+  const client = await createClient({ companyName: 'Photo Check Ltd' });
+  const offer = await createBooking({ clientId: client.id, staffId: noPhoto.id, eventDate: daysFromNow(4), status: 'PENDING' });
+  const notAccepted = await call('POST', `/api/v1/user/shifts/${offer.id}/confirm`, { acceptedTerms: true }, { cookie });
+  assert.equal(notAccepted.statusCode, 403);
+  assert.equal(notAccepted.body.code, 'PHOTO_REQUIRED');
+  const app = await call('POST', '/api/v1/mobile/job-applications', { jobId: job.id }, { authorization: `Bearer ${workerToken(noPhoto.id)}` });
+  assert.equal(app.statusCode, 403, 'the app is held to it too');
+  const declined = await call('POST', `/api/v1/user/shifts/${offer.id}/decline`, {}, { cookie });
+  assert.equal(declined.statusCode, 200, 'declining never needs a photo: ' + declined.raw);
 
   // Profile setup: the photo goes on first, as the staff pages require.
   // A real 1x1 PNG: the avatar route decodes the bytes and refuses anything else.

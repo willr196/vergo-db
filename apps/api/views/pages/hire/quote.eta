@@ -13,7 +13,7 @@
     <section class="page-hero-plain shell-form">
       <span class="eyebrow">Price it up</span>
       <h1>Work out the cost, then decide</h1>
-      <p class="lede">The price updates as you fill it in. Then book the staff, or just send us a question.</p>
+      <p class="lede">Get a quick price, then book the staff, or just send us a question.</p>
     </section>
 
     <section class="section-tight quote-layout">
@@ -89,14 +89,13 @@
         <div class="form-row form-row-2">
           <div class="form-field">
             <label for="shiftStart">Start time <span class="label-note">optional</span></label>
-            <input type="time" id="shiftStart" name="shiftStart" aria-describedby="timesHint">
+            <input type="time" id="shiftStart" name="shiftStart">
           </div>
           <div class="form-field">
             <label for="shiftEnd">Finish time <span class="label-note">optional</span></label>
-            <input type="time" id="shiftEnd" name="shiftEnd" aria-describedby="timesHint">
+            <input type="time" id="shiftEnd" name="shiftEnd">
           </div>
         </div>
-        <p class="form-hint form-hint-block" id="timesHint">Add times to see a price. Not sure yet? We agree them when we confirm.</p>
 
         <!-- Ticked for you the moment the end time lands on or before the start,
              but it stays the client's to change: 10am-2am and 10am-2pm are both
@@ -172,24 +171,6 @@
           </div>
           <p class="form-hint" id="rolesHint"><%~ it.t.SENIOR_ROLES %></p>
         </fieldset>
-
-        <!-- Live estimate. Every figure is written by pages/js/quote.js from the
-             rate card in /vergo-site-config.js; no rate is written in markup. -->
-        <div class="estimate-panel" id="estimatePanel" data-state="empty">
-          <p class="estimate-label">Your estimate</p>
-          <p class="estimate-total" id="estimateTotal">&mdash;</p>
-          <p class="estimate-total-caption" id="estimateCaption">Total for the shift, all priced staff</p>
-          <ul class="estimate-breakdown" id="estimateBreakdown" hidden>
-            <li><span id="estimateBaseLabel">People × hours × rate</span><span id="estimateBase">&mdash;</span></li>
-            <li id="estimateUpliftRow" hidden><span id="estimateUpliftLabel">After-midnight uplift</span><span id="estimateUplift">&mdash;</span></li>
-            <li><span>Total</span><span id="estimateSum">&mdash;</span></li>
-          </ul>
-          <div class="estimate-notes" id="estimateNotes" aria-live="polite">
-            <p>Add your times and how many of each role you need, and the price appears here.</p>
-          </div>
-          <button type="button" class="btn btn-quiet estimate-update" id="estimateUpdate">Update estimate</button>
-          <p class="estimate-total-caption">An estimate, not a booking. The price is fixed when we confirm your booking in writing.</p>
-        </div>
 
         <h2>Your details</h2>
         <div class="form-row form-row-2">
