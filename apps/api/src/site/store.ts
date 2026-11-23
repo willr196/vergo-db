@@ -20,7 +20,10 @@ import { applyRates, defaultRates, RateContent, RateCategory, RateUnit, RateVisi
 /**
  * The public site's editable content, held in memory. Pages read it
  * synchronously and never wait on the database:
- *   - at boot it is the built-in defaults (today's site, word for word);
+ *   - at boot it is the built-in defaults (today's site, word for word), and
+ *     the server holds off listening until the database copy is in, for up
+ *     to 5 seconds (startContentRefresh), so a new machine's first visitors
+ *     don't get the defaults;
  *   - refreshContent() replaces it with the database copy: at boot, straight
  *     after an admin save, and when a page reads a copy over 10 minutes old
  *     (that read gets the old copy; the reload runs behind it). No timer, so
@@ -28,7 +31,14 @@ import { applyRates, defaultRates, RateContent, RateCategory, RateUnit, RateVisi
  *     timer on two machines used up the free compute in October 2026. The
  *     10-minute read is for a second machine, which an admin save on the
  *     first never reaches, and for the open shifts on /work;
- *   - if the database is slow (over 500ms) or down, the last good copy stays.
+ *   - a caller waits at most 500ms for a reload, but a slow reload still goes
+ *     in when it arrives, unless a later one got there first. Until November
+ *     2026 a reload over 500ms was thrown away. A new machine's first
+ *     connections and a database waking from sleep both take longer than
+ *     that, so after a deploy the site kept the defaults until a reload
+ *     happened to find the database awake;
+ *   - if the database is down, the last good copy stays, and a visit a minute
+ *     later tries again.
  *
  * Logs go to the console, not services/logger: this module is loaded by the
  * page renderer, and the logger starts a worker thread in development.
@@ -81,8 +91,13 @@ export interface SiteContent {
 }
 
 export const SEEDED_MARKER = 'contentSeeded';
-const DB_TIMEOUT_MS = 500;
+/** How long a caller (an admin save) waits for a reload. The reload itself carries on. */
+const WAIT_MS = 500;
+/** How long a new machine waits for its first copy before it takes visitors. */
+const BOOT_WAIT_MS = 5_000;
 const REFRESH_MS = 10 * 60_000;
+/** After a failed reload, how soon a visit may try again. */
+const RETRY_MS = 60_000;
 
 function defaults(): SiteContent {
   return {
@@ -103,7 +118,16 @@ function defaults(): SiteContent {
 let current: SiteContent = defaults();
 applySettings(current.settings);
 applyRates(current.rates);
+
+/** When the latest reload started. */
 let lastRefresh = 0;
+/** Reloads are numbered as they start: the newest started... */
+let started = 0;
+/** ...the newest whose copy went in (or that a reset superseded)... */
+let applied = 0;
+/** ...and the newest to finish, and whether it failed. */
+let settled = 0;
+let lastFailed = false;
 
 const listeners: Array<() => void> = [];
 
@@ -132,8 +156,13 @@ export function withContent<T>(content: SiteContent, fn: () => T): T {
 export function siteContent(): SiteContent {
   const preview = previewContent.getStore();
   if (preview) return preview;
-  if (process.env.NODE_ENV !== 'test' && Date.now() - lastRefresh > REFRESH_MS) void refreshContent();
+  if (process.env.NODE_ENV !== 'test' && Date.now() >= nextReloadAt()) void refreshContent();
   return current;
+}
+
+/** When a page read next starts a reload: 10 minutes after the last one began, or a minute if it failed. */
+export function nextReloadAt(): number {
+  return lastRefresh + (lastFailed ? RETRY_MS : REFRESH_MS);
 }
 
 function setContent(next: SiteContent): void {
@@ -149,13 +178,14 @@ function setContent(next: SiteContent): void {
   }
 }
 
-function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
-  return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error(`site content query took over ${ms}ms`)), ms);
-    promise.then(
-      (value) => { clearTimeout(timer); resolve(value); },
-      (err) => { clearTimeout(timer); reject(err); },
-    );
+/** Whether the promise settles within ms. It carries on either way. */
+function settlesWithin(promise: Promise<void>, ms: number): Promise<boolean> {
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => resolve(false), ms);
+    void promise.then(() => {
+      clearTimeout(timer);
+      resolve(true);
+    });
   });
 }
 
@@ -306,23 +336,67 @@ function homeLines(value: unknown): HomeLine[] {
   });
 }
 
-/** Reloads from the database. Never throws: on any failure the last good copy stays. */
-export async function refreshContent(): Promise<void> {
-  lastRefresh = Date.now();
-  try {
-    const [next, openShifts] = await withTimeout(Promise.all([loadFromDatabase(), loadOpenShifts()]), DB_TIMEOUT_MS);
-    setContent({ ...(next || current), openShifts });
-  } catch (err) {
-    console.warn('[SITE-CONTENT] refresh failed, keeping the last good copy:', err instanceof Error ? err.message : err);
+type Loaded = [SiteContent | null, ShiftSummary[]];
+const fromDatabase = (): Promise<Loaded> => Promise.all([loadFromDatabase(), loadOpenShifts()]);
+let load: () => Promise<Loaded> = fromDatabase;
+
+/**
+ * Reloads from the database. Never throws. Resolves once the new copy is in,
+ * or after waitMs if the database is slow: the reload carries on, and its
+ * copy goes in when it arrives unless a later reload's copy got there first.
+ * On a failure the last good copy stays.
+ */
+export async function refreshContent(waitMs = WAIT_MS): Promise<void> {
+  const n = ++started;
+  const began = Date.now();
+  lastRefresh = began;
+  let late = false;
+
+  const reload = (async () => {
+    try {
+      const [next, openShifts] = await load();
+      if (n > settled) {
+        settled = n;
+        lastFailed = false;
+      }
+      if (n <= applied) return; // a later reload's copy is already in
+      applied = n;
+      setContent({ ...(next || current), openShifts });
+      if (late) console.log(`[SITE-CONTENT] reload went in after ${Date.now() - began}ms`);
+    } catch (err) {
+      if (n > settled) {
+        settled = n;
+        lastFailed = true;
+      }
+      console.warn('[SITE-CONTENT] reload failed, keeping the last good copy:', err instanceof Error ? err.message : err);
+    }
+  })();
+
+  if (!(await settlesWithin(reload, waitMs))) {
+    late = true;
+    console.warn(`[SITE-CONTENT] reload taking over ${waitMs}ms; the site keeps its copy until it arrives`);
   }
 }
 
-/** Loads once at boot. After that, siteContent() reloads on demand. */
-export function startContentRefresh(): void {
-  void refreshContent();
+/**
+ * The first load, at boot. Resolves once the database copy is in, or after
+ * waitMs if the database is slow or down (the load carries on). The server
+ * waits on this before it listens. After that, siteContent() reloads on demand.
+ */
+export function startContentRefresh(waitMs = BOOT_WAIT_MS): Promise<void> {
+  return refreshContent(waitMs);
 }
 
-/** Test hook: back to the built-in defaults. */
+/** Test hook: back to the built-in defaults. A reload still running when this is called never goes in. */
 export function resetContentForTests(): void {
+  applied = started;
+  settled = started;
+  lastFailed = false;
+  lastRefresh = 0;
   setContent(defaults());
+}
+
+/** Test hook: reload from this instead of the database. No argument puts the database back. */
+export function loadContentForTests(fn?: () => Promise<Loaded>): void {
+  load = fn || fromDatabase;
 }

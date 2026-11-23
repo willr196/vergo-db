@@ -12,13 +12,16 @@ const { SITE } = require('../site/content');
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 const { applySettings, defaultSettings, parseSettings, SETTING_SCHEMAS } = require('../site/settings');
 // eslint-disable-next-line @typescript-eslint/no-var-requires
-const { refreshContent, resetContentForTests, siteContent } = require('../site/store');
+const { builtInContent, loadContentForTests, nextReloadAt, refreshContent, resetContentForTests, siteContent, startContentRefresh } = require('../site/store');
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 const { defaultPromos } = require('../site/defaults');
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 const { applyRates, defaultRates, publicRateList, rateBody, toPence } = require('../site/rates');
 
-test.afterEach(() => resetContentForTests());
+test.afterEach(() => {
+  loadContentForTests();
+  resetContentForTests();
+});
 
 test('the defaults are today\'s values', () => {
   const s = defaultSettings();
@@ -102,6 +105,63 @@ test('with the database down, a refresh keeps the site on its last good copy', a
   assert.ok(Date.now() - started < 2000, 'a failed refresh must not hang');
   assert.equal(siteContent().source, 'defaults');
   assert.equal(PRICING.standardRate, 19);
+});
+
+const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+/** A database copy, told apart by its one recent-work title. */
+const dbCopy = (title: string) => ({ ...builtInContent(), recentWork: [{ title, detail: '' }], source: 'database' });
+const recentTitle = () => siteContent().recentWork.map((w: { title: string }) => w.title).join();
+
+// The live site in November 2026: a database waking from sleep, or a new
+// machine's first connections, took over 500ms, and the reload was dropped.
+test('a reload slower than its wait still goes in when it arrives', async () => {
+  loadContentForTests(() => delay(150).then(() => [dbCopy('late'), []]));
+  await refreshContent(20);
+  assert.equal(siteContent().source, 'defaults', 'the caller stops waiting at 20ms');
+  await delay(250);
+  assert.equal(siteContent().source, 'database');
+  assert.equal(recentTitle(), 'late');
+});
+
+test('a slow reload never overwrites the copy from a later one', async () => {
+  loadContentForTests(() => delay(150).then(() => [dbCopy('older'), []]));
+  await refreshContent(10);
+  loadContentForTests(() => delay(10).then(() => [dbCopy('newer'), []]));
+  await refreshContent(200);
+  assert.equal(recentTitle(), 'newer');
+  await delay(250);
+  assert.equal(recentTitle(), 'newer', 'the older reload arrived last and was dropped');
+});
+
+test('after a failed reload a visit may try again in a minute; after a good one, in ten', async () => {
+  loadContentForTests(() => Promise.reject(new Error('database asleep')));
+  await refreshContent(100);
+  assert.equal(siteContent().source, 'defaults');
+  const retryIn = nextReloadAt() - Date.now();
+  assert.ok(retryIn > 50_000 && retryIn <= 60_000, `retry in ${retryIn}ms`);
+
+  loadContentForTests(async () => [dbCopy('good'), []]);
+  await refreshContent(100);
+  assert.equal(recentTitle(), 'good');
+  const nextIn = nextReloadAt() - Date.now();
+  assert.ok(nextIn > 9 * 60_000 && nextIn <= 10 * 60_000, `next reload in ${nextIn}ms`);
+});
+
+test('a new machine waits for its first copy, but no longer than its limit', async () => {
+  loadContentForTests(() => delay(30).then(() => [dbCopy('boot'), []]));
+  let t = Date.now();
+  await startContentRefresh(2000);
+  assert.ok(Date.now() - t < 1000, 'done as soon as the copy is in');
+  assert.equal(recentTitle(), 'boot');
+
+  resetContentForTests();
+  loadContentForTests(() => delay(300).then(() => [dbCopy('slow boot'), []]));
+  t = Date.now();
+  await startContentRefresh(50);
+  assert.ok(Date.now() - t < 250, 'stops waiting at the limit');
+  assert.equal(siteContent().source, 'defaults');
+  await delay(350);
+  assert.equal(recentTitle(), 'slow boot');
 });
 
 test('season windows are London days', () => {

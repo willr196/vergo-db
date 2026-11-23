@@ -62,7 +62,7 @@ Gone for public pages (partials). `login.html` still uses the old JS shell (`ver
 
 - No session for anonymous visitors.
 - Page renders read memory only (`src/site/store.ts`). But a read of a copy over 60 seconds old triggers a background reload: ~12 queries (6 content tables, 5 `updatedAt` aggregates, the open-shifts query). So **busy hours cost at most one reload a minute per machine; it is not zero**, and the brief's "100 views = 0 queries" test would fail whenever a minute ticks over. There is no 10-minute timer by design (a 60-second timer used up the Neon free compute in October 2026).
-- If the DB is down or slower than 500ms the last good copy stays. At boot with no DB, it serves the built-in defaults in code, not a `content-snapshot.json`.
+- If the DB is down the last good copy stays; a slow reload still goes in when it arrives (until November 2026 one over 500ms was dropped, see `src/site/store.ts`). At boot it waits up to 5 seconds for the database copy, and with no DB serves the built-in defaults in code, not a `content-snapshot.json`.
 
 ## 8. Tests
 

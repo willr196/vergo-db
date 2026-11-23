@@ -47,9 +47,11 @@ a template: the consistency test fails on it.
 has been imported (Admin > Site content > Import, once), the database holds
 the live values and they're laid over the built-in ones. The API keeps the
 last good copy in memory, reloads it straight after an admin save (and, when
-someone views a page, if the copy is over 10 minutes old), and never waits
-more than 500ms for the database: if it's slow or down, pages render from the
-last good copy.
+someone views a page, if the copy is over 10 minutes old), and pages never
+wait for the database. A slow reload still goes in when it arrives; if the
+database is down, pages render from the last good copy and a visit a minute
+later tries again. A new machine waits up to 5 seconds for its first copy
+before it takes visitors, so a deploy doesn't show the built-in values.
 
 ### Adding a page
 

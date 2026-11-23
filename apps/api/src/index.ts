@@ -234,9 +234,10 @@ const inlineScriptHashes = collectInlineScriptHashes(publicDir);
 
 // Site content (rates, reviews, FAQs, seasonal promos) comes from the database
 // through an in-memory copy; a change drops the rendered-page caches. The test
-// suites run on the built-in defaults.
+// suites run on the built-in defaults. The first load starts here, and
+// startServer() waits on it (up to 5 seconds) before listening.
 onContentChange(clearRenderCaches);
-if (process.env.NODE_ENV !== 'test') startContentRefresh();
+const contentLoaded = process.env.NODE_ENV !== 'test' ? startContentRefresh() : Promise.resolve();
 
 function buildJobPageCspHeader(nonce: string) {
   // Job pages include dynamic JSON-LD. Use a nonce-based CSP for these routes only.
@@ -994,6 +995,11 @@ async function startServer() {
   startMemoryMonitoring();
   startSeriesFiller();
   startShiftReminders();
+
+  // A new machine's first visitors get the site content from the database,
+  // not the built-in defaults. If the database is slow or down this gives up
+  // after 5 seconds and serves the defaults until the copy arrives.
+  await contentLoaded;
 
   const server = app.listen(PORT, '0.0.0.0', () => {
     console.log(`✅ Server listening on 0.0.0.0:${PORT}`);
