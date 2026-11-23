@@ -17,6 +17,7 @@ import { prisma } from './prisma';
 import applications from './routes/applications';
 import events from './routes/events';
 import { adminAuth, adminPageAuth } from './middleware/adminAuth';
+import { limitJsonShape } from './middleware/jsonShape';
 import auth from './routes/auth';
 import contact from './routes/contact';
 import contacts from './routes/contacts';
@@ -389,6 +390,8 @@ app.use('/api/applications/direct-upload', express.json({ limit: '16mb' }));
 app.use('/api/v1/admin/site-content/photos', express.json({ limit: '17mb' }));
 app.use(express.json({ limit: '5mb' }));
 app.use(express.urlencoded({ extended: true }));
+// Long lists are refused before any route validates them (see middleware/jsonShape.ts).
+app.use(limitJsonShape);
 app.use(cookieParser()); // required for the CSRF double-submit cookie check
 
 // Session configuration
@@ -970,6 +973,13 @@ app.use(sentryErrorHandler());
 
 // Error handler (must be last)
 app.use((err: any, req: express.Request, res: express.Response, _next: express.NextFunction) => {
+  // The body parsers' own refusals: the client's mistake, not a server error.
+  if (err?.type === 'entity.too.large') {
+    return res.status(413).json({ ok: false, error: 'Request too large' });
+  }
+  if (err?.type === 'entity.parse.failed') {
+    return res.status(400).json({ ok: false, error: 'Invalid JSON' });
+  }
   if (err instanceof ZodError) {
     logger.warn({ err }, 'Request validation failed');
     return res.status(400).json({
