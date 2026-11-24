@@ -106,7 +106,7 @@ const submitJobSchema = z.object({
   externalUrl: optionalTrimmedString(z.string().url().max(500)),
   website: z.preprocess((value) => value === "" ? undefined : value, z.string().max(200).optional()),
   confirm: z.literal(true, {
-    errorMap: () => ({ message: "You must confirm the information is accurate" }),
+    error: "You must confirm the information is accurate",
   }),
 }).superRefine((data, ctx) => {
   const hasApplyEmail = Boolean(data.applyEmail);

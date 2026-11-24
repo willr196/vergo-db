@@ -41,9 +41,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # The same Node as the Docker image (apps/api/Dockerfile).
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24
           cache: npm
           cache-dependency-path: apps/api/package-lock.json
 
@@ -68,9 +69,9 @@ jobs:
       - name: Integration tests
         run: node --test --test-concurrency=1 dist/src/__integration__/*.test.js
 
-      # Informational only — apps/api's dependency tree has known moderate
-      # advisories not yet worth a breaking major-version bump. Doesn't fail
-      # the build, but keeps the count visible in every run's log.
+      # Informational only: doesn't fail the build, but keeps the count visible
+      # in every run's log. It was 0 after the zod 4, Prisma 7 and Sentry 11
+      # upgrades (November 2026), so any advisory here is new.
       - name: Dependency audit (non-blocking)
         run: npm audit --audit-level=critical || true
 

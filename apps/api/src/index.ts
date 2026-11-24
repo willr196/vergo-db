@@ -1,3 +1,4 @@
+import './lib/zodMessages'; // zod 3's wording for validation messages; before anything parses
 import express from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
@@ -381,14 +382,27 @@ app.use(requestLogger());
 // Keep this before express.json() so signature checks use the unparsed payload.
 app.use('/api/v1/webhooks', webhooks);
 
-// The CV direct-upload route is the only public endpoint that needs a large JSON body.
-app.use('/api/v1/applications/direct-upload', express.json({ limit: '16mb' }));
-app.use('/api/applications/direct-upload', express.json({ limit: '16mb' }));
-
-// Body parsing
-// Admin photo uploads arrive base64 in JSON; a 12MB photo is ~16MB encoded.
-app.use('/api/v1/admin/site-content/photos', express.json({ limit: '17mb' }));
-app.use(express.json({ limit: '5mb' }));
+// Body parsing. Most requests are a form's worth of JSON, so the default is
+// 512kb: the longest text any route takes is a 60,000-character Ops document
+// template. It was 5mb for every route until November 2026. Only these routes
+// take files (base64 in JSON, or a backup as one long string), and each may
+// send what its own check allows plus the encoding. The CV upload is the only
+// public one.
+const LARGE_JSON_ROUTES: Array<[string, string]> = [
+  ['/api/v1/applications/direct-upload', '16mb'], // a CV up to 10MB
+  ['/api/applications/direct-upload', '16mb'],
+  ['/api/v1/admin/site-content/photos', '17mb'], // a 12MB photo is ~16MB encoded
+  ['/api/v1/admin/right-to-work', '14mb'], // a document up to 10MB
+  ['/api/v1/applications/:id/email', '5mb'], // an attachment up to 3MB
+  ['/api/applications/:id/email', '5mb'],
+  ['/api/v1/user/profile/avatar', '2mb'], // a photo up to 1MB
+  ['/api/v1/web/worker/profile/avatar', '2mb'],
+  ['/api/v1/ops/payroll-history/import', '5mb'], // a CSV up to 2,000,000 characters
+  ['/api/v1/ops/legacy-import', '12mb'], // a desktop backup up to 4,500,000 characters
+  ['/api/v1/scheduling/restore', '12mb'], // the same, up to 5,000,000
+];
+for (const [route, limit] of LARGE_JSON_ROUTES) app.use(route, express.json({ limit }));
+app.use(express.json({ limit: '512kb' }));
 app.use(express.urlencoded({ extended: true }));
 // Long lists are refused before any route validates them (see middleware/jsonShape.ts).
 app.use(limitJsonShape);

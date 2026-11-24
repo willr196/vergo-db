@@ -15,7 +15,8 @@
  *
  * Resolution order matches Prisma Migrate: DIRECT_DATABASE_URL, then
  * DATABASE_URL, each taken from the process environment first and then from
- * apps/api/.env, which is what the CLI itself loads.
+ * apps/api/.env. Since Prisma 7 that order is set in apps/api/prisma.config.ts,
+ * which loads .env itself; keep the two in step.
  *
  * To allow a remote target on purpose, set ALLOW_REMOTE_DB=1. Production does
  * this in fly.toml, so deploys still migrate their own database.

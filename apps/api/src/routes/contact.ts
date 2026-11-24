@@ -118,7 +118,7 @@ r.post('/staff-request', contactLimiter, async (req, res, next) => {
     if (error instanceof z.ZodError) {
       return res.status(400).json({ 
         error: 'Invalid form data', 
-        details: error.errors 
+        details: error.issues 
       });
     }
     
@@ -181,7 +181,7 @@ r.post('/general', contactLimiter, async (req, res, next) => {
     if (error instanceof z.ZodError) {
       return res.status(400).json({ 
         error: 'Invalid form data', 
-        details: error.errors 
+        details: error.issues 
       });
     }
     

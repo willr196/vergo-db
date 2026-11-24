@@ -52,20 +52,40 @@ test('the shape check passes every real form and refuses oversized lists', () =>
 
 // 23 November 2026: zod 3 builds an issue for every bad item before it applies
 // .max(), and this one request ran the API out of memory (259MB heap, as on Fly).
-test('a 5MB list of bad items to the public contact form is refused before validation', async () => {
-  const body = '{"roles":[' + Array(2_500_000).fill('0').join(',') + ']}';
-  assert.ok(body.length < 5 * 1024 * 1024, 'inside the 5MB body limit');
+test('a long list of bad items to the public contact form is refused before validation', async () => {
+  const list = (n: number) => '{"roles":[' + Array(n).fill('0').join(',') + ']}';
+  // The 5MB body that crashed it: now over a form route's size limit.
+  const crash = await post('/api/v1/contact/staff-request', list(2_500_000));
+  assert.equal(crash.status, 413);
+  assert.deepEqual(await crash.json(), { ok: false, error: 'Request too large' });
+
+  // Within the size limit, the list is still refused for its length.
+  const body = list(200_000);
+  assert.ok(body.length < 512 * 1024, 'inside the 512kb limit');
   const heapBefore = process.memoryUsage().heapUsed;
   const res = await post('/api/v1/contact/staff-request', body);
   assert.equal(res.status, 413);
   assert.deepEqual(await res.json(), { ok: false, error: 'Too many items in the request' });
-  // Parsing 5MB of JSON costs some memory; validating it item by item cost far more.
-  assert.ok(process.memoryUsage().heapUsed - heapBefore < 150e6, 'no per-item validation');
+  assert.ok(process.memoryUsage().heapUsed - heapBefore < 50e6, 'no per-item validation');
 });
 
 test('a small form still reaches its route', async () => {
   const res = await post('/api/v1/contact/staff-request', JSON.stringify({ roles: ['Bar staff'] }));
   assert.notEqual(res.status, 413);
+});
+
+test('a form route takes 512kb; only the upload routes take more', async () => {
+  const body = (bytes: number) => JSON.stringify({ message: 'x'.repeat(bytes) });
+  // The longest text field (an Ops document template) fits with room to spare.
+  assert.notEqual((await post('/api/v1/contact/general', body(400_000))).status, 413);
+  assert.equal((await post('/api/v1/contact/general', body(600_000))).status, 413);
+  // 600kb is refused on a form but reaches an upload route (which then wants a login).
+  for (const path of ['/api/v1/user/profile/avatar', '/api/v1/admin/right-to-work/abc', '/api/v1/applications/abc/email', '/api/v1/ops/legacy-import', '/api/v1/scheduling/restore']) {
+    assert.notEqual((await post(path, body(600_000))).status, 413, path);
+  }
+  // A 10MB document is within the right-to-work limit, not the attachment one.
+  assert.notEqual((await post('/api/v1/admin/right-to-work/abc', body(13_000_000))).status, 413);
+  assert.equal((await post('/api/v1/applications/abc/email', body(6_000_000))).status, 413);
 });
 
 test('a body over the size limit is a 413 and broken JSON a 400, not a 500', async () => {

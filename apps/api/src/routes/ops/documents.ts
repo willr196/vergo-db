@@ -258,7 +258,7 @@ const clientAcceptBody = z.object({
   acceptedAt: z.string().datetime().optional(),
   method: z.string().trim().min(3).max(200),
   /** The admin confirms the client gave the authority statement. */
-  authorityConfirmed: z.literal(true, { errorMap: () => ({ message: 'Confirm the client confirmed they are authorised to accept.' }) }),
+  authorityConfirmed: z.literal(true, { error: 'Confirm the client confirmed they are authorised to accept.' }),
 });
 
 /** Acceptance the client gave outside the link (e.g. signed and emailed back). */

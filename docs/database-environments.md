@@ -83,6 +83,11 @@ itself. So the target was `DIRECT_DATABASE_URL` from `.env`, pointing at
 production, and the inline `DATABASE_URL` was never consulted. The `.env` file
 carried a warning comment about exactly this. A comment is not a control.
 
+Since Prisma 7 (November 2026) the URLs are no longer in `schema.prisma`:
+`apps/api/prisma.config.ts` gives the CLI `DIRECT_DATABASE_URL`, then
+`DATABASE_URL`, each from the environment first and then `.env`. That is the
+same order as before, so the trap is the same and so is the guard.
+
 Four migrations were applied. All were additive — nullable columns, two new
 tables, indexes, and a backfill that only inserted into the newly created
 `JobDay` table. No existing row was modified or deleted, and the running API was

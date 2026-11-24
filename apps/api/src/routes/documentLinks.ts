@@ -291,7 +291,7 @@ api.get('/:token', handle(async (_req, res, link) => {
 
 api.post('/:token/kid/:docId/acknowledge', handle(async (req, res, link) => {
   if (link.kind !== 'WORKER_PACK' || !link.userId) return res.status(404).json({ ok: false, error: 'Document not found' });
-  z.object({ acknowledged: z.literal(true, { errorMap: () => ({ message: 'Tick the box to confirm you have received it.' }) }) }).parse(req.body);
+  z.object({ acknowledged: z.literal(true, { error: 'Tick the box to confirm you have received it.' }) }).parse(req.body);
   await acknowledgeKid(link.userId, req.params.docId, evidence(req, link, 'Acknowledged via secure link'), linkActor(link));
   res.json({ ok: true });
 }));
@@ -299,8 +299,8 @@ api.post('/:token/kid/:docId/acknowledge', handle(async (req, res, link) => {
 api.post('/:token/agreement/:docId/accept', handle(async (req, res, link) => {
   if (link.kind !== 'WORKER_PACK' || !link.userId) return res.status(404).json({ ok: false, error: 'Document not found' });
   const body = z.object({
-    agree: z.literal(true, { errorMap: () => ({ message: 'Tick the box to confirm you have read and agree to the agreement.' }) }),
-    typedName: z.string({ required_error: 'Type your full name.' }).trim().min(2, 'Type your full name.').max(200),
+    agree: z.literal(true, { error: 'Tick the box to confirm you have read and agree to the agreement.' }),
+    typedName: z.string({ error: (issue) => (issue.input === undefined ? 'Type your full name.' : undefined) }).trim().min(2, 'Type your full name.').max(200),
   }).parse(req.body);
   await acceptAgreement(link.userId, req.params.docId, body.typedName, evidence(req, link, 'Electronic agreement via secure link'), linkActor(link));
   res.json({ ok: true });
@@ -309,7 +309,7 @@ api.post('/:token/agreement/:docId/accept', handle(async (req, res, link) => {
 api.post('/:token/terms/:docId/accept', handle(async (req, res, link) => {
   if (link.kind !== 'CLIENT_TERMS' || !link.clientId) return res.status(404).json({ ok: false, error: 'Document not found' });
   const body = z.object({
-    authorised: z.literal(true, { errorMap: () => ({ message: 'Tick the box to confirm you are authorised and agree.' }) }),
+    authorised: z.literal(true, { error: 'Tick the box to confirm you are authorised and agree.' }),
     legalBusinessName: z.string().trim().min(2, 'Give the legal business name.').max(200),
     acceptedByName: z.string().trim().min(2, 'Give your name.').max(200),
     jobTitle: z.string().trim().max(120).optional().nullable(),

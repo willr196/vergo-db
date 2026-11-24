@@ -15,7 +15,7 @@ function sleep(ms) {
 }
 
 function getDatabaseConnectionString() {
-  // Prisma Migrate prefers `directUrl` when it is configured, so probe the same path first.
+  // prisma.config.ts gives Prisma Migrate DIRECT_DATABASE_URL first, so probe the same path first.
   return process.env.DIRECT_DATABASE_URL || process.env.DATABASE_URL;
 }
 

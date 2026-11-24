@@ -4,11 +4,13 @@ import type { NextFunction, Request, Response } from 'express';
  * Refuses a request body with a list of more than 1,000 items, or more than
  * 20,000 items and keys in all, before any route validates it.
  *
- * zod 3 builds an issue for every bad item in a list before it applies
- * .max(): a 0.5MB list costs about 80MB. On 23 November 2026 one 5MB POST of
+ * zod 3 built an issue for every bad item in a list before it applied
+ * .max(): a 0.5MB list cost about 80MB. On 23 November 2026 one 5MB POST of
  * {"roles":[0,0,...]} to the public contact form ran the API out of memory
- * (259MB heap, as on Fly) in about a second. zod 4.6.6 fixes it upstream
- * (GHSA-mrhx-c7xc-m3w5), but that is a major upgrade.
+ * (259MB heap, as on Fly) in about a second. zod 4.6.6 fixed it upstream
+ * (GHSA-mrhx-c7xc-m3w5) and the API moved to zod 4 the same day; this stays
+ * as a cap that doesn't depend on any one library, and on every schema
+ * remembering its .max().
  *
  * No form sends a list longer than 500 (candidate groups, matching), and the
  * big uploads (photos, backups, CSVs) are single strings, which this ignores.

@@ -109,15 +109,15 @@ r.get('/:id', handle(async (req, res) => {
 }));
 
 r.post('/kid/:id/acknowledge', handle(async (req, res) => {
-  z.object({ acknowledged: z.literal(true, { errorMap: () => ({ message: 'Tick the box to confirm you have received it.' }) }) }).parse(req.body ?? {});
+  z.object({ acknowledged: z.literal(true, { error: 'Tick the box to confirm you have received it.' }) }).parse(req.body ?? {});
   await acknowledgeKid(req.auth!.userId, req.params.id, evidence(req, workerChannel(req) === 'app' ? 'Acknowledged in the VERGO app' : 'Acknowledged on the VERGO website (signed in)'), await workerAppActor(req.auth!.userId, workerChannel(req)));
   res.json({ ok: true });
 }));
 
 r.post('/agreement/:id/accept', handle(async (req, res) => {
   const body = z.object({
-    agree: z.literal(true, { errorMap: () => ({ message: 'Tick the box to confirm you have read and agree to the agreement.' }) }),
-    typedName: z.string({ required_error: 'Type your full name.' }).trim().min(2, 'Type your full name.').max(200),
+    agree: z.literal(true, { error: 'Tick the box to confirm you have read and agree to the agreement.' }),
+    typedName: z.string({ error: (issue) => (issue.input === undefined ? 'Type your full name.' : undefined) }).trim().min(2, 'Type your full name.').max(200),
   }).parse(req.body ?? {});
   await acceptAgreement(req.auth!.userId, req.params.id, body.typedName, evidence(req, workerChannel(req) === 'app' ? 'Electronic agreement in the VERGO app (signed in)' : 'Electronic agreement on the VERGO website (signed in)'), await workerAppActor(req.auth!.userId, workerChannel(req)));
   res.json({ ok: true });
