@@ -1,6 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { shiftPay, taxYearStart, shiftCalendar } from '../routes/mobileShifts';
+
+// mobileShifts loads env.ts, which insists on these. Locally .env supplies
+// them; CI has no .env, so without this the whole file failed to load there
+// (the unit step was red from 18 November 2026 until this was added).
+process.env.NODE_ENV = 'test';
+process.env.JWT_SECRET = process.env.JWT_SECRET || 'test-jwt-secret-please-change';
+process.env.JWT_REFRESH_SECRET = process.env.JWT_REFRESH_SECRET || 'test-jwt-refresh-secret-please-change';
+process.env.DATABASE_URL = process.env.DATABASE_URL || 'postgresql://nobody:nothing@127.0.0.1:1/vergo_test';
+
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+const { shiftPay, taxYearStart, shiftCalendar } = require('../routes/mobileShifts');
 
 test('shift pay: the all-in rate splits into basic and holiday, and they add back up', () => {
   const p = shiftPay(6, 15);
