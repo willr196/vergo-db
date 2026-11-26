@@ -28,6 +28,7 @@ import { notifyShifts } from '../../ops/workerNotify';
 import { loadOpsSettings } from '../../ops/settings';
 import { createAssignment, approveTimesheet, syncStaffingStatus } from './bookings';
 import { handle, fail, ymd, clock, optionalText, money, dateOnly } from './common';
+import { planShiftImport, commitShiftImport } from '../../ops/shiftImport';
 
 const r = Router();
 const Decimal = Prisma.Decimal;
@@ -475,6 +476,27 @@ r.post('/shifts/mark-paid', handle(async (req, res) => {
   }, { timeout: 20000 });
 
   res.json({ ok: true, data: { paid: eligible.length, total: money2(total), paidAt, reference: body.reference ?? null, skipped } });
+}));
+
+// ── Importing past shifts ─────────────────────────────────────────────────
+
+/**
+ * Preview (commit false) or import past shifts from a CSV, such as a client's
+ * weekly hours sheet. See ops/shiftImport.ts for what each line becomes.
+ */
+r.post('/staff-pay/import', handle(async (req, res) => {
+  const body = z.object({ csv: z.string().min(1).max(2_000_000), commit: z.boolean().default(false) }).parse(req.body);
+  const actor = actorOf(req);
+  let plan;
+  try { plan = await planShiftImport(body.csv, londonDateKey(new Date()), await trackingStart()); } catch (error: any) {
+    if (error?.statusCode) fail(error.statusCode, error.message);
+    throw error;
+  }
+  if (!body.commit) return res.json({ ok: true, data: { ...plan, committed: false } });
+  if (plan.summary.errors) fail(400, 'Fix the lines with errors before importing.', { lines: plan.lines });
+  if (!plan.summary.toImport) fail(409, 'Nothing to import: every line is already in or left out.', { lines: plan.lines });
+  const done = await commitShiftImport(plan.lines, actor);
+  res.status(201).json({ ok: true, data: { ...plan, committed: true, ...done } });
 }));
 
 // ── Pay run ───────────────────────────────────────────────────────────────

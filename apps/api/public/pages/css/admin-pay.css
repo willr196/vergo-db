@@ -48,3 +48,11 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
   .pay-header-rate { text-align: left; }
   .pay-form .form-group.wide { grid-column: auto; }
 }
+
+/* Import past shifts */
+.pay-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .82rem; }
+.pay-import-table { max-height: 46vh; overflow: auto; border: 1px solid var(--as-border, #2a2a2a); border-radius: 6px; margin-top: 10px; }
+.pay-import-table table { width: 100%; }
+.pay-import-table td, .pay-import-table th { padding: 6px 8px; font-size: .82rem; vertical-align: top; }
+.pay-import-summary { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 12px; font-size: .9rem; }
+.pay-import-table .nowrap { white-space: nowrap; }

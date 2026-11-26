@@ -407,6 +407,7 @@ const LARGE_JSON_ROUTES: Array<[string, string]> = [
   ['/api/v1/user/profile/avatar', '2mb'], // a photo up to 1MB
   ['/api/v1/web/worker/profile/avatar', '2mb'],
   ['/api/v1/ops/payroll-history/import', '5mb'], // a CSV up to 2,000,000 characters
+  ['/api/v1/ops/staff-pay/import', '5mb'], // the same
   ['/api/v1/ops/legacy-import', '12mb'], // a desktop backup up to 4,500,000 characters
   ['/api/v1/scheduling/restore', '12mb'], // the same, up to 5,000,000
 ];

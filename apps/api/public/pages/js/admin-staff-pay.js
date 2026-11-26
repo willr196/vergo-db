@@ -137,12 +137,88 @@
     var a = e.target.closest('[data-action]');
     if (!a) return;
     if (a.dataset.action === 'reload') load();
+    if (a.dataset.action === 'import') openImport();
     if (a.dataset.action === 'export-csv') {
       AdminCore.exportCSV(visible().map(function (r) {
         return { Name: r.name, Email: r.email || '', 'Usual rate': r.payRate || '', 'Owed now': r.owedNow, 'Shifts owed': r.owedShifts, 'Next shift': r.nextShift || '' };
       }), 'staff-pay-' + P.todayLondon());
     }
   });
+
+  // ── Import past shifts ──────────────────────────────────
+  // Preview first: the server matches each line to a client and a worker and
+  // says what it will do; Import sends the same text again with commit.
+
+  var RESULT = {
+    import: ['Will import', 'badge-HIRED'], duplicate: ['Already in, skipped', 'badge-muted'],
+    no_worker: ['Left out', 'badge-warning'], no_client: ['Left out', 'badge-warning'], error: ['Error', 'badge-REJECTED'],
+  };
+
+  function openImport() {
+    el('import-preview').innerHTML = '';
+    el('import-go').disabled = true;
+    el('import-modal').classList.remove('d-none');
+    el('import-csv').focus();
+  }
+  function closeImport() { el('import-modal').classList.add('d-none'); }
+
+  function renderImport(d) {
+    var s = d.summary;
+    var head = d.committed
+      ? '<strong>Imported ' + d.created + ' shift' + (d.created === 1 ? '' : 's') + '</strong> onto ' + d.jobs.length + ' Ops booking' + (d.jobs.length === 1 ? '' : 's') + '.'
+      : '<strong>' + s.toImport + ' to import</strong> onto ' + s.jobs + ' Ops booking' + (s.jobs === 1 ? '' : 's') + ', ' + P.money(s.pay) + ' of pay: '
+        + s.paid + ' paid, ' + s.unpaid + ' unpaid (' + P.money(s.owed) + ' will show as owed).';
+    var notes = [];
+    if (s.duplicates) notes.push(s.duplicates + ' already in');
+    if (s.leftOut) notes.push(s.leftOut + ' left out (no matching worker or client)');
+    if (s.errors) notes.push('<span class="text-error">' + s.errors + ' with errors: fix them to import</span>');
+    if (s.beforeTracking) notes.push(s.beforeTracking + ' dated before "Count shifts from", so stored but not counted in pay');
+    var rowsHtml = d.lines.map(function (l) {
+      var r = RESULT[l.result] || [l.result, 'badge-muted'];
+      var shown = d.committed && l.result === 'import' ? 'Imported' : r[0];
+      return '<tr><td class="text-muted">' + l.line + '</td><td class="nowrap">' + (/^\d{4}-\d{2}-\d{2}$/.test(l.date) ? P.day(l.date) : esc(l.date)) + '</td>'
+        + '<td>' + esc(l.workerName) + (l.matchedAs && l.matchedAs.toLowerCase() !== l.workerName.toLowerCase() ? '<div class="text-muted fs-sm">&rarr; ' + esc(l.matchedAs) + '</div>' : '') + '</td>'
+        + '<td class="num">' + (l.hours == null ? '-' : esc(String(l.hours))) + '</td>'
+        + '<td class="num">' + (l.payRate == null ? '-' : P.rate(String(l.payRate.toFixed(2)))) + '</td>'
+        + '<td class="num">' + P.money(l.pay) + '</td>'
+        + '<td class="nowrap">' + (l.paidOn ? P.day(l.paidOn) : '<span class="text-muted">Unpaid</span>') + '</td>'
+        + '<td><span class="badge ' + r[1] + '">' + esc(shown) + '</span>' + (l.detail ? '<div class="text-muted fs-sm">' + esc(l.detail) + '</div>' : '') + '</td></tr>';
+    }).join('');
+    el('import-preview').innerHTML = '<div class="pay-import-summary"><div>' + head + '</div>' + (notes.length ? '<div class="text-muted">' + notes.join(' · ') + '</div>' : '') + '</div>'
+      + '<div class="pay-import-table"><table><thead><tr><th>Line</th><th>Date</th><th>Worker</th><th class="num">Hours</th><th class="num">Rate</th><th class="num">Pay</th><th>Paid</th><th>Result</th></tr></thead><tbody>' + rowsHtml + '</tbody></table></div>';
+    el('import-go').disabled = d.committed || !s.toImport || s.errors > 0;
+  }
+
+  async function sendImport(commit) {
+    var csv = el('import-csv').value;
+    if (!csv.trim()) { AdminCore.notify('Choose a CSV file or paste one first.', 'error'); return; }
+    var btn = el(commit ? 'import-go' : 'import-check');
+    btn.disabled = true;
+    try {
+      var d = await AdminCore.fetchJSON('/api/v1/ops/staff-pay/import', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ csv: csv, commit: commit }),
+      });
+      renderImport(d);
+      if (commit) { AdminCore.notify('Imported ' + d.created + ' shifts', 'success'); load(); }
+    } catch (e) {
+      AdminCore.notify((commit ? 'Could not import: ' : 'Could not preview: ') + e.message, 'error');
+    } finally {
+      if (!commit) btn.disabled = false;
+    }
+  }
+
+  el('import-file').addEventListener('change', function (e) {
+    var file = e.target.files[0];
+    if (!file) return;
+    file.text().then(function (t) { el('import-csv').value = t; el('import-go').disabled = true; sendImport(false); });
+  });
+  el('import-csv').addEventListener('input', function () { el('import-go').disabled = true; });
+  el('import-check').addEventListener('click', function () { sendImport(false); });
+  el('import-go').addEventListener('click', function () { sendImport(true); });
+  el('import-modal').addEventListener('click', function (e) {
+    if (e.target === el('import-modal') || e.target.closest('[data-import-close]')) closeImport();
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !el('import-modal').classList.contains('d-none')) closeImport(); });
 
   AdminCore.checkAuth().then(function (s) { if (s) load(); });
 }());

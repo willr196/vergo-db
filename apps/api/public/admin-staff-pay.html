@@ -9,7 +9,7 @@
   <meta name="robots" content="noindex, nofollow">
   <link rel="stylesheet" href="/pages/css/admin-fonts.css">
   <link rel="stylesheet" href="/pages/css/admin-shared.css?v=13">
-  <link rel="stylesheet" href="/pages/css/admin-pay.css?v=1">
+  <link rel="stylesheet" href="/pages/css/admin-pay.css?v=2">
 </head>
 <body class="as-panel">
   <a href="#as-content" class="as-skip-link">Skip to main content</a>
@@ -81,6 +81,7 @@
           <div class="as-toolbar-left"><span id="staff-count" class="text-muted fs-sm">Loading…</span></div>
           <div class="as-toolbar-right">
             <a href="/ops#/workers" class="btn btn-ghost btn-sm">Ops roster</a>
+            <button class="btn btn-ghost btn-sm" data-action="import">Import past shifts</button>
             <button class="btn btn-ghost btn-sm" data-action="export-csv">&darr; CSV</button>
           </div>
         </div>
@@ -101,9 +102,26 @@
     </div>
   </div>
 
+  <div class="modal-backdrop d-none" id="import-modal" role="dialog" aria-modal="true" aria-labelledby="import-title">
+    <div class="modal modal-lg">
+      <div class="modal-header"><h2 id="import-title">Import past shifts</h2><button class="modal-close" data-import-close aria-label="Close">&times;</button></div>
+      <div class="modal-body">
+        <p class="fs-sm mb-2">For hours tracked outside the admin, such as a client's weekly sheet. One line per person per day, or per week dated its Monday. Columns:
+          <span class="pay-mono">client, date, worker_name, hours, pay_rate</span> (required) and
+          <span class="pay-mono">worker_email, charge_rate, paid_on, pay_reference, notes, job_label, job_notes, invoice_ref, invoiced_on, client_paid_on</span>.
+          Dates as YYYY-MM-DD or DD/MM/YYYY.</p>
+        <p class="text-muted fs-sm mb-2">Lines for one client and date become one Ops booking with each person's shift worked, and marked paid when <em>paid_on</em> is filled in. Pay is hours &times; pay rate, with no minimum. Nobody is notified. A worker not on the roster is left out: add them in Ops and import the same file again; lines already in are skipped.</p>
+        <div class="form-group mb-2"><label class="as-label" for="import-file">CSV file</label><input class="as-input" type="file" id="import-file" accept=".csv,text/csv"></div>
+        <div class="form-group mb-2"><label class="as-label" for="import-csv">Or paste CSV</label><textarea class="as-input pay-mono" id="import-csv" rows="6" spellcheck="false"></textarea></div>
+        <div id="import-preview"></div>
+      </div>
+      <div class="modal-footer"><button class="btn btn-ghost" data-import-close>Close</button><button class="btn btn-ghost" id="import-check">Preview</button><button class="btn btn-primary" id="import-go" disabled>Import</button></div>
+    </div>
+  </div>
+
   <script src="/js/admin-core.js"></script>
   <script src="/js/admin-nav.js"></script>
   <script src="/pages/js/admin-pay-common.js?v=1"></script>
-  <script src="/pages/js/admin-staff-pay.js?v=1"></script>
+  <script src="/pages/js/admin-staff-pay.js?v=2"></script>
 </body>
 </html>
