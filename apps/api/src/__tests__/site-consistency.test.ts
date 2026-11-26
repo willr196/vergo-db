@@ -276,10 +276,12 @@ const BUDGETS: Record<string, number> = {
   // 250 plus the three Recent work entries the owner asked for on /hire (Nov 2026).
   '/hire': 315,
   '/birmingham': 225,
-  '/hire/waiting-staff': 160,
-  '/hire/bar-staff': 160,
-  '/hire/kitchen-porters': 160,
-  '/hire/weddings': 180,
+  // The four main role pages: their old budgets (160, 160, 160, 180) plus the
+  // three folded FAQs the owner added for search depth (Nov 2026; SIX_FAQS).
+  '/hire/waiting-staff': 220,
+  '/hire/bar-staff': 230,
+  '/hire/kitchen-porters': 205,
+  '/hire/weddings': 240,
   '/hire/production-catering': 200,
   '/hire/corporate-events': 215,
   '/hire/cleaners': 180,
@@ -323,7 +325,11 @@ test('every page stays inside its word budget', () => {
   assert.deepEqual(problems, []);
 });
 
-test('paragraphs run to two sentences at most, and FAQs to three', () => {
+// A folded answer doesn't slow a scan, so the owner gave the four main role
+// pages six FAQs instead of three, for search depth (Nov 2026).
+const SIX_FAQS = new Set(['/hire/waiting-staff', '/hire/bar-staff', '/hire/kitchen-porters', '/hire/weddings']);
+
+test('paragraphs run to two sentences at most, and FAQs to three (six on the main role pages)', () => {
   const problems: string[] = [];
   for (const p of pages.filter((x) => !isExempt(x) && !STYLE_FREE.has(x.url))) {
     const main = all(p.root, byTag('main'))[0];
@@ -338,7 +344,7 @@ test('paragraphs run to two sentences at most, and FAQs to three', () => {
       if (sentences.length > 2) problems.push(`${p.rel}: ${sentences.length} sentences: "${t.slice(0, 70)}…"`);
     }
     const faqs = all(main, hasClass('faq')).length;
-    if (faqs > 3) problems.push(`${p.rel}: ${faqs} FAQs`);
+    if (faqs > (SIX_FAQS.has(p.url) ? 6 : 3)) problems.push(`${p.rel}: ${faqs} FAQs`);
   }
   assert.deepEqual(problems, []);
 });

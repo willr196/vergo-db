@@ -25,6 +25,18 @@
     {
       "question": "Can you cover a shift at short notice?",
       "answer": "Ask whatever the date. We take a lot of overflow work."
+    },
+    {
+      "question": "Do you have experienced cocktail bartenders?",
+      "answer": "Yes, ask for Premium: {{PREMIUM_DEFINITION}}"
+    },
+    {
+      "question": "Can you run the whole bar, drinks included?",
+      "answer": "Yes, as a <a href=\"/book-an-event\">full event</a>: the drinks through a bar partner we trust, staffed by us."
+    },
+    {
+      "question": "Are your bar staff employed or self-employed?",
+      "answer": "{{EMPLOYMENT_SHORT}}"
     }
   ],
   "hire/kitchen-porters": [
@@ -39,6 +51,18 @@
     {
       "question": "Can we book the same porters every week?",
       "answer": "Where the pattern is regular, we send the same people."
+    },
+    {
+      "question": "Can you send chefs as well?",
+      "answer": "Yes. Chefs and kitchen porters go on the same booking: see <a href=\"/hire/event-chefs\">event chefs</a>."
+    },
+    {
+      "question": "Do you staff production kitchens?",
+      "answer": "Yes, for caterers feeding cast and crew on film and TV shoots. See <a href=\"/hire/production-catering\">production catering</a>."
+    },
+    {
+      "question": "Do you cover Birmingham?",
+      "answer": "Yes: see <a href=\"/birmingham\">event staff in Birmingham</a>."
     }
   ],
   "hire/production-catering": [
@@ -151,6 +175,18 @@
     {
       "question": "Can we ask for the same staff again?",
       "answer": "Yes, by name. Anyone who wasn't right won't be sent again."
+    },
+    {
+      "question": "Can you provide silver service staff?",
+      "answer": "Yes, ask for Premium: {{PREMIUM_DEFINITION}}"
+    },
+    {
+      "question": "What will the staff wear?",
+      "answer": "Your dress code. Send it with the brief and they arrive dressed for it."
+    },
+    {
+      "question": "Are your staff employed or self-employed?",
+      "answer": "{{EMPLOYMENT_SHORT}}"
     }
   ],
   "hire/weddings": [
@@ -165,6 +201,18 @@
     {
       "question": "Who do the staff take direction from?",
       "answer": "Whoever you tell us: planner, caterer, venue or you."
+    },
+    {
+      "question": "Can you do the food and bar as well?",
+      "answer": "Yes, as a <a href=\"/book-an-event\">full event</a>: food and bar through caterers and bar partners we trust, staffed by us."
+    },
+    {
+      "question": "Can we have more experienced staff on the day?",
+      "answer": "Yes, ask for Premium: {{PREMIUM_DEFINITION}}"
+    },
+    {
+      "question": "What will the staff wear?",
+      "answer": "Whatever suits the day. Send your dress code with the brief and they arrive dressed for it."
     }
   ],
   "special-events/christmas": [

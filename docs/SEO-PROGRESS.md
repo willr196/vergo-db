@@ -84,13 +84,13 @@ so the brief's defaults stand except where the code overruled them:
 2. **Google Business Profile.** It is what ranks in the map results, which the
    site can't do for itself: add Birmingham as a service area, and ask every
    client for a review after the event.
-3. **The role pages are short by design.** The word budgets in
-   `site-consistency.test.ts` hold them to 160 to 215 words, of which 100 to
-   190 are their own; the rest is the shared rate, guarantee and enquiry
-   blocks. If they should compete for searches like "waiting staff hire London"
-   against longer pages, raise the budget on the main role pages and supply
-   the facts (typical bookings, venues, a real example). The blog carries the
-   long answers meanwhile.
+3. **Role pages: more of your own facts.** Will chose folded FAQs for depth
+   (26 Nov 2026): waiting staff, bar staff, kitchen porters and weddings carry
+   six instead of three, answers closed so the pages still scan in 30 seconds
+   (migration `20261126120000_more_faqs_for_main_role_pages`). They are built
+   only from facts already on the site. Real specifics (typical bookings,
+   venues, an example) would add more: they go in as FAQs in Admin > Site
+   content, or on the pages if the budgets are raised.
 
 Closed: payment terms, cancellation charges and employment status (answered
 above); terms v2 is live (no £18.50 or VAT on /terms, Nov 2026); `www` 301s to

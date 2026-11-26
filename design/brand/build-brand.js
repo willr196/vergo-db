@@ -1,5 +1,6 @@
-// Builds the site's brand files: the icons (favicon, touch icon, logo.png, the
-// web manifest's icons) and the per-page share cards in images/og/.
+// Builds the brand files: the site's icons (favicon, touch icon, logo.png, the
+// web manifest's icons), the per-page share cards in images/og/, and the phone
+// app's icon, Android icon, splash image and web favicon (apps/mobile/assets).
 // Run from the repo root:  node design/brand/build-brand.js
 // Needs Chrome (the cards and the V are set in the site's own fonts, so they
 // are rendered by a browser) and apps/api's sharp. See README.md here.
@@ -29,10 +30,12 @@ html, body { margin: 0; overflow: hidden; }`;
 // The placeholder mark until the new logo: a V in the site's heading serif,
 // green on charcoal (the green of "Wherever you go, VERGO."). `heavy` thickens
 // the hairlines for the favicon sizes, where they would otherwise vanish.
-const iconHtml = (size, heavy) => `<!doctype html><html><head><style>${FONTS}
-html, body { width: ${size}px; height: ${size}px; background: ${T.bg}; }
+// `scale` shrinks the V inside the same square, and `clear` leaves the square
+// transparent, for the app's Android icon and splash (app.json sets the colour).
+const iconHtml = (size, heavy, { scale = 1, clear = false } = {}) => `<!doctype html><html><head><style>${FONTS}
+html, body { width: ${size}px; height: ${size}px; background: ${clear ? 'transparent' : T.bg}; }
 .v { width: ${size}px; height: ${size}px; display: flex; align-items: center; justify-content: center; box-sizing: border-box;
-  padding-top: ${Math.round(size * 0.066)}px; font-family: 'Instrument Serif'; font-size: ${Math.round(size * 0.84)}px; line-height: 1; color: ${T.accent};
+  padding-top: ${Math.round(size * 0.066 * scale)}px; font-family: 'Instrument Serif'; font-size: ${Math.round(size * 0.84 * scale)}px; line-height: 1; color: ${T.accent};
   ${heavy ? `-webkit-text-stroke: ${(size * 0.022).toFixed(1)}px ${T.accent};` : ''} }
 </style></head><body><div class="v">V</div></body></html>`;
 
@@ -100,9 +103,11 @@ async function withChrome(fn) {
     const send = (method, params = {}) => new Promise((r) => { const n = ++id; pending.set(n, r); ws.send(JSON.stringify({ id: n, method, params })); });
     await send('Page.enable');
     const tmp = fs.mkdtempSync(path.join(require('os').tmpdir(), 'vergo-brand-'));
-    const shot = async (html, w, h) => {
+    const shot = async (html, w, h, { clear = false } = {}) => {
       const file = path.join(tmp, `${++id}.html`); fs.writeFileSync(file, html);
       await send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false });
+      // Without an override the page's canvas is white, so "transparent" would render white.
+      await send('Emulation.setDefaultBackgroundColorOverride', clear ? { color: { r: 0, g: 0, b: 0, a: 0 } } : {});
       const loaded = new Promise((r) => listeners.push((d) => d.method === 'Page.loadEventFired' && r()));
       await send('Page.navigate', { url: 'file:///' + file.replace(/\\/g, '/') });
       await loaded;
@@ -144,6 +149,17 @@ async function withChrome(fn) {
       off += buf.length;
     });
     fs.writeFileSync(P('apps/api/public/favicon.ico'), Buffer.concat([head, ...frames.map((f) => f[1])]));
+
+    // The phone app (apps/mobile/app.json sets #1C1F22 behind the clear ones).
+    // The store icon is opaque: iOS refuses an icon with transparency. Android
+    // crops its icon to a circle 61% of the square across, so the V shrinks to
+    // keep its top corners inside it; the splash shows its image whole, smaller.
+    const MOBILE = 'apps/mobile/assets';
+    const clearV = async (scale) => sharp(await shot(iconHtml(1024, false, { scale, clear: true }), 1024, 1024, { clear: true })).png({ compressionLevel: 9 }).toBuffer();
+    fs.writeFileSync(P(`${MOBILE}/icon.png`), await at(master, 1024).removeAlpha().png({ compressionLevel: 9 }).toBuffer());
+    fs.writeFileSync(P(`${MOBILE}/adaptive-icon.png`), await clearV(0.75));
+    fs.writeFileSync(P(`${MOBILE}/splash-icon.png`), await clearV(0.6));
+    fs.writeFileSync(P(`${MOBILE}/favicon.png`), await at(heavy, 48).removeAlpha().png({ compressionLevel: 9 }).toBuffer());
 
     // Share cards.
     for (const c of CARDS) {

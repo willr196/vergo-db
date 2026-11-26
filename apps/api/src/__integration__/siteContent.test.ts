@@ -11,6 +11,7 @@ import path from 'node:path';
 import { prisma, resetDatabase, disconnect } from './helpers';
 import { PRICING } from '../config/pricing';
 import { refreshContent, resetContentForTests, siteContent } from '../site/store';
+import { defaultFaqs } from '../site/defaults';
 import { renderBlock, renderView } from '../site/view';
 
 const API_DIR = path.resolve(__dirname, '..', '..', '..');
@@ -52,7 +53,8 @@ test('the seed copies the site in, once, and the store then reads the database',
   const content = siteContent();
   assert.equal(content.source, 'database');
   assert.equal(content.testimonials.length, testimonials);
-  assert.equal(content.faqs['hire/weddings'].length, 3);
+  // Seeded twice, held once: as many as the defaults, not double.
+  assert.equal(content.faqs['hire/weddings'].length, defaultFaqs()['hire/weddings'].length);
 });
 
 test('a rate changed in the database reaches the rate block', async () => {

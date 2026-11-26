@@ -26,6 +26,15 @@ renders them) and uses apps/api's sharp.
 | `apps/api/public/logo.png` | structured data `logo` (Organization, blog publisher), 512px |
 | `apps/api/public/images/icons/vergo-192.png`, `-512.png` | web manifest (`site.webmanifest`) |
 | `apps/api/public/images/og/*.jpg` | per-page share cards, 1200x630 |
+| `apps/mobile/assets/icon.png` | the phone app's icon, 1024, opaque (iOS refuses transparency) |
+| `apps/mobile/assets/adaptive-icon.png` | Android's icon: the V alone, small enough for its round crop |
+| `apps/mobile/assets/splash-icon.png` | the app's splash: the V alone, smaller |
+| `apps/mobile/assets/favicon.png` | the app's web build, 48px |
+
+The clear app images sit on `#1C1F22`, set in `apps/mobile/app.json` (the
+splash and Android icon `backgroundColor`). The app's own screens keep their
+gold-on-light palette. A changed app icon reaches phones only with a new app
+build.
 
 The share cards' words are in the `CARDS` list in the script, taken from each
 page's own heading and opening line. They carry no prices and no promises: a
@@ -45,10 +54,3 @@ Christmas tree and New Year burst from `apps/api/public/images/special-events`.
 4. Run the script. The favicon, touch icon, `logo.png` and the cards are served
    `no-cache` (`apps/api/src/index.ts`), so replacing them in place is enough;
    social sites keep their copy of a card until the page is re-scraped.
-
-## Not done here
-
-The mobile app (`apps/mobile/assets/icon.png`, `adaptive-icon.png`,
-`splash-icon.png`, `favicon.png`) still carries the gold V. The app's own
-palette is gold on light, so its icon is a separate decision, and it only
-changes with a new app build.
