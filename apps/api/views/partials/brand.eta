@@ -1,2 +1,3 @@
-<%/* The V mark is a background image, so the link's only text is the word; aria-label names where it goes. */%>
+<%/* The brand is the word. The mark slot shows only on seasonal pages, where special-events.css puts the tree or the
+     New Year burst in it (the gold V mark was retired on 26 Nov 2026). aria-label names where the link goes. */%>
 <a class="brand" href="/" aria-label="VERGO home"><span class="brand-mark" aria-hidden="true"></span><span class="brand-word" aria-hidden="true">VERGO</span></a>

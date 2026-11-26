@@ -75,27 +75,59 @@ so the brief's defaults stand except where the code overruled them:
 
 ## TODO for Will
 
-1. **Publish terms v2 to the live database.** `/terms` renders from
-   `/api/v1/terms`, not from the HTML, and production still serves **v1**, which
-   reads "£18.50 per hour, per person, plus VAT". That is the wrong rate, and
-   VERGO is not VAT registered. The repo has had the corrected text since July;
-   the database was never re-seeded. Run `npm run seed:terms` against production
-   (it publishes v2 with the new cancellation tiers). Until then the live terms
-   page contradicts every other page.
-2. **Halloween page after 31 October.** Switch it to "now booking for next
-   year" wording and keep the page live so it ranks next year. Not a build
-   task yet; say when.
-3. **Search Console verification.** `google153cacaf2b1d1296.html` was deleted
-   in Nov 2025. If the property was verified by that file, re-verify (or ask
-   and it can be restored from git).
-4. Business Profile URL, founder lines, recent-work entries, dress code: any
-   time; the pages will not show those sections until they exist.
+1. **Search Console.** The site isn't verified by anything it serves: the old
+   `google153cacaf2b1d1296.html` is gone (404) and there is no verification
+   meta tag. Add vergoltd.com as a Domain property (a DNS TXT record at the
+   registrar, which no site change can break) and submit
+   `https://vergoltd.com/sitemap.xml`. Then Bing Webmaster Tools: "Import from
+   Google Search Console" carries the property and sitemap across.
+2. **Google Business Profile.** It is what ranks in the map results, which the
+   site can't do for itself: add Birmingham as a service area, and ask every
+   client for a review after the event.
+3. **The role pages are short by design.** The word budgets in
+   `site-consistency.test.ts` hold them to 160 to 215 words, of which 100 to
+   190 are their own; the rest is the shared rate, guarantee and enquiry
+   blocks. If they should compete for searches like "waiting staff hire London"
+   against longer pages, raise the budget on the main role pages and supply
+   the facts (typical bookings, venues, a real example). The blog carries the
+   long answers meanwhile.
 
-Closed: payment terms, cancellation charges and employment status are answered
-above. Password resets and the other login flows are out of scope: Will is not
-doing logins yet.
+Closed: payment terms, cancellation charges and employment status (answered
+above); terms v2 is live (no £18.50 or VAT on /terms, Nov 2026); `www` 301s to
+the apex; the Business Profile is in the organisation's `sameAs`; Halloween
+301s to /special-events. Password resets and the other login flows are out of
+scope: Will is not doing logins yet.
 
 ## Phase log
+
+### SEO audit (2026-11-26)
+
+Every sitemap page plus the five noindex pages, crawled as served. Titles,
+descriptions, canonicals, og tags, one H1, alt text, breadcrumbs and JSON-LD
+were sound; unknown URLs return a real 404; `/hire/` and `www` 301 to the
+canonical; robots.txt lets the AI search crawlers in.
+
+- Sitemap dates had stopped moving: `tools/sitemap-lastmod.mjs` hadn't run
+  since October, so 21 pages still claimed September or October. Run it before
+  committing page edits.
+- One entity each for the company and the founder. The homepage organisation
+  (`#organization`) gains `alternateName` "VERGO", its founder, and the
+  Companies House record in `sameAs` (built from the company number in
+  config). The About page's founder and every blog author are
+  `/about#founder`; the blog's publisher is `#organization` rather than a
+  separate organisation of the same name. Articles carry their image, and
+  WebSite carries `alternateName`, which Google reads for the site name.
+- The quote guide had one inbound link (the blog index); the PAYE post now
+  links it. A line on /hire would have broken its word budget.
+- A third-party search index still held the pre-September site in November
+  (/index.html, /jobs, /apply, the 2024 cost post, the old WhatsApp number,
+  "DBS-checked"), and an AI summary built on it called the employment terms
+  inconsistent. The redirects are right; that index hadn't recrawled.
+  `tools/indexnow.mjs` (key file `apps/api/public/<key>.txt`) asks Bing and
+  the other IndexNow engines to recrawl the sitemap and every retired URL. Run
+  it after a deploy that changes pages (docs/site-rollout.md, step 5).
+- Brand: the gold V is retired (design/brand/README.md). `logo.png`, the
+  icons and all 13 share cards are rebuilt by `design/brand/build-brand.js`.
 
 ### SEO audit (2026-10-02)
 

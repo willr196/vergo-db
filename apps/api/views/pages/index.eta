@@ -12,11 +12,12 @@
       "@type": "EmploymentAgency",
       "@id": "https://vergoltd.com/#organization",
       "name": "VERGO Staffing",
+      "alternateName": "VERGO",
       "legalName": `${it.t.LEGAL_NAME}`,
       "url": "https://vergoltd.com",
       "logo": {
         "@type": "ImageObject",
-        "url": "https://vergoltd.com/images/vergo-mark.jpg"
+        "url": "https://vergoltd.com/logo.png"
       },
       "image": "https://vergoltd.com/images/og/home.jpg",
       "description": "Event and hospitality staffing across London and Birmingham: waiting staff, bar staff, kitchen porters, runners, hosts and front of house, cleaners and security.",
@@ -27,9 +28,15 @@
         { "@type": "City", "name": "London" },
         { "@type": "City", "name": "Birmingham" }
       ],
+      "founder": {
+        "@type": "Person",
+        "@id": "https://vergoltd.com/about#founder",
+        "name": `${it.t.FOUNDER_NAME}`
+      },
       "sameAs": [
         `${it.t.INSTAGRAM_URL}`,
-        "https://maps.google.com/?cid=13724807393397816489"
+        "https://maps.google.com/?cid=13724807393397816489",
+        `https://find-and-update.company-information.service.gov.uk/company/${it.t.COMPANY_NUMBER}`
       ]
     },
     {
@@ -38,6 +45,7 @@
       "@id": "https://vergoltd.com/#website",
       "url": "https://vergoltd.com",
       "name": "VERGO Staffing",
+      "alternateName": "VERGO",
       "publisher": {
         "@id": "https://vergoltd.com/#organization"
       },
@@ -48,7 +56,6 @@
     <div class="home-hero-band">
     <section class="home-hero shell">
       <div class="home-hero-head">
-        <img class="home-logo" src="/images/vergo-mark-400.webp" width="600" height="600" alt="" fetchpriority="high">
         <div class="home-hero-centre">
           <h1>Event Staff Hire</h1>
           <%~ include('/partials/city-switch', { current: "london" }) %>

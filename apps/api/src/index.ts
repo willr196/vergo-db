@@ -959,12 +959,15 @@ app.use(express.static(publicDir, {
       // problem the stylesheets had above: when the V mark landed, returning
       // visitors kept the old favicon and touch icon for a week. Photographs are
       // never swapped like that, so they keep the long max-age. A new cut of a
-      // font would get a new file name, so fonts are cached for a year.
+      // font would get a new file name, so fonts are cached for a year. The
+      // share cards (images/og) are rebuilt in place too, by
+      // design/brand/build-brand.js, when the logo or a page's wording changes.
       const isBrandAsset =
         rel === 'favicon.ico' ||
         rel === 'apple-touch-icon.png' ||
         rel === 'logo.png' ||
-        rel.startsWith('images/vergo-mark');
+        rel.startsWith('images/icons/') ||
+        rel.startsWith('images/og/');
       res.setHeader(
         'Cache-Control',
         isBrandAsset ? 'public, no-cache'

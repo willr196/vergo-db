@@ -27,6 +27,7 @@
         ],
         "founder": {
           "@type": "Person",
+          "@id": "https://vergoltd.com/about#founder",
           "name": `${it.t.FOUNDER_NAME}`,
           "jobTitle": "Founder"
         }

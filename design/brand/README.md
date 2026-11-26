@@ -1,43 +1,54 @@
 # Brand assets
 
-`vergo-mark-master.png` is the master V mark: 1254x1254, gold on black, lossless.
-Nothing in the apps points at this file. It is kept so every derivative below
-can be rebuilt from one source rather than from a copy of a copy, and it is the
-file to upload anywhere that does its own resizing (Instagram, for one).
+The gold V mark was retired on 26 November 2026 (it is in git history if ever
+wanted). Until a new logo arrives, the brand is:
 
-The current cut (3 Oct 2026) replaced the first one. The generator delivered it
-inside a black disc with a grey rim on a grey-green square; the rim and the
-square were faded to black from r=505 to r=552 around the disc's centre
-(627,580). The gold stops at r=493, so nothing of the mark was touched. If a
-new upload arrives framed like that, do the same before saving it here.
+- **The wordmark**: "VERGO" set in the site's own type (Work Sans 600,
+  letter-spaced) in the header, the footer and the share cards. It is text,
+  not an image.
+- **A placeholder V** for the places that need a picture: browser tab, home
+  screen, Google's logo slot. A V in Instrument Serif (the site's heading
+  serif), green #6FC29B on charcoal #1C1F22: the colours and type of "Wherever
+  you go, VERGO."
 
-Everything else is generated from it with `node design/brand/build-mark.js`
-(from the repo root):
+Everything here is built by one script, from the repo root:
 
-| Derivative | Where | Built as |
-| --- | --- | --- |
-| `apps/api/public/images/vergo-mark.jpg` | og:image, structured data | 1200px JPEG, quality 88 |
-| `apps/api/public/images/vergo-mark-600.webp`, `-400.webp` | homepage hero | WebP, quality 85 |
-| `apps/api/public/images/vergo-mark-72.png` | the mark in the site header | 72px, 256-colour PNG |
-| `apps/api/public/images/og/*.jpg` | per-page share cards | 80px disc painted over the top-left mark |
-| `apps/api/public/apple-touch-icon.png` | iOS home screen | 180px, 256-colour PNG |
-| `apps/api/public/favicon.ico` | browser tab | 16/32/48 PNGs in one .ico |
-| `apps/api/public/logo.png` | legacy URL, kept alive | 512px, 256-colour PNG |
-| `apps/mobile/assets/icon.png` | app launcher icon | 1024px, 256-colour PNG |
-| `apps/mobile/assets/adaptive-icon.png` | Android adaptive icon | 512px, 256-colour PNG |
-| `apps/mobile/assets/splash-icon.png` | app splash | 512px, 256-colour PNG |
-| `apps/mobile/assets/favicon.png` | Expo web favicon | 48px PNG |
+    node design/brand/build-brand.js
 
-The mark is gold on black with a lot of gradient texture, which a 24-bit PNG
-cannot compress: the 1024 icon would be well over 1MB. Reduced to a 256-colour
-palette (no dithering) it is about 330KB, with no visible difference. Keep that
-in mind if you change how any of them are built.
+It needs Chrome (the V and the cards are set in the site's fonts, so a browser
+renders them) and uses apps/api's sharp.
 
-The site serves the favicon, touch icon, `logo.png` and `images/vergo-mark*`
-with `Cache-Control: no-cache` (see the static handler in
-`apps/api/src/index.ts`), so replacing them in place is enough. The OG cards
-are cached for a week like other images, and social sites keep their own copy
-until the page is re-scraped.
+| File | Used for |
+| --- | --- |
+| `design/brand/vergo-v.png` | 1024px V, to upload anywhere that does its own resizing |
+| `apps/api/public/favicon.ico` | browser tab: 16/32/48 in one .ico (strokes thickened so the V survives at 16px) |
+| `apps/api/public/apple-touch-icon.png` | iOS home screen, 180px |
+| `apps/api/public/logo.png` | structured data `logo` (Organization, blog publisher), 512px |
+| `apps/api/public/images/icons/vergo-192.png`, `-512.png` | web manifest (`site.webmanifest`) |
+| `apps/api/public/images/og/*.jpg` | per-page share cards, 1200x630 |
 
-If the mark ever exists as a vector, rebuild these from it instead. Every PNG
-here would drop to a few KB.
+The share cards' words are in the `CARDS` list in the script, taken from each
+page's own heading and opening line. They carry no prices and no promises: a
+card is cached by every site it has been shared to, so a figure on it outlives
+the rate. (The old home card still said £18.50 and "the same day" long after
+both changed.) About carries the founder photo; the seasonal cards carry the
+Christmas tree and New Year burst from `apps/api/public/images/special-events`.
+
+## When the new logo arrives
+
+1. Put the master here (a vector if possible: every PNG would then be a few KB).
+2. In `build-brand.js`, replace the V in `iconHtml` with the logo, and the
+   "VERGO" `.wordmark` in `cardHtml` if the logo includes the name.
+3. If the header should show it, give `.brand-mark` in
+   `apps/api/public/vergo-site.css` a background and `display: block` (the
+   seasonal pages already do that with their own art).
+4. Run the script. The favicon, touch icon, `logo.png` and the cards are served
+   `no-cache` (`apps/api/src/index.ts`), so replacing them in place is enough;
+   social sites keep their copy of a card until the page is re-scraped.
+
+## Not done here
+
+The mobile app (`apps/mobile/assets/icon.png`, `adaptive-icon.png`,
+`splash-icon.png`, `favicon.png`) still carries the gold V. The app's own
+palette is gold on light, so its icon is a separate decision, and it only
+changes with a new app build.

@@ -92,6 +92,8 @@ This is not legal or tax advice, and it is not a substitute for it. If you are u
 
 A supplier who cannot answer those quickly is telling you something.
 
+For the rest of the quote, line by line, see [how to read an event staffing quote](/blog/how-to-read-event-staffing-quote).
+
 ## What this means if you are booking staff
 
 If you book hospitality staff through us, the answer to all five is the same. They are PAYE on zero-hours employment contracts, holiday pay is inside the rate at 12.07 per cent, we hold both insurances, we check right to work for everyone, and if somebody cannot make a shift we tell you and arrange a suitable replacement wherever we can. You only pay for hours actually worked.

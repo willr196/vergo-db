@@ -277,15 +277,10 @@ p:last-child { margin-bottom: 0; }
   flex-shrink: 0;
 }
 .brand:hover { color: var(--text); }
-/* The V mark is an image, blown up to 124% and clipped to a circle so the V
-   fills the 30px rather than sitting in its own padding. */
-.brand-mark {
-  width: 30px;
-  height: 30px;
-  flex-shrink: 0;
-  border-radius: 50%;
-  background: transparent url('/images/vergo-mark-72.png') center / 124% no-repeat;
-}
+/* The brand is the word: the gold V mark was retired on 26 Nov 2026. The
+   mark slot stays for seasonal pages, which put their own art in it
+   (special-events.css); everywhere else it takes no room. */
+.brand-mark { display: none; width: 30px; height: 30px; flex-shrink: 0; }
 
 .site-nav {
   display: flex;
@@ -535,11 +530,13 @@ p:last-child { margin-bottom: 0; }
 }
 @media (max-width: 640px) {
   .site-header--focused .site-header-inner { gap: 14px; }
-  .site-header--focused .brand-word { display: none; }
 }
 @media (max-width: 480px) {
   .site-header--focused .nav-call-number { display: none; }
   .site-header--focused .nav-call-short { display: inline; }
+  /* The word, the way back and the phone on one row of a 375px screen. */
+  .site-header--focused .brand { font-size: 14px; letter-spacing: 0.16em; }
+  .site-header--focused .site-header-inner { gap: 12px; }
 }
 
 /* Buttons */
@@ -629,44 +626,27 @@ p:last-child { margin-bottom: 0; }
   position: relative;
   background: radial-gradient(110% 80% at 50% 0%, rgba(var(--accent-rgb), 0.14), rgba(var(--accent-rgb), 0) 70%);
 }
-/* The hero is a masthead: the V mark top left and the heading, city switch
-   and slogan centred. The equal outer columns keep the middle on the page's
-   centre line. On a phone the mark takes the top row and the middle drops
-   below. The pitch and buttons follow the three cards. */
+/* The hero is a masthead: the heading, city switch and slogan centred. The
+   pitch and buttons follow the three cards. */
 .home-hero { padding-block: 48px 32px; }
 .home-hero-head {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
-  grid-template-areas: "logo centre .";
+  grid-template-areas: ". centre .";
   align-items: center;
   gap: clamp(16px, 3vw, 28px);
 }
 .home-hero-centre { grid-area: centre; text-align: center; }
 .home-hero-head h1 { margin: 0; }
-/* On a phone the header already carries the V mark a few pixels above, so
-   the hero drops its own: that lifts the cards (and "Hire staff") a screen
-   section higher. */
+/* One centred column on a phone. */
 @media (max-width: 640px) {
   .home-hero-head {
     grid-template-columns: 1fr;
     grid-template-areas: "centre";
   }
 }
-/* The V mark is gold on black, so on the charcoal page it sits as a round
-   badge. */
-.home-logo {
-  grid-area: logo;
-  justify-self: start;
-  display: block;
-  width: clamp(72px, 12vw, 120px);
-  height: auto;
-  border-radius: 50%;
-  box-shadow: 0 0 0 1px var(--hairline-strong), 0 12px 32px rgba(0, 0, 0, 0.35);
-}
 @media (max-width: 640px) {
   .home-hero { padding-block: 32px 24px; }
-  /* After the rule above that sets display: block. */
-  .home-logo { display: none; }
 }
 
 /* Under the three cards: the pitch, the buttons and the same-day line. */
@@ -1253,14 +1233,6 @@ fieldset { border: none; padding: 0; margin: 0 0 18px; }
 
 /* /links, the Instagram bio page: one column of big buttons. */
 .links-page { max-width: 460px; padding-block: 48px 64px; text-align: center; }
-.links-mark {
-  display: block;
-  width: 72px;
-  height: 72px;
-  margin: 0 auto 18px;
-  border-radius: 50%;
-  background: transparent url('/images/vergo-mark-72.png') center / 124% no-repeat;
-}
 .links-page h1 { font-size: clamp(30px, 7vw, 40px); margin-bottom: 6px; }
 .links-slogan { color: var(--text-secondary); margin-bottom: 28px; }
 .links-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }

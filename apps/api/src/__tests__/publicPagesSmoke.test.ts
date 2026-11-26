@@ -198,10 +198,11 @@ test('pages revalidate on every view, and only vergoltd.com is indexable', async
     const html = await page.text();
     assert.equal(page.headers.get('cache-control'), 'public, max-age=0, s-maxage=60, stale-while-revalidate=30');
     assert.equal(page.headers.get('x-robots-tag'), null, 'the real domain stays indexable');
-    const img = html.match(/src="(\/images\/[^"]+\?v=[0-9a-f]{10})"/);
-    assert.ok(img, "the homepage logo is versioned");
+    // Any versioned asset will do: the site stylesheet is on every page.
+    const asset = html.match(/href="(\/vergo-site\.css\?v=[0-9a-f]{10})"/);
+    assert.ok(asset, 'the stylesheet is versioned');
     {
-      const res = await fetch(base + img[1]);
+      const res = await fetch(base + asset[1]);
       await res.arrayBuffer();
       assert.equal(res.headers.get('cache-control'), 'public, max-age=31536000, immutable');
     }

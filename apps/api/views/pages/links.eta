@@ -9,7 +9,6 @@
   header: { focused: "true", back: "/", label: "Full site" }
 }) %>
     <section class="links-page shell">
-      <span class="links-mark" aria-hidden="true"></span>
       <h1>VERGO Staffing</h1>
       <p class="links-slogan"><%= it.t.SLOGAN %></p>
       <ul class="links-list">

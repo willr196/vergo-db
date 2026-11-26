@@ -112,6 +112,7 @@ body.se-theme-christmas .se-concept-grid + .check-list { margin-top: 32px; }
   }
 }
 body.se-theme-christmas .brand-mark {
+  display: block;
   background: transparent url('/images/special-events/vergo-christmas-tree.svg') center / contain no-repeat;
   border: none;
   border-radius: 0;
@@ -181,6 +182,7 @@ body.se-theme-nye .se-hero { --se-hero-img: linear-gradient(transparent, transpa
   }
 }
 body.se-theme-nye .brand-mark {
+  display: block;
   background: transparent url('/images/special-events/vergo-new-year-burst.svg') center / contain no-repeat;
   border: none;
   border-radius: 0;

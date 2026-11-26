@@ -42,6 +42,10 @@ Then:
    message), the `/work/apply` form, and the book-an-event brief.
 4. Admin > Site content > **Import site content**. Nothing on the site should
    change; check `/hire` and `/hire/weddings` look the same.
+5. If public pages changed: `node tools/indexnow.mjs` (from the repo root). It
+   asks Bing, and the engines and assistants that search through Bing, to
+   recrawl now. Without it, a third-party index still held the pre-September
+   pages in November. Google ignores it and reads the sitemap.
 
 ## Rollback
 

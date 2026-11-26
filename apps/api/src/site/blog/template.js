@@ -19,7 +19,12 @@ const { escapeHtml, renderBlocks, renderInline } = require('./markdown');
 const ORIGIN = 'https://vergoltd.com';
 const OG_IMAGE = `${ORIGIN}/images/og/blog.jpg`;
 /** The square mark the homepage's organisation uses; a publisher logo, unlike the share banner. */
-const LOGO = `${ORIGIN}/images/vergo-mark.jpg`;
+const LOGO = `${ORIGIN}/logo.png`;
+
+/** The ids the homepage and About page give the company and its founder, so
+ *  search engines read the blog as theirs rather than a namesake's. */
+const ORG_ID = `${ORIGIN}/#organization`;
+const FOUNDER_ID = `${ORIGIN}/about#founder`;
 
 const AUTHOR = {
   name: 'Will Robb',
@@ -86,19 +91,31 @@ function articleJsonLd(post) {
     dateModified: post.updated,
     inLanguage: 'en-GB',
     mainEntityOfPage: { '@type': 'WebPage', '@id': `${ORIGIN}${post.route}` },
-    author: {
-      '@type': 'Person',
-      name: AUTHOR.name,
-      jobTitle: 'Founder',
-      worksFor: { '@type': 'Organization', name: 'VERGO Staffing' },
-    },
-    publisher: {
-      '@type': 'Organization',
-      name: 'VERGO Staffing',
-      legalName: 'Vergo Ltd',
-      url: ORIGIN,
-      logo: { '@type': 'ImageObject', url: LOGO },
-    },
+    image: OG_IMAGE,
+    author: authorJsonLd(),
+    publisher: publisherJsonLd(),
+  };
+}
+
+function authorJsonLd() {
+  return {
+    '@type': 'Person',
+    '@id': FOUNDER_ID,
+    name: AUTHOR.name,
+    url: `${ORIGIN}/about`,
+    jobTitle: 'Founder',
+    worksFor: { '@id': ORG_ID },
+  };
+}
+
+function publisherJsonLd() {
+  return {
+    '@type': 'Organization',
+    '@id': ORG_ID,
+    name: 'VERGO Staffing',
+    legalName: 'Vergo Ltd',
+    url: ORIGIN,
+    logo: { '@type': 'ImageObject', url: LOGO },
   };
 }
 
@@ -242,20 +259,14 @@ function renderIndex(posts) {
     name: 'VERGO Staffing blog',
     url: `${ORIGIN}/blog`,
     inLanguage: 'en-GB',
-    publisher: {
-      '@type': 'Organization',
-      name: 'VERGO Staffing',
-      legalName: 'Vergo Ltd',
-      url: ORIGIN,
-      logo: { '@type': 'ImageObject', url: LOGO },
-    },
+    publisher: publisherJsonLd(),
     blogPost: posts.map((post) => ({
       '@type': 'BlogPosting',
       headline: post.title,
       url: `${ORIGIN}${post.route}`,
       datePublished: post.published,
       dateModified: post.updated,
-      author: { '@type': 'Person', name: AUTHOR.name },
+      author: { '@type': 'Person', '@id': FOUNDER_ID, name: AUTHOR.name, url: `${ORIGIN}/about` },
     })),
   };
 
