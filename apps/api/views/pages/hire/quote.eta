@@ -43,7 +43,7 @@
         </form>
         <p class="quick-price-total" id="qpTotal" aria-live="polite">&mdash;</p>
         <p class="quick-price-note" id="qpNote"></p>
-        <a class="btn btn-quiet btn-block" href="#quoteForm">Book or ask below</a>
+        <a class="btn btn-quiet btn-block" href="#quoteForm" id="qpBook">Book or ask below</a>
       </aside>
 
       <form id="quoteForm" novalidate>
@@ -127,6 +127,7 @@
 
         <fieldset class="form-field" id="rolesField" aria-describedby="rolesHint">
           <legend>Staff needed, by role <span class="label-note">needed to book</span></legend>
+          <p class="quick-price-carry" id="qpCarry" role="status" hidden></p>
           <div class="role-count-grid">
             <div class="role-count-item">
               <label for="count-waiting">Waiting staff</label>

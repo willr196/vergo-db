@@ -54,6 +54,7 @@
         </label>
       </form>
       <p class="staff-count" id="jobCount" aria-live="polite"></p>
+      <h2 class="sr-only">Open jobs</h2>
       <ul class="staff-list" id="jobList" aria-live="polite"></ul>
       <p class="staff-empty" id="jobsEmpty" hidden>No open jobs right now. We will email you when something comes up.</p>
     </section>

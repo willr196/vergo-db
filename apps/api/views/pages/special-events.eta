@@ -58,7 +58,8 @@
       <p class="lede">Staff for the busiest weeks of the year, in London and Birmingham.</p>
     </section>
 
-    <section class="section shell" aria-label="This season">
+    <section class="section shell" aria-labelledby="season-heading">
+      <h2 id="season-heading" class="section-label">This season</h2>
       <div class="se-season-banners">
         <a class="se-season-banner" href="/special-events/christmas">
           <div>

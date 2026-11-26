@@ -40,12 +40,12 @@
 
     <section class="section shell" aria-labelledby="get-heading">
       <h2 id="get-heading" class="section-label">What you get</h2>
-      <table class="pay-table">
-        <tbody>
-          <tr><th scope="row">Pay</th><td><%~ it.t.WORKER_PAY_LINE %></td></tr>
-          <tr><th scope="row">Holiday pay</th><td>Itemised on every payslip</td></tr>
-          <tr><th scope="row">Employment</th><td>PAYE. Payslips, and a pension where it applies</td></tr>
-          <tr><th scope="row">Roles</th><td>Waiting, bar, kitchen porters, runners, hosts, chefs, cleaners and security</td></tr>
+      <table class="pay-table" role="table">
+        <tbody role="rowgroup">
+          <tr role="row"><th scope="row" role="rowheader">Pay</th><td role="cell"><%~ it.t.WORKER_PAY_LINE %></td></tr>
+          <tr role="row"><th scope="row" role="rowheader">Holiday pay</th><td role="cell">Itemised on every payslip</td></tr>
+          <tr role="row"><th scope="row" role="rowheader">Employment</th><td role="cell">PAYE. Payslips, and a pension where it applies</td></tr>
+          <tr role="row"><th scope="row" role="rowheader">Roles</th><td role="cell">Waiting, bar, kitchen porters, runners, hosts, chefs, cleaners and security</td></tr>
         </tbody>
       </table>
     </section>

@@ -1,0 +1,26 @@
+/* The admin panel's and admin login's fonts, from /fonts/admin. They came
+   from Google Fonts until November 2026: a request to Google on every admin
+   page, and Cormorant loaded twice (a <link> and an @import). Latin subset,
+   which has £ and accented names. DM Sans and Cormorant Garamond are
+   variable fonts, so one file covers every weight the panel uses. */
+@font-face {
+  font-family: 'DM Sans';
+  font-style: normal;
+  font-weight: 300 700;
+  font-display: swap;
+  src: url('/fonts/admin/dm-sans-latin.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'DM Sans';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/admin/dm-sans-italic-latin.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Cormorant Garamond';
+  font-style: normal;
+  font-weight: 500 700;
+  font-display: swap;
+  src: url('/fonts/admin/cormorant-garamond-latin.woff2') format('woff2');
+}

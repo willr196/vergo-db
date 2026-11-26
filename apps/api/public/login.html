@@ -24,18 +24,17 @@
   <!-- No X-Frame-Options meta: browsers ignore it there and log an error. The
        server sends it as a header (X-Frame-Options: DENY, frame-ancestors 'none'). -->
 
-  <!-- Google Fonts. Cormorant Garamond is required by pages/css/public-auth.css. -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=Cormorant+Garamond:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/pages/css/admin-fonts.css">
 
-  <link rel="stylesheet" href="/vergo-a11y.css">
   <link rel="stylesheet" href="/vergo-public-pages.css">
   <link rel="stylesheet" href="/pages/css/public-auth.css">
 </head>
 <body class="public-auth-page admin-login-page">
   <a href="#main-content" class="skip-link">Skip to main content</a>
-  <div id="site-header" class="site-header" role="banner"></div>
+  <header class="auth-brand" role="banner">
+    <a class="auth-brand-link" href="/"><img src="/images/vergo-mark-72.png" alt="" width="36" height="36"><span>VERGO</span></a>
+    <span class="auth-brand-tag">Admin</span>
+  </header>
   
   <main id="main-content" class="auth-main" role="main">
     <div class="auth-container auth-container-admin">
@@ -148,8 +147,5 @@
   
 
   <script src="/pages/js/login.js"></script>
-  <footer role="contentinfo"></footer>
-  <script src="/vergo-site-config.js"></script>
-  <script src="/vergo-public-shell.js?v=2"></script>
 </body>
 </html>

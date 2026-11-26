@@ -7,9 +7,7 @@
   <meta name="theme-color" content="#0a0a0a">
   <link rel="icon" href="/favicon.ico">
 <meta name="robots" content="noindex, nofollow">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Cormorant+Garamond:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/pages/css/admin-fonts.css">
   <link rel="stylesheet" href="/pages/css/admin-shared.css?v=13">
 </head>
 <body class="as-panel">
@@ -40,7 +38,7 @@
       <!-- Filters -->
       <div class="as-filters">
         <div class="as-filter-group">
-          <label>Status</label>
+          <label for="filter-status">Status</label>
           <select id="filter-status">
             <option value="">All Statuses</option>
             <option value="PENDING">Pending</option>
@@ -50,7 +48,7 @@
           </select>
         </div>
         <div class="as-filter-group">
-          <label>Search</label>
+          <label for="filter-search">Search</label>
           <input type="search" id="filter-search" placeholder="Company, email, contact name…">
         </div>
         <div class="as-filter-actions">

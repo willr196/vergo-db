@@ -26,7 +26,6 @@
     "test:integration": "npm run build && node --test --test-concurrency=1 dist/src/__integration__/*.test.js",
     "test:all": "npm run test && npm run test:integration",
     "check:csrf-browser": "node scripts/csrf-browser-check.js",
-    "check:shell-render": "node scripts/shell-render-check.js",
     "check:ops-ui": "node scripts/ops-ui-check.js"
   },
   "dependencies": {

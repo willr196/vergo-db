@@ -51,12 +51,49 @@ body.public-auth-page footer {
 .auth-box h1,
 .auth-box h2 {
   margin: 0;
+  /* vergo-public-pages.css caps h1 at 12ch, which left the centred heading
+     in a narrow box against the left edge. */
+  max-width: none;
   color: var(--white);
   font-family: "Cormorant Garamond", serif;
   font-size: clamp(2.2rem, 4vw, 3.2rem);
   line-height: 0.96;
   letter-spacing: -0.04em;
   text-align: center;
+}
+
+/* The admin login's own small header (it used to borrow the old public
+   site's header and footer from vergo-public-shell.js). */
+.auth-brand {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 24px 20px 0;
+}
+.auth-brand-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--white);
+  text-decoration: none;
+  font-weight: 600;
+  letter-spacing: 0.32em;
+  font-size: 0.95rem;
+}
+.auth-brand-link img { border-radius: 50%; }
+.auth-brand-tag {
+  font-size: 0.75rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--gold);
+  border: 1px solid rgba(212, 175, 55, 0.4);
+  border-radius: 999px;
+  padding: 4px 12px;
 }
 
 .auth-box h3 {
@@ -146,7 +183,6 @@ body.public-auth-page footer {
 }
 
 .toggle-type a,
-.forgot-link,
 .auth-footer a,
 .btn-link {
   color: var(--gold);
@@ -155,8 +191,6 @@ body.public-auth-page footer {
 
 .toggle-type a:hover,
 .toggle-type a:focus-visible,
-.forgot-link:hover,
-.forgot-link:focus-visible,
 .auth-footer a:hover,
 .auth-footer a:focus-visible,
 .btn-link:hover,
@@ -298,45 +332,10 @@ body.public-auth-page input.field-error {
   border-color: rgba(255, 122, 122, 0.5);
 }
 
-.error-msg,
-.success-msg,
-.info-msg,
-.warning-msg {
-  padding: 14px 16px;
-  border-radius: var(--radius);
-  border: 1px solid transparent;
-  font-size: 0.92rem;
-}
-
-.error-msg {
-  border-color: rgba(255, 122, 122, 0.3);
-  background: rgba(255, 122, 122, 0.08);
-  color: var(--danger);
-}
-
-.success-msg {
-  border-color: rgba(146, 216, 141, 0.28);
-  background: rgba(146, 216, 141, 0.1);
-  color: var(--success);
-}
-
-.info-msg {
-  border-color: var(--gold-line);
-  background: var(--gold-soft);
-  color: var(--gold);
-}
-
-.warning-msg,
 .rate-limit-warning {
   border-color: rgba(240, 188, 99, 0.28);
   background: rgba(240, 188, 99, 0.08);
   color: #f0bc63;
-}
-
-.forgot-link {
-  justify-self: end;
-  margin-top: -4px;
-  font-size: 0.88rem;
 }
 
 .auth-footer {
@@ -365,25 +364,12 @@ body.public-auth-page input.field-error {
   cursor: pointer;
 }
 
-.auth-container > .back-link {
-  justify-self: center;
-}
-
-.back-link {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-}
-
-.invalid-token,
 .reset-success {
   display: grid;
   gap: 16px;
   text-align: center;
 }
 
-.invalid-token h2,
 .reset-success h1 {
   margin: 0;
   font-family: "Cormorant Garamond", serif;
@@ -391,15 +377,10 @@ body.public-auth-page input.field-error {
   line-height: 0.98;
 }
 
-.invalid-token h2 {
-  color: var(--white);
-}
-
 .reset-success h1 {
   color: var(--success);
 }
 
-.invalid-token p,
 .reset-success p,
 .security-notice {
   color: var(--muted);

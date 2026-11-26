@@ -74,27 +74,33 @@
     var style = document.createElement('style');
     style.id = 'vergo-consent-styles';
     style.textContent = [
+      // Fallbacks are the site's tokens (vergo-site.css :root), for any page
+      // that doesn't load it.
       '.vergo-consent{position:fixed;left:0;right:0;bottom:0;z-index:9999;',
-      'background:var(--footer-bg,#120f0c);color:var(--text,#f2efe8);',
-      'border-top:1px solid var(--hairline,rgba(242,239,232,0.12));',
+      'background:var(--footer-bg,#16191B);color:var(--text,#F3F1EC);',
+      'border-top:1px solid var(--hairline,#363B40);',
       'font-family:var(--font-sans,"Work Sans",Helvetica,Arial,sans-serif);',
-      'padding:16px;box-shadow:0 -8px 32px rgba(0,0,0,0.35)}',
+      'padding:16px;padding-bottom:calc(16px + env(safe-area-inset-bottom));box-shadow:0 -8px 32px rgba(0,0,0,0.35)}',
       '.vergo-consent-inner{max-width:var(--max-width,1180px);margin:0 auto;display:flex;',
       'gap:16px;align-items:center;flex-wrap:wrap;justify-content:space-between}',
       '.vergo-consent-text{margin:0;font-size:0.9rem;line-height:1.5;',
-      'color:var(--text-secondary,#cfc9bd);flex:1 1 320px;min-width:0}',
-      '.vergo-consent-text a{color:var(--accent,#4fc46f);text-decoration:underline;text-underline-offset:3px}',
+      'color:var(--text-secondary,#D4D2CC);flex:1 1 320px;min-width:0}',
+      '.vergo-consent-text a{color:var(--link,var(--accent,#6FC29B));text-decoration:underline;text-underline-offset:3px}',
       '.vergo-consent-actions{display:flex;gap:10px;flex-wrap:wrap}',
       '.vergo-consent-btn{font:inherit;font-size:0.875rem;font-weight:600;cursor:pointer;',
       'padding:10px 18px;border-radius:999px;border:1px solid transparent;white-space:nowrap}',
-      '.vergo-consent-accept{background:var(--accent,#4fc46f);color:var(--accent-ink,#1a1410)}',
-      '.vergo-consent-accept:hover{background:var(--accent-hover,#7fe098)}',
-      '.vergo-consent-decline{background:transparent;color:var(--text,#f2efe8);',
-      'border-color:var(--hairline-strong,rgba(242,239,232,0.14))}',
-      '.vergo-consent-decline:hover{border-color:var(--accent,#4fc46f);color:var(--accent,#4fc46f)}',
-      '.vergo-consent-btn:focus-visible{outline:2px solid var(--accent,#4fc46f);outline-offset:2px}',
-      '@media (max-width:560px){.vergo-consent-actions{width:100%}',
-      '.vergo-consent-btn{flex:1 1 auto}}'
+      '.vergo-consent-accept{background:var(--accent,#6FC29B);color:var(--accent-ink,#0F1D17)}',
+      '.vergo-consent-accept:hover{background:var(--accent-hover,#8ED3B2)}',
+      '.vergo-consent-decline{background:transparent;color:var(--text,#F3F1EC);',
+      'border-color:var(--hairline-strong,#454B51)}',
+      '.vergo-consent-decline:hover{border-color:var(--accent,#6FC29B);color:var(--accent,#6FC29B)}',
+      '.vergo-consent-btn:focus-visible{outline:2px solid var(--accent,#6FC29B);outline-offset:2px}',
+      // Phones: a slimmer bar, so less of the first screen is covered.
+      '@media (max-width:560px){.vergo-consent{padding:12px 16px;padding-bottom:calc(12px + env(safe-area-inset-bottom))}',
+      '.vergo-consent-inner{gap:10px}',
+      '.vergo-consent-text{font-size:0.84rem;line-height:1.45;flex-basis:100%}',
+      '.vergo-consent-actions{width:100%;gap:8px}',
+      '.vergo-consent-btn{flex:1 1 0;padding:9px 14px;min-height:40px}}'
     ].join('');
     document.head.appendChild(style);
   }

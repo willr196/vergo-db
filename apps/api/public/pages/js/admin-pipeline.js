@@ -219,7 +219,7 @@
     tbody.innerHTML = rows.map(function (app) {
       var name = esc(((app.firstName || '') + ' ' + (app.lastName || '')).trim() || 'Unnamed');
       return '<tr>'
-        + '<td class="checkbox-col"><input type="checkbox" class="app-checkbox" data-app-id="' + esc(app.id) + '"'
+        + '<td class="checkbox-col"><input type="checkbox" class="app-checkbox" aria-label="Select ' + name + '" data-app-id="' + esc(app.id) + '"'
           + (selectedIds.has(app.id) ? ' checked' : '') + '></td>'
         + '<td>'
           + '<div class="as-stack">'

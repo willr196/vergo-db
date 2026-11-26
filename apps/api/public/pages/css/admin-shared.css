@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&display=swap');
+/* Fonts: /pages/css/admin-fonts.css, linked by each admin page. */
 
 /* ============================================================
    VERGO Admin Panel — Shared Styles
@@ -67,7 +67,7 @@ body {
 }
 .as-logo-sub {
   color: var(--as-muted);
-  font-size: 0.65rem;
+  font-size: 0.72rem;
   letter-spacing: 1px;
   text-transform: uppercase;
   margin-top: 3px;
@@ -76,7 +76,7 @@ body {
 .as-nav { flex: 1; padding: 10px 0; }
 .as-nav-group {
   padding: 14px 18px 6px;
-  font-size: 0.63rem;
+  font-size: 0.72rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 1px;
@@ -264,7 +264,7 @@ body {
 }
 .kpi-card:hover { border-color: rgba(212,175,55,0.4); }
 .kpi-label {
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.8px;
   color: var(--as-muted);
@@ -278,7 +278,7 @@ body {
   line-height: 1;
   margin-bottom: 4px;
 }
-.kpi-sub { font-size: 0.72rem; color: var(--as-muted); }
+.kpi-sub { font-size: 0.75rem; color: var(--as-muted); }
 .kpi-card.kpi-success .kpi-value { color: var(--as-success); }
 .kpi-card.kpi-error   .kpi-value { color: var(--as-error); }
 .kpi-card.kpi-warning .kpi-value { color: var(--as-warning); }
@@ -341,7 +341,7 @@ body {
   align-items: center;
   gap: 8px;
   padding: 9px 16px;
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.5px;
@@ -409,7 +409,7 @@ body {
   flex: 1;
 }
 .as-filter-group label {
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.5px;
   color: var(--as-muted);
@@ -693,7 +693,7 @@ td.loading, td.empty-state {
 /* ── Detail rows ────────────────────────────────────── */
 .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .detail-row  { display: flex; flex-direction: column; gap: 3px; }
-.detail-label { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.5px; color: var(--as-muted); font-weight: 600; }
+.detail-label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.5px; color: var(--as-muted); font-weight: 600; }
 .detail-value { font-size: 0.875rem; color: var(--as-text); }
 .detail-link {
   color: var(--as-info);
@@ -716,8 +716,8 @@ td.loading, td.empty-state {
   transition: border-color 0.15s;
 }
 textarea { resize: vertical; min-height: 80px; }
-.as-input:focus, textarea:focus { outline: none; border-color: var(--as-gold); }
-.as-label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.5px; color: var(--as-muted); font-weight: 600; display: block; margin-bottom: 5px; }
+.as-input:focus, textarea:focus { outline: none; border-color: var(--as-gold); box-shadow: 0 0 0 3px rgba(212,175,55,0.25); }
+.as-label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.5px; color: var(--as-muted); font-weight: 600; display: block; margin-bottom: 5px; }
 
 /* ── Pagination ─────────────────────────────────────── */
 .as-pagination {
@@ -1141,6 +1141,8 @@ body::before {
 .kpi-value {
   font-family: "Cormorant Garamond", Georgia, serif;
   font-size: 2.2rem;
+  /* Cormorant's default figures are old-style: 10 read as "IO", 1 as "I". */
+  font-variant-numeric: lining-nums tabular-nums;
 }
 
 .as-alert-header,
@@ -1193,8 +1195,8 @@ body::before {
 .form-group select:focus,
 .form-group textarea:focus {
   outline: none;
-  border-color: rgba(212,175,55,0.5);
-  box-shadow: 0 0 0 4px rgba(212,175,55,0.12);
+  border-color: rgba(212,175,55,0.7);
+  box-shadow: 0 0 0 3px rgba(212,175,55,0.25);
 }
 
 .btn,

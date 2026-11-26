@@ -61,7 +61,7 @@
       tbody.innerHTML = list.map(function (c) {
         var quoteCount = c._count?.quoteRequests ?? c.quoteCount ?? 0;
         return '<tr>'
-          + '<td class="checkbox-col"><input type="checkbox" class="row-check" data-id="' + esc(c.id) + '"' + (selectedIds.has(c.id) ? ' checked' : '') + '></td>'
+          + '<td class="checkbox-col"><input type="checkbox" class="row-check" aria-label="Select ' + esc(c.companyName || 'client') + '" data-id="' + esc(c.id) + '"' + (selectedIds.has(c.id) ? ' checked' : '') + '></td>'
           + '<td><div style="font-weight:600;font-size:0.875rem">' + esc(c.companyName) + '</div>'
             + '<div class="text-muted fs-sm">' + esc(c.industry || '') + '</div></td>'
           + '<td><div>' + esc(c.contactName)

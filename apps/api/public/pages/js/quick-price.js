@@ -65,4 +65,43 @@
   form.addEventListener('input', update);
   form.addEventListener('submit', function (e) { e.preventDefault(); });
   update();
+
+  // "Book or ask below" takes what was priced into the booking form as far as
+  // it maps, so nobody types it twice. The service level maps; the roles don't
+  // ("Staff" could be waiting or bar), so a note says what was priced and the
+  // visitor picks the roles. Nothing priced: just the jump to the form.
+  var book = document.getElementById('qpBook');
+  var carry = document.getElementById('qpCarry');
+  if (book && carry) {
+    book.addEventListener('click', function (e) {
+      var standard = count('qpStandard');
+      var premium = rates.premiumEnabled ? count('qpPremium') : 0;
+      var other = count('qpOther');
+      var hours = Number(field('qpHours').value);
+      if (standard + premium + other === 0) return;
+
+      var level = premium > 0 && standard === 0 ? 'levelPremium' : standard > 0 && premium === 0 ? 'levelStandard' : null;
+      var radio = level && document.getElementById(level);
+      if (radio && !radio.checked) {
+        radio.checked = true;
+        radio.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+
+      var parts = [];
+      if (standard) parts.push(standard + ' staff');
+      if (premium) parts.push(premium + ' premium');
+      if (other) parts.push(other + (other === 1 ? ' other role' : ' other roles'));
+      carry.textContent = 'From your quick price: ' + parts.join(', ')
+        + (hours > 0 && hours <= 24 ? ', ' + hours + ' hours each' : '') + '. '
+        + (standard && premium ? 'Pick their roles below, and say which are premium under Anything else.' : 'Pick their roles below.');
+      carry.hidden = false;
+
+      var roles = document.getElementById('rolesField');
+      if (!roles) return;
+      e.preventDefault();
+      roles.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      var first = roles.querySelector('input[type="number"]');
+      if (first) first.focus({ preventScroll: true });
+    });
+  }
 })();

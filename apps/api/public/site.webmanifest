@@ -1,0 +1,14 @@
+{
+  "name": "VERGO Event Staffing",
+  "short_name": "VERGO",
+  "description": "Event staff for hire in London and Birmingham.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "browser",
+  "background_color": "#1C1F22",
+  "theme_color": "#1C1F22",
+  "icons": [
+    { "src": "/images/icons/vergo-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/images/icons/vergo-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

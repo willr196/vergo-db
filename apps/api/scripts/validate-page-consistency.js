@@ -155,6 +155,18 @@ function isLegacyAlias(rel) {
   return legacyAliasRedirects.has(rel);
 }
 
+// The admin sign-in (login.html) has its own small header since November 2026,
+// not the public site's chrome: it needs a title, noindex, a skip link and a
+// main landmark.
+function validateLoginPage(rel, html) {
+  const issues = [];
+  if (!hasTitle(html)) issues.push('missing non-empty <title>');
+  if (!hasNoindexRobots(html)) issues.push('missing noindex robots meta');
+  if (!hasSkipLink(html)) issues.push('missing skip link to #main-content');
+  if (!hasMainTarget(html)) issues.push('missing #main-content target');
+  return issues;
+}
+
 function validatePublicPage(rel, html) {
   const issues = validateSharedMeta(html);
 
@@ -174,9 +186,8 @@ function validatePublicPage(rel, html) {
     issues.push('missing /vergo-public-shell.js, which the #site-header shell mount depends on');
   }
   if (!hasFooterShellMount(html)) issues.push('missing footer[role="contentinfo"] shell mount');
-  // Only the login page still uses the old client-side shell; every other
-  // public page must use the shared server-rendered header and footer.
-  if (rel !== 'login.html' && !hasSharedChrome(html)) {
+  // Every public page uses the shared server-rendered header and footer.
+  if (!hasSharedChrome(html)) {
     issues.push('missing the shared header/footer (<!--#header--> and <!--#footer-->)');
   }
   if (!hasSkipLink(html)) issues.push('missing skip link to #main-content');
@@ -243,7 +254,7 @@ function main() {
     }
 
     publicCount += 1;
-    const issues = validatePublicPage(file.rel, file.html);
+    const issues = file.rel === 'login.html' ? validateLoginPage(file.rel, file.html) : validatePublicPage(file.rel, file.html);
     if (issues.length) failures.push({ rel: file.rel, kind: 'public', issues });
   }
 

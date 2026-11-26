@@ -3,7 +3,7 @@
     <div class="site-header-inner">
       <%~ include('/partials/brand', it) %>
       <a class="focused-back" href="<%= it.attrs.back || '/' %>"><%= it.attrs.label || '← Back' %></a>
-      <a class="nav-call" href="tel:<%= it.site.phoneE164 %>"><%= it.site.phoneDisplay %></a>
+      <a class="nav-call" href="tel:<%= it.site.phoneE164 %>" aria-label="Call <%= it.site.phoneDisplay %>"><span class="nav-call-short" aria-hidden="true">Call</span><span class="nav-call-number"><%= it.site.phoneDisplay %></span></a>
     </div>
   </header>
 <% } else { %>

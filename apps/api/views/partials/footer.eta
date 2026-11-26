@@ -1,6 +1,6 @@
 <footer class="site-footer" role="contentinfo" data-shared-footer>
     <div class="footer-inner">
-      <nav class="footer-col" aria-label="Site">
+      <nav class="footer-col footer-col--site" aria-label="Site">
         <ul class="footer-links">
           <li><a href="/hire">Hire staff</a></li>
           <li><a href="/book-an-event">Events</a></li>
@@ -11,7 +11,7 @@
           <li><a href="/work">Work for us</a></li>
         </ul>
       </nav>
-      <nav class="footer-col" aria-label="Services">
+      <nav class="footer-col footer-col--services" aria-label="Services">
         <ul class="footer-links">
           <li><a href="/hire/waiting-staff">Waiting staff</a></li>
           <li><a href="/hire/bar-staff">Bar staff</a></li>
@@ -28,7 +28,7 @@
           <li><a href="/special-events/new-years-eve">New Year's Eve</a></li>
         </ul>
       </nav>
-      <nav class="footer-col" aria-label="Legal">
+      <nav class="footer-col footer-col--legal" aria-label="Legal">
         <ul class="footer-links">
           <li><a href="/terms">Terms of business</a></li>
           <li><a href="/privacy">Privacy</a></li>
@@ -36,7 +36,7 @@
           <li><a href="#cookie-settings" id="vergo-consent-link">Cookie settings</a></li>
         </ul>
       </nav>
-      <div class="footer-col">
+      <div class="footer-col footer-col--contact">
         <ul class="footer-links">
           <li><a href="mailto:<%= it.site.publicEmail %>"><%= it.site.publicEmail %></a></li>
           <li><a href="tel:<%= it.site.phoneE164 %>"><%= it.site.phoneDisplay %></a></li>

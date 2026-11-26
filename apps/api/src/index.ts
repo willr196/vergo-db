@@ -251,8 +251,8 @@ function buildJobPageCspHeader(nonce: string) {
     `object-src 'none'`,
     `img-src 'self' data: https:`,
     `script-src 'self' https://www.googletagmanager.com ${nonceToken}`,
-    `style-src 'self' 'unsafe-inline' https://fonts.googleapis.com`,
-    `font-src 'self' https://fonts.gstatic.com data:`,
+    `style-src 'self' 'unsafe-inline'`,
+    `font-src 'self' data:`,
     `connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://stats.g.doubleclick.net`,
   ];
   return parts.join('; ');
@@ -297,8 +297,8 @@ app.use(helmet({
       // No 'unsafe-inline' scripts. JSON-LD blocks are allowed via hashes
       // computed from the served files at boot (see collectInlineScriptHashes).
       scriptSrc: ["'self'", "https://www.googletagmanager.com", ...inlineScriptHashes],
-      styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
-      fontSrc: ["'self'", "https://fonts.gstatic.com", "data:"],
+      styleSrc: ["'self'", "'unsafe-inline'"],
+      fontSrc: ["'self'", "data:"],
       connectSrc: ["'self'", "https://*.google-analytics.com", "https://*.analytics.google.com", "https://*.googletagmanager.com", "https://stats.g.doubleclick.net"]
     }
   },
@@ -324,6 +324,15 @@ const allowedCorsOrigins = Array.from(new Set([
 app.use((_req, res, next) => {
   res.setHeader('X-DNS-Prefetch-Control', 'on');
   res.setHeader('Connection', 'keep-alive');
+  next();
+});
+
+// Browser features no page uses, switched off (helmet doesn't send this).
+// Only names browsers recognise: an unknown one (the retired interest-cohort)
+// logs a warning in the console on every page.
+const PERMISSIONS_POLICY = 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()';
+app.use((_req, res, next) => {
+  res.setHeader('Permissions-Policy', PERMISSIONS_POLICY);
   next();
 });
 

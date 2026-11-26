@@ -22,6 +22,7 @@
 
     <section class="section-tight shell-form">
       <div class="form-status" id="docsStatus" role="status" hidden></div>
+      <h2 class="sr-only">Your documents</h2>
       <ul class="staff-list" id="docList"></ul>
       <p class="staff-empty" id="docsEmpty" hidden>Nothing to sign yet. We send your documents once you are on the team.</p>
 
