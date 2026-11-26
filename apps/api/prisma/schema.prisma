@@ -351,6 +351,9 @@ model Booking {
   invoiceRef                 String?
   clientPaidAt               DateTime?
   staffPaidAt                DateTime?
+  /// The bank transfer or payroll reference the worker's pay for this shift
+  /// went out under, entered when the shift is marked paid (Admin > Pay run).
+  staffPayReference          String?           @db.VarChar(120)
   /// Set when this booking was generated from a BookingTemplate, so a
   /// re-run of that template's generation can't double-book the same day.
   templateId                 String?

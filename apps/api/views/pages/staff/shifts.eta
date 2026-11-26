@@ -30,4 +30,18 @@
       <h2 class="staff-subhead" id="worked">Jobs worked</h2>
       <ul class="staff-list" id="historyList"></ul>
       <p class="staff-empty" id="historyEmpty" hidden>Your finished shifts will show here.</p>
+
+      <%/* Pay totals are not shown to staff (owner, 26 Nov 2026); their payslip
+           shows what is paid. Asking for early pay stays: the office works it out. */%>
+      <div class="card staff-payday">
+        <details class="staff-action" id="earlyPay">
+          <summary>Ask to be paid early</summary>
+          <div class="staff-action-body">
+            <p>We can pay shifts you have already worked before pay day. The office decides and comes back to you.</p>
+            <label for="earlyPayNote">Anything to add? <span class="label-note">optional</span></label>
+            <textarea id="earlyPayNote" maxlength="500" rows="2"></textarea>
+            <button type="button" class="btn btn-primary" id="earlyPaySend">Send the request</button>
+          </div>
+        </details>
+      </div>
     </section>

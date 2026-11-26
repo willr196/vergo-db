@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Staff profile | VERGO Admin</title>
+  <meta name="theme-color" content="#0a0a0a">
+  <link rel="icon" href="data:,">
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="stylesheet" href="/pages/css/admin-fonts.css">
+  <link rel="stylesheet" href="/pages/css/admin-shared.css?v=13">
+  <link rel="stylesheet" href="/pages/css/admin-pay.css?v=1">
+</head>
+<body class="as-panel">
+  <a href="#as-content" class="as-skip-link">Skip to main content</a>
+
+  <div class="as-main">
+    <header class="as-topbar">
+      <button id="as-menu-btn" aria-label="Toggle navigation">&#9776;</button>
+      <h1 class="as-topbar-title">People</h1>
+      <div class="as-topbar-right">
+        <a href="/admin-staff-pay" class="btn btn-ghost btn-sm">&larr; Shifts &amp; pay</a>
+        <button class="btn btn-ghost btn-sm" data-action="reload" aria-label="Refresh">&#8635;</button>
+      </div>
+    </header>
+
+    <div class="as-content" id="as-content">
+      <div id="profile-loading" class="empty-state">Loading…</div>
+
+      <div id="profile" class="d-none">
+        <!-- Header: who they are, how to reach them, their rate, their documents -->
+        <section class="pay-header" aria-labelledby="p-name">
+          <div>
+            <h2 id="p-name"></h2>
+            <div class="pay-header-meta" id="p-meta"></div>
+            <div class="pay-docs" id="p-docs"></div>
+          </div>
+          <div class="pay-header-rate">
+            <div class="kpi-label">Usual pay rate</div>
+            <div class="kpi-value text-gold" id="p-rate"></div>
+            <div class="text-muted fs-sm">All in, holiday pay included</div>
+            <a class="btn btn-ghost btn-sm mt-1" id="p-ops-link" href="#">Edit in Ops</a>
+          </div>
+        </section>
+
+        <p class="text-muted fs-sm d-none" id="p-tracking" style="margin:-6px 0 12px"></p>
+
+        <!-- Totals -->
+        <div class="kpi-grid">
+          <div class="kpi-card kpi-warning"><div class="kpi-label">Owed now</div><div class="kpi-value" id="t-owed">-</div><div class="kpi-sub">Worked, not yet paid</div></div>
+          <div class="kpi-card kpi-success"><div class="kpi-label">Paid this month</div><div class="kpi-value" id="t-month">-</div></div>
+          <div class="kpi-card"><div class="kpi-label">Paid to date</div><div class="kpi-value" id="t-total">-</div></div>
+        </div>
+
+        <!-- Upcoming -->
+        <section class="pay-section">
+          <h3>Upcoming shifts</h3>
+          <div class="as-table-wrap">
+            <table>
+              <thead><tr><th>Date</th><th>Job</th><th>Role</th><th>Times</th><th class="num">Hours</th><th class="num">Rate</th><th class="num">Expected pay</th><th>Status</th><th></th></tr></thead>
+              <tbody id="upcoming-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- History -->
+        <section class="pay-section">
+          <h3>History</h3>
+          <div class="as-table-wrap">
+            <div class="as-table-toolbar">
+              <div class="as-toolbar-left">
+                <span id="history-count" class="text-muted fs-sm"></span>
+              </div>
+              <div class="as-toolbar-right">
+                <select id="history-filter" class="as-input as-input-sm" aria-label="Show">
+                  <option value="">All shifts</option>
+                  <option value="WORKED">Worked, unpaid</option>
+                  <option value="PAID">Paid</option>
+                  <option value="BOOKED">Awaiting timesheet</option>
+                  <option value="CANCELLED">Cancelled</option>
+                </select>
+                <button class="btn btn-primary btn-sm" id="mark-paid-btn" disabled>Mark selected as paid</button>
+              </div>
+            </div>
+            <table>
+              <thead><tr>
+                <th class="checkbox-col"><input type="checkbox" id="select-all" aria-label="Select all worked, unpaid shifts"></th>
+                <th>Date</th><th>Job</th><th>Role</th><th class="num">Hours</th><th class="num">Rate</th><th class="num">Pay</th><th>Status</th><th>Paid</th><th></th>
+              </tr></thead>
+              <tbody id="history-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Add shift -->
+        <section class="pay-section" id="add-section">
+          <h3>Add shift</h3>
+          <div class="as-table-wrap" style="padding:16px">
+            <form id="add-form" class="pay-form" novalidate>
+              <div class="form-group wide">
+                <label class="as-label" for="add-job">Job</label>
+                <select class="as-input" id="add-job" required></select>
+              </div>
+              <div class="form-group">
+                <label class="as-label" for="add-role">Role</label>
+                <select class="as-input" id="add-role" required></select>
+              </div>
+              <div class="form-group">
+                <label class="as-label" for="add-status">Status</label>
+                <select class="as-input" id="add-status">
+                  <option value="CONFIRMED">Booked (they've agreed)</option>
+                  <option value="PENDING">Offered (they accept in the app)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="as-label" for="add-start">Start</label>
+                <input class="as-input" type="time" id="add-start">
+              </div>
+              <div class="form-group">
+                <label class="as-label" for="add-finish">Finish</label>
+                <input class="as-input" type="time" id="add-finish">
+              </div>
+              <div class="form-group">
+                <label class="as-label" for="add-hours">Hours <span class="text-muted">(optional)</span></label>
+                <input class="as-input" type="number" id="add-hours" min="0.25" max="24" step="0.25" placeholder="From the times">
+              </div>
+              <div class="form-group">
+                <label class="as-label" for="add-rate">Pay rate (£/h, all in)</label>
+                <input class="as-input" type="number" id="add-rate" min="0" step="0.01" required>
+              </div>
+              <div class="form-group wide d-none" id="add-override-wrap">
+                <label class="as-label" for="add-override">Reason to go ahead despite the warnings</label>
+                <input class="as-input" id="add-override" maxlength="500">
+              </div>
+              <div class="form-group">
+                <button class="btn btn-primary" type="submit" id="add-submit">Add shift</button>
+              </div>
+            </form>
+            <div id="add-warnings" class="pay-warnings d-none"></div>
+            <p class="text-muted fs-sm mt-2" id="add-help">The rate is copied onto the shift now and never changes if their usual rate does. Jobs from the last two weeks onward are listed; make a new job in <a class="detail-link" href="/ops#/bookings">Ops</a>.</p>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit one shift -->
+  <div class="modal-backdrop d-none" id="edit-modal" role="dialog" aria-modal="true" aria-labelledby="edit-title">
+    <div class="modal modal-sm">
+      <div class="modal-header"><h2 id="edit-title">Shift</h2><button class="modal-close" data-close aria-label="Close">&times;</button></div>
+      <div class="modal-body">
+        <p id="edit-summary" class="mb-2"></p>
+        <div class="form-group mb-2" id="edit-hours-wrap">
+          <label class="as-label" for="edit-hours">Hours</label>
+          <input class="as-input" type="number" id="edit-hours" min="0.25" max="24" step="0.25">
+          <span class="text-muted fs-sm">Paid on at least the minimum hours.</span>
+        </div>
+        <div class="form-group mb-2">
+          <label class="as-label" for="edit-notes">Notes</label>
+          <textarea id="edit-notes" rows="3" maxlength="2000"></textarea>
+        </div>
+        <div class="form-group">
+          <label class="as-label" for="edit-reason">Reason for the change <span class="text-muted">(kept in the audit log)</span></label>
+          <input class="as-input" id="edit-reason" maxlength="500">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-danger-quiet" id="edit-cancel-shift">Cancel shift</button>
+        <button class="btn btn-success" id="edit-worked">Mark worked</button>
+        <button class="btn btn-primary" id="edit-save">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/admin-core.js"></script>
+  <script src="/js/admin-nav.js"></script>
+  <script src="/pages/js/admin-pay-common.js?v=1"></script>
+  <script src="/pages/js/admin-staff-profile.js?v=1"></script>
+</body>
+</html>

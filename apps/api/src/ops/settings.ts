@@ -67,6 +67,12 @@ export const settingsSchemas = {
   pensionThresholds: thresholdsSchema,
   kidPayExample: kidPayExampleSchema,
   clientCommercialTerms: commercialTermsSchema,
+  /**
+   * Staff pay (Admin > Shifts & pay, profiles, pay run) counts shifts dated on
+   * or after this day, YYYY-MM-DD. Earlier shifts stay on record, untouched,
+   * and are left out of pay. Null counts every shift.
+   */
+  payTrackingStartsOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(),
 };
 
 export type OpsSettingKey = keyof typeof settingsSchemas;
@@ -81,6 +87,7 @@ export interface OpsSettings {
   pensionThresholds: Record<string, PensionThresholds>;
   kidPayExample: KidPayExample;
   clientCommercialTerms: CommercialTerms;
+  payTrackingStartsOn: string | null;
 }
 
 /**
@@ -120,6 +127,7 @@ export const DEFAULT_SETTINGS: OpsSettings = {
     transferFeeRemunerationMonths: 12,
     extendedHireWeeks: 8,
   },
+  payTrackingStartsOn: null,
 };
 
 /** YYYY-MM-DD of the pay day in a given month, the day clamped to that month's length. */

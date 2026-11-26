@@ -139,12 +139,10 @@ test('running late, can\'t make it, calendar and earnings on a worker\'s shifts'
   assert.equal(cant.statusCode, 404);
   assert.equal((await prisma.booking.findUniqueOrThrow({ where: { id: later.id } })).status, 'CONFIRMED');
 
+  // Pay totals are not shown to staff any more (26 Nov 2026): there is no earnings endpoint.
   const earn = await call('GET', '/api/v1/user/shifts/earnings', undefined, cookie);
-  assert.equal(earn.statusCode, 200);
-  const d = earn.body.data;
-  assert.equal(d.taxYear.shifts, 1);
-  assert.equal(d.taxYear.basicPence + d.taxYear.holidayPence, d.taxYear.payPence);
-  assert.equal(d.upcoming.shifts, 2, "today's and next week's confirmed shifts are both ahead");
+  assert.equal(earn.statusCode, 404);
+  assert.equal(earn.body?.data?.taxYear, undefined);
 });
 
 test('day-before reminder: claimed once, never twice', async () => {

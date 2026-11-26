@@ -44,9 +44,13 @@ Monorepo with three apps:
 - Location: apps/api/public/
 - Five sections, each page a tab in one (SECTIONS in public/js/admin-nav.js):
   Inbox (admin-requests, admin-job-applications, admin-quotes, admin-clients),
-  Board (/scheduling/, admin-jobs), People (admin = pipeline, admin-staff),
+  Board (/scheduling/, admin-jobs), People (admin = pipeline, admin-staff,
+  admin-staff-pay + admin-staff-profile, admin-pay-run),
   Ops (/ops, admin-bookings), Settings (admin-site-content, admin-comms, admin-settings).
   A new page goes into a section, not onto the sidebar. Login lands on Inbox.
+- Staff pay: a shift is a Booking row on an Ops booking; no separate Shift table.
+  Pay = max(hours, minimum) x the rate copied onto the shift (src/ops/staffPay.ts),
+  paid = staffPaidAt. API in src/routes/ops/pay.ts.
 - Backend routes: apps/api/src/routes/admin*.ts, jobs.ts, jobApplications.ts, contacts.ts
 - Auth: session-based (web), same as the rest of the web platform
 - Stack: vanilla HTML/CSS/JS (no framework), dark theme (#0a0a0a bg, #D4AF37 gold accent).

@@ -1,5 +1,5 @@
 import { Router, type NextFunction, type Request, type Response } from "express";
-import { jobsVisibleTo } from "../lib/jobVisibility";
+import { jobsVisibleTo, jobsNotOver } from "../lib/jobVisibility";
 import rateLimit from "express-rate-limit";
 import { z } from "zod";
 import { Prisma } from "@prisma/client";
@@ -150,7 +150,7 @@ r.get("/", optionalUser, async (req, res, next) => {
     const skip = (query.page - 1) * query.limit;
     
     // Public can only see OPEN jobs, and a selected-staff job only its invited staff.
-    const where: any = { status: "OPEN", AND: [jobsVisibleTo(req.session?.isUser ? req.session.userId : null)] };
+    const where: any = { status: "OPEN", AND: [jobsVisibleTo(req.session?.isUser ? req.session.userId : null), jobsNotOver()] };
     
     if (query.type) where.type = query.type;
     if (query.roleId) where.roleId = query.roleId;

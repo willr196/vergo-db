@@ -149,10 +149,14 @@ const createClientJobSchema = z.object({
   roleId: z.string().min(1)
 });
 
-const updateClientJobSchema = createClientJobSchema.partial();
+// No default status on an edit: partial() keeps .default("DRAFT") on zod 4, which
+// made every edit (a new pay rate, say) quietly turn the job back into a draft.
+const updateClientJobSchema = createClientJobSchema.omit({ status: true }).partial().extend({
+  status: z.enum(["DRAFT", "OPEN"]).optional(),
+});
 
 const listClientJobsSchema = z.object({
-  status: z.enum(["DRAFT", "OPEN", "FILLED", "CLOSED"]).optional(),
+  status: z.enum(["DRAFT", "PENDING", "OPEN", "FILLED", "CLOSED"]).optional(),
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(50).default(20)
 });
@@ -529,25 +533,6 @@ function buildOwnedJobWhere(baseWhere: Record<string, unknown>, client: Authenti
   };
 }
 
-// Fire-and-forget: notify seekers who have previously applied to jobs with the same role
-async function notifyInterestedSeekers(roleId: string, roleName: string, jobTitle: string, newJobId: string): Promise<void> {
-  const prior = await prisma.jobApplication.findMany({
-    where: { job: { roleId }, NOT: { jobId: newJobId } },
-    select: { userId: true },
-    distinct: ['userId']
-  });
-  await Promise.all(
-    prior.map(({ userId }) =>
-      sendPushToUser(
-        userId,
-        'New Job Available',
-        `New ${roleName} job: ${jobTitle}`,
-        { type: 'new_job', jobId: newJobId }
-      ).catch(err => console.error('[PUSH]', err))
-    )
-  );
-}
-
 // Helper to shape a job record for mobile response
 function shapeJob(job: any) {
   return {
@@ -770,7 +755,9 @@ r.post('/jobs', async (req, res) => {
         description: data.description,
         requirements: data.requirements || null,
         type: 'EXTERNAL', // Client-created jobs are external
-        status: data.status,
+        // Only VERGO publishes a job (Admin > Jobs, Approve). Asking to
+        // publish puts it in the approval queue, like a website submission.
+        status: data.status === 'OPEN' ? 'PENDING' : data.status,
         location: data.location,
         venue: data.venue || null,
         payRate: data.payRate || null,
@@ -783,7 +770,7 @@ r.post('/jobs', async (req, res) => {
         clientId: client.id,
         companyName: client.companyName,
         closingDate: data.closingDate ? new Date(data.closingDate) : null,
-        publishedAt: data.status === 'OPEN' ? new Date() : null,
+        publishedAt: null,
         roleId: data.roleId
       },
       include: {
@@ -798,12 +785,6 @@ r.post('/jobs', async (req, res) => {
     await ensureJobDays(job.id);
 
     console.log(`[JOB] Client ${client.id} created job ${job.id}: ${job.title}`);
-
-    // Push notification: notify seekers interested in this role when job is published
-    if (job.status === 'OPEN') {
-      notifyInterestedSeekers(job.roleId, job.role.name, job.title, job.id)
-        .catch(err => console.error('[PUSH]', err));
-    }
 
     const shaped = shapeJob(job);
     res.status(201).json({ ok: true, data: shaped });
@@ -850,11 +831,13 @@ r.put('/jobs/:id', async (req, res) => {
       }
     }
 
-    // Set publishedAt when status changes to OPEN
-    let publishedAt = existing.publishedAt;
-    if (data.status === 'OPEN' && existing.status !== 'OPEN') {
-      publishedAt = new Date();
-    }
+    // Only VERGO publishes a job. Asking to publish puts it in the approval
+    // queue, and changing what workers read on a live job sends it back there.
+    const contentChanged = (['title', 'description', 'requirements', 'location', 'venue', 'payRate', 'payType', 'eventDate',
+      'eventEndDate', 'shiftStart', 'shiftEnd', 'staffNeeded', 'closingDate', 'roleId'] as const).some((k) => data[k] !== undefined);
+    let status: 'DRAFT' | 'OPEN' | 'PENDING' | undefined = data.status === 'OPEN' && existing.status !== 'OPEN' ? 'PENDING' : data.status;
+    if (existing.status === 'OPEN' && contentChanged && (status ?? 'OPEN') === 'OPEN') status = 'PENDING';
+    const publishedAt = existing.publishedAt;
 
     const job = await prisma.job.update({
       where: { id: req.params.id },
@@ -862,7 +845,7 @@ r.put('/jobs/:id', async (req, res) => {
         ...(data.title && { title: data.title }),
         ...(data.description && { description: data.description }),
         ...(data.requirements !== undefined && { requirements: data.requirements || null }),
-        ...(data.status && { status: data.status }),
+        ...(status && { status }),
         ...(data.location && { location: data.location }),
         ...(data.venue !== undefined && { venue: data.venue || null }),
         ...(data.payRate !== undefined && { payRate: data.payRate || null }),
@@ -889,12 +872,6 @@ r.put('/jobs/:id', async (req, res) => {
     await refitJobDaysToRange(job.id);
 
     console.log(`[JOB] Client ${client.id} updated job ${job.id}`);
-
-    // Push notification: notify seekers when a draft job is published
-    if (data.status === 'OPEN' && existing.status !== 'OPEN') {
-      notifyInterestedSeekers(job.roleId, job.role.name, job.title, job.id)
-        .catch(err => console.error('[PUSH]', err));
-    }
 
     const shaped = shapeJob(job);
     res.json({ ok: true, data: shaped });

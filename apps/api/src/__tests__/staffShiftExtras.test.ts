@@ -10,7 +10,7 @@ process.env.JWT_REFRESH_SECRET = process.env.JWT_REFRESH_SECRET || 'test-jwt-ref
 process.env.DATABASE_URL = process.env.DATABASE_URL || 'postgresql://nobody:nothing@127.0.0.1:1/vergo_test';
 
 // eslint-disable-next-line @typescript-eslint/no-var-requires
-const { shiftPay, taxYearStart, shiftCalendar } = require('../routes/mobileShifts');
+const { shiftPay, shiftCalendar } = require('../routes/mobileShifts');
 
 test('shift pay: the all-in rate splits into basic and holiday, and they add back up', () => {
   const p = shiftPay(6, 15);
@@ -23,12 +23,6 @@ test('shift pay: a short shift is paid for the minimum hours', () => {
   const p = shiftPay(2.5, 14.24);
   assert.equal(p.hours, 4);
   assert.equal(p.payPence, 5696);
-});
-
-test('tax year starts on 6 April', () => {
-  assert.equal(taxYearStart(new Date('2026-11-18T10:00:00Z')), '2026-04-06');
-  assert.equal(taxYearStart(new Date('2027-04-05T10:00:00Z')), '2026-04-06');
-  assert.equal(taxYearStart(new Date('2027-04-06T10:00:00Z')), '2027-04-06');
 });
 
 test('calendar file: London times, overnight shifts end the next day, text escaped', () => {

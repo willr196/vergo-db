@@ -12,6 +12,7 @@ import admin from './admin';
 import planning from './planning';
 import documents from './documents';
 import series from './series';
+import pay from './pay';
 
 const r = Router();
 r.use(adminAuth);
@@ -21,5 +22,6 @@ r.use(admin);
 r.use(planning);
 r.use(documents);
 r.use(series);
+r.use(pay);
 
 export default r;

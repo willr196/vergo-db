@@ -24,6 +24,9 @@
     { label: 'People', icon: '👤', tabs: [
       { href: '/admin',                  label: 'Pipeline' },
       { href: '/admin-staff',            label: 'Staff' },
+      // A staff profile opens from Shifts & pay and keeps that tab lit.
+      { href: '/admin-staff-pay',        label: 'Shifts & pay', also: ['admin-staff-profile'] },
+      { href: '/admin-pay-run',          label: 'Pay run' },
     ] },
     { label: 'Ops', icon: '🧭', tabs: [
       { href: '/ops',                    label: 'VERGO Ops' },
@@ -39,8 +42,12 @@
   function slug(path) { return path.replace(/^\/|\.html$|\/$/g, ''); }
   var currentSlug = slug(window.location.pathname);
 
+  function isCurrent(t) {
+    return slug(t.href) === currentSlug || (t.also || []).indexOf(currentSlug) !== -1;
+  }
+
   var currentSection = SECTIONS.filter(function (s) {
-    return s.tabs.some(function (t) { return slug(t.href) === currentSlug; });
+    return s.tabs.some(isCurrent);
   })[0];
 
   function buildNav() {
@@ -57,7 +64,7 @@
     if (!currentSection || currentSection.tabs.length < 2) return '';
     return '<nav class="as-section-tabs" aria-label="' + currentSection.label + '">'
       + currentSection.tabs.map(function (t) {
-        var active = slug(t.href) === currentSlug;
+        var active = isCurrent(t);
         return '<a href="' + t.href + '"' + (active ? ' class="active" aria-current="page"' : '') + '>' + t.label + '</a>';
       }).join('')
       + '</nav>';

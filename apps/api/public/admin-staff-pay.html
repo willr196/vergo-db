@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Shifts &amp; pay | VERGO Admin</title>
+  <meta name="theme-color" content="#0a0a0a">
+  <link rel="icon" href="data:,">
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="stylesheet" href="/pages/css/admin-fonts.css">
+  <link rel="stylesheet" href="/pages/css/admin-shared.css?v=13">
+  <link rel="stylesheet" href="/pages/css/admin-pay.css?v=1">
+</head>
+<body class="as-panel">
+  <a href="#as-content" class="as-skip-link">Skip to main content</a>
+
+  <div class="as-main">
+    <header class="as-topbar">
+      <button id="as-menu-btn" aria-label="Toggle navigation">&#9776;</button>
+      <h1 class="as-topbar-title">People</h1>
+      <div class="as-topbar-right">
+        <span id="as-refresh-label" class="text-muted fs-sm"></span>
+        <button class="btn btn-ghost btn-sm" data-action="reload" aria-label="Refresh">&#8635;</button>
+      </div>
+    </header>
+
+    <div class="as-content" id="as-content">
+      <div class="kpi-grid">
+        <div class="kpi-card kpi-warning">
+          <div class="kpi-label">Owed now</div>
+          <div class="kpi-value" id="stat-owed">-</div>
+          <div class="kpi-sub">Worked, not yet paid</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">People owed</div>
+          <div class="kpi-value" id="stat-people">-</div>
+        </div>
+        <a class="kpi-card" href="/admin-pay-run" style="text-decoration:none">
+          <div class="kpi-label">Pay run</div>
+          <div class="kpi-value text-gold" style="font-size:1.1rem">Last week &rarr;</div>
+          <div class="kpi-sub">Tick and mark paid</div>
+        </a>
+      </div>
+
+      <!-- Start afresh: pay counts shifts from this date; earlier ones stay on record in Ops -->
+      <div class="as-table-wrap" style="padding:14px 16px;margin-bottom:16px">
+        <form id="tracking-form" class="pay-week" style="margin:0">
+          <div class="form-group">
+            <label class="as-label" for="tracking-date">Count shifts from</label>
+            <input class="as-input" type="date" id="tracking-date">
+          </div>
+          <button class="btn btn-primary btn-sm" type="submit">Save</button>
+          <button class="btn btn-ghost btn-sm" type="button" id="tracking-clear">Count every shift</button>
+          <span class="text-muted fs-sm" id="tracking-text" style="flex:1 1 280px"></span>
+        </form>
+      </div>
+
+      <div class="as-filters">
+        <div class="as-filter-group">
+          <label for="filter-search">Search</label>
+          <input type="search" id="filter-search" placeholder="Name, email, phone…" autocomplete="off">
+        </div>
+        <div class="as-filter-group">
+          <label for="filter-show">Show</label>
+          <select id="filter-show">
+            <option value="active">Active, and anyone owed</option>
+            <option value="all">Everyone on the roster</option>
+          </select>
+        </div>
+        <div class="as-filter-group">
+          <label for="filter-owed">Owed</label>
+          <select id="filter-owed">
+            <option value="">Everyone</option>
+            <option value="owed">Only people owed</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="as-table-wrap">
+        <div class="as-table-toolbar">
+          <div class="as-toolbar-left"><span id="staff-count" class="text-muted fs-sm">Loading…</span></div>
+          <div class="as-toolbar-right">
+            <a href="/ops#/workers" class="btn btn-ghost btn-sm">Ops roster</a>
+            <button class="btn btn-ghost btn-sm" data-action="export-csv">&darr; CSV</button>
+          </div>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th data-sort="name">Name <span class="sort-icon">&#8597;</span></th>
+              <th data-sort="payRate" class="num">Usual rate <span class="sort-icon">&#8597;</span></th>
+              <th data-sort="owedNow" class="num">Owed now <span class="sort-icon">&#8597;</span></th>
+              <th data-sort="nextShift">Next shift <span class="sort-icon">&#8597;</span></th>
+            </tr>
+          </thead>
+          <tbody id="staff-body">
+            <tr><td colspan="4" class="loading"><div class="as-skeleton" style="margin:auto;max-width:200px"></div></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/admin-core.js"></script>
+  <script src="/js/admin-nav.js"></script>
+  <script src="/pages/js/admin-pay-common.js?v=1"></script>
+  <script src="/pages/js/admin-staff-pay.js?v=1"></script>
+</body>
+</html>

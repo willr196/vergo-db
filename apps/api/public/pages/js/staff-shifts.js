@@ -43,5 +43,29 @@
     }).catch(function () {});
   }, true);
 
+  // Ask to be paid early. The office email carries the shifts and the estimate;
+  // the worker is only told it was sent.
+  var earlyPaySend = document.getElementById('earlyPaySend');
+  if (earlyPaySend) earlyPaySend.addEventListener('click', function () {
+    var button = this;
+    var note = document.getElementById('earlyPayNote').value.trim();
+    button.disabled = true;
+    S.request('POST', API + '/early-pay', note ? { note: note } : {}).then(function (r) {
+      if (r.status === 200) {
+        S.show('shiftsStatus', r.body.data.emailed
+          ? 'Sent. The office will look at it and come back to you.'
+          : 'Saved, but the office email did not go. Please call us about it too.', 'success');
+        document.getElementById('earlyPay').open = false;
+        return;
+      }
+      S.show('shiftsStatus', r.body.error || 'That did not go through. Try again.', 'error');
+      button.disabled = false;
+    }).catch(function (err) {
+      if (err && err.message === 'signed-out') return;
+      S.show('shiftsStatus', 'Could not reach VERGO. Try again.', 'error');
+      button.disabled = false;
+    });
+  });
+
   load();
 })();

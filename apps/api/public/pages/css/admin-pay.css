@@ -1,0 +1,50 @@
+/* Shifts & pay, staff profile and pay run. On top of admin-shared.css. */
+
+.pay-row { cursor: pointer; }
+.pay-row:hover td { background: var(--as-hover); }
+.pay-row:focus-visible { outline: 2px solid var(--as-gold); outline-offset: -2px; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pay-owed { color: var(--as-warning); font-weight: 600; }
+
+.pay-header {
+  display: flex; flex-wrap: wrap; gap: 20px 32px; align-items: flex-start; justify-content: space-between;
+  background: var(--as-card); border: 1px solid var(--as-border); border-radius: 12px; padding: 18px 20px; margin-bottom: 18px;
+}
+.pay-header h2 { font-size: 1.35rem; margin: 0 0 4px; color: var(--as-text); }
+.pay-header-meta { display: flex; flex-wrap: wrap; gap: 6px 18px; color: var(--as-muted); font-size: 0.88rem; }
+.pay-header-meta a { color: var(--as-text); }
+.pay-header-rate { text-align: right; }
+.pay-header-rate .kpi-value { font-size: 1.5rem; }
+
+.pay-docs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.pay-doc {
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px;
+  border: 1px solid var(--as-border); background: rgba(255,255,255,0.02); color: var(--as-text); font-size: 0.8rem;
+  cursor: pointer; text-decoration: none; font-family: inherit;
+}
+.pay-doc:hover { border-color: var(--as-gold); color: var(--as-gold); }
+
+.pay-section { margin-top: 22px; }
+.pay-section > h3 { font-size: 0.95rem; color: var(--as-gold); margin: 0 0 10px; font-weight: 600; }
+
+.pay-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px 14px; align-items: end; }
+.pay-form .form-group.wide { grid-column: span 2; }
+.pay-warnings { margin-top: 12px; }
+.pay-warnings li { margin: 4px 0; }
+
+.pay-person { margin-bottom: 16px; }
+.pay-person-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 12px 14px; border-bottom: 1px solid var(--as-border); }
+.pay-person-head strong { font-size: 1rem; }
+.pay-week { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; margin-bottom: 16px; }
+.pay-notice { background: var(--as-warning-bg); border: 1px solid rgba(245,158,11,0.3); border-radius: 10px; padding: 10px 14px; margin-bottom: 12px; font-size: 0.88rem; }
+.pay-notice a { color: var(--as-text); }
+.pay-sticky {
+  position: sticky; bottom: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
+  background: var(--as-card); border: 1px solid var(--as-gold-bg); border-radius: 12px; padding: 12px 16px; margin-top: 16px;
+  box-shadow: 0 -6px 18px rgba(0,0,0,0.35);
+}
+
+@media (max-width: 720px) {
+  .pay-header-rate { text-align: left; }
+  .pay-form .form-group.wide { grid-column: auto; }
+}

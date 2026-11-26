@@ -5,7 +5,7 @@ import { prisma } from '../prisma';
 import { PHOTO_REQUIRED, hasStaffPhoto } from '../services/staffPhoto';
 import { requireUserJwtOrSession } from '../middleware/jwtAuth';
 import { sendPushToClient } from '../services/notifications';
-import { PRICING, ON_COSTS, splitAllInPay } from '../config/pricing';
+import { PRICING, splitAllInPay } from '../config/pricing';
 import { sendStaffShiftAlertEmail } from '../services/email';
 import { writeAudit, writeAuditBestEffort, workerAppActor, workerChannel } from '../ops/audit';
 import { syncStaffingStatus } from './ops/bookings';
@@ -269,9 +269,9 @@ r.get('/', async (req, res, next) => {
 
 // GET /api/v1/mobile/shifts/:id
 /**
- * The worker's own pay, estimated from their shifts: by month, this tax year,
- * and what is booked ahead. Pay rates are all in (holiday pay inside them), so
- * each amount is split into basic and holiday the way Ops does. Each shift is
+ * Estimated pay for one shift (shift estimates and early pay requests; staff
+ * no longer see pay totals). Pay rates are all in (holiday pay inside them), so
+ * the amount is split into basic and holiday the way Ops does. Each shift is
  * paid for at least the minimum hours, the same as the client is charged.
  * Estimates only: payroll decides what is actually paid.
  */
@@ -281,82 +281,6 @@ export function shiftPay(hours: number, ratePounds: number) {
   const { wagePence, holidayPence } = splitAllInPay(totalPence);
   return { hours: billed, payPence: totalPence, basicPence: wagePence, holidayPence };
 }
-
-/** 6 April of the current tax year, as YYYY-MM-DD. */
-export function taxYearStart(now: Date): string {
-  const y = now.getUTCFullYear();
-  return `${now.getTime() >= Date.UTC(y, 3, 6) ? y : y - 1}-04-06`;
-}
-
-r.get('/earnings', async (req, res, next) => {
-  try {
-    const now = new Date();
-    const from = new Date(Date.UTC(now.getUTCFullYear() - 1, now.getUTCMonth(), 1));
-    const rows = await prisma.booking.findMany({
-      where: { staffId: req.auth!.userId, status: { in: ['COMPLETED', 'CONFIRMED'] }, eventDate: { gte: from } },
-      select: { id: true, status: true, eventDate: true, eventName: true, role: true, venue: true, location: true, hoursWorked: true, hoursEstimated: true, staffPayRate: true },
-      orderBy: { eventDate: 'desc' },
-    });
-    const startOfToday = new Date(now);
-    startOfToday.setUTCHours(0, 0, 0, 0);
-    const taxFrom = taxYearStart(now);
-    const ops = await loadOpsSettings();
-    const payDays = ops.payFrequency === 'monthly' && ops.payDayOfMonth ? payDaysAround(londonDateKey(now), ops.payDayOfMonth) : null;
-
-    type Sum = { shifts: number; hours: number; payPence: number; basicPence: number; holidayPence: number };
-    const empty = (): Sum => ({ shifts: 0, hours: 0, payPence: 0, basicPence: 0, holidayPence: 0 });
-    const add = (s: Sum, p: ReturnType<typeof shiftPay>) => {
-      s.shifts += 1; s.hours += p.hours; s.payPence += p.payPence; s.basicPence += p.basicPence; s.holidayPence += p.holidayPence;
-    };
-
-    const months = new Map<string, Sum>();
-    const taxYear = empty();
-    const upcoming = empty();
-    const sinceLastPay = empty();
-    let noRate = 0;
-    const worked: Array<Record<string, unknown>> = [];
-
-    for (const b of rows) {
-      const rate = b.staffPayRate == null ? null : Number(b.staffPayRate);
-      const hours = Number(b.hoursWorked ?? b.hoursEstimated ?? 0);
-      const isPast = b.status === 'COMPLETED' || b.eventDate < startOfToday;
-      if (rate == null || !hours) { if (isPast) noRate += 1; continue; }
-      const pay = shiftPay(hours, rate);
-      if (!isPast) { add(upcoming, pay); continue; }
-      const month = b.eventDate.toISOString().slice(0, 7);
-      if (!months.has(month)) months.set(month, empty());
-      add(months.get(month)!, pay);
-      if (b.eventDate.toISOString().slice(0, 10) >= taxFrom) add(taxYear, pay);
-      if (payDays && b.eventDate.toISOString().slice(0, 10) > payDays.last) add(sinceLastPay, pay);
-      if (worked.length < 60) worked.push({
-        id: b.id, eventDate: b.eventDate.toISOString(), title: b.role || b.eventName || 'Shift',
-        where: [b.venue, b.location].filter(Boolean).join(', '), hours: pay.hours, rate,
-        payPence: pay.payPence, basicPence: pay.basicPence, holidayPence: pay.holidayPence,
-        hoursAreActual: b.hoursWorked != null,
-      });
-    }
-
-    res.json({
-      ok: true,
-      data: {
-        payFrequency: ops.payFrequency,
-        lastPayDay: payDays?.last ?? null,
-        nextPayDay: payDays?.next ?? null,
-        sinceLastPay: payDays ? sinceLastPay : null,
-        holidayPercent: Math.round(ON_COSTS.holidayAccrualRate * 10000) / 100,
-        minimumHours: PRICING.minimumChargeHours,
-        taxYearFrom: taxFrom,
-        taxYear,
-        upcoming,
-        shiftsWithoutRate: noRate,
-        months: [...months.entries()].map(([month, s]) => ({ month, ...s })),
-        shifts: worked,
-      },
-    });
-  } catch (error) {
-    next(error);
-  }
-});
 
 /**
  * What needs the worker's attention, for the bell on the staff pages: offers

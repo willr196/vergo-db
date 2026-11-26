@@ -564,6 +564,9 @@ app.use('/api/v1/jobs', jobs);
 app.get([
   '/admin',
   '/admin-staff',
+  '/admin-staff-pay',
+  '/admin-staff-profile',
+  '/admin-pay-run',
   '/admin-clients',
   '/admin-jobs',
   '/admin-job-applications',
@@ -577,6 +580,9 @@ app.get([
   const fileByPath: Record<string, string> = {
     '/admin': 'admin.html',
     '/admin-staff': 'admin-staff.html',
+    '/admin-staff-pay': 'admin-staff-pay.html',
+    '/admin-staff-profile': 'admin-staff-profile.html',
+    '/admin-pay-run': 'admin-pay-run.html',
     '/admin-clients': 'admin-clients.html',
     '/admin-jobs': 'admin-jobs.html',
     '/admin-job-applications': 'admin-job-applications.html',
@@ -703,6 +709,8 @@ app.get('/media/site/:file', (req, res, next) => {
  * redirect on the old target, or it becomes a chain.
  */
 export const LEGACY_REDIRECTS: Record<string, string> = {
+  // Staff earnings came off the staff pages on 26 Nov 2026; early pay moved to My shifts.
+  '/staff/earnings': '/staff/shifts',
   '/hire-us': '/hire',
   '/hire-staff': '/hire',
   '/rates': '/hire',

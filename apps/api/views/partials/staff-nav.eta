@@ -3,7 +3,6 @@
   { key: 'home', href: '/staff', label: 'Overview' },
   { key: 'jobs', href: '/staff/jobs', label: 'Job board' },
   { key: 'shifts', href: '/staff/shifts', label: 'My shifts' },
-  { key: 'earnings', href: '/staff/earnings', label: 'Earnings' },
   { key: 'availability', href: '/staff/availability', label: 'Availability' },
   { key: 'documents', href: '/staff/documents', label: 'Documents' },
   { key: 'applications', href: '/staff/applications', label: 'Applications' },

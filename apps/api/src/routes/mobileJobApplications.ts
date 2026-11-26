@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { prisma } from '../prisma';
+import { isJobOver } from '../lib/jobVisibility';
 import { PHOTO_REQUIRED, hasStaffPhoto } from '../services/staffPhoto';
 import { requireUserJwt } from '../middleware/jwtAuth';
 import { sendJobApplicationNotification, sendJobApplicationConfirmation } from '../services/email';
@@ -56,7 +57,7 @@ r.post('/', async (req, res, next) => {
       return res.status(404).json({ ok: false, error: 'Job not found' });
     }
 
-    if (job.status !== 'OPEN') {
+    if (job.status !== 'OPEN' || isJobOver(job)) {
       return res.status(400).json({ ok: false, error: 'Job no longer accepting applications' });
     }
 

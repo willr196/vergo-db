@@ -692,8 +692,22 @@ r.post('/bookings/:id/assignments/check', handle(async (req, res) => {
 
 r.post('/bookings/:id/assignments', handle(async (req, res) => {
   const body = assignBody.parse(req.body);
-  const actor = actorOf(req);
-  const booking = await getOpsBooking(req.params.id);
+  const { created, warnings, notified } = await createAssignment(req.params.id, body, actorOf(req));
+  res.status(201).json({ ok: true, data: { assignmentId: created.id, warnings, notified, booking: shapeOpsBooking(await getOpsBooking(created.opsBookingId!)) } });
+}));
+
+export type AssignInput = z.infer<typeof assignBody>;
+
+/**
+ * Put one worker on one requirement of an Ops booking: every pre-assignment
+ * check, the Booking row (the shift and its timesheet), the audit entry, the
+ * booking's staffing status and the worker's email or push. Shared by this
+ * route and POST /shifts (staff pay), so both enforce the same rules.
+ * `hours` replaces the hours worked out from the times, e.g. a shift entered
+ * after the event with the hours actually agreed.
+ */
+export async function createAssignment(bookingId: string, body: AssignInput, actor: string, opts: { hours?: number } = {}) {
+  const booking = await getOpsBooking(bookingId);
   if (['CANCELLED', 'INVOICED', 'PAID'].includes(booking.status)) fail(409, `Booking is ${booking.status.toLowerCase()}.`);
   const requirement = booking.requirements.find((x) => x.id === body.requirementId);
   if (!requirement) fail(404, 'Requirement not found on this booking');
@@ -712,6 +726,7 @@ r.post('/bookings/:id/assignments', handle(async (req, res) => {
 
   let hours: number;
   try { hours = shiftHours(start, finish, requirement.breakMins); } catch (e: any) { fail(400, e.message); }
+  if (opts.hours != null) hours = opts.hours;
   const minimum = toNum(requirement.minimumHours) ?? PRICING.minimumChargeHours;
   const client = await prisma.client.findUniqueOrThrow({ where: { id: booking.clientId }, select: { subscriptionTier: true } });
   const terms = body.status === 'CONFIRMED'
@@ -757,8 +772,8 @@ r.post('/bookings/:id/assignments', handle(async (req, res) => {
   });
   await syncStaffingStatus(booking.id, actor);
   const notified = (await notifyShifts(body.status === 'CONFIRMED' ? 'booked' : 'offered', [created.id])).get(created.id);
-  res.status(201).json({ ok: true, data: { assignmentId: created.id, warnings, notified: notified ?? null, booking: shapeOpsBooking(await getOpsBooking(booking.id)) } });
-}));
+  return { created, warnings, notified: notified ?? null };
+}
 
 const assignmentUpdate = z.object({
   status: z.enum(['PENDING', 'CONFIRMED', 'REJECTED', 'CANCELLED', 'NO_SHOW']).optional(),
@@ -1043,8 +1058,17 @@ r.post('/assignments/:id/timesheet/dispute', handle(async (req, res) => {
 // the existing "complete" action does, so pay and invoice use the approved figure.
 r.post('/assignments/:id/timesheet/approve', handle(async (req, res) => {
   const body = z.object({ hours: z.number().min(0).max(24).optional(), note: optionalText(500) }).parse(req.body);
-  const actor = actorOf(req);
-  const a = await getAssignment(req.params.id);
+  const opsBookingId = await approveTimesheet(req.params.id, body, actorOf(req));
+  res.json({ ok: true, data: shapeOpsBooking(await getOpsBooking(opsBookingId)) });
+}));
+
+/**
+ * Admin approval of an accepted shift's timesheet: COMPLETED with its net
+ * worked hours (or the hours given). Shared with PATCH /shifts/:id, where
+ * marking a shift worked is this same approval. Returns the Ops booking id.
+ */
+export async function approveTimesheet(assignmentId: string, body: { hours?: number; note?: string | null }, actor: string) {
+  const a = await getAssignment(assignmentId);
   if (a.status !== 'CONFIRMED') fail(409, `Only an accepted shift can be approved (this one is ${a.status.toLowerCase()}).`);
   if (a.timesheetDisputedAt) fail(409, 'This timesheet is disputed. Resolve the dispute first.');
   const net = body.hours ?? netWorkedHours(a) ?? Number(a.hoursEstimated ?? 0);
@@ -1067,7 +1091,7 @@ r.post('/assignments/:id/timesheet/approve', handle(async (req, res) => {
       reason: body.note ?? null,
     }, tx);
   });
-  res.json({ ok: true, data: shapeOpsBooking(await getOpsBooking(a.opsBookingId)) });
-}));
+  return a.opsBookingId;
+}
 
 export default r;

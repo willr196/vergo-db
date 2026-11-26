@@ -450,7 +450,6 @@ export const VIEW_ROUTES: ViewRoute[] = [
   { path: '/staff', view: 'staff/index' },
   { path: '/staff/jobs', view: 'staff/jobs' },
   { path: '/staff/shifts', view: 'staff/shifts' },
-  { path: '/staff/earnings', view: 'staff/earnings' },
   { path: '/staff/applications', view: 'staff/applications' },
   { path: '/staff/availability', view: 'staff/availability' },
   { path: '/staff/documents', view: 'staff/documents' },

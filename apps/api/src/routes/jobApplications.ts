@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { z } from "zod";
 import { prisma } from "../prisma";
+import { isJobOver } from "../lib/jobVisibility";
 import { adminAuth } from "../middleware/adminAuth";
 import { requireUser } from "../middleware/userAuth";
 import {
@@ -114,7 +115,7 @@ r.post("/", requireUser, async (req, res, next) => {
     
     if (!job) return res.status(404).json({ error: "Job not found" });
     if (job.inviteOnly && !(await prisma.jobInvite.count({ where: { jobId: job.id, userId } }))) return res.status(404).json({ error: "Job not found" });
-    if (job.status !== "OPEN") return res.status(400).json({ error: "Job no longer accepting applications" });
+    if (job.status !== "OPEN" || isJobOver(job)) return res.status(400).json({ error: "Job no longer accepting applications" });
     
     const existing = await prisma.jobApplication.findUnique({
       where: { userId_jobId: { userId, jobId: data.jobId } }

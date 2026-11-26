@@ -39,19 +39,6 @@
   // reload so every card on the page agrees.
   S.onShiftChange = function () { window.setTimeout(function () { window.location.reload(); }, 1800); };
 
-  /** This month so far: shifts worked, hours, estimated pay. Hidden until there is one. */
-  S.request('GET', '/api/v1/user/shifts/earnings').then(function (r) {
-    var d = r.status === 200 && r.body.data;
-    if (!d) return;
-    var month = new Date().toISOString().slice(0, 7);
-    var m = (d.months || []).filter(function (x) { return x.month === month; })[0];
-    if (!m || !m.shifts) return;
-    document.getElementById('statShifts').textContent = m.shifts;
-    document.getElementById('statHours').textContent = Math.round(m.hours * 10) / 10;
-    document.getElementById('statPay').textContent = '£' + (m.payPence / 100).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    document.getElementById('monthStats').hidden = false;
-  }).catch(function () {});
-
   S.request('GET', '/api/v1/user/readiness')
     .then(function (r) { if (r.status === 200) renderReadiness(r.body.data); })
     .catch(function () {});
