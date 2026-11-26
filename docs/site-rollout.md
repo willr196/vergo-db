@@ -44,8 +44,8 @@ Then:
    change; check `/hire` and `/hire/weddings` look the same.
 5. If public pages changed: `node tools/indexnow.mjs` (from the repo root). It
    asks Bing, and the engines and assistants that search through Bing, to
-   recrawl now. Without it, a third-party index still held the pre-September
-   pages in November. Google ignores it and reads the sitemap.
+   crawl now: by November 2026 Bing had indexed none of the site. Google
+   ignores it and reads the sitemap.
 
 ## Rollback
 

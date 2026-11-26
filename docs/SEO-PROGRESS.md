@@ -75,12 +75,12 @@ so the brief's defaults stand except where the code overruled them:
 
 ## TODO for Will
 
-1. **Search Console.** The site isn't verified by anything it serves: the old
-   `google153cacaf2b1d1296.html` is gone (404) and there is no verification
-   meta tag. Add vergoltd.com as a Domain property (a DNS TXT record at the
-   registrar, which no site change can break) and submit
-   `https://vergoltd.com/sitemap.xml`. Then Bing Webmaster Tools: "Import from
-   Google Search Console" carries the property and sitemap across.
+1. **Bing Webmaster Tools.** Bing has no pages of vergoltd.com at all (see the
+   2026-11-26 audit). Sign in at bing.com/webmasters, choose "Import from
+   Google Search Console", then submit the main pages under URL Submission.
+   After the next deploy, `node tools/indexnow.mjs`. (Search Console: Will
+   added the Domain property on 2026-11-26; the sitemap goes in under
+   Indexing > Sitemaps as `https://vergoltd.com/sitemap.xml`.)
 2. **Google Business Profile.** It is what ranks in the map results, which the
    site can't do for itself: add Birmingham as a service area, and ask every
    client for a review after the event.
@@ -122,9 +122,13 @@ canonical; robots.txt lets the AI search crawlers in.
 - A third-party search index still held the pre-September site in November
   (/index.html, /jobs, /apply, the 2024 cost post, the old WhatsApp number,
   "DBS-checked"), and an AI summary built on it called the employment terms
-  inconsistent. The redirects are right; that index hadn't recrawled.
+  inconsistent. The redirects are right; that index hadn't recrawled. It
+  isn't Bing's: Bing has no pages of vergoltd.com at all (`site:vergoltd.com`
+  returned only unrelated pages on 2026-11-26), though the site answers bingbot
+  with 200s and no noindex. Which engine holds the stale copy is unconfirmed:
+  DuckDuckGo and Brave put automated checks behind a CAPTCHA.
   `tools/indexnow.mjs` (key file `apps/api/public/<key>.txt`) asks Bing and
-  the other IndexNow engines to recrawl the sitemap and every retired URL. Run
+  the other IndexNow engines to crawl the sitemap and every retired URL. Run
   it after a deploy that changes pages (docs/site-rollout.md, step 5).
 - Brand: the gold V is retired (design/brand/README.md). `logo.png`, the
   icons and all 13 share cards are rebuilt by `design/brand/build-brand.js`.
