@@ -45,6 +45,13 @@ accent doesn't change with the season.
 
 ## Add a planner rule
 
+**Will's decision (1 Dec 2026):** team sizes and setup times are worked out for
+each booking, by role, so there are no fixed ratios and `approved` stays
+`false`. Every sheet says "VERGO to confirm" and the team is sized in the reply.
+After sending, the sheet says "We'll reply as soon as we can, usually within two
+hours" (Admin > Site content > Settings, "Reply time"). The rest of this
+section is for if that changes.
+
 Rules live in `PLANNER_RULES` in `src/config/planner-rules.ts`. While
 `approved` is `false` (the launch state), the planner suggests **no** staff
 numbers: team size, setup and breakdown read "VERGO to confirm".

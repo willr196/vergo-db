@@ -130,6 +130,12 @@ export interface PlannerRules {
   notIncluded: string[];
 }
 
+/**
+ * Owner's decision (1 Dec 2026): team sizes and setup times are worked out for
+ * each booking, by role, not from fixed ratios. So approved stays false and the
+ * ratios stay empty: every sheet says "VERGO to confirm" for team size and setup.
+ * Extras and ratios can still be added here later (docs/planner.md).
+ */
 export const PLANNER_RULES: PlannerRules = {
   approved: false,
   version: 1,

@@ -413,12 +413,6 @@ em { font-style: normal; color: var(--vg-accent); }
 .cs-remove:hover { color: var(--vg-paper); }
 .cs-price { justify-self: end; text-align: right; font-family: var(--vg-font-mono); font-size: 17px; }
 .cs-price--quiet { font-size: 13px; color: var(--vg-sage); }
-@media (max-width: 640px) {
-  .cs-row { grid-template-columns: 52px minmax(0, 1fr); }
-  .cs-count { font-size: 34px; }
-  .cs-controls { grid-column: 1 / -1; justify-content: space-between; }
-  .cs-price { grid-column: 1 / -1; justify-self: start; text-align: left; }
-}
 
 /* Type and source on every line. */
 .cs-tags { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -576,6 +570,8 @@ em { font-style: normal; color: var(--vg-accent); }
 .gr-work-link { margin: 0; padding-block: 28px; font-size: 15px; color: var(--vg-sage); background: var(--vg-green-deep); max-width: none; text-align: center; }
 
 /* Season strip on the homepage, on green. */
+/* The homepage ends on deep green right into the footer, with no seam. */
+.page-home .site-footer, .page-plan .site-footer { margin-top: 0; }
 .page-home .season-feature { padding-block: 0 clamp(40px, 6vw, 72px); }
 
 /* A phone's first screen is the sentence and its button: the season banner
@@ -588,6 +584,123 @@ em { font-style: normal; color: var(--vg-accent); }
   .planner-go { width: 100%; }
   .planner-alt { font-size: 14px; }
 }
+
+/* --------------------------------------------------------------- phones
+ * The phone is where most clients meet VERGO, so it gets its own pass:
+ * tighter rhythm, nothing that wastes a column, swipe where a list runs long,
+ * and every control a thumb's width.
+ */
+@media (max-width: 640px) {
+  .gr-section { padding-block: 52px; }
+  .gr-h2 { margin-bottom: 24px; font-size: clamp(30px, 9vw, 38px); }
+  .cs-label { font-size: 11.5px; }
+
+  /* The hero: the sentence owns the screen. */
+  .planner-eyebrow { font-size: 11.5px; letter-spacing: 0.12em; }
+  .planner-eyebrow::before { flex-basis: 20px; }
+  .planner-trust { gap: 6px 14px; padding-top: 14px; font-size: 11px; letter-spacing: 0.06em; }
+
+  /* How it works: number beside the step, one rule between them. */
+  .gr-steps-list { gap: 0; margin-top: 4px; }
+  .gr-steps-list li { display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 10px; padding: 18px 0 20px; border-top-width: 1px; }
+  .gr-steps-list li:last-child { border-bottom: 1px solid var(--vg-ink); }
+  .gr-step-no { grid-row: 1 / span 2; margin: 5px 0 0; font-size: 13px; }
+  .gr-step-title { margin-bottom: 6px; font-size: 22px; }
+  .gr-steps-list p { font-size: 16px; }
+
+  /* What we do: the word and its arrow on one line, the line beneath. */
+  .gr-service { grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; padding: 20px 0 22px; }
+  .gr-service-word { font-size: clamp(32px, 10vw, 40px); }
+  .gr-service-go { grid-column: 2; grid-row: 1; font-size: 26px; }
+  .gr-service-line { grid-column: 1 / -1; font-size: 16px; }
+
+  /* Recent work: the ref sits above, the line uses the full width. */
+  .callsheet-strip { grid-template-columns: 1fr; gap: 6px; padding: 18px 0 20px; }
+  .cs-strip-ref { grid-row: auto; padding: 0; }
+  .cs-strip-line { margin-top: 8px; font-size: 16px; }
+
+  /* The founder: a portrait you can see his face in, then his words. */
+  .gr-founder-grid { gap: 20px; }
+  .gr-founder-photo { width: 112px; height: 112px; aspect-ratio: auto; border-radius: 50%; }
+  .gr-founder-photo img { object-position: 50% 30%; transform: scale(2.1); transform-origin: 47% 39%; }
+  .gr-founder-quote p { font-size: 25px; line-height: 1.2; }
+  .gr-founder-sign { margin-top: 16px; font-size: 12px; }
+
+  /* Reviews: swipe across, the next one peeking in. */
+  .gr-reviews-list {
+    display: flex;
+    gap: 14px;
+    margin-inline: -20px;
+    padding: 0 20px 6px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 20px;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  .gr-reviews-list::-webkit-scrollbar { display: none; }
+  .gr-review {
+    flex: 0 0 84%;
+    scroll-snap-align: start;
+    padding: 20px 18px 18px;
+    border: 1px solid var(--vg-line-on-green-strong);
+    border-radius: var(--vg-radius-lg);
+    background: var(--vg-wash-on-green);
+  }
+  .gr-review blockquote p { font-size: 16.5px; }
+  .gr-review blockquote p::before { font-size: 40px; }
+  .gr-reviews-hint { display: block; }
+  .gr-more { margin-top: 22px; }
+
+  /* The closing call: two full-width buttons, the rest quiet. */
+  .gr-closing-title { font-size: clamp(40px, 13vw, 54px); margin-bottom: 24px; }
+  .gr-closing-actions { display: grid; gap: 10px; }
+  .gr-closing-actions .btn { width: 100%; }
+  .gr-closing-contact { font-size: 16px; line-height: 1.9; }
+  .gr-work-link { font-size: 14px; padding-block: 22px; }
+
+  /* The sheet: times side by side, one count per role, even buttons. */
+  .sheet-stage { padding-top: 12px; }
+  .sheet > .sheet-shell > div { padding-block: 18px; }
+  .sheet-title { font-size: clamp(34px, 11vw, 44px); }
+  .sheet-strip { font-size: 12.5px; }
+  .sum-grid { grid-template-columns: 1fr 1fr; gap: 14px 18px; }
+  .sum-item dd { font-size: 19px; }
+  .sum-item.is-big dd { font-size: 30px; }
+  .sheet-times { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; align-items: end; }
+  .cs-arrow { display: none; }
+  .cs-time { width: 100%; min-height: 54px; padding-inline: 10px 28px; font-size: 26px; }
+  .cs-rule, .cs-nextday { grid-column: 1 / -1; }
+  .cs-nextday { margin: 0; }
+  .cs-row {
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+    grid-template-areas: "count role role" "ctrl ctrl price";
+    gap: 10px 12px;
+  }
+  .cs-count { grid-area: count; font-size: 32px; }
+  .cs-role { grid-area: role; font-size: 17px; }
+  .cs-controls { grid-area: ctrl; justify-content: flex-start; gap: 4px; }
+  .cs-price { grid-area: price; align-self: center; justify-self: end; text-align: right; }
+  .cs-row--confirm { grid-template-areas: "count role role"; }
+  .cs-tag { padding: 2px 7px; font-size: 10px; }
+  .cs-add { display: grid; grid-template-columns: 1fr auto; }
+  .cs-add .cs-label { grid-column: 1 / -1; }
+  .cs-add select { width: 100%; }
+  .cs-figure { font-size: clamp(48px, 16vw, 64px); }
+  .sheet-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .sheet-actions .btn { width: 100%; min-height: 50px; margin: 0; padding-inline: 12px; }
+  .sheet-actions .btn-primary { grid-column: 1 / -1; }
+  .sheet-actions .btn-ghost { border-color: var(--vg-line-on-green-strong); text-decoration: none; }
+  .sheet-actions [data-wa] { grid-column: 1 / -1; }
+  .sheet-actions [data-reset] { grid-column: 1 / -1; border-color: transparent; min-height: 44px; }
+  .cs-send-grid label { font-size: 15px; }
+  .cs-send .btn-xl { width: 100%; }
+
+  /* The bottom bar: slimmer, still thumb-sized. */
+  .contact-bar:not([hidden]) { padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); }
+  .contact-bar-btn { min-height: 46px; }
+}
+@media (min-width: 641px) { .gr-reviews-hint { display: none; } }
 
 /* -------------------------------------------------------------- print */
 

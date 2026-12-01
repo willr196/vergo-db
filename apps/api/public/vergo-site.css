@@ -1895,3 +1895,15 @@ fieldset { border: none; padding: 0; margin: 0 0 18px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
+
+/* Phones: a slimmer header that steps out of the way while you scroll down
+   and comes back the moment you scroll up (vergo-site.js, setupTuck). */
+@media (max-width: 768px) {
+  .site-header-inner { padding-block: 10px; }
+  .quick-icon { border-color: transparent; background: var(--vg-wash-on-green); }
+  .site-header { transition: transform 0.25s var(--vg-ease); will-change: transform; }
+  .site-header.is-tucked { transform: translateY(-100%); }
+}
+@media (max-width: 768px) and (prefers-reduced-motion: reduce) {
+  .site-header { transition: none; }
+}

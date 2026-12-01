@@ -108,7 +108,32 @@
     });
   }
 
+  /* ------------------------------------------------------------- tuck */
+
+  /** Phones: the header slides away while you scroll down and returns as soon as you scroll up. */
+  function setupTuck() {
+    var header = document.querySelector('[data-shared-header]');
+    if (!header || header.classList.contains('site-header--focused') || !window.matchMedia) return;
+    var phone = window.matchMedia('(max-width: 768px)');
+    var last = window.scrollY;
+    var ticking = false;
+    function update() {
+      ticking = false;
+      var y = window.scrollY;
+      var tuck = phone.matches && !header.classList.contains('is-open') && y > 160 && y > last + 4;
+      if (tuck) header.classList.add('is-tucked');
+      else if (y < last - 4 || y <= 160 || !phone.matches) header.classList.remove('is-tucked');
+      last = y;
+    }
+    window.addEventListener('scroll', function () {
+      if (!ticking) { ticking = true; window.requestAnimationFrame(update); }
+    }, { passive: true });
+    // Never hide the header from someone moving through it with the keyboard.
+    header.addEventListener('focusin', function () { header.classList.remove('is-tucked'); });
+  }
+
   function init() {
+    setupTuck();
     setupMenu();
     setupSubmenus();
     setupBannerDismiss();

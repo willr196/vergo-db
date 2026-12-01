@@ -33,8 +33,8 @@ export const SITE = {
   googleReviewCount: '',
   /** "8+", in the founder's line on the homepage. Empty drops the figure. */
   founderYears: '8+',
-  /** "within two hours", after a plan is sent. Empty says "We'll be in touch soon". */
-  replyTime: '',
+  /** After a plan is sent: "We'll reply <this>." Owner's wording, 1 Dec 2026. Empty says "We'll be in touch soon". */
+  replyTime: 'as soon as we can, usually within two hours',
   themeColor: '#0C3B2E',
   canonicalRoles: [
     'Waiting staff',

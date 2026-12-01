@@ -159,7 +159,11 @@
       <div class="shell">
         <p class="cs-label">Reviews</p>
         <h2 id="reviews-heading" class="gr-h2">What clients <em>say</em></h2>
-        <div class="gr-reviews-list">
+<% if (reviews.length > 1) { %>
+        <p class="cs-label gr-reviews-hint" aria-hidden="true">Swipe for more →</p>
+<% } %>
+        <%/* On a phone this list scrolls sideways, so it's a labelled region you can reach with the keyboard. */%>
+        <div class="gr-reviews-list" role="region" aria-label="Client reviews" tabindex="0">
 <% reviews.forEach(function (t) { %>
           <figure class="gr-review">
             <blockquote><p><%= t.quote %></p></blockquote>

@@ -32,11 +32,11 @@
   });
 
   var html = '';
-  html += row('Approved', r.approved ? 'Yes. Suggested team sizes show on the Call Sheet.' : 'No. Every team size reads "VERGO to confirm" until this is true.', !r.approved);
-  html += row('Staff per guest', ratios.length ? ratios.join('<br>') : 'None yet. Team size is "VERGO to confirm" on every sheet.', !ratios.length);
-  html += row('Setup before the call time', r.setupMinutesBeforeStart != null ? r.setupMinutesBeforeStart + ' minutes' : 'Not set: "VERGO to confirm".', r.setupMinutesBeforeStart == null);
-  html += row('Breakdown after the finish', r.breakdownMinutesAfterEnd != null ? r.breakdownMinutesAfterEnd + ' minutes' : 'Not set: "VERGO to confirm".', r.breakdownMinutesAfterEnd == null);
-  html += row('Extras on request', (r.extras || []).length ? r.extras.map(function (x) { return esc(x.label) + (x.rateKey ? ' (rate: ' + esc(x.rateKey) + ')' : ' (priced on request)'); }).join('<br>') : 'None listed, so the sheet offers no extras.', !(r.extras || []).length);
+  html += row('Team sizes', r.approved ? 'Suggested from the rules below.' : 'Set for each booking by role (your decision, 1 Dec 2026). Every sheet says "VERGO to confirm" and we size the team when we reply.', false);
+  if (ratios.length) html += row('Staff per guest', ratios.join('<br>'), false);
+  html += row('Setup before the call time', r.setupMinutesBeforeStart != null ? r.setupMinutesBeforeStart + ' minutes' : 'Per booking: "VERGO to confirm".', false);
+  html += row('Breakdown after the finish', r.breakdownMinutesAfterEnd != null ? r.breakdownMinutesAfterEnd + ' minutes' : 'Per booking: "VERGO to confirm".', false);
+  html += row('Extras on request', (r.extras || []).length ? r.extras.map(function (x) { return esc(x.label) + (x.rateKey ? ' (rate: ' + esc(x.rateKey) + ')' : ' (priced on request)'); }).join('<br>') : 'None listed, so the sheet offers no extras.', false);
   html += row('Said as not provided', esc((r.notIncluded || []).join(', ')), false);
   html += row('Roles a visitor can add', cfg.roles.map(function (x) {
     return esc(x.label) + ' <span class="text-muted">(' + (x.pricing === 'standard' ? 'priced from the rate card' : x.pricing === 'by_vergo' ? 'priced by VERGO' : 'needs assessment') + ')</span>';
