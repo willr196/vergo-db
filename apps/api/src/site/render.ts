@@ -1,6 +1,7 @@
 import { PRICING, SITE_TERMS, headlineRateText } from '../config/pricing';
 import { SITE, jobsEmail, siteTokens } from './content';
 import { PARTIALS, PageContext, PartialAttrs } from './partials';
+import { plannerConfig } from '../config/planner-rules';
 
 const MARKER = /<!--#([\w-]+)((?:\s+[\w-]+="[^"]*")*)\s*-->/g;
 const ATTR = /([\w-]+)="([^"]*)"/g;
@@ -65,6 +66,7 @@ export function siteConfigScript(): string {
       afterMidnightUntilHour: PRICING.afterMidnightUntilHour,
       newYearsEveMultiplier: PRICING.newYearsEveMultiplier,
       newYearsEveFromHour: PRICING.newYearsEveFromHour,
+      vatRegistered: PRICING.vatRegistered,
     },
     specialEvents: {
       themedHospitality: PRICING.specialEvents.themedHospitality,
@@ -80,7 +82,11 @@ export function siteConfigScript(): string {
     terms: {
       confirmationPromise: SITE_TERMS.confirmationPromise,
       paymentTerms: SITE_TERMS.paymentTerms,
+      /** Empty: the planner says "We'll be in touch soon" rather than a time. */
+      replyTime: SITE.replyTime,
     },
+    /** The event planner's options, roles and rules (config/planner-rules.ts). */
+    planner: plannerConfig(),
     forms: {
       quoteEndpoint: '/api/v1/quotes',
       applicationsEndpoint: '/api/v1/applications',

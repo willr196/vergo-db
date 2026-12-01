@@ -1,92 +1,83 @@
 /**
- * VERGO — site stylesheet (2026 redesign).
- * Mobile-first, dark theme, no framework. Tokens match the client-approved design handoff.
+ * VERGO: site stylesheet. Mobile-first, no framework.
+ * Colours, fonts and the type scale are tokens in vergo-theme.css (the
+ * Greenroom identity, December 2026); this file only uses them.
  */
 
-/* Fonts are served from /fonts rather than Google Fonts: the Google stylesheet
-   blocked first paint behind two extra connections to other hosts. Latin subset
-   only, which covers £, € and accented names. Work Sans is one variable file for
-   every weight. All four are SIL Open Font License. The two used above the fold
-   are preloaded in each page's <head>. IBM Plex Mono is one weight (500) for
-   both 400 and 500: two files for the small mono labels was 15KB more a page. */
-@font-face {
-  font-family: 'Work Sans';
-  font-style: normal;
-  font-weight: 400 600;
-  font-display: swap;
-  src: url('/fonts/work-sans-latin.woff2') format('woff2');
-}
-@font-face {
-  font-family: 'Instrument Serif';
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url('/fonts/instrument-serif-latin.woff2') format('woff2');
-}
-@font-face {
-  font-family: 'Instrument Serif';
-  font-style: italic;
-  font-weight: 400;
-  font-display: swap;
-  src: url('/fonts/instrument-serif-italic-latin.woff2') format('woff2');
-}
-@font-face {
-  font-family: 'IBM Plex Mono';
-  font-style: normal;
-  font-weight: 400 500;
-  font-display: swap;
-  src: url('/fonts/ibm-plex-mono-500-latin.woff2') format('woff2');
-}
+/* Fonts and every colour live in vergo-theme.css, loaded first. These are
+   the names the components below were written against, each pointing at a
+   theme token, so a palette change in vergo-theme.css reaches every page.
+   No colour is typed in a component: add a token there instead.
 
-/* Dark charcoal theme with a green accent (28 September 2026): dark, but not
-   black. Every public page, including the blog, runs on these tokens. The
-   Premium rate card (--premium-*) sits a shade deeper than the page, and the
-   Christmas page keeps its own seasonal palette
-   (body.se-theme-christmas in pages/css/special-events.css). The admin panel
-   and login page have their own stylesheets and are unaffected.
-   Contrast on --bg: --ink 14.7:1, --muted 6.9:1, --accent 7.8:1;
-   --accent-ink on --accent 8.2:1. */
+   The brand ground is green (--vg-green). Long-form pages and some homepage
+   sections switch to Paper with .on-paper, which re-points the same names. */
 :root {
   color-scheme: dark;
-  --ink: #F3F1EC;
-  --muted: #A2A8AE;
-  --line: #363B40;
-  --accent-soft: rgba(111, 194, 155, 0.12);
+  --ink: var(--vg-paper);
+  --muted: var(--vg-sage);
+  --line: var(--vg-line-on-green);
+  --accent-soft: rgba(var(--vg-accent-rgb), 0.12);
 
-  --bg: #1C1F22;
-  --footer-bg: #16191B;
-  /* Solid, not translucent: a blur behind the sticky header was redone on
-     every scroll frame and at 0.92 opacity barely showed. */
-  --header-bg: #1C1F22;
+  --bg: var(--vg-green);
+  --footer-bg: var(--vg-green-deep);
+  --header-bg: var(--vg-green);
   --text: var(--ink);
-  --text-secondary: #D4D2CC;
+  --text-secondary: var(--vg-paper);
   --text-muted: var(--muted);
-  --accent: #6FC29B;
-  --accent-hover: #8ED3B2;
-  --accent-ink: #0F1D17;
-  --accent-rgb: 111, 194, 155;
+  --accent: var(--vg-accent);
+  --accent-hover: var(--vg-accent-hover);
+  --accent-ink: var(--vg-accent-ink);
+  --accent-rgb: var(--vg-accent-rgb);
   --hairline: var(--line);
-  --hairline-soft: #2E3236;
-  --hairline-strong: #454B51;
-  --panel-fill: #25292D;
-  --hover-fill: rgba(243, 241, 236, 0.07);
-  --surface: #25292D;
-  --error: #FF8A80;
-  --error-soft: rgba(255, 138, 128, 0.12);
+  --hairline-soft: var(--vg-line-on-green);
+  --hairline-strong: var(--vg-line-on-green-strong);
+  --panel-fill: var(--vg-green-raised);
+  --hover-fill: var(--vg-wash-on-green);
+  --surface: var(--vg-green-raised);
+  --error: var(--vg-error);
+  --error-soft: rgba(255, 180, 168, 0.12);
   --success: var(--accent);
   --success-soft: var(--accent-soft);
-  --premium-bg: #131517;
-  --premium-ink: #F3F1EC;
-  --premium-accent: #C9A96A;
-  --card-fill: #25292D;
-  --font-serif: 'Instrument Serif', Georgia, serif;
-  --font-sans: 'Work Sans', Helvetica, Arial, sans-serif;
-  --font-mono: 'IBM Plex Mono', monospace;
-  --max-width: 1180px;
+  --premium-bg: var(--vg-green-deep);
+  --premium-ink: var(--vg-paper);
+  --premium-accent: var(--vg-premium-accent);
+  --card-fill: var(--vg-green-raised);
+  --shadow: var(--vg-shadow);
+  /* --font-serif is the display face (it was a serif; the name is kept so
+     the seasonal stylesheets and the older pages need no change). */
+  --font-serif: var(--vg-font-display);
+  --font-sans: var(--vg-font-body);
+  --font-mono: var(--vg-font-mono);
+  --max-width: 1240px;
   --form-width: 720px;
-  --radius: 6px;
+  --radius: var(--vg-radius);
   --radius-pill: 999px;
-  --focus: 3px solid #7FBFFF;
+  --focus: 3px solid var(--vg-focus);
+}
+
+/* Paper: light sections and long-form pages. The same names, re-pointed. */
+.on-paper {
+  color-scheme: light;
+  --ink: var(--vg-ink);
+  --muted: color-mix(in srgb, var(--vg-ink) 72%, var(--vg-paper));
+  --line: var(--vg-paper-line);
+  --bg: var(--vg-paper);
+  --text: var(--vg-ink);
+  --text-secondary: var(--vg-ink);
+  --text-muted: var(--muted);
+  --link: var(--vg-link-on-paper);
+  --link-hover: var(--vg-ink);
+  --hairline: var(--vg-paper-line);
+  --hairline-soft: var(--vg-paper-line);
+  --hairline-strong: color-mix(in srgb, var(--vg-ink) 30%, var(--vg-paper));
+  --panel-fill: color-mix(in srgb, var(--vg-ink) 4%, var(--vg-paper));
+  --card-fill: color-mix(in srgb, var(--vg-ink) 4%, var(--vg-paper));
+  --surface: color-mix(in srgb, var(--vg-ink) 4%, var(--vg-paper));
+  --hover-fill: rgba(11, 11, 22, 0.05);
+  --error: var(--vg-error-on-paper);
+  --focus: 3px solid var(--vg-link-on-paper);
+  background: var(--bg);
+  color: var(--text);
 }
 
 * { box-sizing: border-box; }
@@ -98,8 +89,8 @@ body {
   background: var(--bg);
   color: var(--text-secondary);
   font-family: var(--font-sans);
-  font-size: 17px;
-  line-height: 1.55;
+  font-size: var(--vg-step-0);
+  line-height: 1.6;
   min-height: 100vh;
   -webkit-font-smoothing: antialiased;
 }
@@ -144,8 +135,9 @@ h1, h2, h3, h4 {
   margin: 0 0 0.5em;
 }
 
-h1 { font-size: clamp(40px, 7vw, 88px); line-height: 1; letter-spacing: -0.02em; }
-h2 { font-size: clamp(28px, 4.2vw, 40px); }
+/* Unbounded is wide: headlines run big and short, at a heavy weight. */
+h1 { font-size: var(--vg-step-4); font-weight: 700; line-height: 1.02; letter-spacing: -0.03em; }
+h2 { font-size: var(--vg-step-3); font-weight: 700; letter-spacing: -0.025em; }
 h3 { font-family: var(--font-sans); font-size: 20px; font-weight: 600; letter-spacing: normal; }
 
 p { margin: 0 0 1em; }
@@ -195,7 +187,7 @@ p:last-child { margin-bottom: 0; }
 
 /* Seasonal banner. Filled and shown by vergo-site.js by date; ships hidden. */
 .season-banner {
-  background: #1F3A2F;
+  background: var(--vg-green-deep);
   color: var(--ink);
   border-bottom: 1px solid rgba(var(--accent-rgb), 0.25);
   font-size: 14px;
@@ -225,7 +217,7 @@ p:last-child { margin-bottom: 0; }
   color: inherit;
   font-weight: 600;
   text-decoration: underline;
-  text-decoration-color: rgba(243, 241, 236, 0.45);
+  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
   text-underline-offset: 3px;
 }
 .season-banner a:hover { color: inherit; text-decoration-color: currentColor; }
@@ -356,7 +348,7 @@ p:last-child { margin-bottom: 0; }
   background: var(--surface);
   border: 1px solid var(--hairline-strong);
   border-radius: var(--radius);
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 16px 40px var(--shadow);
 }
 /* Keeps the panel open while the pointer crosses the gap above it. */
 .nav-sub::before { content: ""; position: absolute; left: 0; right: 0; top: -12px; height: 12px; }
@@ -746,7 +738,7 @@ p:last-child { margin-bottom: 0; }
 /* Premium is the one card that keeps a dark treatment. */
 .rate-tier--premium {
   background: var(--premium-bg);
-  border-color: rgba(201, 169, 106, 0.4);
+  border-color: color-mix(in srgb, var(--premium-accent) 40%, transparent);
 }
 .rate-tier--premium p { color: var(--premium-ink); }
 .rate-tier--premium strong { color: var(--premium-accent); }
@@ -1400,7 +1392,7 @@ fieldset { border: none; padding: 0; margin: 0 0 18px; }
   transform: translateY(-3px);
   border-color: var(--hairline-strong);
   border-top-color: var(--accent-hover);
-  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 14px 34px var(--shadow);
 }
 .path-kicker {
   font-family: var(--font-mono);
@@ -1422,7 +1414,7 @@ fieldset { border: none; padding: 0; margin: 0 0 18px; }
    other two fill the columns either side). After .path-banner so it wins. */
 .path-banner--main {
   background:
-    radial-gradient(120% 100% at 100% 0%, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0) 60%),
+    radial-gradient(120% 100% at 100% 0%, color-mix(in srgb, var(--vg-paper) 22%, transparent), transparent 60%),
     var(--accent);
   border: 0;
   color: var(--accent-ink);
@@ -1659,7 +1651,7 @@ fieldset { border: none; padding: 0; margin: 0 0 18px; }
 .pw-meter { margin-top: 8px; }
 .pw-meter-bar { height: 6px; border-radius: 3px; background: var(--hairline); overflow: hidden; }
 .pw-meter-bar span { display: block; height: 100%; width: 0; background: var(--error); transition: width .2s ease, background-color .2s ease; }
-.pw-meter[data-score="2"] .pw-meter-bar span { background: #d9a441; }
+.pw-meter[data-score="2"] .pw-meter-bar span { background: var(--vg-amber); }
 .pw-meter[data-score="3"] .pw-meter-bar span, .pw-meter[data-score="4"] .pw-meter-bar span { background: var(--accent); }
 .pw-meter-label { margin: 6px 0 0; color: var(--text-muted); font-size: 0.82rem; }
 
@@ -1694,11 +1686,11 @@ fieldset { border: none; padding: 0; margin: 0 0 18px; }
 .avail-day:disabled { opacity: .35; cursor: default; }
 .avail-day[data-today] { font-weight: 700; border-color: var(--text-muted); }
 .avail-day[data-free] { background: var(--accent-soft); border-color: var(--accent); color: var(--link, var(--accent)); font-weight: 700; }
-.avail-day[data-shift]::after { content: ""; position: absolute; left: 50%; bottom: 5px; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: #d9a441; }
+.avail-day[data-shift]::after { content: ""; position: absolute; left: 50%; bottom: 5px; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: var(--vg-amber); }
 .avail-cal-key { display: flex; align-items: center; gap: 6px 10px; flex-wrap: wrap; margin: 12px 0 0; color: var(--text-muted); font-size: 0.82rem; }
 .avail-key { display: inline-block; width: 12px; height: 12px; border-radius: 3px; }
 .avail-key-free { background: var(--accent-soft); border: 1px solid var(--accent); }
-.avail-key-shift { border-radius: 50%; background: #d9a441; width: 8px; height: 8px; }
+.avail-key-shift { border-radius: 50%; background: var(--vg-amber); width: 8px; height: 8px; }
 
 /* Staff area: the bell */
 .staff-bell { position: relative; }
@@ -1706,9 +1698,9 @@ fieldset { border: none; padding: 0; margin: 0 0 18px; }
 .staff-bell summary::-webkit-details-marker { display: none; }
 .staff-bell summary:hover, .staff-bell summary:focus-visible { background: var(--surface); }
 .staff-bell-icon { font-size: 1.1rem; line-height: 1; }
-.staff-bell-count { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--accent); color: var(--accent-ink, #0F1D17); font-size: 0.75rem; font-weight: 700; display: inline-grid; place-items: center; }
+.staff-bell-count { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font-size: 0.75rem; font-weight: 700; display: inline-grid; place-items: center; }
 .staff-bell-count[hidden] { display: none; }
-.staff-bell-panel { position: absolute; right: 0; top: calc(100% + 6px); z-index: 60; width: min(320px, calc(100vw - 32px)); background: var(--surface); border: 1px solid var(--hairline-strong); border-radius: var(--radius); padding: 12px; box-shadow: 0 12px 32px rgba(0,0,0,.35); }
+.staff-bell-panel { position: absolute; right: 0; top: calc(100% + 6px); z-index: 60; width: min(320px, calc(100vw - 32px)); background: var(--surface); border: 1px solid var(--hairline-strong); border-radius: var(--radius); padding: 12px; box-shadow: 0 12px 32px var(--shadow); }
 .staff-bell-title { margin: 0 0 8px; font-size: 0.8rem; color: var(--text-muted); letter-spacing: .02em; }
 .staff-bell-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 .staff-bell-list a { display: block; padding: 10px; border-radius: 8px; color: var(--text); text-decoration: none; font-size: 0.92rem; line-height: 1.35; }
@@ -1733,3 +1725,173 @@ fieldset { border: none; padding: 0; margin: 0 0 18px; }
 .staff-cant { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--hairline-strong); border-radius: var(--radius); background: var(--surface); }
 .staff-cant p { margin: 0 !important; color: var(--text) !important; font-size: 0.9rem !important; }
 .staff-cant .btn-row { margin-top: 0 !important; }
+
+/* =====================================================================
+ * Greenroom (December 2026): the header, footer sign-off, the Call Sheet
+ * strip and the shared buttons every public page uses. The homepage and
+ * the planner add pages/css/planner.css.
+ * ===================================================================== */
+
+/* The wordmark: Unbounded at its heaviest, slightly tracked. */
+.brand {
+  font-family: var(--vg-font-display);
+  font-weight: 900;
+  font-size: 19px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.site-header { border-bottom-color: var(--vg-line-on-green); }
+.site-header-inner { max-width: var(--max-width); }
+.nav-link { font-size: 15px; font-weight: 500; }
+.nav-call, .nav-whatsapp {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  white-space: nowrap;
+}
+.nav-whatsapp { font-family: var(--font-sans); font-weight: 500; }
+.nav-call .icon, .nav-whatsapp .icon { width: 18px; height: 18px; color: var(--accent); }
+.nav-quote { padding-inline: 24px; }
+
+/* Call and WhatsApp as icons, beside Menu on a phone; never inside it. */
+.header-quick { display: flex; align-items: center; gap: 8px; }
+.header-quick--phone { display: none; margin-left: auto; }
+.quick-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 11px;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-pill);
+  color: var(--text);
+}
+.quick-icon:hover, .quick-icon:focus-visible { color: var(--accent); border-color: var(--accent); }
+.quick-icon .icon { width: 20px; height: 20px; flex-shrink: 0; }
+.quick-text { font-size: 14px; font-weight: 600; white-space: nowrap; }
+.site-header--focused .focused-back { margin-left: auto; }
+@media (max-width: 980px) {
+  .header-quick--phone { display: flex; }
+  .site-header-inner { flex-wrap: wrap; }
+  .site-header .menu-toggle { margin-left: 0; }
+  .nav-actions .nav-call, .nav-actions .nav-whatsapp { display: none; }
+}
+@media (max-width: 640px) {
+  .site-header--focused .quick-text { display: none; }
+  .site-header--focused .quick-icon { padding: 0; }
+  .site-header--focused .site-header-inner { gap: 10px; }
+  .brand { font-size: 17px; }
+}
+@media (max-width: 360px) {
+  /* Brand, Call, WhatsApp and Menu on one row of the narrowest phones. */
+  .menu-toggle-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .site-header-inner { gap: 8px; }
+}
+@media (max-width: 380px) {
+  .site-header--focused .focused-back { font-size: 14px; }
+  .header-quick { gap: 6px; }
+}
+
+/* Buttons the planner and the closing call use. */
+.btn { font-family: var(--vg-font-body); letter-spacing: 0.01em; }
+.btn-xl { min-height: 56px; padding: 16px 30px; font-size: 17px; }
+.btn-sm { min-height: 44px; padding: 10px 18px; font-size: 15px; }
+.btn-ghost { background: transparent; color: var(--text); border-color: transparent; padding-inline: 14px; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--hairline-strong); }
+.btn-ghost:hover, .btn-ghost:focus-visible { color: var(--link, var(--accent)); text-decoration-color: currentColor; }
+.btn-quiet { color: var(--text-muted); }
+
+/* A mono label: section eyebrows, Call Sheet field names. */
+.cs-label {
+  margin: 0 0 10px;
+  font-family: var(--vg-font-mono);
+  font-size: var(--vg-step--1);
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.section-label { font-family: var(--vg-font-mono); font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; font-size: var(--vg-step--1); color: var(--text-muted); }
+
+/* The Call Sheet strip: the signature. A mono line of event data on green
+   with one accent rule. Used for recent work, and ready for quotes,
+   confirmations and social templates. */
+.callsheet-strip {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 20px;
+  padding: 22px 0 24px;
+  border-top: 1px solid var(--hairline-soft);
+}
+.cs-strip-ref { grid-row: 1 / span 2; margin: 0; font-family: var(--vg-font-mono); font-size: var(--vg-step--1); color: var(--accent); padding-top: 4px; }
+.cs-strip-head {
+  margin: 0;
+  font-family: var(--vg-font-mono);
+  font-size: var(--vg-step--1);
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text);
+}
+.cs-strip-head::after { content: ""; display: block; width: 72px; height: 2px; margin-top: 12px; background: var(--accent); }
+.cs-strip-line { margin: 10px 0 0; max-width: 62ch; color: var(--text-secondary); }
+
+/* Footer: deep green, the links, then the giant wordmark as the sign-off. */
+.site-footer { background: var(--vg-green-deep); border-top: 0; overflow: hidden; }
+.footer-signoff { max-width: var(--max-width); margin: 0 auto; padding: 0 40px 40px; }
+.footer-wordmark {
+  margin: 0;
+  font-family: var(--vg-font-display);
+  font-weight: 900;
+  font-size: var(--vg-step-wordmark);
+  line-height: 0.82;
+  letter-spacing: 0.02em;
+  color: var(--vg-green-raised);
+  text-align: center;
+  white-space: nowrap;
+  user-select: none;
+}
+.footer-slogan { margin: 18px 0 0; text-align: center; font-family: var(--vg-font-mono); font-size: var(--vg-step--1); letter-spacing: 0.16em; text-transform: uppercase; color: var(--vg-sage); }
+.footer-slogan::before { content: ""; display: block; width: 56px; height: 2px; margin: 0 auto 14px; background: var(--accent); }
+@media (max-width: 640px) { .footer-signoff { padding: 0 12px 32px; } }
+
+/* Season banner on green. */
+.season-banner { background: var(--vg-green-deep); border-bottom-color: var(--vg-line-on-green); }
+
+/* The phone's contact bar, after the hero: Call and WhatsApp, or Send plan with a sheet open. */
+.contact-bar { display: none; }
+@media (max-width: 768px) {
+  .contact-bar:not([hidden]) {
+    position: fixed;
+    left: 0; right: 0; bottom: 0;
+    z-index: 90;
+    display: flex;
+    gap: 8px;
+    padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+    background: var(--vg-green-deep);
+    border-top: 1px solid var(--vg-line-on-green);
+  }
+  .contact-bar-btn {
+    flex: 1;
+    display: inline-flex; align-items: center; justify-content: center;
+    min-height: 48px;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--hairline-strong);
+    background: transparent;
+    color: var(--text);
+    font: 600 16px var(--vg-font-body);
+  }
+  .contact-bar-btn[hidden] { display: none; }
+  .contact-bar-btn--primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  body.has-contact-bar { padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
+}
+
+/* Motion: nothing moves for anyone who asked for less. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}

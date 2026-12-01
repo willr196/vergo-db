@@ -6,6 +6,7 @@ import { PRICING, SITE_TERMS, formatRate, headlineRateText } from '../config/pri
 import { SITE, seniorRolesLine, siteTokens } from './content';
 import { siteContent } from './store';
 import type { PhotoContent, PromoContent } from './defaults';
+import { plannerConfig } from '../config/planner-rules';
 
 /**
  * Server-rendered public pages (Eta). Templates live in apps/api/views/:
@@ -62,14 +63,23 @@ interface NavItem {
 }
 
 const NAV: NavItem[] = [
-  { href: '/hire', label: 'Staff & prices', match: (p: string) => p === '/hire' || p === '/birmingham' },
-  { href: '/message', label: 'Message us', match: (p: string) => p === '/message' },
+  { href: '/hire', label: 'Services', match: (p: string) => p === '/hire' || p === '/birmingham' },
+  // "Recently on the Call Sheet" on the homepage; listed only while it shows (navFor).
+  { href: '/#our-work', label: 'Our work', match: () => false },
+  { href: '/hire#rate', label: 'Prices', match: () => false },
+  { href: '/about', label: 'About', match: (p: string) => p === '/about' },
   { href: '/work', label: 'Work for us', match: (p: string) => p === '/work' || p.startsWith('/work/') || p === '/staff' || p.startsWith('/staff/') },
 ];
 
+/** The homepage's recent-work section shows from this many published entries. */
+export const MIN_RECENT_WORK = 2;
+
 /** The header links for a page, with the live season's page second. */
 function navFor(pagePath: string) {
-  const items = NAV.map((item) => ({ href: item.href, label: item.label, seasonal: false, current: item.match(pagePath) }));
+  const showWork = siteContent().recentWork.length >= MIN_RECENT_WORK;
+  const items = NAV
+    .filter((item) => showWork || item.href !== '/#our-work')
+    .map((item) => ({ href: item.href, label: item.label, seasonal: false, current: item.match(pagePath) }));
   const season = seasonState().header;
   if (season) {
     items.splice(1, 0, { href: season.href, label: season.navLabel, seasonal: true, current: pagePath === season.href });
@@ -310,6 +320,9 @@ export function pageData(ctx: PageContext) {
     nav: navFor(ctx.path),
     bannerAllowed: bannerAllowed(ctx.path),
     season: seasonState(),
+    /** The event planner's options and rules (config/planner-rules.ts), for the server-rendered sentence. */
+    planner: plannerConfig(),
+    minRecentWork: MIN_RECENT_WORK,
     /** An event page's season: it.eventSeason('christmas', 'Christmas'). */
     eventSeason: (key: string, label: string) => eventSeason(key, label),
     /** Open shifts for /work, formatted: "Sat 4 Oct", "£13.50/hr". */
@@ -368,6 +381,8 @@ export const VIEW_ROUTES: ViewRoute[] = [
   { path: '/special-events/christmas', view: 'special-events/christmas' },
   { path: '/special-events/new-years-eve', view: 'special-events/new-years-eve' },
   { path: '/', view: 'index' },
+  // A Call Sheet, rebuilt in the browser from its #v1... link. noindex, not in the sitemap.
+  { path: '/plan', view: 'plan' },
   // The one booking form every button leads to. noindex, not in the sitemap.
   { path: '/book', view: 'book' },
   // The message box: one field to our inbox. noindex, not in the sitemap.

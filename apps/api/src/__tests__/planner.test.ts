@@ -1,0 +1,237 @@
+/**
+ * The event planner (public/pages/js/planner-engine.js), run in Node against
+ * the same /vergo-site-config.js the browser gets, so the rules, options and
+ * rates under test are the real ones. Prices go through quote-calc.js, the
+ * browser calculator pricing.test.ts already holds to the server's.
+ */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import { PRICING } from '../config/pricing';
+import { PLANNER_RULES } from '../config/planner-rules';
+import { siteConfigScript } from '../site/render';
+
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+const engine = require(path.join(process.cwd(), 'public', 'pages', 'js', 'planner-engine.js'));
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+const calc = require(path.join(process.cwd(), 'public', 'pages', 'js', 'quote-calc.js'));
+
+function config() {
+  const script = siteConfigScript();
+  return JSON.parse(script.slice(script.indexOf('= {') + 2, script.lastIndexOf('};') + 1));
+}
+
+const TODAY = '2026-12-01';
+
+function state(over: Record<string, unknown> = {}) {
+  return { ...engine.emptyState(), ...over };
+}
+
+function sheetFor(over: Record<string, unknown> = {}, cfg = config()) {
+  return engine.buildSheet(state(over), cfg, calc, TODAY);
+}
+
+/** Every string a share link carries, decoded. */
+function decodedLink(fragment: string): string {
+  const raw = fragment.slice(fragment.indexOf('.') + 1).replace(/-/g, '+').replace(/_/g, '/');
+  return Buffer.from(raw, 'base64').toString('utf8');
+}
+
+test('the config the browser gets carries the planner, with no rules approved', () => {
+  const cfg = config();
+  assert.equal(cfg.planner.rules.approved, false);
+  assert.equal(PLANNER_RULES.approved, false, 'v1 launches with no approved rules');
+  assert.ok(cfg.planner.options.events.length >= 10);
+  assert.ok(cfg.planner.roles.some((r: { key: string }) => r.key === 'bar'));
+  assert.equal(cfg.rates.vatRegistered, PRICING.vatRegistered);
+});
+
+test('a team the visitor sets is used exactly as given and priced by the calculator (4-hour minimum)', () => {
+  const sheet = sheetFor({ event: 'private_party', need: 'bar', roles: [{ key: 'bar', count: 2, source: 'you_asked' }], start: '19:00', end: '23:00' });
+  assert.equal(sheet.team.length, 1);
+  assert.deepEqual([sheet.team[0].key, sheet.team[0].count, sheet.team[0].source], ['bar', 2, 'you_asked']);
+  const expected = calc.quoteShift({ start: '19:00', end: '23:00', staff: [{ role: 'bar', count: 2 }] }, config().rates).total;
+  assert.equal(expected, 2 * 4 * PRICING.standardRate);
+  assert.equal(sheet.estimate.state, 'priced');
+  assert.equal(sheet.estimate.amount, expected);
+
+  // A three-hour shift is billed at the minimum, and says so.
+  const short = sheetFor({ roles: [{ key: 'bar', count: 2, source: 'you_asked' }], start: '19:00', end: '22:00' });
+  assert.equal(short.estimate.amount, expected);
+  assert.ok(short.estimate.notes.some((n: string) => /minimum/.test(n)));
+});
+
+test('an unpriced line makes the figure a subtotal; "total" only when every line is priced', () => {
+  const sheet = sheetFor({ roles: [{ key: 'bar', count: 2, source: 'you_asked' }, { key: 'chef', count: 1, source: 'you_asked' }], start: '18:00', end: '23:00' });
+  assert.equal(sheet.estimate.label, 'Estimated subtotal');
+  assert.match(sheet.estimate.excludes, /chefs/);
+  const chef = sheet.team.find((t: { key: string }) => t.key === 'chef');
+  assert.equal(chef.amount, null, 'a role with no hourly public rate never gets a figure');
+  // Setup is "VERGO to confirm" while no rule is approved, so even an all-staff plan stays a subtotal.
+  assert.equal(sheetFor({ roles: [{ key: 'bar', count: 2, source: 'you_asked' }], start: '18:00', end: '23:00' }).estimate.label, 'Estimated subtotal');
+});
+
+test('an approved rule gives a total once every line is priced', () => {
+  const cfg = config();
+  cfg.planner.rules = { ...cfg.planner.rules, approved: true, setupMinutesBeforeStart: 30, breakdownMinutesAfterEnd: 30 };
+  const sheet = sheetFor({ roles: [{ key: 'bar', count: 2, source: 'you_asked' }], start: '18:00', end: '23:00' }, cfg);
+  assert.equal(sheet.estimate.label, 'Estimated total');
+  assert.equal(sheet.setup.source, 'we_suggest');
+});
+
+test('after midnight and New Year\'s Eve carry their uplift, and say so in words', () => {
+  const late = sheetFor({ roles: [{ key: 'waiting', count: 1, source: 'you_asked' }], start: '20:00', end: '01:00' });
+  assert.ok(late.times.endsNextDay);
+  assert.ok(late.estimate.notes.some((n: string) => /after-midnight/.test(n)));
+  const plain = sheetFor({ roles: [{ key: 'waiting', count: 1, source: 'you_asked' }], start: '19:00', end: '00:00' });
+  assert.ok(late.estimate.amount > plain.estimate.amount);
+
+  const nye = sheetFor({ date: '2026-12-31', roles: [{ key: 'waiting', count: 1, source: 'you_asked' }], start: '18:00', end: '23:00' });
+  assert.ok(nye.estimate.notes.some((n: string) => /New Year's Eve rate from 7pm/.test(n)));
+});
+
+test('nothing chosen still gives a sheet: what is missing, in one group, and no figure', () => {
+  const sheet = sheetFor();
+  assert.equal(sheet.empty, true);
+  assert.equal(sheet.estimate, null);
+  assert.deepEqual(sheet.team, []);
+  assert.ok(sheet.toConfirm.includes('The occasion'));
+  assert.ok(sheet.toConfirm.includes('Team size'));
+  assert.ok(sheet.notProvided.includes('Food and drink'));
+});
+
+test('with no approved rule, "the right team" suggests no numbers: team size is VERGO to confirm', () => {
+  const sheet = sheetFor({ event: 'christmas_party', guests: { band: '51_100' }, city: 'london', need: 'right_team' });
+  assert.deepEqual(sheet.team, []);
+  assert.equal(sheet.teamToConfirm, true);
+  assert.equal(sheet.setup.source, 'vergo_to_confirm');
+  assert.ok(sheet.summary.length >= 3, 'the sheet leads with what they told us');
+  assert.equal(sheet.toConfirm.filter((t: string) => /Team size/.test(t)).length, 1);
+});
+
+test('an approved ratio suggests a team; the visitor\'s own team is never added to', () => {
+  const cfg = config();
+  cfg.planner.rules = { ...cfg.planner.rules, approved: true, ratios: { '*': { waiting: { guestsPerStaff: 20 }, bar: { guestsPerStaff: null } } } };
+  const suggested = sheetFor({ guests: { band: '51_100' }, need: 'right_team' }, cfg);
+  assert.equal(suggested.team.length, 1, 'a null rule suggests nothing');
+  assert.deepEqual([suggested.team[0].key, suggested.team[0].count, suggested.team[0].source], ['waiting', 3, 'we_suggest']);
+
+  // Specific need: what they asked for, nothing more.
+  const own = sheetFor({ guests: { exact: 300 }, need: 'bar', roles: [{ key: 'bar', count: 2, source: 'you_asked' }] }, cfg);
+  assert.deepEqual(own.team.map((t: { key: string; count: number }) => [t.key, t.count]), [['bar', 2]]);
+
+  // A removed suggestion stays removed.
+  const removed = sheetFor({ guests: { band: '51_100' }, need: 'right_team', dismissed: ['waiting'] }, cfg);
+  assert.deepEqual(removed.team, []);
+
+  // A band is never its top: 51–100 works from 51.
+  assert.equal(suggested.team[0].count, Math.ceil(51 / 20));
+});
+
+test('a placeholder the visitor never picked is not a requirement', () => {
+  const sheet = sheetFor({});
+  assert.ok(!JSON.stringify(sheet.summary).includes('Christmas'));
+  const link = engine.encodeState(state());
+  assert.equal(decodedLink(link), '{}');
+  const payload = engine.buildEnquiry(state(), sheet, { email: 'a@example.com' }, config(), '');
+  assert.equal(payload.eventType, undefined);
+  assert.equal(payload.guestCount, undefined);
+  assert.doesNotMatch(payload.message, /Christmas|London/);
+});
+
+test('"Something different" anywhere makes a custom brief with no estimate', () => {
+  const custom = sheetFor({ event: 'custom', eventText: 'A murder mystery dinner', roles: [{ key: 'waiting', count: 2, source: 'you_asked' }], start: '19:00', end: '23:00' });
+  assert.equal(custom.kind, 'custom');
+  assert.equal(custom.estimate.state, 'custom');
+  assert.equal(sheetFor({ need: 'custom', needText: 'Fire breathers' }).kind, 'custom');
+  assert.equal(sheetFor({ city: 'elsewhere' }).kind, 'custom');
+});
+
+test('the share link carries structured choices only: no free text, contact details, venue or prices', () => {
+  const s = state({
+    event: 'custom', eventText: 'Secret launch at 10 Downing Street', guests: { band: '101_250' }, date: '2026-12-19',
+    city: 'london', need: 'custom', needText: 'call me on 07700 900123',
+    roles: [{ key: 'bar', count: 2, source: 'you_asked' }], start: '18:00', end: '23:00', level: 'premium',
+    idea: 'my email is me@example.com', followUps: { when: 'soon', people: 'lots', budget: 'u500', where: 'Leeds' },
+  });
+  const link = engine.encodeState(s);
+  assert.match(link, /^v1\.[A-Za-z0-9_-]+$/);
+  const text = decodedLink(link);
+  for (const secret of ['Downing', '07700', 'example.com', 'Leeds', 'soon', 'lots', 'u500', '£']) {
+    assert.ok(!text.includes(secret), `the link must not carry "${secret}"`);
+  }
+  const sheet = engine.buildSheet(s, config(), calc, TODAY);
+  assert.ok(!text.includes(String(sheet.estimate.amount ?? 'none')), 'no price in the link');
+
+  // And it reopens to the same structured sheet.
+  const back = engine.decodeState('#' + link, config());
+  assert.equal(back.event, 'custom');
+  assert.equal(back.eventText, '');
+  assert.deepEqual(back.guests, { band: '101_250' });
+  assert.deepEqual(back.roles, [{ key: 'bar', count: 2, source: 'you_asked' }]);
+  assert.equal(back.start, '18:00');
+});
+
+test('a corrupted or unknown link is refused, and unknown values are dropped', () => {
+  const cfg = config();
+  assert.equal(engine.decodeState('#v1.not-base64!!', cfg), null);
+  assert.equal(engine.decodeState('#v9.e30', cfg), null);
+  assert.equal(engine.decodeState('', cfg), null);
+  const odd = 'v1.' + Buffer.from(JSON.stringify({ e: 'rocket_launch', g: 1e9, r: [['astronaut', 2], ['bar', -1], ['bar', 3]], s: '25:00' })).toString('base64url');
+  const s = engine.decodeState(odd, cfg);
+  assert.equal(s.event, null);
+  assert.equal(s.guests, null);
+  assert.deepEqual(s.roles, [{ key: 'bar', count: 3, source: 'you_asked' }]);
+  assert.equal(s.start, null);
+});
+
+test('the enquiry is an ENQUIRY with context "Call sheet", a band sent as text, and the link', () => {
+  const s = state({ event: 'christmas_party', guests: { band: '51_100' }, date: '2026-12-19', city: 'london', need: 'bar', roles: [{ key: 'bar', count: 2, source: 'you_asked' }], start: '19:00', end: '23:00' });
+  const sheet = engine.buildSheet(s, config(), calc, TODAY);
+  const link = 'https://vergoltd.com/plan#' + engine.encodeState(s);
+  const payload = engine.buildEnquiry(s, sheet, { name: 'Sam Test', email: 'sam@example.com', venue: 'The Hall', dressCode: 'All black' }, config(), link);
+  assert.equal(payload.intent, 'ENQUIRY');
+  assert.equal(payload.context, 'Call sheet');
+  assert.ok(payload.context.length <= 60);
+  assert.equal(payload.eventType, 'Christmas party');
+  assert.equal(payload.eventDate, '2026-12-19');
+  assert.equal(payload.city, 'London');
+  assert.equal(payload.guestCount, undefined, 'a band is never an exact count');
+  assert.match(payload.message, /Guests: 51–100 \(estimate\)/);
+  assert.match(payload.message, /\[you asked\]/);
+  assert.ok(payload.message.endsWith(link), 'the link survives at the end');
+  assert.equal(payload.staffNeeded, 2);
+  assert.deepEqual(payload.staffByRole, [{ role: 'Bar staff', count: 2 }]);
+  assert.equal(payload.estimatedTotal, sheet.estimate.amount);
+  assert.equal(payload.venue, 'The Hall');
+  assert.equal(payload.serviceLevel, 'STANDARD');
+
+  // Exact numbers go in guestCount; somewhere else never becomes a city.
+  const exact = state({ guests: { exact: 80 }, city: 'elsewhere', followUps: { when: '', people: '', budget: '', where: 'Manchester' } });
+  const p2 = engine.buildEnquiry(exact, engine.buildSheet(exact, config(), calc, TODAY), { phone: '07700 900123' }, config(), '');
+  assert.equal(p2.guestCount, 80);
+  assert.equal(p2.city, undefined);
+  assert.equal(p2.context, 'Call sheet · custom');
+  assert.match(p2.message, /Location: Manchester/);
+});
+
+test('a long brief is trimmed to the message limit and keeps its link', () => {
+  const s = state({ event: 'custom', eventText: 'x'.repeat(120), idea: 'y'.repeat(600), need: 'custom', needText: 'z'.repeat(300) });
+  const sheet = engine.buildSheet(s, config(), calc, TODAY);
+  const link = 'https://vergoltd.com/plan#' + engine.encodeState(s);
+  const payload = engine.buildEnquiry(s, sheet, { email: 'a@example.com', message: 'm'.repeat(800) }, config(), link);
+  assert.ok(payload.message.length <= 2000);
+  assert.ok(payload.message.endsWith(link));
+});
+
+test('the payload passes the quotes route\'s own schema rules', () => {
+  const s = state({ event: 'wedding', guests: { exact: 120 }, roles: [{ key: 'waiting', count: 6, source: 'you_asked' }], start: '12:00', end: '18:00' });
+  const sheet = engine.buildSheet(s, config(), calc, TODAY);
+  const payload = engine.buildEnquiry(s, sheet, { email: 'a@example.com' }, config(), '');
+  // The limits in src/routes/quotes.ts.
+  assert.ok(!payload.name || (payload.name.length >= 2 && payload.name.length <= 100));
+  assert.ok(payload.message.length <= 3200);
+  assert.ok(payload.staffByRole.length <= 20);
+  assert.ok(payload.estimatedTotal > 0);
+  assert.equal(payload.honeypot, '');
+});

@@ -23,11 +23,18 @@ Monorepo with three apps:
 - TypeScript throughout (mobile), ES modules
 - Mobile uses Zustand stores in `src/store/`
 - API responses: web returns raw JSON, mobile wraps in `{ ok: true, ... }`
-- Theme (public site, from 28 Sept 2026): dark charcoal, not black (#1C1F22 bg,
-  #25292D surface, #F3F1EC ink, #6FC29B green accent with #0F1D17 button ink),
-  tokens on :root in vergo-site.css. The Premium rate card sits a shade deeper
-  and the Christmas page keeps its own seasonal palette. The login page
-  (vergo-public-pages.css) and the admin panel (#D4AF37) have their own styles.
+- Theme (public site, "Greenroom", from 1 Dec 2026): green ground (#0C3B2E,
+  deep #06281F), one emerald accent (#35E89A, ink #0B0B16), Paper (#F5F4EE)
+  for light sections; Unbounded / Inter / JetBrains Mono, self-hosted. Every
+  colour and type size is a --vg-* token in public/vergo-theme.css (loaded
+  before vergo-site.css, whose old names point at them); no hex in components.
+  ?palette=mint|ice tries an accent preset. The Christmas page keeps its own
+  seasonal palette. The login page (vergo-public-pages.css) and the admin
+  panel (#D4AF37) have their own styles.
+- The homepage is the planner: a sentence that becomes a Call Sheet (/plan#v1...),
+  sent as an ENQUIRY with context "Call sheet". Rules, options and roles in
+  src/config/planner-rules.ts; logic in public/pages/js/planner-engine.js. See
+  docs/planner.md.
 - Public pages are Eta templates in apps/api/views/pages/, rendered on request
   (routes: VIEW_ROUTES in src/site/view.ts; blog: content/blog/*.md). Prices,
   terms, contact details and the header/footer/rate/guarantee blocks come from
@@ -55,7 +62,7 @@ Monorepo with three apps:
 - Backend routes: apps/api/src/routes/admin*.ts, jobs.ts, jobApplications.ts, contacts.ts
 - Auth: session-based (web), same as the rest of the web platform
 - Stack: vanilla HTML/CSS/JS (no framework), dark theme (#0a0a0a bg, #D4AF37 gold accent).
-  Admin keeps #D4AF37; the public site is dark charcoal with a green accent.
+  Admin keeps #D4AF37; the public site is Greenroom green with an emerald accent.
 - Chart library to use: Chart.js from cdnjs CDN
 ```
 

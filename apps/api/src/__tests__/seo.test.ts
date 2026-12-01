@@ -24,7 +24,7 @@ const { default: app } = require('../index');
 
 const ORIGIN = 'https://vergoltd.com';
 const SUFFIX = '| VERGO Staffing';
-const NOINDEX_PAGES = ['/book', '/message', '/work/apply', '/links'];
+const NOINDEX_PAGES = ['/book', '/message', '/work/apply', '/links', '/plan'];
 
 function decode(value: string): string {
   return value.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');

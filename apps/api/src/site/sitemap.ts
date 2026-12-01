@@ -26,15 +26,15 @@ interface SitemapPage {
 
 // PAGES:START (tools/sitemap-lastmod.mjs rewrites the lastmod values)
 export const PAGES: SitemapPage[] = [
-  { path: '/', lastmod: '2026-11-30', changefreq: 'weekly', priority: '1.0', shows: ['testimonials', 'recentWork', 'photos', 'promos'] },
-  { path: '/hire', lastmod: '2026-11-30', changefreq: 'monthly', priority: '0.9', shows: ['testimonials'] },
-  { path: '/birmingham', lastmod: '2026-11-17', changefreq: 'monthly', priority: '0.8' },
+  { path: '/', lastmod: '2026-12-01', changefreq: 'weekly', priority: '1.0', shows: ['testimonials', 'recentWork', 'photos', 'promos'] },
+  { path: '/hire', lastmod: '2026-12-01', changefreq: 'monthly', priority: '0.9', shows: ['testimonials'] },
+  { path: '/birmingham', lastmod: '2026-12-01', changefreq: 'monthly', priority: '0.8' },
   { path: '/work', lastmod: '2026-11-26', changefreq: 'monthly', priority: '0.9', shows: ['faqs:work'] },
-  { path: '/about', lastmod: '2026-11-26', changefreq: 'monthly', priority: '0.6' },
-  { path: '/special-events/christmas', lastmod: '2026-11-17', changefreq: 'weekly', priority: '0.9', shows: ['faqs:special-events/christmas', 'promos'] },
+  { path: '/about', lastmod: '2026-12-01', changefreq: 'monthly', priority: '0.6' },
+  { path: '/special-events/christmas', lastmod: '2026-12-01', changefreq: 'weekly', priority: '0.9', shows: ['faqs:special-events/christmas', 'promos'] },
   { path: '/special-events/new-years-eve', lastmod: '2026-11-03', changefreq: 'weekly', priority: '0.8', shows: ['faqs:special-events/new-years-eve', 'promos'] },
   { path: '/terms', lastmod: '2026-11-22', changefreq: 'monthly', priority: '0.3' },
-  { path: '/privacy', lastmod: '2026-11-17', changefreq: 'monthly', priority: '0.3' },
+  { path: '/privacy', lastmod: '2026-12-01', changefreq: 'monthly', priority: '0.3' },
   { path: '/legal', lastmod: '2026-09-27', changefreq: 'monthly', priority: '0.3' },
   { path: '/blog', lastmod: '2026-09-27', changefreq: 'weekly', priority: '0.7' },
 ];

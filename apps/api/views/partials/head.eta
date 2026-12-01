@@ -1,10 +1,14 @@
 <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="<%= it.site.themeColor %>">
   <%/* No logo: a blank tab icon, which also stops browsers asking for /favicon.ico. */%>
   <link rel="icon" href="data:,">
-  <link rel="preload" href="/fonts/work-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="/fonts/instrument-serif-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <%/* Unbounded carries the headlines and the planner sentence; Inter the body. */%>
+  <link rel="preload" href="/fonts/unbounded-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <%/* Every colour and type size is a token in vergo-theme.css; vergo-site.css only uses them. */%>
+  <link rel="stylesheet" href="/vergo-theme.css">
   <link rel="stylesheet" href="/vergo-site.css">
+  <script src="/pages/js/palette.js"></script>
   <!-- Analytics, gated on cookie consent (see vergo-consent.js) -->
   <script src="/vergo-consent.js" defer></script>

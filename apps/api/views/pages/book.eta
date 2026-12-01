@@ -14,6 +14,7 @@
     <section class="page-hero-plain shell-form">
       <h1>Book staff</h1>
       <p class="lede">We confirm the team in writing before anything is booked or charged.</p>
+      <p class="book-plan-link">Not sure what you need? <a href="/#plan">Plan it instead <span aria-hidden="true">→</span></a></p>
     </section>
 
     <section class="section-tight shell-form">

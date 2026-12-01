@@ -1,0 +1,17 @@
+<%/* /plan: someone's Call Sheet, rebuilt in the browser from the #v1... link (pages/js/planner-engine.js).
+     The fragment never reaches the server, so this page is the same for everyone: the planner,
+     which opens straight onto the sheet when the link holds one. noindex (and X-Robots-Tag, src/index.ts),
+     not in the sitemap. */%>
+<% layout('/layouts/base', {
+  meta: {
+    "title": "Your Call Sheet | VERGO Staffing",
+    "description": "An event plan made on vergoltd.com: the team, the timings and what's still to confirm. Send it to VERGO and we'll confirm it in writing.",
+    "ogImage": "/images/og/home.jpg",
+    "robots": "noindex",
+    "canonical": "/plan"
+  },
+  styles: ["/pages/css/planner.css"],
+  scripts: ["/pages/js/quote-calc.js", "/pages/js/planner-engine.js", "/pages/js/planner.js"],
+  bodyClass: "page-plan"
+}) %>
+    <%~ include('/partials/planner', Object.assign({}, it, { planPage: true })) %>

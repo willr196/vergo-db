@@ -24,7 +24,18 @@ export const SITE = {
   /** The Google Business Profile review link. Empty hides every Google link. */
   googleReviewsUrl: 'https://share.google/ej5Ce91xOfUCqbyfp',
   slogan: 'Wherever you go, VERGO.',
-  themeColor: '#1C1F22',
+  /**
+   * The Google rating and review count, as verified on the Business Profile:
+   * "4.9" and "23". Both must be set for the homepage trust line to show them;
+   * empty hides it. Never typed into a page.
+   */
+  googleRating: '',
+  googleReviewCount: '',
+  /** "8+", in the founder's line on the homepage. Empty drops the figure. */
+  founderYears: '8+',
+  /** "within two hours", after a plan is sent. Empty says "We'll be in touch soon". */
+  replyTime: '',
+  themeColor: '#0C3B2E',
   canonicalRoles: [
     'Waiting staff',
     'Bar staff',

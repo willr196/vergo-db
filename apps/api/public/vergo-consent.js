@@ -50,7 +50,8 @@
     document.head.appendChild(s);
 
     gtag('js', new Date());
-    gtag('config', MEASUREMENT_ID);
+    // Never the #fragment: on /plan it holds someone's event plan (pages/js/planner.js).
+    gtag('config', MEASUREMENT_ID, { page_location: window.location.origin + window.location.pathname + window.location.search });
   }
 
   /** Best effort: drop the _ga cookies so withdrawing consent actually clears them. */

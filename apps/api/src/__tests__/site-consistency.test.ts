@@ -215,7 +215,7 @@ test('no page carries a placeholder, an old price or a retired line', () => {
 
 test('public scripts carry no placeholder or retired wording', () => {
   const dir = path.join(publicDir);
-  const files = ['vergo-site.js', 'vergo-whatsapp.js', 'vergo-consent.js', 'pages/js/book.js', 'pages/js/message.js', 'pages/js/quote-calc.js', 'pages/js/special-events-brief.js', 'pages/js/work-apply.js'];
+  const files = ['vergo-site.js', 'vergo-whatsapp.js', 'vergo-consent.js', 'pages/js/book.js', 'pages/js/message.js', 'pages/js/quote-calc.js', 'pages/js/special-events-brief.js', 'pages/js/work-apply.js', 'pages/js/planner.js', 'pages/js/planner-engine.js', 'pages/js/palette.js'];
   const problems: string[] = [];
   for (const f of files) {
     const src = fs.readFileSync(path.join(dir, f), 'utf8');
@@ -240,7 +240,7 @@ test('every public page has the shared header and footer, with Cookie settings',
   assert.deepEqual(problems, []);
 });
 
-test('the header is flat: no dropdowns, a Book staff button, a season page only while it is live', () => {
+test('the header is flat: no dropdowns, an Enquire button to the planner, a season page only while it is live', () => {
   const problems: string[] = [];
   for (const p of pages) {
     for (const header of all(p.root, (n) => n.tag === 'header' && 'data-shared-header' in n.attrs)) {
@@ -249,7 +249,8 @@ test('the header is flat: no dropdowns, a Book staff button, a season page only 
       if (!hasNav) continue;
       if (all(header, (n) => 'data-nav-menu' in n.attrs).length) problems.push(`${p.rel}: header has a dropdown`);
       const links = all(header, byTag('a'));
-      if (!links.some((a) => a.attrs.href === '/book')) problems.push(`${p.rel}: no Book staff button`);
+      // Enquire opens the planner (Greenroom brief, 1 Dec 2026); /book is linked from the planner and the footer.
+      if (!links.some((a) => a.attrs.href === '/#plan')) problems.push(`${p.rel}: no Enquire button`);
       const season = all(header, (n) => n.tag === 'li' && /\bnav-item--season\b/.test(n.attrs.class || ''));
       if (season.length > 1) problems.push(`${p.rel}: ${season.length} season items`);
       const inside = new Set(season.flatMap((li) => all(li, byTag('a'))));
@@ -265,7 +266,10 @@ test('the header is flat: no dropdowns, a Book staff button, a season page only 
 /* ------------------------------------------------------- word budgets */
 
 const BUDGETS: Record<string, number> = {
-  '/': 220,
+  // The Greenroom homepage (brief of 1 Dec 2026): the planner, how it works, what we
+  // do, recent work, the founder, reviews and the closing call. Was 220 for the
+  // one-button homepage of 30 Nov.
+  '/': 420,
   '/hire': 250,
   '/birmingham': 225,
   // The four main role pages: their old budgets (160, 160, 160, 180) plus the

@@ -13,6 +13,8 @@ import { SITE } from './content';
 /** The worker pay floor the site quotes; a charge rate below it can't be right. */
 export const MIN_RATE = 12.71;
 const line = (max: number) => z.string().trim().max(max);
+// Read before any setting is laid over SITE.
+const DEFAULT_FOUNDER_YEARS = SITE.founderYears;
 
 export const SETTING_SCHEMAS = {
   /**
@@ -64,6 +66,13 @@ export const SETTING_SCHEMAS = {
     slogan: line(120).min(1),
     /** Empty hides every Google link. */
     googleReviewsUrl: z.union([z.literal(''), z.string().trim().url().max(300)]),
+    /** Verified on the Business Profile. Both empty (the default) hide the rating line. Defaulted so older rows parse. */
+    googleRating: z.union([z.literal(''), z.string().trim().regex(/^[1-5](\.\d)?$/, 'a rating like 4.9')]).default(''),
+    googleReviewCount: z.union([z.literal(''), z.string().trim().regex(/^\d{1,5}$/, 'a whole number')]).default(''),
+    /** "8+" in the founder's line on the homepage; empty drops the figure. */
+    founderYears: line(10).default(DEFAULT_FOUNDER_YEARS),
+    /** "within two hours", after a plan is sent; empty says "We'll be in touch soon". */
+    replyTime: line(60).default(''),
   }).strict(),
 };
 
@@ -117,6 +126,10 @@ export function defaultSettings(): SiteSettings {
     brand: {
       slogan: DEFAULT_SITE.slogan,
       googleReviewsUrl: DEFAULT_SITE.googleReviewsUrl,
+      googleRating: DEFAULT_SITE.googleRating,
+      googleReviewCount: DEFAULT_SITE.googleReviewCount,
+      founderYears: DEFAULT_SITE.founderYears,
+      replyTime: DEFAULT_SITE.replyTime,
     },
   };
 }

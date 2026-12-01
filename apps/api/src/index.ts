@@ -279,7 +279,8 @@ const INDEXABLE_HOST = 'vergoltd.com';
 app.use((req, res, next) => {
   const host = String(req.headers['x-forwarded-host'] || req.headers.host || '')
     .split(',')[0].trim().toLowerCase().replace(/:\d+$/, '');
-  if (host !== INDEXABLE_HOST || /^\/(admin|login|ops)/i.test(req.path)) {
+  // /plan is a visitor's own Call Sheet, rebuilt from its link: never indexed.
+  if (host !== INDEXABLE_HOST || /^\/(admin|login|ops)/i.test(req.path) || req.path === '/plan') {
     res.setHeader('X-Robots-Tag', 'noindex');
   }
   next();

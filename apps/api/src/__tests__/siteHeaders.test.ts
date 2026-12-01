@@ -66,7 +66,9 @@ test('there is no logo: a blank tab icon, no home-screen icon, and fonts come fr
   }
 });
 
-test('the phone number in the focused header reads "Call" on small screens and keeps its full name', async () => {
+test('the focused header keeps Call and WhatsApp in view, each with its full name', async () => {
   const book = await get('/book');
-  assert.match(book.body, /<a class="nav-call" href="tel:[^"]+" aria-label="Call [^"]+"><span class="nav-call-short" aria-hidden="true">Call<\/span><span class="nav-call-number">/);
+  // Icons with visible text on wider screens; the accessible name is always the full one.
+  assert.match(book.body, /<a class="quick-icon" href="tel:[^"]+" aria-label="Call [^"]+">/);
+  assert.match(book.body, /<a class="quick-icon" href="https:\/\/wa\.me\/\d+" data-whatsapp target="_blank" rel="noopener" aria-label="WhatsApp us \(opens WhatsApp\)">/);
 });

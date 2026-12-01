@@ -1,9 +1,20 @@
+<%/*
+  The header on every public page. Call and WhatsApp are always in view: on a
+  phone they sit as icons beside Menu, never inside it, because that is how
+  clients actually get in touch. Enquire goes to the planner (/#plan).
+  focused: the slim header on forms and the staff area (a way back, Call, WhatsApp).
+*/%>
+<% const phoneIcon = '<svg class="icon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M6.6 3.5h2.6l1.4 4-2 1.3a11.5 11.5 0 0 0 6.6 6.6l1.3-2 4 1.4v2.6a2 2 0 0 1-2.2 2A16.8 16.8 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>'; %>
+<% const waIcon = '<svg class="icon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M4.3 19.7l1.1-3.9A8.3 8.3 0 1 1 8.6 19l-4.3.7Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9.3 8.4c.3-.5.7-.5 1-.5l.6 1.4-.6.8c.5 1 1.3 1.8 2.4 2.4l.8-.6 1.4.6c0 .4 0 .8-.5 1.1-.6.4-1.5.4-2.6-.1a7 7 0 0 1-3-3c-.5-1-.5-1.9-.5-2.1Z" fill="currentColor"/></svg>'; %>
 <% if (it.attrs.focused) { %>
 <header class="site-header site-header--focused" id="site-header" data-shared-header>
     <div class="site-header-inner">
       <%~ include('/partials/brand', it) %>
       <a class="focused-back" href="<%= it.attrs.back || '/' %>"><%= it.attrs.label || '← Back' %></a>
-      <a class="nav-call" href="tel:<%= it.site.phoneE164 %>" aria-label="Call <%= it.site.phoneDisplay %>"><span class="nav-call-short" aria-hidden="true">Call</span><span class="nav-call-number"><%= it.site.phoneDisplay %></span></a>
+      <div class="header-quick">
+        <a class="quick-icon" href="tel:<%= it.site.phoneE164 %>" aria-label="Call <%= it.site.phoneDisplay %>"><%~ phoneIcon %><span class="quick-text"><%= it.site.phoneDisplay %></span></a>
+        <a class="quick-icon" href="<%= it.site.whatsappUrl %>" data-whatsapp target="_blank" rel="noopener" aria-label="WhatsApp us (opens WhatsApp)"><%~ waIcon %><span class="quick-text">WhatsApp</span></a>
+      </div>
     </div>
   </header>
 <% } else { %>
@@ -11,6 +22,10 @@
   <header class="site-header" id="site-header" data-shared-header>
     <div class="site-header-inner">
       <%~ include('/partials/brand', it) %>
+      <div class="header-quick header-quick--phone">
+        <a class="quick-icon" href="tel:<%= it.site.phoneE164 %>" aria-label="Call <%= it.site.phoneDisplay %>"><%~ phoneIcon %></a>
+        <a class="quick-icon" href="<%= it.site.whatsappUrl %>" data-whatsapp target="_blank" rel="noopener" aria-label="WhatsApp us (opens WhatsApp)"><%~ waIcon %></a>
+      </div>
       <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-menu" hidden>
         <span class="menu-toggle-bars" aria-hidden="true"></span><span class="menu-toggle-label">Menu</span>
       </button>
@@ -21,8 +36,9 @@
 <% }) %>
         </ul>
         <div class="nav-actions">
-          <a class="nav-call" href="tel:<%= it.site.phoneE164 %>"><span class="nav-action-word">Call </span><%= it.site.phoneDisplay %></a>
-          <a class="btn btn-primary nav-quote" href="/book">Book staff</a>
+          <a class="nav-call" href="tel:<%= it.site.phoneE164 %>"><%~ phoneIcon %><span><%= it.site.phoneDisplay %></span></a>
+          <a class="nav-whatsapp" href="<%= it.site.whatsappUrl %>" data-whatsapp target="_blank" rel="noopener"><%~ waIcon %><span>WhatsApp</span></a>
+          <a class="btn btn-primary nav-quote" href="/#plan" data-enquire>Enquire</a>
         </div>
       </nav>
     </div>

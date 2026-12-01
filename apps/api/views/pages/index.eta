@@ -1,11 +1,14 @@
-<%/* /: moved from public/index.html. Shared blocks and contact details come from it.blocks and it.t. The one price line uses the rate tokens, never a typed figure. */%>
+<%/* /: the planner first (partials/planner.eta), then how it works, what we do, recent work, the founder, reviews and the closing call. No price is typed here: the planner prices through the rate card. Brief: VERGO-Codex-Brief v1.1, 1 Dec 2026. */%>
 <% layout('/layouts/base', {
   meta: {
-    "title": "Event Staff Hire in London & Birmingham | VERGO Staffing",
-    "description": `Waiting staff, bar staff, kitchen porters, runners, hosts, cleaners and security across London and Birmingham. Vetted, briefed and right-to-work checked.`,
+    "title": "Plan Your Event Staff: London & Birmingham | VERGO Staffing",
+    "description": "Tell us what you're planning and get your own Call Sheet: the team, the timings and an estimate. Event staff for London and Birmingham.",
     "ogImage": "/images/og/home.jpg",
     "canonical": "/"
   },
+  styles: ["/pages/css/planner.css"],
+  scripts: ["/pages/js/quote-calc.js", "/pages/js/planner-engine.js", "/pages/js/planner.js"],
+  bodyClass: "page-home",
   jsonLd: [
     {
       "@context": "https://schema.org",
@@ -49,32 +52,138 @@
     }
   ]
 }) %>
-    <div class="home-hero-band">
-    <section class="home-hero shell">
-      <div class="home-hero-head">
-        <div class="home-hero-centre">
-          <h1>Event Staff Hire</h1>
-          <p class="home-cities">Birmingham and London</p>
-          <p class="home-slogan"><%~ it.t.SLOGAN %></p>
+    <%~ include('/partials/planner', it) %>
+
+    <%/* How it works: a call-sheet sequence, not three cards. */%>
+    <section class="gr-section on-paper gr-steps" aria-labelledby="steps-heading">
+      <div class="shell">
+        <p class="cs-label" id="steps-heading">How it works</p>
+        <ol class="gr-steps-list">
+          <li>
+            <span class="gr-step-no" aria-hidden="true">01</span>
+            <h2 class="gr-step-title">Tell us what you need.</h2>
+            <p>A rough idea or a full brief, either works.</p>
+          </li>
+          <li>
+            <span class="gr-step-no" aria-hidden="true">02</span>
+            <h2 class="gr-step-title">We plan the team.</h2>
+            <p>The right people, timings and extras, with a clear price before you commit.</p>
+          </li>
+          <li>
+            <span class="gr-step-no" aria-hidden="true">03</span>
+            <h2 class="gr-step-title">We make it <em>happen</em>.</h2>
+            <p>Your team arrives briefed, and you deal with one person throughout.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <%/* What we do: three editorial rows. Hospitality and Experiences pre-fill the planner. */%>
+    <section class="gr-section gr-services" aria-labelledby="services-heading">
+      <div class="shell">
+        <p class="cs-label" id="services-heading">What we do</p>
+        <ul class="gr-services-list">
+          <li>
+            <a class="gr-service" href="/hire">
+              <span class="gr-service-word">People<span class="gr-dot">.</span></span>
+              <span class="gr-service-line">Waiting, bar, chefs, kitchen porters and front of house. Book the roles, or let us build the team.</span>
+              <span class="gr-service-go" aria-hidden="true">→</span>
+            </a>
+          </li>
+          <li>
+            <a class="gr-service" href="/?need=bar#plan" data-preset-need="bar">
+              <span class="gr-service-word">Hospitality<span class="gr-dot">.</span></span>
+              <span class="gr-service-line">Private dinners, cocktail receptions and corporate events. We plan the service; you enjoy it.</span>
+              <span class="gr-service-go" aria-hidden="true">→</span>
+            </a>
+          </li>
+          <li>
+            <a class="gr-service" href="/?need=performers#plan" data-preset-need="performers">
+              <span class="gr-service-word">Experiences<span class="gr-dot">.</span></span>
+              <span class="gr-service-line">Themed staff, characters and seasonal events. Bring the idea, and we'll find the people.</span>
+              <span class="gr-service-go" aria-hidden="true">→</span>
+            </a>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <%~ it.blocks["season-feature"]() %>
+
+<%/* Recently on the Call Sheet: the published entries in Admin > Site content > Recent work
+     ("Service, Area" as the title, one line as the detail). Hidden below two entries: nothing is ever made up. */%>
+<% const work = it.proof.recentWork; %>
+<% if (work.length >= it.minRecentWork) { %>
+    <section class="gr-section gr-recent" id="our-work" aria-labelledby="recent-heading">
+      <div class="shell">
+        <p class="cs-label">Our work</p>
+        <h2 id="recent-heading" class="gr-h2">Recently on the <em>Call Sheet</em></h2>
+        <ol class="gr-recent-list">
+<% work.forEach(function (w, i) {
+     const cut = w.title.lastIndexOf(',');
+     const service = cut > 0 ? w.title.slice(0, cut) : w.title;
+     const area = cut > 0 ? w.title.slice(cut + 1).trim() : ''; %>
+          <li class="callsheet-strip">
+            <p class="cs-strip-ref" aria-hidden="true"><%= String(i + 1).padStart(2, '0') %></p>
+            <h3 class="cs-strip-head"><%= service %><% if (area) { %> <span aria-hidden="true">·</span> <%= area %><% } %></h3>
+            <p class="cs-strip-line"><%= w.detail %></p>
+          </li>
+<% }) %>
+        </ol>
+      </div>
+    </section>
+<% } %>
+
+    <%/* The founder: natural colour, his words. The years are a setting (Admin > Site content). */%>
+    <section class="gr-section on-paper gr-founder" aria-labelledby="founder-heading">
+      <div class="shell gr-founder-grid">
+        <figure class="gr-founder-photo">
+          <img src="/images/about/founder.webp" width="1000" height="1250" loading="lazy" decoding="async" alt="<%= it.t.FOUNDER_NAME %>, founder of VERGO.">
+        </figure>
+        <div class="gr-founder-words">
+          <p class="cs-label" id="founder-heading">From the founder</p>
+          <blockquote class="gr-founder-quote">
+            <p>“I'm <%= it.t.FOUNDER_NAME.split(' ')[0] %>. I've spent <%= it.site.founderYears ? it.site.founderYears + ' years' : 'years' %> in hospitality and events.</p>
+            <p>Every VERGO team is chosen and briefed by us, not by an app.”</p>
+          </blockquote>
+          <p class="gr-founder-sign"><%= it.t.FOUNDER_NAME %>, founder · <a href="/about">About VERGO</a></p>
         </div>
       </div>
     </section>
-    </div>
 
-    <!-- The pitch only: Book staff is in the header, prices are on /hire. -->
-    <section class="home-cta shell">
-      <p class="lede">Waiting staff, bartenders, kitchen porters, hosts, cleaners and security for events in London and Birmingham.</p>
+<%/* Reviews: up to three, homepage picks first, each with its occasion. Hidden with none. */%>
+<% const reviews = it.proof.testimonials.filter(function (t) { return t.showOnHome; })
+     .concat(it.proof.testimonials.filter(function (t) { return !t.showOnHome && t.showOnHire; })).slice(0, 3); %>
+<% if (reviews.length) { %>
+    <section class="gr-section gr-reviews" aria-labelledby="reviews-heading">
+      <div class="shell">
+        <p class="cs-label">Reviews</p>
+        <h2 id="reviews-heading" class="gr-h2">What clients <em>say</em></h2>
+        <div class="gr-reviews-list">
+<% reviews.forEach(function (t) { %>
+          <figure class="gr-review">
+            <blockquote><p><%= t.quote %></p></blockquote>
+            <figcaption><span class="cs-label"><%= t.context %></span> <%= t.name %></figcaption>
+          </figure>
+<% }) %>
+        </div>
+<% if (it.site.googleReviewsUrl) { %>
+        <a class="gr-more" href="<%= it.site.googleReviewsUrl %>" target="_blank" rel="noopener">Read our Google reviews <span aria-hidden="true">→</span></a>
+<% } %>
+      </div>
+    </section>
+<% } %>
+
+    <section class="gr-section gr-closing" aria-labelledby="closing-heading">
+      <div class="shell">
+        <h2 id="closing-heading" class="gr-closing-title">What are you <em>planning?</em></h2>
+        <div class="gr-closing-actions">
+          <a href="#plan" class="btn btn-primary btn-xl" data-enquire>Tell us what you need</a>
+          <a href="/book" class="btn btn-secondary btn-xl">Book staff</a>
+        </div>
+        <p class="gr-closing-contact"><a href="<%= it.site.whatsappUrl %>" data-whatsapp target="_blank" rel="noopener">WhatsApp</a> · <a href="tel:<%= it.site.phoneE164 %>">Call <%= it.site.phoneDisplay %></a> · <a href="/message">Message us</a></p>
+        <p class="gr-closing-small">Regular staff for your business? <a href="/message?context=Regular%20staff">Tell us what you need</a>.</p>
+      </div>
     </section>
 
-    <%~ it.blocks["trust-strip"]() %>
-
-    <!-- The season in the header right now, chosen on the server from the
-         stored promos (admin: Site content > Seasonal promos): Christmas to
-         20 December. Nothing outside a season. -->
-    <%~ it.blocks["season-feature"]() %>
-
-    <%~ it.blocks["testimonials"]({ "featured": "1" }) %>
-
-    <%~ it.blocks["cta"]() %>
-
-    <p class="section-tight shell home-work">Looking for work? <a href="/work">Apply to join</a>.</p>
+    <p class="gr-work-link shell">Looking for work? <a href="/work">Apply to join the team</a>.</p>

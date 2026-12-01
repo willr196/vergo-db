@@ -1,0 +1,112 @@
+<%/*
+  The planner: one sentence with five blanks, and the Call Sheet it becomes.
+  Used by the homepage and /plan (it.planPage).
+
+  Without JavaScript this is a plain form of native selects that goes to
+  /plan, which shows the ways to reach us. pages/js/planner.js turns each
+  select into a blank you tap, draws the Call Sheet in [data-sheet] and keeps
+  the share link in the address bar. Options come from it.planner (the same
+  config the browser gets), so the two can't disagree.
+
+  The examples ("a Christmas party") are placeholders only: an unchosen blank
+  sends nothing, shows nothing on the sheet and is not in the link.
+*/%>
+<% const o = it.planner.options; const ex = o.examples; %>
+<% const rated = it.site.googleRating && it.site.googleReviewCount; %>
+<section class="planner-stage" id="plan" aria-labelledby="planner-title" data-planner<%~ it.planPage ? ' data-plan-page' : '' %>>
+  <div class="planner-glow" aria-hidden="true"></div>
+  <div class="planner-hero shell" data-planner-hero>
+    <h1 id="planner-title" class="planner-eyebrow">Tell us what you need. We'll make it happen.</h1>
+    <form class="planner-form" action="/plan" method="get" data-planner-form>
+      <p class="planner-sentence" id="planner-sentence">
+        <span class="ps-word">I'm planning</span>
+        <span class="blank" data-blank="event">
+          <label class="sr-only" for="pl-event">What you're planning</label>
+          <select id="pl-event" name="event">
+            <option value="">Choose an occasion</option>
+<% o.events.forEach(function (e) { %>
+            <option value="<%= e.key %>"><%= e.phrase %></option>
+<% }) %>
+            <option value="custom">something different</option>
+          </select>
+        </span>
+        <span class="ps-word">for</span>
+        <span class="blank" data-blank="guests">
+          <label class="sr-only" for="pl-guests">How many guests</label>
+          <select id="pl-guests" name="guests">
+            <option value="">Choose a number</option>
+<% o.guests.forEach(function (g) { %>
+            <option value="<%= g.key %>"><%= g.phrase %></option>
+<% }) %>
+          </select>
+        </span>
+        <span class="ps-word">guests on</span>
+        <span class="blank" data-blank="date">
+          <label class="sr-only" for="pl-date">The date</label>
+          <input id="pl-date" name="date" type="date">
+        </span>
+        <span class="ps-word">in</span>
+        <span class="blank" data-blank="city">
+          <label class="sr-only" for="pl-city">Where</label>
+          <select id="pl-city" name="city">
+            <option value="">Choose a city</option>
+<% o.cities.forEach(function (c) { %>
+            <option value="<%= c.key %>"><%= c.phrase %></option>
+<% }) %>
+          </select>
+        </span><span class="ps-word">, and I need</span>
+        <span class="blank" data-blank="need">
+          <label class="sr-only" for="pl-need">Who you need</label>
+          <select id="pl-need" name="need">
+            <option value="">Choose who you need</option>
+<% o.needs.forEach(function (n) { %>
+            <option value="<%= n.key %>"><%= n.phrase %></option>
+<% }) %>
+            <option value="custom">something different</option>
+          </select>
+        </span><span class="ps-word">.</span>
+      </p>
+      <div class="planner-actions">
+        <button type="submit" class="btn btn-primary btn-xl planner-go" data-planner-go>See my plan <span aria-hidden="true">→</span></button>
+        <p class="planner-alt">
+          <span>Already know exactly what you need? <a href="/book">Book staff</a></span>
+          <span>Rather talk? <a href="<%= it.site.whatsappUrl %>" data-whatsapp target="_blank" rel="noopener">WhatsApp</a> · <a href="tel:<%= it.site.phoneE164 %>">Call <%= it.site.phoneDisplay %></a></span>
+        </p>
+      </div>
+    </form>
+    <ul class="planner-trust" aria-label="Why book with us">
+<% if (rated) { %>
+      <li><a href="<%= it.site.googleReviewsUrl %>" target="_blank" rel="noopener"><span aria-hidden="true">★</span> <%= it.site.googleRating %> from <%= it.site.googleReviewCount %> Google reviews</a></li>
+<% } %>
+      <li><%= it.t.EMPLOYMENT_SHORT %></li>
+      <li>Employers' and public liability insured</li>
+      <li>London · Birmingham</li>
+    </ul>
+    <%/* A ticket that fills in as the blanks are chosen. Decorative; the sentence is the real control. */%>
+    <aside class="planner-ticket" aria-hidden="true" data-ticket hidden>
+      <p class="ticket-label">Your call sheet</p>
+      <p class="ticket-call"><span>Call</span> <b data-ticket-call>--:--</b></p>
+      <p class="ticket-rule"></p>
+      <ul class="ticket-lines" data-ticket-lines></ul>
+      <p class="ticket-foot">Wherever you go, VERGO.</p>
+    </aside>
+  </div>
+
+  <div class="sheet-stage" data-sheet hidden></div>
+
+  <div class="planner-live sr-only" role="status" aria-live="polite" data-planner-live></div>
+<% if (it.planPage) { %>
+  <noscript>
+    <div class="shell planner-noscript">
+      <p>Your plan is built in the browser, and JavaScript is off here. Tell us about your event instead: <a href="tel:<%= it.site.phoneE164 %>">call <%= it.site.phoneDisplay %></a>, <a href="<%= it.site.whatsappUrl %>">WhatsApp us</a>, email <a href="mailto:<%= it.site.publicEmail %>"><%= it.site.publicEmail %></a>, or <a href="/book">book staff directly</a>.</p>
+    </div>
+  </noscript>
+<% } %>
+</section>
+
+<%/* On phones, after the hero: Call and WhatsApp; with a sheet open, Send plan and WhatsApp. */%>
+<div class="contact-bar" data-contact-bar hidden>
+  <a class="contact-bar-btn" href="tel:<%= it.site.phoneE164 %>" data-bar-call>Call</a>
+  <button class="contact-bar-btn contact-bar-btn--primary" type="button" data-bar-send hidden>Send plan</button>
+  <a class="contact-bar-btn" href="<%= it.site.whatsappUrl %>" data-whatsapp data-bar-wa target="_blank" rel="noopener">WhatsApp</a>
+</div>

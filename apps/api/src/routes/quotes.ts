@@ -428,7 +428,16 @@ async function saveWebsiteRequest(data: z.infer<typeof quoteRequestSchema>): Pro
       phone: data.phone || null,
       company: data.company || null,
       type: isBooking ? "STAFF_REQUEST" : "GENERAL",
-      subject: isBooking ? "Booking request" : data.source === "MESSAGE" ? "Website message" : data.source === "QUICK" ? "Quick enquiry" : "Question from the quote page",
+      subject: isBooking
+        ? "Booking request"
+        : data.source === "MESSAGE"
+          ? "Website message"
+          : data.source === "QUICK"
+            ? "Quick enquiry"
+            // The homepage planner (pages/js/planner.js) sends context "Call sheet" or "Call sheet · custom".
+            : data.context && /^Call sheet/.test(data.context)
+              ? "Call sheet from the website"
+              : "Question from the quote page",
       eventType: data.eventType || null,
       eventDate,
       guests: data.guestCount ?? null,

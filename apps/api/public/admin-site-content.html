@@ -37,6 +37,7 @@
         <button class="as-tab" data-tab="photos">Photos</button>
         <button class="as-tab" data-tab="faqs">FAQs</button>
         <button class="as-tab" data-tab="promos">Seasonal promos</button>
+        <button class="as-tab" data-tab="planner">Planner</button>
         <button class="as-tab" data-tab="history">History</button>
       </div>
 
@@ -109,10 +110,14 @@
             </form>
 
             <form class="sc-card" data-setting="brand">
-              <div class="as-section-hdr"><span class="as-section-title">Slogan and reviews link</span></div>
+              <div class="as-section-hdr"><span class="as-section-title">Slogan, reviews and homepage lines</span></div>
               <div class="sc-fields">
                 <label class="as-label">Slogan<input class="as-input" name="slogan" maxlength="120" required></label>
                 <label class="as-label">Google reviews link <span class="text-muted">(blank hides every Google link)</span><input class="as-input" name="googleReviewsUrl" type="url" maxlength="300"></label>
+                <label class="as-label">Google rating <span class="text-muted">(as shown on the Business Profile, e.g. 4.9; blank hides the rating line)</span><input class="as-input" name="googleRating" maxlength="3" pattern="[1-5](\.[0-9])?"></label>
+                <label class="as-label">Number of Google reviews <span class="text-muted">(needed with the rating)</span><input class="as-input" name="googleReviewCount" maxlength="5" pattern="[0-9]{1,5}"></label>
+                <label class="as-label">Founder's years in hospitality <span class="text-muted">("8+"; blank drops the figure from the founder's line)</span><input class="as-input" name="founderYears" maxlength="10"></label>
+                <label class="as-label">Reply time after a plan is sent <span class="text-muted">("within two hours"; blank says "We'll be in touch soon")</span><input class="as-input" name="replyTime" maxlength="60"></label>
               </div>
               <button class="btn btn-primary" type="submit">Save</button>
             </form>
@@ -139,7 +144,7 @@
       </div>
 
       <div id="work-tab" class="tab-content">
-        <div class="as-table-toolbar"><div class="as-toolbar-left"><span class="text-muted fs-sm">Shown on the homepage and /hire. 12 words or fewer per item.</span></div><div class="as-toolbar-right"><button class="btn btn-primary btn-sm" data-action="new" data-collection="recent-work">Add an item</button></div></div>
+        <div class="as-table-toolbar"><div class="as-toolbar-left"><span class="text-muted fs-sm">The homepage's "Recently on the Call Sheet", shown once two or more are published. Title as "Service, Area" ("Private dinner, Chelsea"); no client names, venues or dates without the client's permission.</span></div><div class="as-toolbar-right"><button class="btn btn-primary btn-sm" data-action="new" data-collection="recent-work">Add an item</button></div></div>
         <div id="list-recent-work" class="sc-list"></div>
       </div>
 
@@ -162,6 +167,11 @@
       <div id="promos-tab" class="tab-content">
         <div class="as-table-toolbar"><div class="as-toolbar-left"><span class="text-muted fs-sm">Dates are London days, both ends included. Banner text: 10 words or fewer.</span></div><div class="as-toolbar-right"><button class="btn btn-primary btn-sm" data-action="new" data-collection="promos">Add a promo</button></div></div>
         <div id="list-promos" class="sc-list"></div>
+      </div>
+
+      <div id="planner-tab" class="tab-content">
+        <div class="as-table-toolbar"><div class="as-toolbar-left"><span class="text-muted fs-sm">The homepage planner's rules, read-only. They are changed in src/config/planner-rules.ts (see docs/planner.md). While they are not approved, the planner suggests no staff numbers.</span></div></div>
+        <div id="planner-rules" class="sc-list"></div>
       </div>
 
       <div id="history-tab" class="tab-content">
@@ -197,5 +207,7 @@
   <script src="/js/admin-core.js"></script>
   <script src="/js/admin-nav.js"></script>
   <script src="/pages/js/admin-site-content.js"></script>
+  <script src="/vergo-site-config.js"></script>
+  <script src="/pages/js/admin-planner-rules.js"></script>
 </body>
 </html>

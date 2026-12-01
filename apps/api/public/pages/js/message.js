@@ -45,10 +45,16 @@
     sendBtn.textContent = 'Sending…';
     statusBox.hidden = true;
 
+    var payload = { intent: 'ENQUIRY', source: 'MESSAGE', message: message, email: email, phone: phone, honeypot: '' };
+    // A label from the link that sent them ("Regular staff"), never personal data.
+    var context = '';
+    try { context = (new URLSearchParams(window.location.search).get('context') || '').replace(/[^\w\s'·-]/g, '').trim().slice(0, 60); } catch (e) { /* ignore */ }
+    if (context) payload.context = context;
+
     fetch((window.VERGO_CONFIG && window.VERGO_CONFIG.forms && window.VERGO_CONFIG.forms.quoteEndpoint) || '/api/v1/quotes', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ intent: 'ENQUIRY', source: 'MESSAGE', message: message, email: email, phone: phone, honeypot: '' })
+      body: JSON.stringify(payload)
     })
       .then(function (res) {
         return res.json().catch(function () { return {}; }).then(function (body) {
