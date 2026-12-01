@@ -54,22 +54,16 @@
       <div class="home-hero-head">
         <div class="home-hero-centre">
           <h1>Event Staff Hire</h1>
-          <%~ include('/partials/city-switch', { current: "london" }) %>
+          <p class="home-cities">Birmingham and London</p>
           <p class="home-slogan"><%~ it.t.SLOGAN %></p>
         </div>
       </div>
     </section>
     </div>
 
-    <!-- One job: get people to /book. Prices one click away, nothing else
-         competing for the first screen. -->
+    <!-- The pitch only: Book staff is in the header, prices are on /hire. -->
     <section class="home-cta shell">
       <p class="lede">Waiting staff, bartenders, kitchen porters, hosts, cleaners and security for events in London and Birmingham.</p>
-      <div class="btn-row">
-        <a href="/book" class="btn btn-primary">Book staff</a>
-        <a href="/message" class="btn btn-secondary">Message us</a>
-      </div>
-      <p class="home-today">Staff from <%~ it.t.STANDARD_RATE_SHORT %>/hr per person, <%~ it.t.MIN_HOURS_WORD %>-hour minimum. <a href="/hire">Staff and prices</a></p>
     </section>
 
     <%~ it.blocks["trust-strip"]() %>

@@ -626,8 +626,8 @@ p:last-child { margin-bottom: 0; }
   position: relative;
   background: radial-gradient(110% 80% at 50% 0%, rgba(var(--accent-rgb), 0.14), rgba(var(--accent-rgb), 0) 70%);
 }
-/* The hero is a masthead: the heading, city switch and slogan centred. The
-   pitch and buttons follow the three cards. */
+/* The hero is a masthead: the heading, the two cities and slogan centred. The
+   pitch follows. */
 .home-hero { padding-block: 48px 32px; }
 .home-hero-head {
   display: grid;
@@ -637,7 +637,7 @@ p:last-child { margin-bottom: 0; }
   gap: clamp(16px, 3vw, 28px);
 }
 .home-hero-centre { grid-area: centre; text-align: center; }
-.home-hero-head h1 { margin: 0; }
+.home-hero-head h1 { margin: 0; font-size: clamp(56px, 12vw, 136px); }
 /* One centred column on a phone. */
 @media (max-width: 640px) {
   .home-hero-head {
@@ -1366,17 +1366,13 @@ fieldset { border: none; padding: 0; margin: 0 0 18px; }
 /* ------------------------------------------------------------------ *
  * Homepage: hero help line, trust strip, seasonal feature, beyond staff
  * ------------------------------------------------------------------ */
-.home-today { margin: 8px 0 0; font-size: 15px; color: var(--text-muted); }
 /* Under the same-day line: one link to each role page. */
 .home-roles { margin: 16px auto 0; max-width: 72ch; text-wrap: balance; font-size: 15px; color: var(--text-muted); }
 .home-roles a { white-space: nowrap; color: var(--text); text-decoration: underline; text-decoration-color: var(--hairline-strong); text-underline-offset: 3px; }
 .home-roles a:hover { color: var(--link, var(--accent)); text-decoration-color: currentColor; }
 
-/* City choice under the hero H1 (homepage and /birmingham). */
-.city-switch { display: inline-flex; gap: 4px; margin: 18px 0 0; padding: 4px; border: 1px solid var(--hairline-strong); border-radius: var(--radius-pill); }
-.city-switch a { padding: 8px 18px; border-radius: var(--radius-pill); font-size: 15px; color: var(--text-muted); text-decoration: none; }
-.city-switch a:hover { color: var(--text); }
-.city-switch a[aria-current="page"] { background: var(--accent); color: var(--accent-ink); }
+/* The cities under the homepage H1: plain words, nothing to click. */
+.home-cities { margin: 18px 0 0; font-size: clamp(17px, 2vw, 20px); letter-spacing: 0.02em; color: var(--text-muted); }
 
 /* Homepage: three banners, one per way in (work, hire, full events). Stacked
    on phones, side by side from 860px. The whole banner is the link. */
