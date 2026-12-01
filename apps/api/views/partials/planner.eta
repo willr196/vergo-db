@@ -18,6 +18,7 @@
   <div class="planner-hero shell" data-planner-hero>
     <h1 id="planner-title" class="planner-eyebrow">Tell us what you need. We'll make it happen.</h1>
     <form class="planner-form" action="/plan" method="get" data-planner-form>
+      <p class="planner-hint" data-planner-hint><span class="planner-hint-icon" aria-hidden="true"></span>Tap the green words to make it yours</p>
       <p class="planner-sentence" id="planner-sentence">
         <span class="ps-word">I'm planning</span>
         <span class="blank" data-blank="event">
@@ -67,9 +68,10 @@
         </span><span class="ps-word">.</span>
       </p>
       <div class="planner-actions">
-        <button type="submit" class="btn btn-primary btn-xl planner-go" data-planner-go>See my plan <span aria-hidden="true">→</span></button>
+        <%/* Book now opens their Call Sheet; sending it from there is the booking request. */%>
+        <button type="submit" class="btn btn-primary planner-go" data-planner-go>Book now <span aria-hidden="true">→</span></button>
         <p class="planner-alt">
-          <span>Already know exactly what you need? <a href="/book">Book staff</a></span>
+          <span>Know exactly who you need? <a href="/book">Use the quick booking form</a></span>
           <span>Rather talk? <a href="<%= it.site.whatsappUrl %>" data-whatsapp target="_blank" rel="noopener">WhatsApp</a> · <a href="tel:<%= it.site.phoneE164 %>">Call <%= it.site.phoneDisplay %></a></span>
         </p>
       </div>
@@ -104,9 +106,9 @@
 <% } %>
 </section>
 
-<%/* On phones, after the hero: Call and WhatsApp; with a sheet open, Send plan and WhatsApp. */%>
+<%/* On phones, after the hero: Call and WhatsApp; with a sheet open, Send request and WhatsApp. */%>
 <div class="contact-bar" data-contact-bar hidden>
   <a class="contact-bar-btn" href="tel:<%= it.site.phoneE164 %>" data-bar-call>Call</a>
-  <button class="contact-bar-btn contact-bar-btn--primary" type="button" data-bar-send hidden>Send plan</button>
+  <button class="contact-bar-btn contact-bar-btn--primary" type="button" data-bar-send hidden>Send request</button>
   <a class="contact-bar-btn" href="<%= it.site.whatsappUrl %>" data-whatsapp data-bar-wa target="_blank" rel="noopener">WhatsApp</a>
 </div>

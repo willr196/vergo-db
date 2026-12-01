@@ -99,46 +99,86 @@
 .planner-form.is-enhanced .blank input,
 .planner-form.is-enhanced .blank label { display: none; }
 
-/* A blank: the accent, underlined. Dotted and dimmer while it's only an example. */
+/* A blank: a soft green chip with a swap mark, so it reads as "tap to change".
+   Set: bright accent. Still an example: the same chip, dimmer, with a dashed edge. */
 .blank-btn {
   display: inline;
-  margin: 0;
-  padding: 0 0.06em;
+  margin: 0 0.04em;
+  padding: 0 0.16em 0.02em 0.18em;
   border: 0;
-  background: none;
+  border-radius: 0.22em;
+  background: rgba(var(--vg-accent-rgb), 0.13);
+  box-shadow: inset 0 -0.06em 0 rgba(var(--vg-accent-rgb), 0.55);
   font: inherit;
   letter-spacing: inherit;
   color: var(--vg-accent);
   text-align: left;
+  text-decoration: none;
   cursor: pointer;
-  text-decoration: underline;
-  text-decoration-thickness: 0.07em;
-  text-underline-offset: 0.16em;
-  text-decoration-color: var(--vg-accent);
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
-  border-radius: 0.12em;
-  transition: background-color 0.15s ease, color 0.15s ease;
+  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
+/* The swap mark: two arrows passing, drawn as a mask so it takes the text colour. */
 .blank-btn::after {
   content: "";
   display: inline-block;
-  width: 0.34em;
-  height: 0.34em;
-  margin: 0 0.06em 0.16em 0.22em;
-  border-right: 0.08em solid currentColor;
-  border-bottom: 0.08em solid currentColor;
-  transform: rotate(45deg);
+  width: 0.5em;
+  height: 0.5em;
+  margin: 0 0 0.08em 0.2em;
   vertical-align: middle;
-  opacity: 0.8;
+  background: currentColor;
+  opacity: 0.85;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 4v15M3.5 15.5 7 19l3.5-3.5M17 20V5M13.5 8.5 17 5l3.5 3.5'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 4v15M3.5 15.5 7 19l3.5-3.5M17 20V5M13.5 8.5 17 5l3.5 3.5'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 .blank-btn:not(.is-set) {
-  color: color-mix(in srgb, var(--vg-accent) 62%, var(--vg-green));
-  text-decoration-style: dotted;
-  text-decoration-color: color-mix(in srgb, var(--vg-accent) 62%, var(--vg-green));
+  color: color-mix(in srgb, var(--vg-accent) 72%, var(--vg-paper));
+  background: rgba(var(--vg-accent-rgb), 0.08);
+  box-shadow: inset 0 -0.06em 0 rgba(var(--vg-accent-rgb), 0.35);
+  outline: 1px dashed rgba(var(--vg-accent-rgb), 0.38);
+  outline-offset: -1px;
 }
-.blank-btn:hover, .blank-btn[aria-expanded="true"] { background: rgba(var(--vg-accent-rgb), 0.12); color: var(--vg-accent); }
+.blank-btn:hover, .blank-btn[aria-expanded="true"] {
+  background: rgba(var(--vg-accent-rgb), 0.24);
+  color: var(--vg-accent);
+}
 .blank-btn:focus-visible { outline: 3px solid var(--vg-focus); outline-offset: 3px; }
+/* The example blank cycling on first load: a soft fade between occasions. */
+.blank-btn.is-cycling { transition: opacity 0.25s ease; }
+.blank-btn.is-fading { opacity: 0.25; }
+
+/* The hint above the sentence. */
+.planner-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 14px;
+  padding: 6px 12px 6px 8px;
+  border: 1px solid rgba(var(--vg-accent-rgb), 0.35);
+  border-radius: var(--radius-pill);
+  font-family: var(--vg-font-mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--vg-accent);
+}
+.planner-hint-icon {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: rgba(var(--vg-accent-rgb), 0.16);
+  position: relative;
+}
+.planner-hint-icon::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  background: var(--vg-accent);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 4v15M3.5 15.5 7 19l3.5-3.5M17 20V5M13.5 8.5 17 5l3.5 3.5'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 4v15M3.5 15.5 7 19l3.5-3.5M17 20V5M13.5 8.5 17 5l3.5 3.5'/%3E%3C/svg%3E") center / contain no-repeat;
+}
 
 .planner-actions {
   display: flex;
@@ -147,7 +187,18 @@
   gap: 18px 28px;
   margin-top: clamp(24px, 4vw, 44px);
 }
-.planner-go { font-size: 18px; }
+/* BOOK NOW: the biggest thing after the sentence. */
+.planner-go {
+  min-height: 68px;
+  min-width: 280px;
+  padding: 18px 40px;
+  font-family: var(--vg-font-display);
+  font-weight: 800;
+  font-size: 22px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  box-shadow: 0 14px 40px -14px rgba(var(--vg-accent-rgb), 0.55);
+}
 .planner-go span { transition: transform 0.2s var(--vg-ease); }
 .planner-go:hover span { transform: translateX(4px); }
 .planner-alt {
@@ -581,7 +632,8 @@ em { font-style: normal; color: var(--vg-accent); }
   .planner-hero { padding-block: 22px 36px; gap: 20px; }
   .planner-sentence { line-height: 1.24; }
   .planner-actions { gap: 14px; margin-top: 20px; }
-  .planner-go { width: 100%; }
+  .planner-go { width: 100%; min-width: 0; min-height: 64px; font-size: 21px; }
+  .planner-hint { font-size: 11px; margin-bottom: 12px; }
   .planner-alt { font-size: 14px; }
 }
 

@@ -38,7 +38,7 @@
         <div class="nav-actions">
           <a class="nav-call" href="tel:<%= it.site.phoneE164 %>"><%~ phoneIcon %><span><%= it.site.phoneDisplay %></span></a>
           <a class="nav-whatsapp" href="<%= it.site.whatsappUrl %>" data-whatsapp target="_blank" rel="noopener"><%~ waIcon %><span>WhatsApp</span></a>
-          <a class="btn btn-primary nav-quote" href="/#plan" data-enquire>Enquire</a>
+          <a class="btn btn-primary nav-quote" href="/#plan" data-enquire>Book now</a>
         </div>
       </nav>
     </div>

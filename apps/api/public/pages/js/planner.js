@@ -642,7 +642,7 @@
 
     // Actions.
     h += row('sheet-actions',
-      (sentTo ? '' : '<button type="button" class="btn btn-primary btn-xl" data-send-open data-fk="send-open">Send to VERGO</button>') +
+      (sentTo ? '' : '<button type="button" class="btn btn-primary btn-xl" data-send-open data-fk="send-open">Send booking request</button>') +
       '<a class="btn btn-secondary" data-wa data-fk="wa" target="_blank" rel="noopener" href="#">Continue on WhatsApp</a>' +
       '<button type="button" class="btn btn-ghost" data-copy data-fk="copy">Copy link</button>' +
       (navigator.share ? '<button type="button" class="btn btn-ghost" data-share data-fk="share">Share</button>' : '') +
@@ -667,7 +667,7 @@
   function sendFormHtml() {
     var c = contact;
     return '<form class="cs-send" data-send-form novalidate>' +
-      '<h3 class="cs-section-title">Send it to VERGO</h3>' +
+      '<h3 class="cs-section-title">Send your booking request</h3>' +
       '<p class="cs-quiet">We reply with availability and a final price. Email or phone, whichever suits you.</p>' +
       '<div class="hp-field" aria-hidden="true"><label for="cs-website">Website</label><input id="cs-website" name="website" tabindex="-1" autocomplete="off"></div>' +
       '<div class="cs-send-grid">' +
@@ -680,7 +680,7 @@
       '</div>' +
       '<p class="cs-quiet">We use these details to reply about this event. See our <a href="/privacy">privacy policy</a>.</p>' +
       '<p class="cs-send-error" data-send-error role="alert"' + (sendError ? '' : ' hidden') + '>' + esc(sendError) + '</p>' +
-      '<button type="submit" class="btn btn-primary btn-xl" data-send-submit>' + (sending ? 'Sending…' : 'Send to VERGO') + '</button>' +
+      '<button type="submit" class="btn btn-primary btn-xl" data-send-submit>' + (sending ? 'Sending…' : 'Send booking request') + '</button>' +
       '</form>';
   }
 
@@ -875,7 +875,7 @@
     sendError = text;
     var box = $('[data-send-error]', stage);
     var submit = $('[data-send-submit]', stage);
-    if (submit) { submit.disabled = false; submit.removeAttribute('aria-busy'); submit.textContent = 'Send to VERGO'; }
+    if (submit) { submit.disabled = false; submit.removeAttribute('aria-busy'); submit.textContent = 'Send booking request'; }
     if (box) { box.textContent = text; box.hidden = false; }
   }
 
@@ -1081,6 +1081,39 @@
     }, reduced ? 0 : 350);
   }
 
+  /**
+   * Shows the blanks can be changed: the event example fades through a few
+   * occasions once, then settles. Text only (its accessible name doesn't
+   * change), never under reduced motion, and it stops at the first tap.
+   */
+  function cycleExample() {
+    if (reduced || state.event || sheetOpen || !blanks.event) return;
+    var btn = blanks.event.btn;
+    var list = ['wedding', 'corporate', 'private_party', 'christmas_party']
+      .map(function (k) { return find(O.events, k); }).filter(Boolean).map(function (e) { return e.phrase; });
+    var i = 0;
+    var timer = null;
+    function stop() {
+      window.clearTimeout(timer);
+      btn.classList.remove('is-cycling', 'is-fading');
+      if (!state.event) refreshBlanks();
+    }
+    function step() {
+      if (started || state.event || sheetOpen) { stop(); return; }
+      btn.classList.add('is-fading');
+      timer = window.setTimeout(function () {
+        if (started || state.event || sheetOpen) { stop(); return; }
+        btn.textContent = list[i];
+        btn.classList.remove('is-fading');
+        i++;
+        if (i < list.length) timer = window.setTimeout(step, 1700);
+        else stop();
+      }, 260);
+    }
+    btn.classList.add('is-cycling');
+    timer = window.setTimeout(step, 1400);
+  }
+
   function init() {
     setupBlanks();
     form.addEventListener('submit', function (e) { e.preventDefault(); generate(); });
@@ -1121,6 +1154,7 @@
     refreshBlanks();
     if (fromQuery && isPlanPage) { showSheet({ instant: true }); return; }
     if (fromQuery && window.location.hash === '#plan') focusPlanner(state.need);
+    cycleExample();
     updateBar();
   }
 

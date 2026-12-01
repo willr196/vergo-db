@@ -84,8 +84,8 @@
   --vg-step-2: clamp(1.375rem, 1.2rem + 0.9vw, 1.875rem);
   --vg-step-3: clamp(1.75rem, 1.4rem + 1.6vw, 2.75rem);
   --vg-step-4: clamp(2.125rem, 1.6rem + 2.6vw, 3.75rem);
-  /* The planner sentence: 28px on a phone, up to 72px on a wide screen. */
-  --vg-step-hero: clamp(1.625rem, 0.9rem + 3.6vw, 4.5rem);
+  /* The planner sentence: 28px on a phone, about 60px on a wide screen. */
+  --vg-step-hero: clamp(1.625rem, 0.95rem + 3.1vw, 4rem);
   /* The footer wordmark: edge to edge. */
   --vg-step-wordmark: clamp(3.5rem, 17vw, 13.5rem);
 

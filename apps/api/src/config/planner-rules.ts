@@ -40,7 +40,6 @@ export const PLANNER_ROLES: PlannerRole[] = [
   { key: 'cleaner', label: 'Cleaners', one: 'cleaner', pricing: 'by_vergo' },
   { key: 'security', label: 'Security', one: 'security', pricing: 'by_vergo' },
   { key: 'themed', label: 'Themed staff and characters', one: 'themed staff', pricing: 'assessment' },
-  { key: 'face_painting', label: 'Face painting and makeup', one: 'face painter', pricing: 'assessment' },
 ];
 
 export interface PlannerOption {
@@ -89,7 +88,7 @@ export const PLANNER_OPTIONS = {
     { key: 'waiting', phrase: 'waiting and front of house staff', label: 'Waiting and front of house', roles: ['waiting', 'foh', 'runner'] },
     { key: 'bar', phrase: 'bar staff', label: 'Bar and cocktails', roles: ['bar'] },
     { key: 'kitchen', phrase: 'a kitchen team', label: 'Kitchen (chefs, kitchen porters)', roles: ['chef', 'kp'] },
-    { key: 'performers', phrase: 'performers', label: 'Performers and entertainment', roles: ['themed', 'face_painting'] },
+    { key: 'performers', phrase: 'performers', label: 'Performers and entertainment', roles: ['themed'] },
     { key: 'mixed', phrase: 'a mixed team', label: 'A mixed team', roles: ['waiting', 'bar', 'kp'] },
   ] as NeedOption[],
   /** The placeholders shown before anything is chosen. Never a value. */
