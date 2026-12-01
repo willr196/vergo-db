@@ -354,7 +354,7 @@
     var workers = await api('/workers' + (params ? '?' + params : ''));
     main.innerHTML =
       '<div class="ops-head"><div><h2>Workers</h2><div class="ops-lede">Ready for Work is worked out from the records: active, right to work valid, agreement accepted, KID issued, contact and emergency details, and payroll active.</div></div>' +
-      '<div class="ops-actions"><a class="btn btn-ghost btn-sm" href="' + API + '/exports/workers.csv">Export list</a><a class="btn btn-ghost btn-sm" href="' + API + '/exports/compliance.csv">Export compliance</a><button class="btn btn-primary" id="add-worker">Add worker</button></div></div>' +
+      '<div class="ops-actions"><a class="btn btn-ghost btn-sm" href="' + API + '/exports/workers.csv">Export list</a><a class="btn btn-ghost btn-sm" href="' + API + '/exports/compliance.csv">Export compliance</a><button class="btn btn-ghost btn-sm" id="login-link" title="Email someone their login link, or make one to copy, from the address they log in with">Login link</button><button class="btn btn-primary" id="add-worker">Add worker</button></div></div>' +
       '<form class="as-filters" id="filters">' +
         '<div class="as-filter-group"><label>Search</label><input type="search" name="search" value="' + esc(query.search || '') + '" placeholder="Name, email, phone"></div>' +
         '<div class="as-filter-group"><label>Role</label><input type="text" name="role" value="' + esc(query.role || '') + '"></div>' +
@@ -388,16 +388,24 @@
     form.addEventListener('submit', function (e) { e.preventDefault(); setQuery('workers', Object.fromEntries(new FormData(form))); });
     main.querySelector('#clear').addEventListener('click', function () { location.hash = '#/workers'; });
     on(main, 'tr[data-href]', 'click', function (_e, el) { location.hash = el.dataset.href; });
-    main.querySelector('#add-worker').addEventListener('click', addWorkerModal);
+    main.querySelector('#add-worker').addEventListener('click', function () { addWorkerModal(); });
+    main.querySelector('#login-link').addEventListener('click', function () { AdminLoginLink.open(); });
+    // From the Login link dialog: no login uses that address yet, so add them first.
+    if (query.add) {
+      var addEmail = query.add;
+      history.replaceState(null, '', '#/workers');
+      addWorkerModal({ email: addEmail });
+    }
   }
 
-  function addWorkerModal() {
+  function addWorkerModal(prefill) {
+    prefill = prefill || {};
     var body = openModal('Add worker',
       '<p class="text-muted fs-sm mb-2">Check for an existing account first, so nobody is added twice.</p>' +
       '<div class="ops-form"><div class="wide"><label>Find an existing account</label><input type="search" id="cand-search" placeholder="Name or email"></div></div>' +
       '<div id="cand-results" class="mb-2"></div><h3>Or add someone new</h3><div class="ops-form" id="new-worker">' +
       field('First name', 'firstName', '', 'text', { required: true }) + field('Last name', 'lastName', '', 'text', { required: true }) +
-      field('Email', 'email', '', 'email', { required: true }) + field('Phone', 'phone', '', 'text') + '</div>',
+      field('Email', 'email', prefill.email || '', 'email', { required: true }) + field('Phone', 'phone', '', 'text') + '</div>',
       [{ label: 'Add new worker', onClick: async function (b) {
         var w = await api('/workers', { method: 'POST', body: compact(readForm(b.querySelector('#new-worker'))) });
         toast('Worker added'); location.hash = '#/worker/' + w.id;
@@ -470,7 +478,7 @@
       '<div><a href="#/workers" class="text-muted fs-sm">← Workers</a><h2>' + esc(w.name) + ' ' + readyChip(r) + '</h2>' +
       '<div class="ops-lede">' + esc(w.email) + (w.phone ? ' · ' + esc(w.phone) : '') + ' · first shift ' + day(w.firstAssignmentDate) + ' · last shift ' + day(w.lastAssignmentDate) + '</div></div></div>' +
       '<div class="ops-actions">' +
-        '<button class="btn btn-ghost btn-sm" id="login-invite" title="' + (w.usesApp ? 'Has signed in before' : 'Has not signed in yet') + '">' + (w.usesApp ? 'Send new login link' : 'Send login invite') + '</button>' +
+        '<button class="btn btn-ghost btn-sm" id="login-invite" title="' + (w.usesApp ? 'Has signed in before' : 'Has not signed in yet') + '">Send login link</button>' +
         '<a class="btn btn-ghost btn-sm" href="' + API + '/workers/' + esc(w.id) + '/export">Export all records (JSON)</a></div></div>' +
 
       '<div class="ops-card"><h3 style="margin-top:0">Ready for Work</h3>' +
@@ -482,6 +490,7 @@
 
       '<div class="ops-grid-2">' +
         '<div class="ops-card"><h3 style="margin-top:0">Details</h3><div class="ops-form" id="details">' +
+          field('Login email', 'email', w.email, 'email', { required: true, hint: 'Changing this also changes the email they use to sign in.' }) +
           field('Phone', 'phone', w.phone) + field('Date of birth', 'dateOfBirth', w.dateOfBirth, 'date') +
           field('Status', 'activeStatus', w.activeStatus, 'select', { options: ['ACTIVE', 'INACTIVE', 'LEFT'] }) +
           field('Internal rating (1–5)', 'internalRating', w.rating, 'select', { options: ['1', '2', '3', '4', '5'], blank: 'None' }) +
@@ -601,29 +610,10 @@
           await api('/workers/' + id + '/rtw-block', { method: 'POST', body: { blocked: true, reason: readForm(b).reason } }); reload();
         } }]);
     });
-    main.querySelector('#login-invite').addEventListener('click', async function (e) {
-      var question = w.usesApp
-        ? w.name + ' has signed in before. Email them a link to choose a new password? Their current password keeps working until they use it.'
-        : 'Email ' + w.name + ' (' + w.email + ') a link to set up their staff login? It works once, for 7 days.';
-      if (!(await confirmDialog(question, 'Send'))) return;
-      try {
-        var sent = await AdminCore.withLoading(e.target, function () { return api('/workers/' + id + '/login-invite', { method: 'POST' }); });
-        if (sent.emailSent) {
-          toast('Login link sent to ' + sent.sentTo);
-        } else {
-          var url = location.origin + sent.path;
-          openModal('Login link: ' + w.name, alertBox('warning', 'Email not sent: ' + (sent.emailError || 'unknown error') + '. Copy the link and send it to them yourself.') +
-            '<p class="fs-sm mb-2">It lets ' + esc(w.name) + ' choose their password, works once, and expires ' + day(sent.expiresAt) + '. It is shown only now.</p>' +
-            '<div class="ops-form"><div class="wide"><input class="as-input" id="invite-url" readonly value="' + esc(url) + '"></div></div>', [{
-            label: 'Copy link', onClick: async function (b) {
-              b.querySelector('#invite-url').select();
-              try { await navigator.clipboard.writeText(url); } catch (_e) { document.execCommand('copy'); }
-              toast('Link copied');
-              return false;
-            },
-          }]);
-        }
-      } catch (err) { fail(err); }
+    // The shared Login link dialog (public/js/admin-login-link.js): email it, or
+    // make one to copy, then email that too or put it in your own email.
+    main.querySelector('#login-invite').addEventListener('click', function () {
+      AdminLoginLink.open({ userId: w.id, email: w.email, name: w.name });
     });
     main.querySelector('#issue-pack').addEventListener('click', function () { issuePackFor(id, w.name, reload); });
     main.querySelector('#send-link').addEventListener('click', function () {

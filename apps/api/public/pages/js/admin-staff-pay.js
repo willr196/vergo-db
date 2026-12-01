@@ -1,7 +1,10 @@
 /**
- * admin-staff-pay.js: Shifts & pay. Everyone on the Ops roster with their
- * usual rate, what they are owed now and their next shift. A row opens the
- * person's profile (admin-staff-profile).
+ * admin-staff-pay.js: Staff. Everyone on the Ops roster: their roles, whether
+ * they can be booked (and what is missing if not), documents sent back to
+ * check, usual rate, what they are owed and their next shift. A row opens the
+ * person's profile (admin-staff-profile), where everything about them is done.
+ * People hired in the pipeline but never sent a login are listed above, since
+ * they are not on the roster until they are.
  */
 (function () {
   'use strict';
@@ -26,13 +29,20 @@
       if (mine !== seq) return;
       rows = data.staff || [];
       renderTracking(data.trackingStartsOn);
+      renderHired(data.notOnRoster || []);
+      var owedPeople = rows.filter(function (r) { return P.pence(r.owedNow) > 0; }).length;
       el('stat-owed').textContent = P.fromPence(P.pence(data.owedNow));
-      el('stat-people').textContent = rows.filter(function (r) { return P.pence(r.owedNow) > 0; }).length;
+      el('stat-people').textContent = owedPeople ? owedPeople + (owedPeople === 1 ? ' person' : ' people') + ', worked and unpaid' : 'Worked, not yet paid';
+      el('stat-not-ready').textContent = rows.filter(notReady).length;
+      var toCheck = rows.reduce(function (n, r) { return n + (r.docsToCheck || 0); }, 0);
+      var waiting = rows.reduce(function (n, r) { return n + (r.docsWaiting || 0); }, 0);
+      el('stat-docs').textContent = toCheck;
+      el('stat-docs-sub').textContent = waiting ? waiting + ' more asked for, not sent yet' : 'Sent back by staff';
       var label = el('as-refresh-label');
       if (label) label.textContent = 'Updated ' + new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
       render();
     } catch (e) {
-      el('staff-body').innerHTML = '<tr><td colspan="4" class="empty-state">Failed to load: ' + esc(e.message) + '</td></tr>';
+      el('staff-body').innerHTML = '<tr><td colspan="6" class="empty-state">Failed to load: ' + esc(e.message) + '</td></tr>';
     }
   }
 
@@ -40,6 +50,7 @@
   // Starting afresh never deletes anything: shifts before the date stay on
   // record in Ops and are left out of pay here, on profiles and in the pay run.
   function renderTracking(start) {
+    el('tracking-summary').textContent = start ? 'Pay counts shifts from ' + P.day(start) + '. Change' : 'Pay counts every shift. Change';
     el('tracking-date').value = start || '';
     el('tracking-clear').classList.toggle('d-none', !start);
     el('tracking-text').innerHTML = start
@@ -67,7 +78,39 @@
   });
   el('tracking-clear').addEventListener('click', function () { saveTracking(null); });
 
+  // ── Hired, no login yet ─────────────────────────────────
+
+  function renderHired(list) {
+    el('hired-section').classList.toggle('d-none', !list.length);
+    el('hired-title').textContent = 'Hired, no login yet (' + list.length + ')';
+    el('hired-list').innerHTML = list.map(function (h) {
+      return '<div class="pay-ask"><div><div class="pay-ask-title">' + esc(h.name) + '</div>'
+        + '<div class="pay-ask-meta">' + esc(h.email) + (h.phone ? ' · ' + esc(h.phone) : '') + ' · hired ' + AdminCore.formatDate(h.hiredAt) + '</div></div>'
+        + '<div class="pay-ask-actions"><button type="button" class="btn btn-primary btn-sm" data-send-login="' + esc(h.applicationId) + '">Send login</button></div></div>';
+    }).join('');
+  }
+
+  el('hired-list').addEventListener('click', async function (e) {
+    var b = e.target.closest('[data-send-login]');
+    if (!b) return;
+    if (!b.dataset.armed) { b.dataset.armed = '1'; b.textContent = 'Click again to email them'; return; }
+    b.disabled = true;
+    try {
+      var out = await AdminCore.fetchJSON('/api/v1/applications/' + encodeURIComponent(b.dataset.sendLogin) + '/roster-approval-email', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}',
+      });
+      AdminCore.notify((out && out.message) || 'Login sent. They are on the list now.', 'success');
+      load();
+    } catch (err) {
+      AdminCore.notify('Could not send the login: ' + err.message, 'error');
+      b.disabled = false;
+    }
+  });
+
+  function notReady(r) { return r.activeStatus === 'ACTIVE' && !r.ready; }
+
   function sortKey(r) {
+    if (sort.col === 'ready') return (r.ready ? 1 : 0) * 100 + Math.min(99, (r.missing || []).length) * -1;
     if (sort.col === 'payRate') return r.payRate == null ? -1 : P.pence(r.payRate);
     if (sort.col === 'owedNow') return P.pence(r.owedNow);
     if (sort.col === 'nextShift') return r.nextShift || '9999-12-31';
@@ -76,7 +119,11 @@
 
   function visible() {
     var list = rows.slice();
-    if (el('filter-owed').value === 'owed') list = list.filter(function (r) { return P.pence(r.owedNow) > 0; });
+    var only = el('filter-owed').value;
+    if (only === 'owed') list = list.filter(function (r) { return P.pence(r.owedNow) > 0; });
+    if (only === 'not-ready') list = list.filter(notReady);
+    if (only === 'docs') list = list.filter(function (r) { return r.docsToCheck > 0; });
+    document.querySelectorAll('[data-only]').forEach(function (c) { c.classList.toggle('is-on', c.dataset.only === only); });
     list.sort(function (a, b) {
       var x = sortKey(a), y = sortKey(b);
       var c = x < y ? -1 : x > y ? 1 : 0;
@@ -93,7 +140,7 @@
       if (icon) icon.innerHTML = th.dataset.sort === sort.col ? (sort.dir === 'asc' ? '&#9650;' : '&#9660;') : '&#8597;';
     });
     if (!list.length) {
-      el('staff-body').innerHTML = '<tr><td colspan="4" class="empty-state">No staff match these filters</td></tr>';
+      el('staff-body').innerHTML = '<tr><td colspan="6" class="empty-state">No staff match these filters</td></tr>';
       return;
     }
     el('staff-body').innerHTML = list.map(function (r) {
@@ -101,8 +148,20 @@
         ? '<span class="pay-owed">' + P.money(r.owedNow) + '</span><div class="text-muted fs-sm">' + r.owedShifts + ' shift' + (r.owedShifts === 1 ? '' : 's') + '</div>'
         : '<span class="text-muted">£0.00</span>';
       var inactive = r.activeStatus !== 'ACTIVE' ? ' <span class="badge badge-muted">' + esc(r.activeStatus === 'LEFT' ? 'Left' : 'Inactive') + '</span>' : '';
+      var missing = r.missing || [];
+      var ready = r.activeStatus !== 'ACTIVE'
+        ? '<span class="text-muted">-</span>'
+        : r.ready
+          ? '<span class="badge badge-success">Ready</span>'
+          : '<div class="as-stack"><span class="badge badge-warning" title="' + esc(missing.join('\n')) + '">' + missing.length + ' to sort</span>'
+            + '<span class="pay-missing">' + esc(missing[0] || '') + (missing.length > 1 ? ' +' + (missing.length - 1) + ' more' : '') + '</span></div>';
+      var docs = r.docsToCheck
+        ? '<span class="badge badge-success" title="Documents sent back to check">' + r.docsToCheck + ' to check</span>'
+        : r.docsWaiting ? '<span class="text-muted fs-sm" title="Asked for, not sent yet">' + r.docsWaiting + ' asked</span>' : '';
       return '<tr class="pay-row" tabindex="0" data-id="' + esc(r.id) + '">'
         + '<td><div class="as-stack"><strong>' + esc(r.name) + '</strong>' + inactive + '<span class="text-muted fs-sm">' + esc(r.email || '') + '</span></div></td>'
+        + '<td class="pay-roles">' + esc((r.roles || []).join(', ')) + '</td>'
+        + '<td><div class="as-stack">' + ready + docs + '</div></td>'
         + '<td class="num">' + P.rate(r.payRate) + '</td>'
         + '<td class="num">' + owed + '</td>'
         + '<td>' + (r.nextShift ? P.day(r.nextShift) : '<span class="text-muted">None booked</span>') + '</td>'
@@ -133,6 +192,12 @@
   el('filter-search').addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(load, 250); });
   el('filter-show').addEventListener('change', load);
   el('filter-owed').addEventListener('change', render);
+  document.querySelectorAll('[data-only]').forEach(function (card) {
+    card.addEventListener('click', function () {
+      el('filter-owed').value = el('filter-owed').value === card.dataset.only ? '' : card.dataset.only;
+      render();
+    });
+  });
   document.addEventListener('click', function (e) {
     var a = e.target.closest('[data-action]');
     if (!a) return;
@@ -140,8 +205,12 @@
     if (a.dataset.action === 'import') openImport();
     if (a.dataset.action === 'export-csv') {
       AdminCore.exportCSV(visible().map(function (r) {
-        return { Name: r.name, Email: r.email || '', 'Usual rate': r.payRate || '', 'Owed now': r.owedNow, 'Shifts owed': r.owedShifts, 'Next shift': r.nextShift || '' };
-      }), 'staff-pay-' + P.todayLondon());
+        return {
+          Name: r.name, Email: r.email || '', Phone: r.phone || '', Roles: (r.roles || []).join(', '), Status: r.activeStatus,
+          'Ready to book': r.ready ? 'Yes' : 'No', 'To sort': (r.missing || []).join('; '),
+          'Usual rate': r.payRate || '', 'Owed now': r.owedNow, 'Shifts owed': r.owedShifts, 'Next shift': r.nextShift || '',
+        };
+      }), 'staff-' + P.todayLondon());
     }
   });
 

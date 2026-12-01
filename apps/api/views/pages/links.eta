@@ -12,13 +12,12 @@
       <h1>VERGO Staffing</h1>
       <p class="links-slogan"><%= it.t.SLOGAN %></p>
       <ul class="links-list">
-        <li><a class="btn btn-primary btn-block" href="/hire/quote">Get a quote</a></li>
+        <li><a class="btn btn-primary btn-block" href="/book">Book staff</a></li>
 <% if (it.season.header) { %>
         <li><a class="btn btn-secondary btn-block links-season" href="<%= it.season.header.href %>"><%= it.season.header.navLabel %></a></li>
 <% } %>
-        <li><a class="btn btn-secondary btn-block" href="<%= it.site.whatsappUrl %>" data-whatsapp target="_blank" rel="noopener">WhatsApp us</a></li>
-        <li><a class="btn btn-secondary btn-block" href="/hire">Hire event staff</a></li>
-        <li><a class="btn btn-secondary btn-block" href="/book-an-event">Book a full event</a></li>
+        <li><a class="btn btn-secondary btn-block" href="/message">Message us</a></li>
+        <li><a class="btn btn-secondary btn-block" href="/hire">Staff &amp; prices</a></li>
         <li><a class="btn btn-secondary btn-block" href="/work">Work for us</a></li>
 <% if (it.site.googleReviewsUrl) { %>
         <li><a class="btn btn-secondary btn-block" href="<%= it.site.googleReviewsUrl %>" target="_blank" rel="noopener">Our Google reviews</a></li>

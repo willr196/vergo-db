@@ -92,7 +92,7 @@ Whoever you book with, ask the same things. Has the person coming been interview
 
 Put each quote into the same shape: your date, your hours, your headcount, and the invoice total with every fee included. Check that the rate is above the legal cost of employing the person, and ask how if it isn't. Then ask who interviewed the staff. The quote that answers all of that clearly is usually the one to book.
 
-Send us the date, the venue and the roles, and [we'll come back with confirmed names](/hire/quote). {{CONFIRMATION_PROMISE}}
+Send us the date, the venue and the roles, and [we'll come back with confirmed names](/book). {{CONFIRMATION_PROMISE}}
 
 ## FAQ
 

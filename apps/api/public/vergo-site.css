@@ -1559,6 +1559,26 @@ fieldset { border: none; padding: 0; margin: 0 0 18px; }
   text-align: right;
 }
 .quick-price-row input:focus-visible { outline: var(--focus); outline-offset: 1px; border-color: var(--accent); }
+/* /book: one row per role, the count on the right. */
+.book-roles { display: grid; gap: 10px; }
+.book-roles legend.section-label { margin: 28px 0 14px; font-size: 12px; font-weight: 500; color: var(--text-muted); }
+.book-role { display: grid; grid-template-columns: 1fr 88px; gap: 12px; align-items: center; }
+.book-role label { font-weight: 600; color: var(--text); }
+.book-role input {
+  width: 100%;
+  min-height: 44px;
+  background: var(--panel-fill);
+  border: 1px solid var(--hairline-strong);
+  color: var(--text);
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 1rem;
+  font-family: var(--font-sans);
+  text-align: right;
+}
+.book-role input:focus-visible { outline: var(--focus); outline-offset: 1px; border-color: var(--accent); }
+#bookForm h2.section-label { margin: 28px 0 14px; }
+#bookForm h2.section-label:first-of-type { margin-top: 0; }
 .quick-price-total {
   font-family: var(--font-serif);
   font-size: 40px;

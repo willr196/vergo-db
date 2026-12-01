@@ -24,6 +24,11 @@ import {
   COMMERCIAL_REVIEW_KEY, OWNER_REVIEW_LABEL, commercialTermsHash, loadCommercialReview, loadOpsSettings,
 } from '../../ops/settings';
 import { sendDocumentLinkEmail } from '../../services/email';
+import { sendDocumentRequestEmail } from '../../services/email/documentRequests';
+import { CONTRACT_LABEL, RTW_LABEL, openFor, openRequests, markResent, close as closeRequest } from '../../ops/documentRequests';
+import { workerPackState } from '../documentLinks';
+import { presignDownload } from '../../services/s3';
+import { env } from '../../env';
 import { handle, fail, ymd, optionalText } from './common';
 import { notifyDocumentsWaiting } from '../../ops/workerNotify';
 
@@ -140,6 +145,104 @@ r.post('/workers/:id/document-links/revoke', handle(async (req, res) => {
   const worker = await loadWorker(req.params.id);
   if (!worker) fail(404, 'Worker not found');
   res.json({ ok: true, data: { revoked: await revokeLinks({ userId: worker.id }, actorOf(req)) } });
+}));
+
+/**
+ * "Request documents" on the staff profile. One email with one link, listing
+ * everything still outstanding:
+ *   rightToWork: proof of right to work (a photo/PDF, or share code and date of birth)
+ *   contract:    issues whatever of the KID and agreement they lack (as "Send pack")
+ *   other:       anything else, in the admin's words
+ * They send it back through their secure document link (/d/<token>), and it
+ * lands on the profile to look at and mark received. Asking again for
+ * something still open re-sends it; it never makes a second item.
+ */
+const requestBody = z.object({
+  rightToWork: z.boolean().optional(),
+  contract: z.boolean().optional(),
+  other: z.string().trim().max(1000).optional(),
+}).refine((b) => b.rightToWork || b.contract || !!b.other, { message: 'Choose at least one thing to ask for.' });
+
+async function askableWorker(id: string) {
+  const user = await prisma.user.findFirst({ where: { AND: [WORKER_WHERE, { id }] }, select: { id: true, firstName: true, email: true } });
+  if (!user) fail(404, 'Worker not found');
+  if (/\.invalid$/i.test(user.email)) fail(400, 'No real email address on file. Add one in Ops first.');
+  return user;
+}
+
+/** The contract still needs them: a KID to confirm, or an agreement to sign. */
+async function contractOutstanding(userId: string) {
+  const pack = await workerPackState(userId);
+  return Boolean((pack.kid && !pack.kid.acknowledgedAt) || pack.pending);
+}
+
+/** Emails one link listing every open item (plus `extra` not yet saved), and the contract if it is outstanding. */
+async function emailAsk(user: { id: string; firstName: string; email: string }, actor: string, extra: string[], reminder: boolean) {
+  const open = await openFor(user.id);
+  const labels = [...open.map((o) => o.label), ...extra.filter((l) => !open.some((o) => o.label === l))];
+  const contract = await contractOutstanding(user.id);
+  const items = [...labels, ...(contract ? [CONTRACT_LABEL] : [])];
+  if (!items.length) return { sent: false, error: 'Nothing outstanding to ask for.', items, open };
+  const link = await createLink({ kind: 'WORKER_PACK', userId: user.id }, actor);
+  const result = await sendDocumentRequestEmail({
+    to: user.email, name: user.firstName, userId: user.id, items, url: link.url, expiresAt: link.link.expiresAt, reminder,
+    rightToWork: labels.includes(RTW_LABEL),
+  });
+  if (result.success) await prisma.documentLink.update({ where: { id: link.link.id }, data: { emailedAt: new Date() } });
+  return { sent: result.success, error: result.success ? null : result.error ?? 'Email not sent', items, open };
+}
+
+r.post('/workers/:id/request-documents', handle(async (req, res) => {
+  const body = requestBody.parse(req.body ?? {});
+  const actor = actorOf(req);
+  const user = await askableWorker(req.params.id);
+
+  let contractNote: string | null = null;
+  if (body.contract) {
+    const pack = await issueWorkerPack(user.id, actor);
+    if (pack.issued.length) await notifyDocumentsWaiting(user.id);
+    else if (!(await contractOutstanding(user.id))) contractNote = 'Their contract is already signed.';
+  }
+  const newLabels = [...(body.rightToWork ? [RTW_LABEL] : []), ...(body.other ? [body.other] : [])];
+  const mail = await emailAsk(user, actor, newLabels, false);
+  if (!mail.sent) {
+    return res.status(mail.items.length ? 502 : 400).json({ ok: false, error: mail.items.length ? `The email did not send: ${mail.error}` : (contractNote ?? mail.error) });
+  }
+  // Saved once the email has gone, so the profile never shows an ask they never got.
+  const touched = await openRequests(user.id, { rightToWork: body.rightToWork, other: body.other }, actor);
+  await markResent(mail.open.filter((o) => !touched.some((t) => t.id === o.id)).map((o) => o.id));
+  await writeAudit(actor, { action: 'DOCUMENTS_REQUESTED', entityType: 'Worker', entityId: user.id, newValue: { items: mail.items } });
+  res.json({ ok: true, data: { email: user.email, items: mail.items, contractNote } });
+}));
+
+r.post('/workers/:id/request-documents/remind', handle(async (req, res) => {
+  const actor = actorOf(req);
+  const user = await askableWorker(req.params.id);
+  const mail = await emailAsk(user, actor, [], true);
+  if (!mail.sent) return res.status(mail.items.length ? 502 : 400).json({ ok: false, error: mail.items.length ? `The email did not send: ${mail.error}` : mail.error });
+  await markResent(mail.open.map((o) => o.id));
+  await writeAudit(actor, { action: 'DOCUMENTS_REMINDED', entityType: 'Worker', entityId: user.id, newValue: { items: mail.items } });
+  res.json({ ok: true, data: { email: user.email, items: mail.items } });
+}));
+
+r.post('/document-requests/:id/receive', handle(async (req, res) => {
+  const row = await closeRequest(req.params.id, 'RECEIVED', actorOf(req));
+  res.json({ ok: true, data: { id: row.id, status: row.status } });
+}));
+
+r.post('/document-requests/:id/cancel', handle(async (req, res) => {
+  const row = await closeRequest(req.params.id, 'CANCELLED', actorOf(req));
+  res.json({ ok: true, data: { id: row.id, status: row.status } });
+}));
+
+/** A file they sent, as a short-lived signed link. */
+r.get('/document-requests/files/:fileId', handle(async (req, res) => {
+  const file = await prisma.documentRequestFile.findUnique({ where: { id: req.params.fileId }, select: { key: true } });
+  if (!file) fail(404, 'File not found');
+  if (!env.s3Configured) fail(503, 'File storage is not configured here.');
+  const url = await presignDownload(file.key);
+  res.setHeader('Cache-Control', 'no-store');
+  res.json({ ok: true, data: { signedUrl: url, url } });
 }));
 
 const acceptBody = z.object({

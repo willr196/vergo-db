@@ -740,23 +740,29 @@ export async function sendBookingReviewRequestEmail(data: {
 // DOCUMENTS (VERGO Ops)
 // ============================================
 
-/** Sends a worker their link to set up a staff login. Never throws; check `success`. */
+/**
+ * Sends a worker their login link: it signs them in to their staff profile
+ * once they choose a password (or keep the one they have). Never throws; check `success`.
+ */
 export async function sendStaffLoginInviteEmail(data: {
   to: string;
   name: string;
   url: string;
   expiresAt: Date;
   userId?: string;
+  /** They already sign in: the email offers a new password rather than a first one. */
+  hasPassword?: boolean;
 }): Promise<EmailResult> {
   const html = templates.staffLoginInviteEmail({
     recipientName: data.name,
     email: data.to,
     url: data.url,
+    hasPassword: Boolean(data.hasPassword),
     expiresOn: data.expiresAt.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/London' }),
   });
   const result = await sendEmailSilent({
     to: data.to,
-    subject: 'VERGO: set up your staff login',
+    subject: data.hasPassword ? 'VERGO: your staff profile login link' : 'VERGO: set up your staff login',
     html,
     emailType: 'staff-login-invite',
     userId: data.userId,

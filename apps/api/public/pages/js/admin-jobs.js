@@ -191,6 +191,7 @@ let jobs = [];
       lockSchedulingFields(null);
       document.getElementById('form-alert').innerHTML = '';
       JobStaffing.renderDayPlan();
+      if (window.JobFormAudience) JobFormAudience.reset();
       AdminCore.openModal('job-modal');
     }
     
@@ -226,6 +227,7 @@ let jobs = [];
       // what the date range alone would imply.
       lockSchedulingFields(job);
       JobStaffing.loadDayPlanForJob(id).then(() => lockSchedulingFields(job));
+      if (window.JobFormAudience) JobFormAudience.loadForJob(id);
 
       AdminCore.openModal('job-modal');
     }
@@ -266,6 +268,14 @@ let jobs = [];
 
       const dayPlan = JobStaffing.readDayPlan();
       if (dayPlan.length > 0) data.days = dayPlan;
+
+      // Who sees it: saved with the job, so a picked-staff job is never briefly public.
+      const aud = window.JobFormAudience ? JobFormAudience.read() : {};
+      if (aud.error) {
+        formAlert.innerHTML = `<div class="alert alert-error">${escapeHtml(aud.error)}</div>`;
+        return;
+      }
+      if (aud.audience) data.audience = aud.audience;
       
       btn.disabled = true;
       btn.textContent = 'Saving...';
@@ -293,8 +303,12 @@ let jobs = [];
           throw new Error((result.error || 'Failed to save job') + detail);
         }
         
+        const who = result.audience && result.audience.inviteOnly
+          ? ` Only ${result.audience.invited} picked ${result.audience.invited === 1 ? 'person sees' : 'people see'} it${result.audience.emailed ? `; ${result.audience.emailed} emailed` : ''}.`
+          : '';
+        const wasEditing = Boolean(editingId);
         closeModal();
-        showAlert(editingId ? 'Job updated successfully' : 'Job created successfully', 'success');
+        showAlert((wasEditing ? 'Job updated successfully.' : 'Job created successfully.') + who, 'success');
         loadJobs();
         
       } catch (err) {

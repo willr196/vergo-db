@@ -30,17 +30,6 @@ const router = Router();
 router.use(adminAuth);
 
 const FAQ_PAGES = [
-  'hire/waiting-staff',
-  'hire/bar-staff',
-  'hire/kitchen-porters',
-  'hire/weddings',
-  'hire/production-catering',
-  'hire/corporate-events',
-  'hire/cleaners',
-  'hire/security',
-  'hire/front-of-house',
-  'hire/event-chefs',
-  'hire/private-parties',
   'work',
   'special-events/christmas',
   'special-events/new-years-eve',

@@ -26,9 +26,6 @@ export function LoadingScreen({ message = 'Loading...' }: LoadingScreenProps) {
   return (
     <BrandBackground contentStyle={styles.loadingContainer} showFrame={false}>
       <View style={styles.loadingPanel}>
-        <View style={styles.loadingMark}>
-          <Text style={styles.loadingMarkText}>V</Text>
-        </View>
         <ActivityIndicator size="large" color={colors.primary} />
         <Text style={styles.loadingText}>{message}</Text>
       </View>
@@ -146,24 +143,6 @@ const styles = StyleSheet.create({
     ...shadows.md,
   },
 
-  loadingMark: {
-    width: 56,
-    height: 56,
-    borderRadius: borderRadius.full,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: colors.primaryLine,
-    backgroundColor: colors.primarySoft,
-  },
-
-  loadingMarkText: {
-    color: colors.primary,
-    fontSize: typography.fontSize.xl,
-    fontWeight: typography.fontWeight.heavy,
-    letterSpacing: 2,
-  },
-  
   loadingText: {
     color: colors.textSecondary,
     fontSize: typography.fontSize.md,

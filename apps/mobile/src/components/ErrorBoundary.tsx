@@ -76,9 +76,6 @@ export class ErrorBoundary extends Component<PropsWithChildren, ErrorBoundarySta
           <View style={styles.container}>
             <View style={styles.panel}>
               <View style={styles.logoWrap}>
-                <View style={styles.logoMark}>
-                  <Text style={styles.logoText}>V</Text>
-                </View>
                 <Text style={styles.logoLabel}>VERGO</Text>
               </View>
 
@@ -142,22 +139,6 @@ const styles = StyleSheet.create({
   logoWrap: {
     alignItems: 'center',
     gap: spacing.sm,
-  },
-  logoMark: {
-    width: 72,
-    height: 72,
-    borderRadius: borderRadius.full,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: colors.primaryLine,
-    backgroundColor: colors.surfaceHighlight,
-  },
-  logoText: {
-    color: colors.primary,
-    fontSize: typography.fontSize.xxxl,
-    fontWeight: typography.fontWeight.heavy,
-    letterSpacing: 4,
   },
   logoLabel: {
     color: colors.textPrimary,

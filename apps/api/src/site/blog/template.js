@@ -18,8 +18,6 @@ const { escapeHtml, renderBlocks, renderInline } = require('./markdown');
 
 const ORIGIN = 'https://vergoltd.com';
 const OG_IMAGE = `${ORIGIN}/images/og/blog.jpg`;
-/** The square mark the homepage's organisation uses; a publisher logo, unlike the share banner. */
-const LOGO = `${ORIGIN}/logo.png`;
 
 /** The ids the homepage and About page give the company and its founder, so
  *  search engines read the blog as theirs rather than a namesake's. */
@@ -115,7 +113,6 @@ function publisherJsonLd() {
     name: 'VERGO Staffing',
     legalName: 'Vergo Ltd',
     url: ORIGIN,
-    logo: { '@type': 'ImageObject', url: LOGO },
   };
 }
 
@@ -224,7 +221,7 @@ ${faqItems}
         <h2 id="post-cta-heading">Need staff for an event?</h2>
         <p>Tell us the date, the venue and the roles. {{CONFIRMATION_PROMISE}}</p>
         <div class="hero-actions">
-          <a class="btn btn-primary" href="/hire/quote">Get a quote</a>
+          <a class="btn btn-primary" href="/book">Book staff</a>
           <a class="btn btn-secondary" href="/hire">How we work</a>
         </div>
       </aside>

@@ -553,13 +553,15 @@ export const rosterApprovalEmail = (data: EmailTemplateData): string => {
 };
 
 /** From Ops: a worker's invitation to set up their staff login. */
-export const staffLoginInviteEmail = (data: { recipientName: string; email: string; url: string; expiresOn: string }): string => {
+export const staffLoginInviteEmail = (data: { recipientName: string; email: string; url: string; expiresOn: string; hasPassword?: boolean }): string => {
   return composeEmail({
     body: emailBody(`
       ${sectionHeading('Your VERGO staff login')}
       <p>Hi ${safe(data.recipientName)},</p>
-      ${paragraph('We have set up a staff login for you on the VERGO website. Choose a password, and from then on you can sign in to keep your details up to date: your phone number, the work you want, and who to call in an emergency.')}
-      ${primaryButton('Set my password', data.url)}
+      ${paragraph(data.hasPassword
+        ? 'Here is a link to your staff profile on the VERGO website. It signs you in, and you can choose a new password on the way or keep the one you have. Then check your details are up to date: your phone number, the work you want, and who to call in an emergency.'
+        : 'We have set up a staff login for you on the VERGO website. Choose a password and you are signed in to your profile, where you can keep your details up to date: your phone number, the work you want, and who to call in an emergency.')}
+      ${primaryButton(data.hasPassword ? 'Open my profile' : 'Set my password', data.url)}
       ${linkDisplay(data.url, 'Or copy this link into your browser:')}
       ${infoBox(`<p style="margin: 0; font-size: 14px;">You sign in with ${safe(data.email)}. This link is personal to you and works once, until ${safe(data.expiresOn)}. After that, use "Forgot password" on the login page, or reply and we will send a new one.</p>`, 'info')}
       <p>Thanks,<br><strong>The VERGO Team</strong></p>

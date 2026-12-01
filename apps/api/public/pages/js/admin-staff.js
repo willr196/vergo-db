@@ -61,14 +61,23 @@
       + '</div>';
   }
 
+  /** Once they have a login: email them a fresh link or make one to copy (admin-login-link.js). */
+  function loginLinkButton(app) {
+    var account = app.account || {};
+    if (!account.userId) return '';
+    var fullName = ((app.firstName || '') + ' ' + (app.lastName || '')).trim();
+    return '<button type="button" class="btn btn-ghost btn-sm" data-action="row-login-link"'
+      + ' data-user-id="' + esc(account.userId) + '" data-email="' + esc(account.email || app.email || '') + '" data-name="' + esc(fullName) + '">Login link</button>';
+  }
+
   function accountCell(app) {
     var account = app.account || {};
     if (account.status === 'ACTIVE') {
-      return '<span class="badge badge-HIRED">Active</span>';
+      return '<div class="as-stack"><span class="badge badge-HIRED">Active</span>' + loginLinkButton(app) + '</div>';
     }
     if (account.status === 'PENDING_FIRST_LOGIN') {
       return '<div class="as-stack"><span class="badge badge-REVIEWING">Login sent</span>'
-        + '<span class="text-muted fs-sm">Not signed in yet</span></div>';
+        + '<span class="text-muted fs-sm">Not signed in yet</span>' + loginLinkButton(app) + '</div>';
     }
     return '<button type="button" class="btn btn-primary btn-sm" data-action="send-roster-login" data-app-id="'
       + esc(app.id) + '">Send login</button>';
@@ -312,6 +321,10 @@
     if (action === 'apply-filters') return applyFilters();
     if (action === 'clear-filters') return clearFilters();
     if (action === 'export-csv')    return exportCsv(el);
+    if (action === 'login-link')    return AdminLoginLink.open();
+    if (action === 'row-login-link') {
+      return AdminLoginLink.open({ userId: el.dataset.userId, email: el.dataset.email, name: el.dataset.name });
+    }
     if (action === 'prev-page')     { page--; return load(); }
     if (action === 'next-page')     { page++; return load(); }
   });

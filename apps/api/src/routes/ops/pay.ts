@@ -20,7 +20,7 @@ import { Prisma, type BookingStatus } from '@prisma/client';
 import { z } from 'zod';
 import { prisma } from '../../prisma';
 import { writeAudit, actorOf } from '../../ops/audit';
-import { WORKER_WHERE, toNum } from '../../ops/service';
+import { WORKER_WHERE, toNum, loadWorkers } from '../../ops/service';
 import { dateKey, londonDateKey, londonInstant, weekStartKey, addDays } from '../../ops/time';
 import { payStateOf, payHours, shiftPay, payTotals, money2, hoursOut, totalsOut, type PayRow } from '../../ops/staffPay';
 import { PRICING } from '../../config/pricing';
@@ -125,13 +125,10 @@ r.get('/staff-pay', handle(async (req, res) => {
   const today = londonDateKey(new Date());
   const start = await trackingStart();
 
-  const users = await prisma.user.findMany({
-    where: { AND: [WORKER_WHERE, ...searchWhere(q.search)] },
-    select: { id: true, firstName: true, lastName: true, email: true, phone: true, workerProfile: { select: { defaultPayRate: true, activeStatus: true } } },
-    orderBy: [{ firstName: 'asc' }, { lastName: 'asc' }],
-  });
+  // The Ops view of each person: roles, right to work and whether they can be booked.
+  const users = await loadWorkers({ AND: searchWhere(q.search) });
   const ids = users.map((u) => u.id);
-  const [owedRows, next] = await Promise.all([
+  const [owedRows, next, asks, hired] = await Promise.all([
     prisma.booking.findMany({
       where: { ...OPS_SHIFT, AND: tracked(start), staffId: { in: ids }, status: 'COMPLETED', staffPaidAt: null },
       select: { staffId: true, status: true, staffPaidAt: true, hoursEstimated: true, staffPayRate: true, requirement: { select: { minimumHours: true } } },
@@ -141,7 +138,21 @@ r.get('/staff-pay', handle(async (req, res) => {
       where: { ...OPS_SHIFT, AND: tracked(start), staffId: { in: ids }, status: { in: LIVE }, eventDate: { gte: dateOnly(today) } },
       _min: { eventDate: true },
     }),
+    // Documents asked for: waiting on them, or sent back for the office to check.
+    prisma.documentRequest.groupBy({
+      by: ['userId', 'status'],
+      where: { userId: { in: ids }, status: { in: ['REQUESTED', 'SUBMITTED'] } },
+      _count: { _all: true },
+    }),
+    // Hired in the pipeline but never sent a login, so not on the roster yet.
+    prisma.application.findMany({
+      where: { status: 'HIRED', applicant: { user: null } },
+      orderBy: { updatedAt: 'desc' },
+      take: 100,
+      select: { id: true, updatedAt: true, applicant: { select: { firstName: true, lastName: true, email: true, phone: true } } },
+    }),
   ]);
+  const askCount = (userId: string, status: string) => asks.find((a) => a.userId === userId && a.status === status)?._count._all ?? 0;
 
   const owed = new Map<string, { total: Prisma.Decimal; count: number }>();
   for (const row of owedRows) {
@@ -155,22 +166,32 @@ r.get('/staff-pay', handle(async (req, res) => {
   let grand = new Decimal(0);
   const staff = users.flatMap((u) => {
     const o = owed.get(u.id);
-    const activeStatus = u.workerProfile?.activeStatus ?? 'ACTIVE';
+    const activeStatus = u.activeStatus;
     if (q.show === 'active' && activeStatus !== 'ACTIVE' && !o) return [];
     if (o) grand = grand.plus(o.total);
     return [{
       id: u.id,
-      name: fullName(u),
+      name: u.name,
       email: u.email,
       phone: u.phone,
       activeStatus,
-      payRate: u.workerProfile?.defaultPayRate == null ? null : money2(new Decimal(u.workerProfile.defaultPayRate)),
+      roles: u.roles,
+      ready: u.readiness.ready,
+      missing: u.readiness.missing,
+      rtwStatus: u.rtw.status,
+      docsWaiting: askCount(u.id, 'REQUESTED'),
+      docsToCheck: askCount(u.id, 'SUBMITTED'),
+      payRate: u.defaultPayRate == null ? null : money2(new Decimal(u.defaultPayRate)),
       owedNow: money2(o?.total ?? new Decimal(0)),
       owedShifts: o?.count ?? 0,
       nextShift: nextShift.get(u.id) ?? null,
     }];
   });
-  res.json({ ok: true, data: { staff, owedNow: money2(grand), trackingStartsOn: start } });
+  const seen = new Set<string>();
+  const notOnRoster = hired.filter((h) => !seen.has(h.applicant.email) && seen.add(h.applicant.email)).map((h) => ({
+    applicationId: h.id, name: `${h.applicant.firstName} ${h.applicant.lastName}`.trim(), email: h.applicant.email, phone: h.applicant.phone, hiredAt: h.updatedAt,
+  }));
+  res.json({ ok: true, data: { staff, owedNow: money2(grand), trackingStartsOn: start, notOnRoster } });
 }));
 
 // ── One person ────────────────────────────────────────────────────────────
@@ -235,7 +256,7 @@ r.get('/staff-pay/:id', handle(async (req, res) => {
   const today = londonDateKey(new Date());
   const start = await trackingStart();
 
-  const [rows, completed, jobs] = await Promise.all([
+  const [rows, completed, jobs, asked] = await Promise.all([
     prisma.booking.findMany({
       where: { ...OPS_SHIFT, AND: tracked(start), staffId: user.id },
       select: shiftSelect,
@@ -248,6 +269,13 @@ r.get('/staff-pay/:id', handle(async (req, res) => {
       select: { status: true, staffPaidAt: true, hoursEstimated: true, staffPayRate: true, requirement: { select: { minimumHours: true } } },
     }),
     openJobs(user.id, start),
+    // What we have asked them for (Request documents): everything open, and the latest closed.
+    prisma.documentRequest.findMany({
+      where: { userId: user.id },
+      orderBy: { createdAt: 'desc' },
+      take: 30,
+      include: { files: { orderBy: { createdAt: 'asc' }, select: { id: true, fileName: true, contentType: true, size: true, createdAt: true } } },
+    }),
   ]);
   const shifts = rows.map((row) => shapeShift(row, today));
   const upcoming = shifts.filter((s) => s.state === 'BOOKED' && s.date >= today).reverse();
@@ -274,6 +302,12 @@ r.get('/staff-pay/:id', handle(async (req, res) => {
           documentUrl: c.documentKey ? `/api/v1/admin/right-to-work/check/${c.id}/document` : null,
         })),
         issued: user.workerDocuments.map((d) => ({ ...d, printUrl: `/ops/print/document/${d.id}` })),
+        requests: asked.map((q) => ({
+          id: q.id, kind: q.kind, label: q.label, status: q.status, requestedBy: q.requestedBy, askedAt: q.createdAt,
+          lastSentAt: q.lastSentAt, sendCount: q.sendCount, submittedAt: q.submittedAt, responseNote: q.responseNote,
+          closedAt: q.closedAt, closedBy: q.closedBy,
+          files: q.files.map((f) => ({ ...f, url: `/api/v1/ops/document-requests/files/${f.id}` })),
+        })),
       },
       trackingStartsOn: start,
       totals: totalsOut(payTotals(completed.map(asPayRow))),

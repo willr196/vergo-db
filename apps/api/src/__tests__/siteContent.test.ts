@@ -205,8 +205,9 @@ test('the season decides the banner, the header item and the homepage section', 
     assert.equal(renderBlock('season-feature', {}, { path: '/' }), '');
     const header = renderBlock('header', {}, { path: '/' });
     assert.doesNotMatch(header, /season-banner|nav-link--season/);
-    // The Seasonal menu itself stays all year.
-    assert.match(header, />Seasonal</);
+    // Out of season the header has no season link at all, just the two links and Book staff.
+    assert.doesNotMatch(header, /href="\/special-events/);
+    assert.match(header, /href="\/book">Book staff</);
   } finally {
     (global as any).Date = RealDate;
     Date.now = realNow;
@@ -305,9 +306,9 @@ test('a page the stored content breaks renders from the built-in content; the 50
   // eslint-disable-next-line @typescript-eslint/no-var-requires
   const { builtInContent, withContent } = require('../site/store');
   const broken = { ...siteContent(), faqs: null };
-  assert.throws(() => withContent(broken, () => renderView('hire/weddings', { path: '/hire/weddings' })));
-  const fallback = withContent(builtInContent(), () => renderView('hire/weddings', { path: '/hire/weddings' }));
-  assert.equal(fallback, renderView('hire/weddings', { path: '/hire/weddings' }), 'the fallback is today\'s page');
+  assert.throws(() => withContent(broken, () => renderView('special-events/christmas', { path: '/special-events/christmas' })));
+  const fallback = withContent(builtInContent(), () => renderView('special-events/christmas', { path: '/special-events/christmas' }));
+  assert.equal(fallback, renderView('special-events/christmas', { path: '/special-events/christmas' }), 'the fallback is today\'s page');
 
   const page = withContent(builtInContent(), () => renderView('500', { path: '/500' }));
   assert.match(page, /<h1>This page didn't load<\/h1>/);

@@ -47,10 +47,9 @@
       <h1>Event staff in Birmingham</h1>
       <%~ include('/partials/city-switch', { current: "birmingham" }) %>
       <p class="home-slogan"><%~ it.t.SLOGAN %></p>
-      <p class="lede"><a href="/hire/waiting-staff">Waiting</a>, <a href="/hire/bar-staff">bar</a>, <a href="/hire/kitchen-porters">kitchen porters</a>, runners, hosts, <a href="/hire/cleaners">cleaners</a> and <a href="/hire/security">security</a>. Same staff standards, same rates as London.</p>
+      <p class="lede"><a href="/hire#waiting-staff">Waiting</a>, <a href="/hire#bar-staff">bar</a>, <a href="/hire#kitchen-porters">kitchen porters</a>, runners, hosts, <a href="/hire#cleaners">cleaners</a> and <a href="/hire#security">security</a>. Same staff standards, same rates as London.</p>
       <div class="btn-row">
-        <a href="/enquire?for=birmingham" class="btn btn-primary">Tell us what you need</a>
-        <a href="/hire/quote?city=Birmingham" class="btn btn-secondary">Calculate a price</a>
+        <a href="/book" class="btn btn-primary">Book staff</a>
       </div>
     </section>
 
@@ -58,7 +57,7 @@
 
     <section class="section shell" aria-labelledby="where-heading">
       <h2 id="where-heading" class="section-label">Where we cover</h2>
-      <p>Birmingham is new for us, and we're taking first bookings now across city-centre venues, the NEC and ICC, Digbeth, the Jewellery Quarter and private venues. Put the venue postcode on your quote and we'll confirm names.</p>
+      <p>Birmingham is new for us, and we're taking first bookings now across city-centre venues, the NEC and ICC, Digbeth, the Jewellery Quarter and private venues. Put the venue postcode on your booking and we'll confirm names.</p>
     </section>
 
     <section class="section shell" aria-labelledby="howitworks-heading">
@@ -89,14 +88,5 @@
       <p>We are building our Birmingham team now: if you have waiting, bar or kitchen experience and live nearby, <a href="/work/apply">apply here</a>.</p>
     </section>
 
-    <section class="section shell" aria-labelledby="byoccasion-heading">
-      <h2 id="byoccasion-heading" class="section-label">By occasion</h2>
-      <ul class="link-tiles">
-        <li><a href="/hire/weddings">Weddings</a></li>
-        <li><a href="/hire/production-catering">Film and TV</a></li>
-        <li><a href="/special-events/christmas">Christmas</a></li>
-        <li><a href="/special-events/new-years-eve">New Year's Eve</a></li>
-      </ul>
-    </section>
 
-    <%~ it.blocks["cta"]({ "heading": "Got a date in Birmingham?", "href": "/hire/quote?city=Birmingham" }) %>
+    <%~ it.blocks["cta"]({ "heading": "Got a date in Birmingham?", "href": "/book" }) %>

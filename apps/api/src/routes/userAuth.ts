@@ -1,4 +1,4 @@
-import { Router, raw } from "express";
+import { Router, raw, type Request, type Response, type NextFunction } from "express";
 import rateLimit from "express-rate-limit";
 import bcrypt from "bcrypt";
 import crypto from "crypto";
@@ -13,6 +13,7 @@ import { parseMobileImageUpload, parseImageDataUrl } from "../utils/mobileMediaU
 import { roleGroupLabel } from "../services/roleGroups";
 import { env } from "../env";
 import { failedLoginUpdate, loginAddressLimiter, endAccountSessions } from "../lib/loginSecurity";
+import { hasOwnPassword } from "../services/staffLogin";
 
 const r = Router();
 
@@ -51,7 +52,16 @@ const forgotPasswordSchema = z.object({
 
 const resetPasswordSchema = z.object({
   token: z.string().length(64),
-  password: z.string().min(8).max(72)
+  password: z.string().min(8).max(72),
+  // The staff website asks to be signed in straight away, rather than send
+  // the worker to the login page to type the password they just chose.
+  signIn: z.boolean().optional(),
+  remember: z.boolean().optional()
+});
+
+const setPasswordLinkSchema = z.object({
+  token: z.string().regex(/^[a-f0-9]{64}$/i),
+  remember: z.boolean().optional()
 });
 
 const refreshSchema = z.object({
@@ -177,6 +187,66 @@ function generateToken(): string {
 function hashDbToken(token: string): string {
   // Prefix prevents accepting the stored hash itself as a bearer token.
   return `sha256:${hashToken(token)}`;
+}
+
+type SignedInUser = { id: string; seqId: number; email: string; firstName: string; lastName: string };
+
+/**
+ * Starts a website session for a worker who has just proved themselves with a
+ * one-time link, the same way POST /login does, and answers with them.
+ */
+function startUserSession(req: Request, res: Response, user: SignedInUser, remember: boolean | undefined, how: string) {
+  req.session.regenerate((err) => {
+    if (err) {
+      console.error("[ERROR] Session regeneration failed:", err);
+      return res.status(500).json({ ok: false, error: "Login failed" });
+    }
+    req.session.userId = user.id;
+    req.session.userEmail = user.email;
+    req.session.isUser = true;
+    req.session.userLoginTime = Date.now();
+    req.session.userLastActivity = Date.now();
+    if (remember) {
+      req.session.userRemember = true;
+      req.session.cookie.maxAge = USER_REMEMBER_AGE;
+    }
+    req.session.save((saveErr) => {
+      if (saveErr) {
+        console.error("[ERROR] Session save failed:", saveErr);
+        return res.status(500).json({ ok: false, error: "Login failed" });
+      }
+      console.log(`[USER] Login ${how}: ${redactEmail(user.email)}`);
+      res.json({
+        ok: true,
+        signedIn: true,
+        user: { id: user.id, seqId: user.seqId, email: user.email, firstName: user.firstName, lastName: user.lastName },
+      });
+    });
+  });
+}
+
+/** A live set-password link (invite, roster welcome, forgotten password or forced change). */
+function findBySetPasswordToken(token: string) {
+  return prisma.user.findFirst({
+    where: {
+      resetTokenExp: { gt: new Date() },
+      // Raw tokens are from before links were stored hashed.
+      OR: [{ resetToken: token }, { resetToken: hashDbToken(token) }],
+    },
+    select: { id: true, seqId: true, email: true, firstName: true, lastName: true, passwordHash: true, mustChangePassword: true, lastLoginAt: true, resetToken: true },
+  });
+}
+
+/**
+ * Only the page's own fetch, which sends JSON. A form on another site can post
+ * only form-encoded or plain text, so it can't hand a visitor's browser
+ * someone's link and sign them in to that account.
+ */
+function jsonOnly(req: Request, res: Response, next: NextFunction) {
+  if (!req.is("application/json")) {
+    return res.status(415).json({ ok: false, error: "Send this from the VERGO page." });
+  }
+  next();
 }
 
 function redactEmail(email: string): string {
@@ -1835,49 +1905,120 @@ r.post("/reset-password", resetPasswordLimiter, async (req, res) => {
     }
     
     const { token, password } = parsed.data;
-    
-    const tokenHash = hashDbToken(token);
-    const user = await prisma.user.findFirst({
-      where: {
-        resetTokenExp: { gt: new Date() },
-        OR: [{ resetToken: token }, { resetToken: tokenHash }],
-      },
-      select: { id: true, email: true }
-    });
-    
+
+    const user = await findBySetPasswordToken(token);
+
     if (!user) {
       return res.status(400).json({ error: "Invalid or expired reset link" });
     }
-    
+
     const passwordHash = await bcrypt.hash(password, 12);
-    
-    await prisma.user.update({
-      where: { id: user.id },
+
+    // Matched on the token as well, so two tabs racing with one link can't
+    // both get through: the second finds it already used.
+    const used = await prisma.user.updateMany({
+      where: { id: user.id, resetToken: user.resetToken },
       data: {
         passwordHash,
         resetToken: null,
         resetTokenExp: null,
         mustChangePassword: false,
-        // The link came to their inbox, so the address is proven. Staff added
-        // in Ops are never sent the separate verification email.
+        // The link reached them: from their inbox, or from us by message to
+        // the address we hold. Either way that address is now their login.
+        // Staff added in Ops are never sent the separate verification email.
         emailVerified: true,
         verifyToken: null,
         verifyTokenExp: null,
         failedAttempts: 0,
-        lockedUntil: null
+        lockedUntil: null,
+        ...(parsed.data.signIn ? { lastLoginAt: new Date() } : {})
       }
     });
+    if (used.count !== 1) {
+      return res.status(400).json({ error: "Invalid or expired reset link" });
+    }
 
     // Whoever held a session or app login before the reset loses it.
     await endAccountSessions(req.sessionStore, "user", user.id);
 
     console.log(`[USER] Password reset complete: ${redactEmail(user.email)}`);
-    
+
+    if (parsed.data.signIn) {
+      return startUserSession(req, res, user, parsed.data.remember, "after setting a password");
+    }
+
     res.json({ ok: true, message: "Password reset successful. You can now log in." });
-    
+
   } catch (error) {
     console.error("[ERROR] Password reset failed:", error);
     res.status(500).json({ error: "Reset failed" });
+  }
+});
+
+// ============================================
+// The login link Ops sends (or copies, to pass on by WhatsApp or text) opens
+// /staff/set-password. Before asking for anything the page checks the link,
+// greets the worker and shows the address they sign in with; one who already
+// has a password may keep it and go straight in.
+// POST /api/v1/user/set-password/check    { token }           -> { firstName, email, hasPassword }
+// POST /api/v1/user/set-password/sign-in  { token, remember } -> signs them in, password unchanged
+//
+// Both are POSTs from the page, never the GET of the link, so an email scanner
+// or a chat app's link preview can't use one up. Signing in uses the link up,
+// as setting a password does: it holds the same power, a way into the account.
+// ============================================
+const setPasswordLinkLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 30,
+  message: { ok: false, error: "Too many tries. Wait a few minutes and try again." }
+});
+
+const LINK_EXPIRED = { ok: false, code: "LINK_EXPIRED", error: "This link has expired or has already been used." };
+
+r.post("/set-password/check", setPasswordLinkLimiter, jsonOnly, async (req, res) => {
+  const parsed = setPasswordLinkSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json(LINK_EXPIRED);
+  try {
+    const user = await findBySetPasswordToken(parsed.data.token);
+    if (!user) return res.status(400).json(LINK_EXPIRED);
+    // The address is no secret from whoever holds the link: it is their login,
+    // and a link passed on by message may be the only place they learn it.
+    res.json({ ok: true, firstName: user.firstName, email: user.email, hasPassword: hasOwnPassword(user) });
+  } catch (error) {
+    console.error("[ERROR] Set-password link check failed:", error);
+    res.status(500).json({ ok: false, error: "Something went wrong. Try again in a moment." });
+  }
+});
+
+r.post("/set-password/sign-in", setPasswordLinkLimiter, jsonOnly, async (req, res) => {
+  const parsed = setPasswordLinkSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json(LINK_EXPIRED);
+  try {
+    const user = await findBySetPasswordToken(parsed.data.token);
+    if (!user) return res.status(400).json(LINK_EXPIRED);
+    // Nothing to keep: someone added in Ops, or told to change theirs.
+    if (!hasOwnPassword(user)) {
+      return res.status(400).json({ ok: false, code: "PASSWORD_NEEDED", error: "Choose a password first." });
+    }
+    const used = await prisma.user.updateMany({
+      where: { id: user.id, resetToken: user.resetToken },
+      data: {
+        resetToken: null,
+        resetTokenExp: null,
+        // As for a new password: the link reached them, so this address is their login.
+        emailVerified: true,
+        verifyToken: null,
+        verifyTokenExp: null,
+        failedAttempts: 0,
+        lockedUntil: null,
+        lastLoginAt: new Date(),
+      },
+    });
+    if (used.count !== 1) return res.status(400).json(LINK_EXPIRED);
+    startUserSession(req, res, user, parsed.data.remember, "by set-password link, password kept");
+  } catch (error) {
+    console.error("[ERROR] Set-password link sign-in failed:", error);
+    res.status(500).json({ ok: false, error: "Something went wrong. Try again in a moment." });
   }
 });
 

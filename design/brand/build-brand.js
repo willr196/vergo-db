@@ -1,8 +1,8 @@
-// Builds the brand files: the site's icons (favicon, touch icon, logo.png, the
-// web manifest's icons), the per-page share cards in images/og/, and the phone
-// app's icon, Android icon, splash image and web favicon (apps/mobile/assets).
+// Builds the per-page share cards in images/og/, and the phone app's home-screen
+// icon and Android icon (apps/mobile/assets), which can't be left blank. The
+// site itself has no logo: no favicon, touch icon or logo.png (README.md here).
 // Run from the repo root:  node design/brand/build-brand.js
-// Needs Chrome (the cards and the V are set in the site's own fonts, so they
+// Needs Chrome (the cards and the app's V are set in the site's own fonts, so they
 // are rendered by a browser) and apps/api's sharp. See README.md here.
 const path = require('path');
 const fs = require('fs');
@@ -27,16 +27,14 @@ html, body { margin: 0; overflow: hidden; }`;
 
 /* ------------------------------------------------------------------ icons */
 
-// The placeholder mark until the new logo: a V in the site's heading serif,
-// green on charcoal (the green of "Wherever you go, VERGO."). `heavy` thickens
-// the hairlines for the favicon sizes, where they would otherwise vanish.
-// `scale` shrinks the V inside the same square, and `clear` leaves the square
-// transparent, for the app's Android icon and splash (app.json sets the colour).
-const iconHtml = (size, heavy, { scale = 1, clear = false } = {}) => `<!doctype html><html><head><style>${FONTS}
+// The phone app's home-screen icon until there's a logo (an app can't go
+// without one): a V in the site's heading serif, green on charcoal. `scale`
+// shrinks the V inside the same square, and `clear` leaves the square
+// transparent, for the Android icon (app.json sets the colour behind it).
+const iconHtml = (size, { scale = 1, clear = false } = {}) => `<!doctype html><html><head><style>${FONTS}
 html, body { width: ${size}px; height: ${size}px; background: ${clear ? 'transparent' : T.bg}; }
 .v { width: ${size}px; height: ${size}px; display: flex; align-items: center; justify-content: center; box-sizing: border-box;
-  padding-top: ${Math.round(size * 0.066 * scale)}px; font-family: 'Instrument Serif'; font-size: ${Math.round(size * 0.84 * scale)}px; line-height: 1; color: ${T.accent};
-  ${heavy ? `-webkit-text-stroke: ${(size * 0.022).toFixed(1)}px ${T.accent};` : ''} }
+  padding-top: ${Math.round(size * 0.066 * scale)}px; font-family: 'Instrument Serif'; font-size: ${Math.round(size * 0.84 * scale)}px; line-height: 1; color: ${T.accent}; }
 </style></head><body><div class="v">V</div></body></html>`;
 
 /* ------------------------------------------------------------- share cards */
@@ -124,48 +122,21 @@ async function withChrome(fn) {
 
 (async () => {
   await withChrome(async (shot) => {
-    // Icons. Large ones from a 1024 render; favicon sizes from the heavier one.
-    const master = await shot(iconHtml(1024, false), 1024, 1024);
-    const heavy = await shot(iconHtml(512, true), 512, 512);
-    const at = (src, n) => sharp(src).resize(n, n, { kernel: 'lanczos3' });
-    fs.writeFileSync(P('design/brand/vergo-v.png'), await at(master, 1024).png({ compressionLevel: 9 }).toBuffer());
-    fs.writeFileSync(P('apps/api/public/logo.png'), await at(master, 512).png({ compressionLevel: 9 }).toBuffer());
-    fs.writeFileSync(P('apps/api/public/apple-touch-icon.png'), await at(master, 180).png({ compressionLevel: 9 }).toBuffer());
-    fs.writeFileSync(P('apps/api/public/images/icons/vergo-512.png'), await at(master, 512).png({ compressionLevel: 9 }).toBuffer());
-    fs.writeFileSync(P('apps/api/public/images/icons/vergo-192.png'), await at(master, 192).png({ compressionLevel: 9 }).toBuffer());
-
-    // favicon.ico: 16/32/48 PNGs in one ICO (a 48 for Google's results page).
-    const frames = [];
-    for (const n of [16, 32, 48]) frames.push([n, await at(heavy, n).png({ compressionLevel: 9 }).toBuffer()]);
-    const head = Buffer.alloc(6 + 16 * frames.length);
-    head.writeUInt16LE(1, 2);
-    head.writeUInt16LE(frames.length, 4);
-    let off = head.length;
-    frames.forEach(([n, buf], k) => {
-      const o = 6 + 16 * k;
-      head[o] = n; head[o + 1] = n;
-      head.writeUInt16LE(1, o + 4); head.writeUInt16LE(32, o + 6);
-      head.writeUInt32LE(buf.length, o + 8); head.writeUInt32LE(off, o + 12);
-      off += buf.length;
-    });
-    fs.writeFileSync(P('apps/api/public/favicon.ico'), Buffer.concat([head, ...frames.map((f) => f[1])]));
-
-    // The phone app (apps/mobile/app.json sets #1C1F22 behind the clear ones).
-    // The store icon is opaque: iOS refuses an icon with transparency. Android
-    // crops its icon to a circle 61% of the square across, so the V shrinks to
-    // keep its top corners inside it; the splash shows its image whole, smaller.
+    // The phone app's icons (apps/mobile/app.json sets #1C1F22 behind the clear
+    // one). The store icon is opaque: iOS refuses an icon with transparency.
+    // Android crops its icon to a circle 61% of the square across, so the V
+    // shrinks to keep its top corners inside it.
     const MOBILE = 'apps/mobile/assets';
-    const clearV = async (scale) => sharp(await shot(iconHtml(1024, false, { scale, clear: true }), 1024, 1024, { clear: true })).png({ compressionLevel: 9 }).toBuffer();
-    fs.writeFileSync(P(`${MOBILE}/icon.png`), await at(master, 1024).removeAlpha().png({ compressionLevel: 9 }).toBuffer());
-    fs.writeFileSync(P(`${MOBILE}/adaptive-icon.png`), await clearV(0.75));
-    fs.writeFileSync(P(`${MOBILE}/splash-icon.png`), await clearV(0.6));
-    fs.writeFileSync(P(`${MOBILE}/favicon.png`), await at(heavy, 48).removeAlpha().png({ compressionLevel: 9 }).toBuffer());
+    const master = await shot(iconHtml(1024), 1024, 1024);
+    const clearV = await shot(iconHtml(1024, { scale: 0.75, clear: true }), 1024, 1024, { clear: true });
+    fs.writeFileSync(P(`${MOBILE}/icon.png`), await sharp(master).removeAlpha().png({ compressionLevel: 9 }).toBuffer());
+    fs.writeFileSync(P(`${MOBILE}/adaptive-icon.png`), await sharp(clearV).png({ compressionLevel: 9 }).toBuffer());
 
     // Share cards.
     for (const c of CARDS) {
       const png = await shot(cardHtml(c), 1200, 630);
       fs.writeFileSync(path.join(PUBLIC, 'images/og', `${c.file}.jpg`), await sharp(png).jpeg({ quality: 86, mozjpeg: true }).toBuffer());
     }
-    console.log(`Built the icons and ${CARDS.length} share cards`);
+    console.log(`Built the app icons and ${CARDS.length} share cards`);
   });
 })().catch((e) => { console.error(e); process.exit(1); });

@@ -1,0 +1,81 @@
+/* /message: one box to our inbox. Posts to /api/v1/quotes as an ENQUIRY with
+ * source MESSAGE: only the message is required. The optional reply field takes
+ * an email or a phone number and is sent as whichever it looks like. */
+(function () {
+  'use strict';
+
+  var form = document.getElementById('messageForm');
+  if (!form) return;
+
+  var sendBtn = document.getElementById('messageSend');
+  var statusBox = document.getElementById('messageStatus');
+  var sending = false;
+
+  function showStatus(message, state) {
+    statusBox.textContent = message;
+    statusBox.dataset.state = state;
+    statusBox.hidden = false;
+  }
+
+  form.addEventListener('submit', function (event) {
+    event.preventDefault();
+    if (sending) return;
+    if (form.elements.website.value) return; // honeypot: drop it quietly
+
+    var message = form.elements.message.value.trim();
+    var reply = form.elements.reply.value.trim();
+    var email;
+    var phone;
+    if (reply.indexOf('@') >= 0) email = reply;
+    else if (reply) phone = reply;
+
+    var problem = message.length < 2 ? 'Write your message first.'
+      : email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? "That email address doesn't look right."
+      : phone && !/^[0-9+()\-\s]{7,20}$/.test(phone) ? "That phone number doesn't look right."
+      : null;
+    if (problem) {
+      showStatus(problem, 'error');
+      (message.length < 2 ? form.elements.message : form.elements.reply).focus();
+      return;
+    }
+
+    sending = true;
+    sendBtn.disabled = true;
+    var label = sendBtn.textContent;
+    sendBtn.textContent = 'Sending…';
+    statusBox.hidden = true;
+
+    fetch((window.VERGO_CONFIG && window.VERGO_CONFIG.forms && window.VERGO_CONFIG.forms.quoteEndpoint) || '/api/v1/quotes', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ intent: 'ENQUIRY', source: 'MESSAGE', message: message, email: email, phone: phone, honeypot: '' })
+    })
+      .then(function (res) {
+        return res.json().catch(function () { return {}; }).then(function (body) {
+          return { ok: res.ok && body.ok !== false, status: res.status, body: body };
+        });
+      })
+      .then(function (result) {
+        if (!result.ok) {
+          showStatus(result.status === 429
+            ? 'Too many messages from here in a short time. Please email us instead.'
+            : (result.body && typeof result.body.error === 'string' && result.status !== 400)
+              ? result.body.error
+              : 'Something went wrong sending that. Please email us instead.', 'error');
+          return;
+        }
+        form.reset();
+        showStatus(email || phone ? 'Sent. We\'ll get back to you.' : 'Sent. Thanks.', 'success');
+        statusBox.setAttribute('tabindex', '-1');
+        statusBox.focus();
+      })
+      .catch(function () {
+        showStatus('Something went wrong sending that. Please email us instead.', 'error');
+      })
+      .finally(function () {
+        sending = false;
+        sendBtn.disabled = false;
+        sendBtn.textContent = label;
+      });
+  });
+})();

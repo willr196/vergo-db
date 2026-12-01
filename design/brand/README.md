@@ -1,40 +1,36 @@
 # Brand assets
 
-The gold V mark was retired on 26 November 2026 (it is in git history if ever
-wanted). Until a new logo arrives, the brand is:
+There is no logo. The gold V mark was retired on 26 November 2026, and the
+green placeholder V that replaced it was taken off the site the same day (both
+are in git history if ever wanted). The brand is:
 
 - **The wordmark**: "VERGO" set in the site's own type (Work Sans 600,
-  letter-spaced) in the header, the footer and the share cards. It is text,
-  not an image.
-- **A placeholder V** for the places that need a picture: browser tab, home
-  screen, Google's logo slot. A V in Instrument Serif (the site's heading
-  serif), green #6FC29B on charcoal #1C1F22: the colours and type of "Wherever
-  you go, VERGO."
+  letter-spaced) in the header, the footer, the share cards and the phone
+  app's own screens. It is text, not an image.
+- **No picture** where browsers look for one. Pages declare a blank tab icon
+  (`<link rel="icon" href="data:,">`, in `apps/api/views/partials/head.eta`, the
+  admin pages and `login.html`), which also stops browsers requesting
+  `/favicon.ico`. There is no touch icon, web manifest or `logo.png`, and the
+  structured data names no `logo`.
+- **The phone app's home-screen icon** is the one exception: an app can't be
+  installed without an icon, so it keeps the green Instrument Serif V on
+  charcoal until there's a logo. The splash is plain charcoal.
 
-Everything here is built by one script, from the repo root:
+One script builds what images there are, from the repo root:
 
     node design/brand/build-brand.js
 
-It needs Chrome (the V and the cards are set in the site's fonts, so a browser
-renders them) and uses apps/api's sharp.
+It needs Chrome (the cards and the app's V are set in the site's fonts, so a
+browser renders them) and uses apps/api's sharp.
 
 | File | Used for |
 | --- | --- |
-| `design/brand/vergo-v.png` | 1024px V, to upload anywhere that does its own resizing |
-| `apps/api/public/favicon.ico` | browser tab: 16/32/48 in one .ico (strokes thickened so the V survives at 16px) |
-| `apps/api/public/apple-touch-icon.png` | iOS home screen, 180px |
-| `apps/api/public/logo.png` | structured data `logo` (Organization, blog publisher), 512px |
-| `apps/api/public/images/icons/vergo-192.png`, `-512.png` | web manifest (`site.webmanifest`) |
 | `apps/api/public/images/og/*.jpg` | per-page share cards, 1200x630 |
 | `apps/mobile/assets/icon.png` | the phone app's icon, 1024, opaque (iOS refuses transparency) |
 | `apps/mobile/assets/adaptive-icon.png` | Android's icon: the V alone, small enough for its round crop |
-| `apps/mobile/assets/splash-icon.png` | the app's splash: the V alone, smaller |
-| `apps/mobile/assets/favicon.png` | the app's web build, 48px |
 
-The clear app images sit on `#1C1F22`, set in `apps/mobile/app.json` (the
-splash and Android icon `backgroundColor`). The app's own screens keep their
-gold-on-light palette. A changed app icon reaches phones only with a new app
-build.
+The Android icon sits on `#1C1F22`, set in `apps/mobile/app.json`, as does the
+splash. A changed app icon reaches phones only with a new app build.
 
 The share cards' words are in the `CARDS` list in the script, taken from each
 page's own heading and opening line. They carry no prices and no promises: a
@@ -42,15 +38,23 @@ card is cached by every site it has been shared to, so a figure on it outlives
 the rate. (The old home card still said £18.50 and "the same day" long after
 both changed.) About carries the founder photo; the seasonal cards carry the
 Christmas tree and New Year burst from `apps/api/public/images/special-events`.
+The cards are served `no-cache` (`apps/api/src/index.ts`), so rebuilding them in
+place is enough; social sites keep their copy until the page is re-scraped.
 
-## When the new logo arrives
+## When a logo arrives
 
-1. Put the master here (a vector if possible: every PNG would then be a few KB).
-2. In `build-brand.js`, replace the V in `iconHtml` with the logo, and the
-   "VERGO" `.wordmark` in `cardHtml` if the logo includes the name.
-3. If the header should show it, give `.brand-mark` in
-   `apps/api/public/vergo-site.css` a background and `display: block` (the
-   seasonal pages already do that with their own art).
-4. Run the script. The favicon, touch icon, `logo.png` and the cards are served
-   `no-cache` (`apps/api/src/index.ts`), so replacing them in place is enough;
-   social sites keep their copy of a card until the page is re-scraped.
+1. Put the master here (a vector if possible).
+2. Browser tab: make a `favicon.ico` (16/32/48) in `apps/api/public` and point
+   the `rel="icon"` links back at `/favicon.ico` (head.eta, the admin pages,
+   login.html, `scripts/validate-page-consistency.js` and the test in
+   `src/__tests__/siteHeaders.test.ts`). Serve it `no-cache` in `index.ts`, or
+   returning visitors keep the old one for a week.
+3. Home screen and Google: add back `apple-touch-icon.png`, a web manifest
+   with 192/512 icons, and a `logo.png` for the `logo` in the home page's and
+   the blog's structured data (`views/pages/index.eta`,
+   `src/site/blog/template.js`).
+4. In `build-brand.js`, replace the V in `iconHtml` with the logo, and the
+   "VERGO" `.wordmark` in `cardHtml` if the logo includes the name. If the
+   header should show it, give `.brand-mark` in `apps/api/public/vergo-site.css`
+   a background and `display: block` (the seasonal pages already do that with
+   their own art).

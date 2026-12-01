@@ -48,13 +48,14 @@ test('only vergoltd.com is indexable: the fly.dev copy of the site is noindex', 
   assert.equal((await get('/hire', 'vergoltd.com')).headers['x-robots-tag'], undefined);
 });
 
-test('pages offer a home-screen icon, and fonts come from this site only', async () => {
+test('there is no logo: a blank tab icon, no home-screen icon, and fonts come from this site only', async () => {
   const home = await get('/');
-  // Local asset links carry a ?v= version once rendered.
-  assert.match(home.body, /<link rel="manifest" href="\/site\.webmanifest(\?v=[0-9a-f]+)?">/);
-  assert.match(home.body, /<link rel="apple-touch-icon" href="\/apple-touch-icon\.png(\?v=[0-9a-f]+)?">/);
-  const manifest = JSON.parse(fs.readFileSync(path.join(PUBLIC, 'site.webmanifest'), 'utf8'));
-  for (const icon of manifest.icons) assert.ok(fs.existsSync(path.join(PUBLIC, icon.src)), icon.src);
+  // data:, stops browsers asking for /favicon.ico, which would 404.
+  assert.match(home.body, /<link rel="icon" href="data:,">/);
+  assert.doesNotMatch(home.body, /favicon\.ico|apple-touch-icon|site\.webmanifest|logo\.png/);
+  for (const gone of ['favicon.ico', 'apple-touch-icon.png', 'logo.png', 'site.webmanifest', 'images/icons']) {
+    assert.ok(!fs.existsSync(path.join(PUBLIC, gone)), `${gone} is back`);
+  }
 
   const csp = String(home.headers['content-security-policy']);
   assert.doesNotMatch(csp, /fonts\.googleapis|fonts\.gstatic/);
@@ -66,6 +67,6 @@ test('pages offer a home-screen icon, and fonts come from this site only', async
 });
 
 test('the phone number in the focused header reads "Call" on small screens and keeps its full name', async () => {
-  const quote = await get('/hire/quote');
-  assert.match(quote.body, /<a class="nav-call" href="tel:[^"]+" aria-label="Call [^"]+"><span class="nav-call-short" aria-hidden="true">Call<\/span><span class="nav-call-number">/);
+  const book = await get('/book');
+  assert.match(book.body, /<a class="nav-call" href="tel:[^"]+" aria-label="Call [^"]+"><span class="nav-call-short" aria-hidden="true">Call<\/span><span class="nav-call-number">/);
 });

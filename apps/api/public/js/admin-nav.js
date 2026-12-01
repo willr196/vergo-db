@@ -23,9 +23,9 @@
     ] },
     { label: 'People', icon: '👤', tabs: [
       { href: '/admin',                  label: 'Pipeline' },
-      { href: '/admin-staff',            label: 'Staff' },
-      // A staff profile opens from Shifts & pay and keeps that tab lit.
-      { href: '/admin-staff-pay',        label: 'Shifts & pay', also: ['admin-staff-profile'] },
+      // One staff list (roster, readiness, pay); a row opens the profile. The old
+      // directory (groups, search near a postcode) opens from a link on it.
+      { href: '/admin-staff-pay',        label: 'Staff', also: ['admin-staff-profile', 'admin-staff'] },
       { href: '/admin-pay-run',          label: 'Pay run' },
     ] },
     { label: 'Ops', icon: '🧭', tabs: [

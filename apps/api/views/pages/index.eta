@@ -15,10 +15,6 @@
       "alternateName": "VERGO",
       "legalName": `${it.t.LEGAL_NAME}`,
       "url": "https://vergoltd.com",
-      "logo": {
-        "@type": "ImageObject",
-        "url": "https://vergoltd.com/logo.png"
-      },
       "image": "https://vergoltd.com/images/og/home.jpg",
       "description": "Event and hospitality staffing across London and Birmingham: waiting staff, bar staff, kitchen porters, runners, hosts and front of house, cleaners and security.",
       "telephone": `${it.t.PHONE_E164}`,
@@ -65,38 +61,15 @@
     </section>
     </div>
 
-    <!-- The three ways in. Hire staff is the centrepiece: first in the markup
-         (so first on phones), centred and largest from 860px. -->
-    <nav class="section-tight shell path-banners" aria-label="Where to start">
-      <a class="path-banner path-banner--main" href="/hire">
-        <span class="path-kicker">Most booked</span>
-        <h2 class="path-title">Hire staff for your event</h2>
-        <p class="path-line">Waiting, bar, kitchen porters, hosts, cleaners and security across London and Birmingham. <%= it.t.ROSTER_LINE %></p>
-        <span class="path-go">Hire staff &rarr;</span>
-      </a>
-      <a class="path-banner" href="/work">
-        <span class="path-kicker">Work with us</span>
-        <h2 class="path-title">Apply for work</h2>
-        <p class="path-line">Waiting, bar and kitchen shifts in London. Now hiring in Birmingham.</p>
-        <span class="path-go">Apply &rarr;</span>
-      </a>
-      <a class="path-banner" href="/book-an-event">
-        <span class="path-kicker">Full events</span>
-        <h2 class="path-title">Book a full event</h2>
-        <p class="path-line">Food, bar and staff from one company.</p>
-        <span class="path-go">Book a full event &rarr;</span>
-      </a>
-    </nav>
-
+    <!-- One job: get people to /book. Prices one click away, nothing else
+         competing for the first screen. -->
     <section class="home-cta shell">
-      <p class="lede">Waiting staff, bartenders, kitchen porters and event teams, selected and briefed for your booking.</p>
+      <p class="lede">Waiting staff, bartenders, kitchen porters, hosts, cleaners and security for events in London and Birmingham.</p>
       <div class="btn-row">
-        <a href="/enquire?for=home" class="btn btn-primary">Tell us what you need</a>
-        <a href="/hire" class="btn btn-secondary">View staff &amp; rates</a>
+        <a href="/book" class="btn btn-primary">Book staff</a>
+        <a href="/message" class="btn btn-secondary">Message us</a>
       </div>
-      <p class="home-today">Rather talk it through? <a href="<%~ it.t.PHONE_TEL %>">Call <%~ it.t.PHONE %></a> or <a href="<%~ it.t.WHATSAPP_URL %>" data-whatsapp target="_blank" rel="noopener">WhatsApp us</a>.</p>
-      <p class="home-roles"><a href="/hire/waiting-staff">Waiting staff</a> · <a href="/hire/bar-staff">Bar staff</a> · <a href="/hire/kitchen-porters">Kitchen porters</a> · <a href="/hire/front-of-house">Hosts and front of house</a> · <a href="/hire">Chefs, cleaners, security and more</a></p>
-      <p class="home-today">Standard staff from <%~ it.t.STANDARD_RATE_SHORT %>/hr per person, <%~ it.t.MIN_HOURS_WORD %>-hour minimum; premium and specialist roles cost more. <a href="/hire#rates-heading">Full rates</a> · <a href="/hire#recent-work">Recent work</a></p>
+      <p class="home-today">Staff from <%~ it.t.STANDARD_RATE_SHORT %>/hr per person, <%~ it.t.MIN_HOURS_WORD %>-hour minimum. <a href="/hire">Staff and prices</a></p>
     </section>
 
     <%~ it.blocks["trust-strip"]() %>
@@ -108,4 +81,6 @@
 
     <%~ it.blocks["testimonials"]({ "featured": "1" }) %>
 
-    <%~ it.blocks["cta"]({ "for": "home" }) %>
+    <%~ it.blocks["cta"]() %>
+
+    <p class="section-tight shell home-work">Looking for work? <a href="/work">Apply to join</a>.</p>

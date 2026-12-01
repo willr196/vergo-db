@@ -1,11 +1,13 @@
 /**
  * Staff logins on the website. A worker never gets a password from us: they
  * get a one-time link to /staff/set-password and choose their own. The same
- * link shape serves an invite from Ops, the roster welcome email and a
- * forgotten password; only how long it lasts differs.
+ * link shape serves an invite from Ops (emailed, or copied to send by WhatsApp
+ * or text), the roster welcome email and a forgotten password; only how long
+ * it lasts differs. Choosing a password there signs them in, and someone who
+ * already has one may keep it and sign in instead.
  *
  * The token rides in User.resetToken (hashed) and User.resetTokenExp, which is
- * what POST /api/v1/user/reset-password already checks.
+ * what POST /api/v1/user/reset-password and /set-password/* check.
  */
 
 import crypto from 'node:crypto';
@@ -15,6 +17,16 @@ import { hashToken } from '../utils/jwt';
 
 /** An invite waits a week; someone added on a Monday may not look until Sunday. */
 export const INVITE_LINK_DAYS = 7;
+
+/**
+ * Whether they have a password of their own, so a login link may offer to keep
+ * it. Staff added in Ops, imported or put on the roster carry a password nobody
+ * knows (random, or temporary and marked must-change), so having signed in is
+ * the sign, as Ops reads it ("has signed in before").
+ */
+export function hasOwnPassword(user: { passwordHash: string | null; mustChangePassword: boolean; lastLoginAt: Date | null }): boolean {
+  return Boolean(user.passwordHash) && !user.mustChangePassword && user.lastLoginAt != null;
+}
 
 /** Same prefix userAuth.ts uses, so a stored hash can never be replayed as a token. */
 export function hashResetToken(token: string): string {

@@ -182,6 +182,130 @@ test('an invite needs a worker that exists', async () => {
   assert.equal(missing.statusCode, 404);
 });
 
+test('the login link Ops copies signs the worker in to their profile, choosing a password or keeping theirs', async () => {
+  const created = await admin('POST', '/workers', { email: 'lee.link@example.com', firstName: 'Lee', lastName: 'Link' });
+  assert.equal(created.statusCode, 201, created.raw);
+  const workerId = created.body.data.id;
+
+  // Copied, not emailed: the link comes back to pass on, and the audit says so.
+  const copied = await admin('POST', `/workers/${workerId}/login-invite`, { send: 'copy' });
+  assert.equal(copied.statusCode, 200, copied.raw);
+  assert.equal(copied.body.data.emailSent, false);
+  assert.equal(copied.body.data.emailError, undefined, 'nothing was attempted, so nothing failed');
+  assert.equal(copied.body.data.sentTo, 'lee.link@example.com');
+  const token = tokenFrom(copied.body.data.path);
+  assert.equal(await prisma.auditLog.count({ where: { entityId: workerId, action: 'STAFF_LOGIN_LINK_COPIED' } }), 1);
+  assert.equal((await admin('POST', `/workers/${workerId}/login-invite`, { send: 'post' })).statusCode, 400);
+
+  // The page checks the link, greets them and shows the address they log in
+  // with (sent by WhatsApp, the page may be the only place they see it).
+  // No password yet, so none to keep.
+  const check = await asUser('POST', '/set-password/check', { token });
+  assert.equal(check.statusCode, 200, check.raw);
+  assert.equal(check.body.firstName, 'Lee');
+  assert.equal(check.body.email, 'lee.link@example.com');
+  assert.equal(check.body.hasPassword, false);
+
+  // A form on another site can only post form-encoded or plain text: refused
+  // before the link is looked at, so it can't sign a visitor in as anyone.
+  for (const url of ['/set-password/check', '/set-password/sign-in']) {
+    const forged = await inject(userApp, { method: 'POST', url: `/api/v1/user${url}`, headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: `token=${token}` });
+    assert.equal(forged.statusCode, 415, `${url} takes JSON only`);
+  }
+  const keepNothing = await asUser('POST', '/set-password/sign-in', { token });
+  assert.equal(keepNothing.statusCode, 400);
+  assert.equal(keepNothing.body.code, 'PASSWORD_NEEDED');
+  const bad = await asUser('POST', '/set-password/check', { token: 'f'.repeat(64) });
+  assert.equal(bad.statusCode, 400);
+  assert.equal(bad.body.code, 'LINK_EXPIRED');
+
+  // Choosing a password signs them straight in: no second trip through the login page.
+  const set = await asUser('POST', '/reset-password', { token, password: 'Lee-Pass-1', signIn: true, remember: true });
+  assert.equal(set.statusCode, 200, set.raw);
+  assert.equal(set.body.signedIn, true);
+  const cookie = sessionCookie(set);
+  const profile = await asUser('GET', '/profile', undefined, cookie);
+  assert.equal(profile.statusCode, 200, profile.raw);
+  assert.equal(profile.body.data.email, 'lee.link@example.com');
+  assert.equal((await asUser('POST', '/set-password/check', { token })).statusCode, 400, 'the link is used up');
+
+  // Signed in before, so the next link offers to keep the password.
+  const again = await admin('POST', `/workers/${workerId}/login-invite`, { send: 'copy' });
+  const second = tokenFrom(again.body.data.path);
+  assert.equal((await asUser('POST', '/set-password/check', { token: second })).body.hasPassword, true);
+  const kept = await asUser('POST', '/set-password/sign-in', { token: second, remember: false });
+  assert.equal(kept.statusCode, 200, kept.raw);
+  assert.equal(kept.body.signedIn, true);
+  assert.equal((await asUser('GET', '/profile', undefined, sessionCookie(kept))).statusCode, 200);
+  assert.equal((await asUser('POST', '/set-password/sign-in', { token: second })).statusCode, 400, 'it works once');
+  const user = await prisma.user.findUniqueOrThrow({ where: { id: workerId } });
+  assert.equal(user.resetToken, null);
+  assert.ok(await bcrypt.compare('Lee-Pass-1', user.passwordHash!), 'keeping it means keeping it');
+  // Keeping the password leaves their other sessions alone; changing it ended them.
+  assert.equal((await asUser('GET', '/profile', undefined, cookie)).statusCode, 200);
+
+  // Told to change it (a roster welcome replaces the password with a temporary
+  // one): signed in before or not, there is nothing of theirs to keep.
+  await prisma.user.update({ where: { id: workerId }, data: { mustChangePassword: true } });
+  const third = tokenFrom((await admin('POST', `/workers/${workerId}/login-invite`, { send: 'copy' })).body.data.path);
+  assert.equal((await asUser('POST', '/set-password/check', { token: third })).body.hasPassword, false);
+  const mustChange = await asUser('POST', '/set-password/sign-in', { token: third });
+  assert.equal(mustChange.statusCode, 400);
+  assert.equal(mustChange.body.code, 'PASSWORD_NEEDED');
+});
+
+test('Admin makes a login link from the address someone logs in with, and can email the same link after copying it', async () => {
+  const created = await admin('POST', '/workers', { email: 'kit.lookup@example.com', firstName: 'Kit', lastName: 'Lookup' });
+  assert.equal(created.statusCode, 201, created.raw);
+  const workerId = created.body.data.id;
+
+  // Typed as people type them: capitals and spaces are fine.
+  const made = await admin('POST', '/login-links', { email: '  Kit.Lookup@Example.com ', send: 'copy' });
+  assert.equal(made.statusCode, 200, made.raw);
+  assert.equal(made.body.data.userId, workerId);
+  assert.equal(made.body.data.name, 'Kit Lookup');
+  assert.equal(made.body.data.sentTo, 'kit.lookup@example.com');
+  assert.equal(made.body.data.hasPassword, false);
+  assert.equal(made.body.data.isWorker, true);
+  assert.equal(made.body.data.emailSent, false);
+  const token = tokenFrom(made.body.data.path);
+  assert.equal(await prisma.auditLog.count({ where: { entityId: workerId, action: 'STAFF_LOGIN_LINK_COPIED' } }), 1);
+
+  // Then emailed too: the same link, so the copy already passed on keeps working.
+  // (No email key in tests, so the send itself fails and says why.)
+  const emailed = await admin('POST', '/login-links/send', { userId: workerId, token });
+  assert.equal(emailed.statusCode, 200, emailed.raw);
+  assert.equal(emailed.body.data.emailSent, false);
+  assert.ok(emailed.body.data.emailError);
+  assert.equal(emailed.body.data.sentTo, 'kit.lookup@example.com');
+  assert.equal((await asUser('POST', '/set-password/check', { token })).statusCode, 200, 'emailing it did not replace it');
+  const sentAudit = await prisma.auditLog.findFirst({ where: { entityId: workerId, action: 'STAFF_LOGIN_INVITE_SENT' } });
+  assert.equal((sentAudit?.newValue as any)?.linkAlreadyMade, true);
+
+  // By account (a People > Staff row), the same; and it replaces the copied link,
+  // which can then no longer be emailed.
+  const byId = await admin('POST', '/login-links', { userId: workerId, send: 'copy' });
+  assert.equal(byId.statusCode, 200, byId.raw);
+  const replaced = await admin('POST', '/login-links/send', { userId: workerId, token });
+  assert.equal(replaced.statusCode, 409);
+  assert.equal(replaced.body.code, 'LINK_GONE');
+  assert.equal((await asUser('POST', '/set-password/check', { token })).statusCode, 400, 'only the newest link works');
+
+  // An expired link can't be emailed either.
+  const newest = tokenFrom(byId.body.data.path);
+  await prisma.user.update({ where: { id: workerId }, data: { resetTokenExp: new Date(Date.now() - 1000) } });
+  assert.equal((await admin('POST', '/login-links/send', { userId: workerId, token: newest })).statusCode, 409);
+
+  // Nobody with that address, or a client's: no staff link.
+  const nobody = await admin('POST', '/login-links', { email: 'nobody.here@example.com', send: 'copy' });
+  assert.equal(nobody.statusCode, 404);
+  assert.equal(nobody.body.code, 'NO_LOGIN');
+  await prisma.user.create({ data: { email: 'client.person@example.com', firstName: 'Cli', lastName: 'Ent', userType: 'CLIENT', passwordHash: 'x' } });
+  assert.equal((await admin('POST', '/login-links', { email: 'client.person@example.com', send: 'copy' })).statusCode, 404);
+  assert.equal((await admin('POST', '/login-links', { send: 'copy' })).statusCode, 400, 'an address or an account is needed');
+  assert.equal((await admin('POST', '/login-links', { email: 'not-an-email', send: 'copy' })).statusCode, 400);
+});
+
 test('a hired applicant sent their roster login lands on the Ops staff list with the roles they applied for', async () => {
   // Applicants survive resetDatabase, so a fixed address would collide with an earlier run.
   const ROWAN = `rowan.hired.${Date.now()}@example.com`;
@@ -213,6 +337,14 @@ test('a hired applicant sent their roster login lands on the Ops staff list with
   const workers = await admin('GET', '/workers?search=rowan');
   assert.equal(workers.statusCode, 200, workers.raw);
   assert.ok(JSON.stringify(workers.body.data).includes(ROWAN), 'they appear in Ops > Workers');
+
+  // People > Staff shows their login, with the address it uses (its Login link button opens from it).
+  const staffList = await inject(adminApp, { method: 'GET', url: `/api/v1/applications?group=staff&search=${encodeURIComponent(ROWAN)}`, headers: { ...csrfHeaders() } });
+  assert.equal(staffList.statusCode, 200, staffList.raw);
+  const row = staffList.body.applications.find((a: any) => a.id === application.id);
+  assert.ok(row, 'the hired applicant is on People > Staff');
+  assert.equal(row.account.userId, user.id);
+  assert.equal(row.account.email, ROWAN);
   assert.equal(user.workerProfile!.availabilityNotes, 'Weekends and weekday evenings', 'Ops sees their availability straight away');
 
   // First sign-in (password set directly; the link flow has its own test above).

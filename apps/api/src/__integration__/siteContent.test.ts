@@ -54,7 +54,7 @@ test('the seed copies the site in, once, and the store then reads the database',
   assert.equal(content.source, 'database');
   assert.equal(content.testimonials.length, testimonials);
   // Seeded twice, held once: as many as the defaults, not double.
-  assert.equal(content.faqs['hire/weddings'].length, defaultFaqs()['hire/weddings'].length);
+  assert.equal(content.faqs['special-events/christmas'].length, defaultFaqs()['special-events/christmas'].length);
 });
 
 test('a rate changed in the database reaches the rate block', async () => {
@@ -114,7 +114,7 @@ test("editing a page's FAQ moves that page's lastmod in the sitemap, and only th
   for (const table of ['SiteSetting', 'Rate', 'Testimonial', 'RecentWork', 'GalleryPhoto', 'Faq', 'SeasonalPromo']) {
     await prisma.$executeRawUnsafe(`UPDATE "${table}" SET "updatedAt" = $1`, old);
   }
-  const faq = await prisma.faq.findFirstOrThrow({ where: { pageKey: 'hire/weddings' } });
+  const faq = await prisma.faq.findFirstOrThrow({ where: { pageKey: 'special-events/christmas' } });
   await prisma.faq.update({ where: { id: faq.id }, data: { answer: faq.answer + ' ' } });
 
   await refreshContent();
@@ -126,9 +126,9 @@ test("editing a page's FAQ moves that page's lastmod in the sitemap, and only th
     return at < 0 ? undefined : /<lastmod>([^<]+)<\/lastmod>/.exec(xml.slice(at))?.[1];
   };
   const today = new Date().toISOString().slice(0, 10);
-  assert.equal(lastmod('/hire/weddings'), today);
+  assert.equal(lastmod('/special-events/christmas'), today);
   // Untouched pages keep the date in the sitemap config, which
   // tools/sitemap-lastmod.mjs rewrites, so read it rather than hard-code it.
-  const configured = PAGES.find((p: { path: string }) => p.path === '/hire/bar-staff').lastmod;
-  assert.equal(lastmod('/hire/bar-staff'), configured);
+  const configured = PAGES.find((p: { path: string }) => p.path === '/terms').lastmod;
+  assert.equal(lastmod('/terms'), configured);
 });

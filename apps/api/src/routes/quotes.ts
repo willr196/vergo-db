@@ -98,9 +98,11 @@ const baseQuoteShape = {
   // For spam prevention
   honeypot: z.string().max(0).optional(), // Should be empty
 
-  // "QUICK" for the short form at /enquire. It holds the request to a name and a
+  // "QUICK" for the old short form at /enquire (now /book). It holds the request to a name and a
   // message on top of the usual email-or-phone, since that is all it asks for.
-  source: z.literal("QUICK").optional(),
+  // "MESSAGE" for /message: a note to the inbox. Only the message is required;
+  // an email or phone is there if they want a reply.
+  source: z.enum(["QUICK", "MESSAGE"]).optional(),
   // What the visitor was looking at when they asked ("Bar staff", "Christmas"),
   // from the page that sent them. A label, never personal data.
   context: z.string().max(60).trim().optional(),
@@ -173,7 +175,15 @@ const quoteRequestSchema = z
         ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["phone"], message: "That phone number doesn't look right" });
       }
     }
-    if (data.intent === "ENQUIRY" && !data.email && !data.phone) {
+    if (data.source === "MESSAGE") {
+      if (!data.message || data.message.trim().length < 2) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["message"], message: "Write a message" });
+      }
+      if (data.phone && !/^[0-9+()\-\s]{7,20}$/.test(data.phone)) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["phone"], message: "That phone number doesn't look right" });
+      }
+    }
+    if (data.intent === "ENQUIRY" && data.source !== "MESSAGE" && !data.email && !data.phone) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ["email"],
@@ -374,7 +384,7 @@ function normaliseQuotePayload(body: unknown) {
     message,
     estimatedTotal: parseNumber(raw.estimatedTotal),
     honeypot: typeof raw.honeypot === "string" ? raw.honeypot : undefined,
-    source: raw.source === "QUICK" ? ("QUICK" as const) : undefined,
+    source: raw.source === "QUICK" ? ("QUICK" as const) : raw.source === "MESSAGE" ? ("MESSAGE" as const) : undefined,
     context: firstString(raw.context)?.slice(0, 60),
   };
 }
@@ -418,7 +428,7 @@ async function saveWebsiteRequest(data: z.infer<typeof quoteRequestSchema>): Pro
       phone: data.phone || null,
       company: data.company || null,
       type: isBooking ? "STAFF_REQUEST" : "GENERAL",
-      subject: isBooking ? "Booking request" : data.source === "QUICK" ? "Quick enquiry" : "Question from the quote page",
+      subject: isBooking ? "Booking request" : data.source === "MESSAGE" ? "Website message" : data.source === "QUICK" ? "Quick enquiry" : "Question from the quote page",
       eventType: data.eventType || null,
       eventDate,
       guests: data.guestCount ?? null,
@@ -507,6 +517,7 @@ r.post("/", quoteLimiter, async (req, res, next) => {
     );
     
     const isQuick = data.source === "QUICK";
+    const isMessage = data.source === "MESSAGE";
     // Whether the team heard about it by email. With the save above, this decides
     // whether the visitor may be told it arrived (see the end of the handler).
     let notified = false;
@@ -517,6 +528,8 @@ r.post("/", quoteLimiter, async (req, res, next) => {
         const sent = await sendQuoteNotificationEmail({
           subject: isBooking
             ? `BOOKING REQUEST${data.city ? ` (${data.city})` : ""}: ${data.eventType} — ${data.staffNeeded} staff${data.eventDate ? ` on ${datesLabel(data)}` : ""}`
+            : isMessage
+              ? `Website message${data.name ? ` from ${data.name}` : ""}: ${(data.message || "").trim().replace(/\s+/g, " ").slice(0, 60)}`
             : isQuick
               ? `Quick enquiry from ${data.name}${data.context ? ` — ${data.context}` : ""}`
             // the occasion is appended when the form supplied one, so a Christmas
@@ -524,7 +537,7 @@ r.post("/", quoteLimiter, async (req, res, next) => {
             // the plain quote page carry no event type and read as before.
             : `Message from ${data.name || data.email || "the quote page"}${data.eventType ? ` — ${data.eventType}` : ""}${data.city ? ` (${data.city})` : ""}`,
           html: `
-            <h2 style="margin-bottom: 4px;">${isBooking ? "Booking request" : isQuick ? "Quick enquiry from the website" : "Message from the quote page"}</h2>
+            <h2 style="margin-bottom: 4px;">${isBooking ? "Booking request" : isMessage ? "Message from the website" : isQuick ? "Quick enquiry from the website" : "Message from the quote page"}</h2>
             ${isQuick && data.context ? `<p style="margin-top: 0;"><strong>Asked about:</strong> ${safe(data.context)}</p>` : ""}
             <p style="margin-top: 0; padding: 10px 14px; border-radius: 6px; font-weight: bold; background: ${isBooking ? "#e6f6ea" : "#f2f0ea"}; color: #1a1410;">
               ${isBooking

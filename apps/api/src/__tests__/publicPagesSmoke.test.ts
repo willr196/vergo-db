@@ -95,7 +95,7 @@ test('old blog URLs still in Google redirect permanently to their closest page',
   assert.equal(res1.statusCode, 301);
   assert.equal(res1.headers.location, '/hire');
   assert.equal(res2.statusCode, 301);
-  assert.equal(res2.headers.location, '/hire/bar-staff');
+  assert.equal(res2.headers.location, '/hire#bar-staff');
   assert.equal(res3.statusCode, 301);
   assert.equal(res3.headers.location, '/work');
 });

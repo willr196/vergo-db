@@ -1118,7 +1118,7 @@ r.get('/', adminAuth, async (req, res, next) => {
         include: {
           applicant: {
             include: {
-              user: { select: { id: true, emailVerified: true, mustChangePassword: true, lastLoginAt: true } },
+              user: { select: { id: true, email: true, emailVerified: true, mustChangePassword: true, lastLoginAt: true } },
               rightToWorkChecks: { select: { outcome: true, expiresAt: true, checkedAt: true, checkedBy: true } },
               groups: { select: { group: { select: { id: true, name: true } } } }
             }
@@ -1157,6 +1157,7 @@ r.get('/', adminAuth, async (req, res, next) => {
               user: {
                 select: {
                   id: true,
+                  email: true,
                   emailVerified: true,
                   mustChangePassword: true,
                   lastLoginAt: true
@@ -1403,6 +1404,8 @@ function generateTemporaryPassword(length = 12) {
 
 function shapeRosterAccount(user: {
   id: string;
+  /** The address they log in with, where the query fetched it (People > Staff). */
+  email?: string;
   emailVerified: boolean;
   mustChangePassword: boolean;
   lastLoginAt: Date | null;
@@ -1418,6 +1421,7 @@ function shapeRosterAccount(user: {
   return {
     exists: true,
     userId: user.id,
+    email: user.email ?? null,
     status: user.mustChangePassword ? 'PENDING_FIRST_LOGIN' : 'ACTIVE',
     label: user.mustChangePassword ? 'Login email sent' : 'Account active',
     emailVerified: user.emailVerified,

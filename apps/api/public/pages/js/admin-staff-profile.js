@@ -25,7 +25,7 @@
 
   async function load() {
     if (!staffId) {
-      el('profile-loading').textContent = 'No staff member chosen. Open someone from Shifts & pay.';
+      el('profile-loading').textContent = 'No staff member chosen. Open someone from Staff.';
       return;
     }
     try {
@@ -55,7 +55,7 @@
 
     var tracking = el('p-tracking');
     tracking.classList.toggle('d-none', !data.trackingStartsOn);
-    if (data.trackingStartsOn) tracking.innerHTML = 'Counting shifts from ' + P.day(data.trackingStartsOn) + '. Earlier shifts are on record in <a class="detail-link" href="/ops#/worker/' + encodeURIComponent(data.id) + '">Ops</a>; change the date on <a class="detail-link" href="/admin-staff-pay">Shifts &amp; pay</a>.';
+    if (data.trackingStartsOn) tracking.innerHTML = 'Counting shifts from ' + P.day(data.trackingStartsOn) + '. Earlier shifts are on record in <a class="detail-link" href="/ops#/worker/' + encodeURIComponent(data.id) + '">Ops</a>; change the date on <a class="detail-link" href="/admin-staff-pay">Staff</a>.';
 
     el('t-owed').textContent = P.fromPence(P.pence(data.totals.owedNow));
     el('t-month').textContent = P.fromPence(P.pence(data.totals.paidThisMonth));
@@ -76,8 +76,240 @@
     }).concat(docs.issued.map(function (d) {
       return '<a class="pay-doc" target="_blank" rel="noopener" href="' + esc(d.printUrl) + '">&#128462; ' + esc(words(d.type)) + ' v' + d.version + ' (' + esc(words(d.status)) + ')</a>';
     }));
-    el('p-docs').innerHTML = chips.length ? chips.join('') : '<span class="text-muted fs-sm">No documents on file. Add them in Ops.</span>';
+    el('p-docs').innerHTML = chips.length ? chips.join('') : '<span class="text-muted fs-sm">No documents on file yet.</span>';
+    renderAsks();
   }
+
+  // ── Documents asked for ─────────────────────────────────
+
+  var ASK_STATUS = {
+    REQUESTED: '<span class="badge badge-warning">Waiting</span>',
+    SUBMITTED: '<span class="badge badge-success">Sent, check it</span>',
+    RECEIVED: '<span class="badge badge-muted">Received</span>',
+    CANCELLED: '<span class="badge badge-muted">Cancelled</span>',
+  };
+
+  function fileSize(n) { return n >= 1048576 ? (n / 1048576).toFixed(1) + 'MB' : Math.max(1, Math.round(n / 1024)) + 'KB'; }
+
+  function renderAsks() {
+    var list = data.documents.requests || [];
+    var open = list.filter(function (q) { return q.status === 'REQUESTED' || q.status === 'SUBMITTED'; });
+    var closed = list.filter(function (q) { return q.status === 'RECEIVED' || q.status === 'CANCELLED'; }).slice(0, 5);
+    var toCheck = open.filter(function (q) { return q.status === 'SUBMITTED'; }).length;
+    var waiting = open.length - toCheck;
+
+    var bits = [];
+    if (toCheck) bits.push('<span class="text-gold">' + toCheck + ' sent back to check</span>');
+    if (waiting) bits.push('<span class="text-muted">' + waiting + ' waiting</span>');
+    el('p-last-ask').innerHTML = bits.join(' · ');
+
+    el('asks-section').classList.toggle('d-none', !open.length && !closed.length);
+    el('remind-btn').classList.toggle('d-none', !waiting);
+    el('asks-list').innerHTML = open.concat(closed).map(function (q) {
+      var isOpen = q.status === 'REQUESTED' || q.status === 'SUBMITTED';
+      var meta = ['Asked ' + AdminCore.formatDate(q.askedAt) + ' by ' + esc(q.requestedBy)];
+      if (q.sendCount > 1) meta.push('sent ' + q.sendCount + ' times, last ' + AdminCore.formatDate(q.lastSentAt));
+      if (q.submittedAt) meta.push('they sent it ' + AdminCore.formatDate(q.submittedAt));
+      if (q.closedAt) meta.push((q.status === 'RECEIVED' ? 'received ' : 'cancelled ') + AdminCore.formatDate(q.closedAt) + (q.closedBy ? ' by ' + esc(q.closedBy) : ''));
+      var files = q.files.length
+        ? '<div class="pay-ask-files">' + q.files.map(function (f) {
+          return '<button type="button" class="pay-doc" data-doc="' + esc(f.url) + '" title="Open (' + esc(fileSize(f.size)) + ')">&#128196; ' + esc(f.fileName) + '</button>';
+        }).join('') + '</div>'
+        : '';
+      var actions = '';
+      if (isOpen) {
+        if (q.kind === 'RIGHT_TO_WORK' && q.status === 'SUBMITTED') {
+          actions += '<a class="btn btn-ghost btn-sm" href="/ops#/worker/' + encodeURIComponent(data.id) + '" title="Do the check and record it in Ops">Record the check</a>';
+        }
+        actions += '<button type="button" class="btn btn-' + (q.status === 'SUBMITTED' ? 'primary' : 'ghost') + ' btn-sm" data-ask-close="receive" data-ask="' + esc(q.id) + '">Mark received</button>'
+          + '<button type="button" class="btn btn-ghost btn-sm" data-ask-close="cancel" data-ask="' + esc(q.id) + '">Cancel</button>';
+      }
+      return '<div class="pay-ask' + (q.status === 'SUBMITTED' ? ' is-submitted' : '') + (isOpen ? '' : ' is-closed') + '">'
+        + '<div><div class="pay-ask-title">' + esc(q.label) + ' ' + (ASK_STATUS[q.status] || '') + '</div>'
+        + '<div class="pay-ask-meta">' + meta.join(' · ') + '</div>'
+        + (q.responseNote ? '<div class="pay-ask-note">' + esc(q.responseNote) + '</div>' : '')
+        + files + '</div>'
+        + '<div class="pay-ask-actions">' + actions + '</div>'
+        + '</div>';
+    }).join('');
+  }
+
+  async function closeAsk(id, outcome, btn) {
+    if (outcome === 'cancel' && !btn.dataset.armed) { btn.dataset.armed = '1'; btn.textContent = 'Click again to cancel'; return; }
+    btn.disabled = true;
+    try {
+      await AdminCore.fetchJSON(API + '/document-requests/' + encodeURIComponent(id) + '/' + outcome, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+      AdminCore.notify(outcome === 'receive' ? 'Marked received' : 'Request cancelled', 'success');
+      await load();
+    } catch (err) {
+      AdminCore.notify(err.message, 'error');
+      btn.disabled = false;
+    }
+  }
+
+  el('asks-list').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-ask-close]');
+    if (b) closeAsk(b.dataset.ask, b.dataset.askClose, b);
+  });
+
+  el('remind-btn').addEventListener('click', async function () {
+    var btn = el('remind-btn');
+    btn.disabled = true;
+    try {
+      await AdminCore.fetchJSON(API + '/workers/' + encodeURIComponent(staffId) + '/request-documents/remind', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+      AdminCore.notify('Reminder sent to ' + data.email, 'success');
+      await load();
+    } catch (err) {
+      AdminCore.notify('Could not send the reminder: ' + err.message, 'error');
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  // ── Request documents ───────────────────────────────────
+
+  function openAsk() {
+    var docs = data.documents;
+    // Asked and still open, or already sent in and received: either way, not asked again by default.
+    var openKinds = (docs.requests || []).filter(function (q) { return q.status !== 'CANCELLED'; }).map(function (q) { return q.kind; });
+    // Tick what's missing and not already asked for: a passed right-to-work check, a signed agreement.
+    var hasRtw = docs.rightToWork.some(function (c) { return c.outcome === 'PASS'; });
+    var signed = docs.issued.some(function (d) { return d.type === 'ZERO_HOURS_AGREEMENT' && d.status === 'ACCEPTED'; });
+    el('ask-to').innerHTML = 'Emailed to ' + esc(data.email) + '.';
+    el('ask-rtw').checked = !hasRtw && openKinds.indexOf('RIGHT_TO_WORK') < 0;
+    el('ask-contract').checked = !signed;
+    el('ask-other-on').checked = false;
+    el('ask-other').value = '';
+    el('ask-other-wrap').classList.add('d-none');
+    el('ask-send').disabled = false;
+    el('ask-modal').classList.remove('d-none');
+  }
+
+  function closeAskModal() { el('ask-modal').classList.add('d-none'); }
+
+  async function sendAsk() {
+    var body = { rightToWork: el('ask-rtw').checked, contract: el('ask-contract').checked };
+    if (el('ask-other-on').checked) {
+      var other = el('ask-other').value.trim();
+      if (!other) { AdminCore.notify('Say what else you need, or untick "Something else".', 'error'); el('ask-other').focus(); return; }
+      body.other = other;
+    }
+    if (!body.rightToWork && !body.contract && !body.other) { AdminCore.notify('Tick at least one thing to ask for.', 'error'); return; }
+    var btn = el('ask-send');
+    btn.disabled = true;
+    try {
+      var out = await AdminCore.fetchJSON(API + '/workers/' + encodeURIComponent(staffId) + '/request-documents', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+      });
+      closeAskModal();
+      AdminCore.notify('Sent to ' + out.email + ': ' + out.items.length + ' thing' + (out.items.length === 1 ? '' : 's') + ' to send.' + (out.contractNote ? ' ' + out.contractNote : ''), 'success');
+    } catch (err) {
+      AdminCore.notify('Not sent: ' + err.message, 'error');
+    } finally {
+      btn.disabled = false;
+      // The contract pack is issued even when the email fails, so refresh either way.
+      await load();
+    }
+  }
+
+  // ── Edit their details ──────────────────────────────────
+
+  var detailsBefore = null;
+
+  function detailValues() {
+    var f = el('details-form').elements;
+    var rate = f.defaultPayRate.value.trim();
+    return {
+      firstName: f.firstName.value.trim(),
+      lastName: f.lastName.value.trim(),
+      email: f.email.value.trim().toLowerCase(),
+      phone: f.phone.value.trim() || null,
+      dateOfBirth: f.dateOfBirth.value || null,
+      emergencyContactName: f.emergencyContactName.value.trim() || null,
+      emergencyContactPhone: f.emergencyContactPhone.value.trim() || null,
+      defaultPayRate: rate === '' ? null : Number(rate),
+      activeStatus: f.activeStatus.value,
+      roles: f.roles.value.split(',').map(function (r) { return r.trim(); }).filter(Boolean),
+    };
+  }
+
+  async function openDetails() {
+    var btn = el('details-btn');
+    btn.disabled = true;
+    try {
+      // The full record, as Ops has it.
+      var w = await AdminCore.fetchJSON(API + '/workers/' + encodeURIComponent(staffId));
+      w = w.worker || w;
+      var f = el('details-form').elements;
+      f.firstName.value = w.firstName || '';
+      f.lastName.value = w.lastName || '';
+      f.email.value = w.email || '';
+      f.phone.value = w.phone || '';
+      f.dateOfBirth.value = w.dateOfBirth || '';
+      f.emergencyContactName.value = w.emergencyContactName || '';
+      f.emergencyContactPhone.value = w.emergencyContactPhone || '';
+      f.defaultPayRate.value = w.defaultPayRate != null ? w.defaultPayRate : '';
+      f.activeStatus.value = w.activeStatus || 'ACTIVE';
+      f.roles.value = (w.roles || []).join(', ');
+      detailsBefore = detailValues();
+      el('d-email-note').classList.add('d-none');
+      el('details-modal').classList.remove('d-none');
+      f.firstName.focus();
+    } catch (err) {
+      AdminCore.notify('Could not load their details: ' + err.message, 'error');
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  function closeDetails() { el('details-modal').classList.add('d-none'); }
+
+  async function saveDetails() {
+    var now = detailValues();
+    if (!now.firstName || !now.lastName) { AdminCore.notify('First and last name are both needed.', 'error'); return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(now.email)) { AdminCore.notify('That email address does not look right.', 'error'); el('d-email').focus(); return; }
+    if (now.defaultPayRate != null && (isNaN(now.defaultPayRate) || now.defaultPayRate < 0)) { AdminCore.notify('Enter the pay rate as a number, like 13.50.', 'error'); return; }
+    var body = {};
+    Object.keys(now).forEach(function (k) {
+      if (JSON.stringify(now[k]) !== JSON.stringify(detailsBefore[k])) body[k] = now[k];
+    });
+    if (!Object.keys(body).length) { closeDetails(); return; }
+    var btn = el('details-save');
+    btn.disabled = true;
+    try {
+      await AdminCore.fetchJSON(API + '/workers/' + encodeURIComponent(staffId), {
+        method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+      });
+      closeDetails();
+      AdminCore.notify('Details saved', 'success');
+      await load();
+    } catch (err) {
+      AdminCore.notify(err.message.replace(/^\w+: /, ''), 'error');
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  el('details-btn').addEventListener('click', openDetails);
+  el('details-save').addEventListener('click', saveDetails);
+  el('details-form').addEventListener('submit', function (e) { e.preventDefault(); saveDetails(); });
+  el('d-email').addEventListener('input', function () {
+    el('d-email-note').classList.toggle('d-none', !detailsBefore || el('d-email').value.trim().toLowerCase() === detailsBefore.email);
+  });
+  el('details-modal').addEventListener('click', function (e) {
+    if (e.target === el('details-modal') || e.target.closest('[data-close]')) closeDetails();
+  });
+
+  el('ask-docs-btn').addEventListener('click', openAsk);
+  el('ask-send').addEventListener('click', sendAsk);
+  el('ask-other-on').addEventListener('change', function () {
+    var on = el('ask-other-on').checked;
+    el('ask-other-wrap').classList.toggle('d-none', !on);
+    if (on) el('ask-other').focus();
+  });
+  el('ask-modal').addEventListener('click', function (e) {
+    if (e.target === el('ask-modal') || e.target.closest('[data-close]')) closeAskModal();
+  });
 
   function editButton(s) {
     return '<button class="btn btn-ghost btn-sm" data-edit="' + esc(s.id) + '">' + (s.state === 'BOOKED' ? 'Edit' : 'Details') + '</button>';
@@ -330,6 +562,8 @@
   });
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && !el('edit-modal').classList.contains('d-none')) closeEdit();
+    if (e.key === 'Escape' && !el('ask-modal').classList.contains('d-none')) closeAskModal();
+    if (e.key === 'Escape' && !el('details-modal').classList.contains('d-none')) closeDetails();
   });
 
   // ── Events ──────────────────────────────────────────────

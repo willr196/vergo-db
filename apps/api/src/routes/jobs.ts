@@ -1,5 +1,6 @@
 import { Router, type NextFunction, type Request, type Response } from "express";
 import { jobsVisibleTo, jobsNotOver } from "../lib/jobVisibility";
+import { audienceBody, setJobAudience, NEED_SOMEONE } from "../lib/jobAudience";
 import rateLimit from "express-rate-limit";
 import { z } from "zod";
 import { Prisma } from "@prisma/client";
@@ -80,10 +81,20 @@ const createJobSchema = z.object({
   companyName: z.string().max(200).trim().nullable().optional(), // For external jobs
   externalUrl: z.string().url().max(500).trim().nullable().optional(),
   closingDate: z.string().nullable().optional(),
-  roleId: z.string().min(1)
+  roleId: z.string().min(1),
+  /// Who sees it, set in the same save: everyone, or only the staff picked (lib/jobAudience.ts).
+  audience: audienceBody.optional()
 });
 
-const updateJobSchema = createJobSchema.partial();
+// No defaults on an edit: partial() keeps .default() on zod 4, so a PATCH that
+// left out status, type, pay type or headcount quietly reset them (a job back
+// to a draft). Same fix as the client app's edit (mobileClient.ts).
+const updateJobSchema = createJobSchema.omit({ type: true, status: true, payType: true, staffNeeded: true }).partial().extend({
+  type: z.enum(["INTERNAL", "EXTERNAL"]).optional(),
+  status: z.enum(["DRAFT", "OPEN", "FILLED", "CLOSED"]).optional(),
+  payType: z.enum(["HOURLY", "DAILY", "FIXED"]).optional(),
+  staffNeeded: z.number().int().min(1).max(100).optional(),
+});
 
 const optionalTrimmedString = <T extends z.ZodTypeAny>(schema: T) =>
   z.preprocess((value) => {
@@ -764,6 +775,7 @@ r.post("/submit", submitLimiter, async (req, res, next) => {
 r.post("/", adminAuth, async (req, res, next) => {
   try {
     const data = createJobSchema.parse(req.body);
+    if (data.audience?.inviteOnly && !data.audience.userIds.length) return res.status(400).json({ error: NEED_SOMEONE });
     
     // Verify role exists
     const role = await prisma.role.findUnique({ 
@@ -794,7 +806,9 @@ r.post("/", adminAuth, async (req, res, next) => {
         externalUrl: data.externalUrl || null,
         closingDate: data.closingDate ? new Date(data.closingDate) : null,
         publishedAt: data.status === "OPEN" ? new Date() : null,
-        roleId: data.roleId
+        roleId: data.roleId,
+        // Selected staff only from the moment it exists, never briefly on the open board.
+        inviteOnly: data.audience?.inviteOnly ?? false
       },
       include: {
         role: true
@@ -804,6 +818,7 @@ r.post("/", adminAuth, async (req, res, next) => {
     // A job is only staffable once it has days, so seed them now: the caller's
     // explicit plan if it sent one, otherwise one day per day of the event.
     const days = data.days ? await replaceJobDays(job.id, data.days) : await ensureJobDays(job.id);
+    const audience = data.audience ? await setJobAudience(job.id, data.audience, req.session.username || 'admin') : null;
 
     // AUDIT LOG
     console.log(`[AUDIT] Job created | ID: ${job.id} | Title: ${job.title} | Admin: ${req.session.username} | Type: ${data.type} | Status: ${data.status}`);
@@ -811,7 +826,7 @@ r.post("/", adminAuth, async (req, res, next) => {
     // An internal job with dates goes on the Scheduling board straight away.
     if (job.type === "INTERNAL" && days.length > 0) await syncAppJobsQuietly();
 
-    const created = { ...job, staffNeeded: crewSizeFromDays(days, job.staffNeeded), days };
+    const created = { ...job, inviteOnly: data.audience?.inviteOnly ?? false, staffNeeded: crewSizeFromDays(days, job.staffNeeded), days, audience };
     res.status(201).json({ ok: true, job: created, data: created });
     
   } catch (error) {
@@ -831,6 +846,7 @@ r.post("/", adminAuth, async (req, res, next) => {
 r.patch("/:id", adminAuth, async (req, res, next) => {
   try {
     const data = updateJobSchema.parse(req.body);
+    if (data.audience?.inviteOnly && !data.audience.userIds.length) return res.status(400).json({ error: NEED_SOMEONE });
     
     const existing = await prisma.job.findUnique({ 
       where: { id: req.params.id } 
@@ -884,6 +900,8 @@ r.patch("/:id", adminAuth, async (req, res, next) => {
         ...(data.externalUrl !== undefined && { externalUrl: data.externalUrl || null }),
         ...(data.closingDate !== undefined && { closingDate: data.closingDate ? new Date(data.closingDate) : null }),
         ...(data.roleId && { roleId: data.roleId }),
+        // In the same write as a publish, so a selected-staff job never shows to everyone.
+        ...(data.audience && { inviteOnly: data.audience.inviteOnly }),
         publishedAt
       },
       include: {
@@ -908,11 +926,12 @@ r.patch("/:id", adminAuth, async (req, res, next) => {
       days = await ensureJobDays(job.id);
     }
     if (!job.schedSynced && job.type === "INTERNAL" && days.length > 0) await syncAppJobsQuietly();
+    const audience = data.audience ? await setJobAudience(job.id, data.audience, req.session.username || 'admin') : null;
 
     // AUDIT LOG
     console.log(`[AUDIT] Job updated | ID: ${job.id} | Admin: ${req.session.username} | Fields: ${Object.keys(data).join(', ')}`);
 
-    const updated = { ...job, staffNeeded: crewSizeFromDays(days, job.staffNeeded), days };
+    const updated = { ...job, staffNeeded: crewSizeFromDays(days, job.staffNeeded), days, audience };
     res.json({ ok: true, job: updated, data: updated });
     
   } catch (error) {

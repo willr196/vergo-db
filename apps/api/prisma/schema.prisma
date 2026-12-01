@@ -521,6 +521,7 @@ model User {
   workerProfile      WorkerProfile?
   workerDocuments    WorkerDocument[]
   documentLinks      DocumentLink[]
+  documentRequests   DocumentRequest[]
   historicPayments   HistoricPayment[]
   directHireTracking DirectHireTracking[]
 
@@ -1640,6 +1641,60 @@ model DocumentLink {
 
   @@index([userId])
   @@index([clientId])
+}
+
+enum DocumentRequestStatus {
+  /// Asked; nothing back yet.
+  REQUESTED
+  /// They sent something through their link; the office has to look at it.
+  SUBMITTED
+  /// The office has what it needs.
+  RECEIVED
+  CANCELLED
+}
+
+/// Something the office asked a worker to send (Staff profile > Request
+/// documents). They answer through their secure document link: files, and for
+/// right to work a share code and date of birth. Receiving a right-to-work
+/// item is not the check itself; that is still recorded in Ops.
+model DocumentRequest {
+  id           String                @id @default(cuid())
+  createdAt    DateTime              @default(now())
+  updatedAt    DateTime              @updatedAt
+  userId       String
+  /// RIGHT_TO_WORK or OTHER.
+  kind         String                @db.VarChar(20)
+  /// What was asked, as it reads to them.
+  label        String                @db.VarChar(1000)
+  status       DocumentRequestStatus @default(REQUESTED)
+  requestedBy  String                @db.VarChar(100)
+  lastSentAt   DateTime              @default(now())
+  sendCount    Int                   @default(1)
+  submittedAt  DateTime?
+  /// Their note with what they sent (for right to work: share code and date of birth).
+  responseNote String?               @db.VarChar(1000)
+  closedAt     DateTime?
+  closedBy     String?               @db.VarChar(100)
+  user         User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  files        DocumentRequestFile[]
+
+  @@index([userId, status])
+  @@index([status])
+}
+
+/// A file a worker sent for a DocumentRequest. Stored in S3 under staff-docs/,
+/// only ever served to an admin through a short-lived signed link.
+model DocumentRequestFile {
+  id          String          @id @default(cuid())
+  createdAt   DateTime        @default(now())
+  requestId   String
+  key         String          @db.VarChar(500)
+  fileName    String          @db.VarChar(255)
+  contentType String          @db.VarChar(100)
+  size        Int
+  request     DocumentRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  @@index([requestId])
 }
 
 // ============================================================================

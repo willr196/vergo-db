@@ -2,10 +2,9 @@
     <div class="footer-inner">
       <nav class="footer-col footer-col--site" aria-label="Site">
         <ul class="footer-links">
-          <li><a href="/hire">Hire staff</a></li>
-          <li><a href="/book-an-event">Events</a></li>
-          <li><a href="/special-events">Seasonal</a></li>
-          <li><a href="/birmingham">Birmingham</a></li>
+          <li><a href="/book">Book staff</a></li>
+          <li><a href="/message">Message us</a></li>
+          <li><a href="/hire">Staff &amp; prices</a></li>
           <li><a href="/about">About</a></li>
           <li><a href="/blog">Blog</a></li>
           <li><a href="/work">Work for us</a></li>
@@ -13,19 +12,9 @@
       </nav>
       <nav class="footer-col footer-col--services" aria-label="Services">
         <ul class="footer-links">
-          <li><a href="/hire/waiting-staff">Waiting staff</a></li>
-          <li><a href="/hire/bar-staff">Bar staff</a></li>
-          <li><a href="/hire/front-of-house">Hosts and front of house</a></li>
-          <li><a href="/hire/kitchen-porters">Kitchen porters</a></li>
-          <li><a href="/hire/event-chefs">Event chefs</a></li>
-          <li><a href="/hire/cleaners">Event cleaners</a></li>
-          <li><a href="/hire/security">Event security</a></li>
-          <li><a href="/hire/weddings">Wedding staff</a></li>
-          <li><a href="/hire/private-parties">Private parties</a></li>
-          <li><a href="/hire/corporate-events">Corporate and large events</a></li>
-          <li><a href="/hire/production-catering">Film and TV catering</a></li>
           <li><a href="/special-events/christmas">Christmas parties</a></li>
           <li><a href="/special-events/new-years-eve">New Year's Eve</a></li>
+          <li><a href="/birmingham">Birmingham</a></li>
         </ul>
       </nav>
       <nav class="footer-col footer-col--legal" aria-label="Legal">
@@ -40,6 +29,7 @@
         <ul class="footer-links">
           <li><a href="mailto:<%= it.site.publicEmail %>"><%= it.site.publicEmail %></a></li>
           <li><a href="tel:<%= it.site.phoneE164 %>"><%= it.site.phoneDisplay %></a></li>
+          <li><a href="<%= it.site.whatsappUrl %>" data-whatsapp target="_blank" rel="noopener">WhatsApp</a></li>
           <li><a href="<%= it.site.instagram %>" target="_blank" rel="noopener">Instagram</a></li>
 <% if (it.site.googleReviewsUrl) { %>
           <li><a href="<%= it.site.googleReviewsUrl %>" target="_blank" rel="noopener">Google reviews</a></li>

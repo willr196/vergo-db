@@ -130,8 +130,10 @@ canonical; robots.txt lets the AI search crawlers in.
   `tools/indexnow.mjs` (key file `apps/api/public/<key>.txt`) asks Bing and
   the other IndexNow engines to crawl the sitemap and every retired URL. Run
   it after a deploy that changes pages (docs/site-rollout.md, step 5).
-- Brand: the gold V is retired (design/brand/README.md). `logo.png`, the
-  icons and all 13 share cards are rebuilt by `design/brand/build-brand.js`.
+- Brand: no logo (design/brand/README.md). The site has no favicon, touch
+  icon or `logo.png`, and the structured data names no `logo`, so Google
+  shows its default globe beside results until there is one. All 13 share
+  cards are rebuilt by `design/brand/build-brand.js`.
 
 ### SEO audit (2026-10-02)
 

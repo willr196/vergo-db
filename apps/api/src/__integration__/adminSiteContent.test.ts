@@ -56,7 +56,7 @@ async function imported() {
 }
 
 test('nothing can be edited before the import, and the import changes nothing on the site', async () => {
-  const before = renderView('hire/weddings', { path: '/hire/weddings' });
+  const before = renderView('special-events/christmas', { path: '/special-events/christmas' });
 
   const early = await send('PUT', '/settings/brand', { slogan: 'New', googleReviewsUrl: '' });
   assert.equal(early.statusCode, 409);
@@ -65,7 +65,7 @@ test('nothing can be edited before the import, and the import changes nothing on
   const overview = await send('GET', '/');
   assert.equal(overview.body.seeded, true);
   assert.equal(overview.body.serving, 'database');
-  assert.equal(renderView('hire/weddings', { path: '/hire/weddings' }), before);
+  assert.equal(renderView('special-events/christmas', { path: '/special-events/christmas' }), before);
 });
 
 test('a rate save is validated, stored in pence, logged, and on the site at once', async () => {
@@ -167,26 +167,26 @@ test('the length limits are enforced on the server', async () => {
 
 test('FAQs: add, edit, reorder and delete, each on the page straight away', async () => {
   await imported();
-  const created = await send('POST', '/faqs', { pageKey: 'hire/weddings', question: 'Can you do a ceilidh?', answer: 'We can staff one.' });
+  const created = await send('POST', '/faqs', { pageKey: 'special-events/christmas', question: 'Can you do a ceilidh?', answer: 'We can staff one.' });
   assert.equal(created.statusCode, 201, JSON.stringify(created.body));
-  let html = renderView('hire/weddings', { path: '/hire/weddings' });
+  let html = renderView('special-events/christmas', { path: '/special-events/christmas' });
   assert.match(html, /Can you do a ceilidh\?/);
   // The FAQPage structured data follows the same rows.
   assert.match(html, /"name": "Can you do a ceilidh\?"/);
 
   const id = created.body.item.id;
-  await send('PUT', `/faqs/${id}`, { pageKey: 'hire/weddings', question: 'Can you staff a ceilidh?', answer: 'Yes.' });
-  html = renderView('hire/weddings', { path: '/hire/weddings' });
+  await send('PUT', `/faqs/${id}`, { pageKey: 'special-events/christmas', question: 'Can you staff a ceilidh?', answer: 'Yes.' });
+  html = renderView('special-events/christmas', { path: '/special-events/christmas' });
   assert.match(html, /Can you staff a ceilidh\?/);
 
-  const rows = await prisma.faq.findMany({ where: { pageKey: 'hire/weddings' }, orderBy: { order: 'asc' } });
+  const rows = await prisma.faq.findMany({ where: { pageKey: 'special-events/christmas' }, orderBy: { order: 'asc' } });
   const reversed = rows.map((r) => r.id).reverse();
   assert.equal((await send('POST', '/faqs/reorder', { ids: reversed })).statusCode, 200);
-  html = renderView('hire/weddings', { path: '/hire/weddings' });
+  html = renderView('special-events/christmas', { path: '/special-events/christmas' });
   assert.ok(html.indexOf('Can you staff a ceilidh?') < html.indexOf(rows[0].question), 'the new first FAQ renders first');
 
   assert.equal((await send('DELETE', `/faqs/${id}`)).statusCode, 200);
-  assert.doesNotMatch(renderView('hire/weddings', { path: '/hire/weddings' }), /ceilidh/);
+  assert.doesNotMatch(renderView('special-events/christmas', { path: '/special-events/christmas' }), /ceilidh/);
 });
 
 test('promo dates are London days, and the admin sees what is live', async () => {
@@ -271,8 +271,8 @@ test('a setting first written by a save is removed again by its revert', async (
 
 test('FAQ edits, deletes, additions and reorders revert; a later edit blocks reverting an earlier one', async () => {
   await imported();
-  const page = () => renderView('hire/weddings', { path: '/hire/weddings' });
-  const rows = await prisma.faq.findMany({ where: { pageKey: 'hire/weddings' }, orderBy: { order: 'asc' } });
+  const page = () => renderView('special-events/christmas', { path: '/special-events/christmas' });
+  const rows = await prisma.faq.findMany({ where: { pageKey: 'special-events/christmas' }, orderBy: { order: 'asc' } });
   const first = rows[0];
 
   // Edit, then revert: the old wording is back on the page.
@@ -293,7 +293,7 @@ test('FAQ edits, deletes, additions and reorders revert; a later edit blocks rev
   assert.match(page(), new RegExp(first.question.replace(/[?.]/g, '\$&')));
 
   // Add, then revert: gone.
-  await send('POST', '/faqs', { pageKey: 'hire/weddings', question: 'Can you do a ceilidh?', answer: 'We can staff one.' });
+  await send('POST', '/faqs', { pageKey: 'special-events/christmas', question: 'Can you do a ceilidh?', answer: 'We can staff one.' });
   assert.equal((await send('POST', `/changes/${(await latestChange()).id}/revert`)).statusCode, 200);
   assert.doesNotMatch(page(), /ceilidh/);
 
@@ -301,7 +301,7 @@ test('FAQ edits, deletes, additions and reorders revert; a later edit blocks rev
   const ids = rows.map((r) => r.id);
   await send('POST', '/faqs/reorder', { ids: [...ids].reverse() });
   assert.equal((await send('POST', `/changes/${(await latestChange()).id}/revert`)).statusCode, 200);
-  const after = await prisma.faq.findMany({ where: { pageKey: 'hire/weddings' }, orderBy: { order: 'asc' } });
+  const after = await prisma.faq.findMany({ where: { pageKey: 'special-events/christmas' }, orderBy: { order: 'asc' } });
   assert.deepEqual(after.map((r) => r.id), ids);
 });
 
@@ -328,27 +328,27 @@ test('a promo carries its event page line and in-season date', async () => {
 
 test('a draft changes nothing live, shows in the admin preview, and goes live on publish', async () => {
   await imported();
-  const page = () => renderView('hire/weddings', { path: '/hire/weddings' });
+  const page = () => renderView('special-events/christmas', { path: '/special-events/christmas' });
   const live = page();
-  const first = (await prisma.faq.findMany({ where: { pageKey: 'hire/weddings' }, orderBy: { order: 'asc' } }))[0];
+  const first = (await prisma.faq.findMany({ where: { pageKey: 'special-events/christmas' }, orderBy: { order: 'asc' } }))[0];
 
   // An edit to an existing FAQ, and a new one, both as drafts.
-  const edit = await send('POST', '/drafts/faqs', { rowId: first.id, data: { pageKey: 'hire/weddings', question: 'Drafted question?', answer: first.answer } });
+  const edit = await send('POST', '/drafts/faqs', { rowId: first.id, data: { pageKey: 'special-events/christmas', question: 'Drafted question?', answer: first.answer } });
   assert.equal(edit.statusCode, 201, JSON.stringify(edit.body));
-  const fresh = await send('POST', '/drafts/faqs', { data: { pageKey: 'hire/weddings', question: 'Can you do a ceilidh?', answer: 'We can staff one.' } });
+  const fresh = await send('POST', '/drafts/faqs', { data: { pageKey: 'special-events/christmas', question: 'Can you do a ceilidh?', answer: 'We can staff one.' } });
   assert.equal(fresh.statusCode, 201);
   assert.equal(page(), live, 'drafts never reach the live page');
 
   // Saving again over the same record replaces its draft rather than adding one.
-  const again = await send('POST', '/drafts/faqs', { rowId: first.id, data: { pageKey: 'hire/weddings', question: 'Drafted again?', answer: first.answer } });
+  const again = await send('POST', '/drafts/faqs', { rowId: first.id, data: { pageKey: 'special-events/christmas', question: 'Drafted again?', answer: first.answer } });
   assert.equal(again.statusCode, 200);
   assert.equal(await prisma.contentDraft.count(), 2);
 
   // Drafts are validated like a save.
-  const tooLong = await send('POST', '/drafts/faqs', { data: { pageKey: 'hire/weddings', question: 'Q?', answer: 'word '.repeat(80) } });
+  const tooLong = await send('POST', '/drafts/faqs', { data: { pageKey: 'special-events/christmas', question: 'Q?', answer: 'word '.repeat(80) } });
   assert.equal(tooLong.statusCode, 400);
 
-  const preview = await send('GET', '/preview?path=/hire/weddings');
+  const preview = await send('GET', '/preview?path=/special-events/christmas');
   assert.equal(preview.statusCode, 200);
   assert.match(String(preview.headers['cache-control']), /no-store/);
   assert.match(preview.raw, /Preview with drafts\. Not live until published\./);

@@ -1,0 +1,94 @@
+<%/* /book: the booking request. Every "Book staff" button lands here. When, where, who, and how to reach you: no message box and no price (owner's brief, 30 Nov 2026; questions go to /message). Posted by pages/js/book.js to /api/v1/quotes as a BOOKING, so it lands in Inbox > Requests as a staff request. */%>
+<% layout('/layouts/base', {
+  meta: {
+    "title": "Book Event Staff | VERGO Staffing",
+    "description": "Book waiting, bar, kitchen and event staff in London and Birmingham. The date, the times, the venue and the staff you need.",
+    "ogImage": "/images/og/hire.jpg",
+    "robots": "noindex",
+    "canonical": "/book"
+  },
+  scripts: ["/pages/js/book.js"],
+  header: {"focused":"1","back":"/","label":"← Home"}
+}) %>
+<% const roles = ['Waiting staff', 'Bar staff', 'Hosts and front of house', 'Kitchen porters', 'Chefs', 'Cleaners', 'Security']; %>
+    <section class="page-hero-plain shell-form">
+      <h1>Book staff</h1>
+      <p class="lede">We confirm the team in writing before anything is booked or charged.</p>
+    </section>
+
+    <section class="section-tight shell-form">
+      <form id="bookForm" novalidate>
+        <div class="hp-field" aria-hidden="true">
+          <label for="bookWebsite">Website</label>
+          <input type="text" id="bookWebsite" name="website" tabindex="-1" autocomplete="off">
+        </div>
+
+        <h2 class="section-label">When and where</h2>
+        <div class="form-field">
+          <label for="bookDate">Date</label>
+          <input type="date" id="bookDate" name="eventDate" required>
+        </div>
+        <div class="form-row form-row-2">
+          <div class="form-field">
+            <label for="bookStart">Start</label>
+            <input type="time" id="bookStart" name="shiftStart" required>
+          </div>
+          <div class="form-field">
+            <label for="bookEnd">Finish</label>
+            <input type="time" id="bookEnd" name="shiftEnd" required>
+          </div>
+        </div>
+        <div class="form-field">
+          <label for="bookVenue">Venue and postcode</label>
+          <input type="text" id="bookVenue" name="location" maxlength="200" autocomplete="off" required>
+        </div>
+        <div class="form-field">
+          <label for="bookType">Type of event</label>
+          <select id="bookType" name="eventType" required>
+            <option value="">Choose one</option>
+            <option>Wedding</option>
+            <option>Private party</option>
+            <option>Corporate event</option>
+            <option>Christmas party</option>
+            <option>Film or TV</option>
+            <option>Other</option>
+          </select>
+        </div>
+
+        <fieldset class="form-field book-roles" id="bookRoles">
+          <legend class="section-label">How many staff</legend>
+<% roles.forEach(function (role, i) { %>
+          <div class="book-role">
+            <label for="bookRole<%= i %>"><%= role %></label>
+            <input type="number" id="bookRole<%= i %>" data-role="<%= role %>" min="0" max="500" step="1" inputmode="numeric" placeholder="0">
+          </div>
+<% }) %>
+        </fieldset>
+
+        <h2 class="section-label">Your details</h2>
+        <div class="form-field">
+          <label for="bookName">Name</label>
+          <input type="text" id="bookName" name="name" autocomplete="name" maxlength="100" required>
+        </div>
+        <div class="form-row form-row-2">
+          <div class="form-field">
+            <label for="bookEmail">Email</label>
+            <input type="email" id="bookEmail" name="email" autocomplete="email" maxlength="255" required>
+          </div>
+          <div class="form-field">
+            <label for="bookPhone">Phone</label>
+            <input type="tel" id="bookPhone" name="phone" autocomplete="tel" maxlength="20" required>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary btn-block" id="bookSend">Send booking request</button>
+        </div>
+
+        <div class="form-status" id="bookStatus" role="status" aria-live="polite" hidden></div>
+      </form>
+    </section>
+
+    <section class="section-tight shell-form">
+      <p>A question first? <a href="/message">Message us</a> or <a href="<%~ it.t.PHONE_TEL %>">call <%~ it.t.PHONE %></a>.</p>
+    </section>

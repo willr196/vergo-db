@@ -63,8 +63,9 @@ function hasCanonical(html) {
   return /<link\b[^>]*rel=["']canonical["'][^>]*href=["'][^"']+["'][^>]*>/i.test(html);
 }
 
+// There is no logo: pages declare a blank tab icon, so browsers don't ask for /favicon.ico.
 function hasFavicon(html) {
-  return /<link\b[^>]*rel=["']icon["'][^>]*href=["']\/favicon\.ico["'][^>]*>/i.test(html);
+  return /<link\b[^>]*rel=["']icon["'][^>]*href=["']data:,["'][^>]*>/i.test(html);
 }
 
 function hasOpenGraph(html, property) {
@@ -80,7 +81,7 @@ function validateSharedMeta(html) {
   if (!hasViewport(html)) issues.push('missing standard viewport meta');
   if (!hasThemeColor(html)) issues.push('missing theme-color meta');
   if (!hasCanonical(html)) issues.push('missing canonical link');
-  if (!hasFavicon(html)) issues.push('missing favicon link');
+  if (!hasFavicon(html)) issues.push('missing blank tab icon link');
   if (!hasOpenGraph(html, 'og:title')) issues.push('missing og:title meta');
   if (!hasOpenGraph(html, 'og:description')) issues.push('missing og:description meta');
   if (!hasOpenGraph(html, 'og:image')) issues.push('missing og:image meta');

@@ -24,7 +24,7 @@ const { default: app } = require('../index');
 
 const ORIGIN = 'https://vergoltd.com';
 const SUFFIX = '| VERGO Staffing';
-const NOINDEX_PAGES = ['/hire/quote', '/work/apply', '/links'];
+const NOINDEX_PAGES = ['/book', '/message', '/work/apply', '/links'];
 
 function decode(value: string): string {
   return value.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
@@ -58,7 +58,9 @@ test.before(async () => {
 test.after(() => new Promise<void>((resolve) => server.close(() => resolve())));
 
 test('the sitemap lists the indexable pages and none of the noindex ones', () => {
-  assert.ok(pages.size >= 15, `only ${pages.size} pages in the sitemap`);
+  // The site was cut to a handful of pages on 30 Nov 2026 (13 then); this floor
+  // catches a sitemap that has lost pages by accident.
+  assert.ok(pages.size >= 10, `only ${pages.size} pages in the sitemap`);
   for (const p of NOINDEX_PAGES) assert.ok(!pages.has(p), `${p} is noindex and must stay out of the sitemap`);
   for (const [p, html] of pages) assert.ok(!/noindex/.test(meta(html, 'robots') || ''), `${p} is in the sitemap but noindex`);
 });

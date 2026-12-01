@@ -14,7 +14,7 @@ import {
 import { identityNumberIn } from '../../ops/compliance';
 import { dateKey, londonDateKey } from '../../ops/time';
 import { handle, fail, ymd, optionalText, dateOnly, money } from './common';
-import { issueSetPasswordLink } from '../../services/staffLogin';
+import { issueSetPasswordLink, hasOwnPassword, hashResetToken, setPasswordUrl } from '../../services/staffLogin';
 import { decodeStoredPhoto } from '../../services/staffPhoto';
 import { sendStaffLoginInviteEmail } from '../../services/email';
 
@@ -227,6 +227,10 @@ r.get('/workers/:id/open-shifts', handle(async (req, res) => {
 const PENSION = ['NOT_ASSESSED', 'NOT_ELIGIBLE_CURRENTLY', 'ELIGIBLE', 'ENROLLED', 'OPTED_IN', 'OPTED_OUT', 'ENTITLED_WORKER', 'POSTPONED', 'REVIEW_REQUIRED'] as const;
 
 const updateWorker = z.object({
+  /** Their name and login email, kept in step on the linked applicant record. */
+  firstName: z.string().trim().min(1, 'First name is required.').max(80).optional(),
+  lastName: z.string().trim().min(1, 'Last name is required.').max(80).optional(),
+  email: z.string().trim().toLowerCase().email('That email address does not look right.').max(255).optional(),
   phone: optionalText(40),
   dateOfBirth: ymd.nullable().optional(),
   activeStatus: z.enum(['ACTIVE', 'INACTIVE', 'LEFT']).optional(),
@@ -252,7 +256,7 @@ const updateWorker = z.object({
  * The audit log records that these changed and who changed them, not the
  * values: it is kept long and read widely, and the record holds the details.
  */
-const PERSONAL_FIELDS = ['phone', 'dateOfBirth', 'emergencyContactName', 'emergencyContactPhone', 'internalNotes', 'experienceNotes', 'payrollExternalReference', 'pensionNotes'];
+const PERSONAL_FIELDS = ['email', 'phone', 'dateOfBirth', 'emergencyContactName', 'emergencyContactPhone', 'internalNotes', 'experienceNotes', 'payrollExternalReference', 'pensionNotes'];
 function redactPersonal(values: Record<string, unknown>) {
   for (const key of PERSONAL_FIELDS) {
     if (key in values) values[key] = values[key] == null || values[key] === '' ? null : '(recorded)';
@@ -268,8 +272,16 @@ r.patch('/workers/:id', handle(async (req, res) => {
   });
   if (!user) fail(404, 'Worker not found');
 
-  const { phone, dateOfBirth, optOutEvidence, ...profileFields } = body;
+  const { firstName, lastName, email, phone, dateOfBirth, optOutEvidence, ...profileFields } = body;
   const before = user.workerProfile;
+  const emailChanged = email !== undefined && email !== user.email.toLowerCase();
+  if (emailChanged) {
+    const [otherUser, otherApplicant] = await Promise.all([
+      prisma.user.findFirst({ where: { email: { equals: email, mode: 'insensitive' }, id: { not: user.id } }, select: { id: true } }),
+      prisma.applicant.findFirst({ where: { email: { equals: email, mode: 'insensitive' }, id: { not: user.applicant?.id ?? '' } }, select: { id: true } }),
+    ]);
+    if (otherUser || otherApplicant) fail(409, 'Another account already uses that email address.');
+  }
 
   if (profileFields.pensionStatus === 'OPTED_OUT' && before?.pensionStatus !== 'OPTED_OUT' && !optOutEvidence) {
     fail(400, "Recording an opt-out needs the evidence: the worker's own opt-out notice as received by the pension provider. VERGO Ops never opts anyone out.");
@@ -291,6 +303,21 @@ r.patch('/workers/:id', handle(async (req, res) => {
     });
 
     const changes = diff((before ?? {}) as Record<string, unknown>, profileData);
+    const identity: { firstName?: string; lastName?: string; email?: string; loginLinkHash?: null; loginLinkExp?: null } = {};
+    if (firstName !== undefined && firstName !== user.firstName) { identity.firstName = firstName; changes.oldValue.firstName = user.firstName; changes.newValue.firstName = firstName; }
+    if (lastName !== undefined && lastName !== user.lastName) { identity.lastName = lastName; changes.oldValue.lastName = user.lastName; changes.newValue.lastName = lastName; }
+    if (emailChanged) {
+      // A login link already sent went to the old address; it stops working.
+      Object.assign(identity, { email, loginLinkHash: null, loginLinkExp: null });
+      changes.oldValue.email = user.email; changes.newValue.email = email;
+    }
+    if (Object.keys(identity).length) {
+      await tx.user.update({ where: { id: user.id }, data: identity });
+      if (user.applicant) {
+        const { loginLinkHash: _h, loginLinkExp: _e, ...applicantData } = identity;
+        await tx.applicant.update({ where: { id: user.applicant.id }, data: applicantData });
+      }
+    }
     if (phone !== undefined && phone !== user.phone) {
       await tx.user.update({ where: { id: user.id }, data: { phone } });
       changes.oldValue.phone = user.phone; changes.newValue.phone = phone;
@@ -325,35 +352,114 @@ r.patch('/workers/:id', handle(async (req, res) => {
 }));
 
 // ── Staff login ───────────────────────────────────────────────────────────
+//
+// A one-time link to a staff member's profile on the website: it signs them
+// in once they choose a password, and one who already has a password may keep
+// it. Admin makes it from the worker's page in Ops, or from any staff login by
+// typing the address (Ops > Workers, People > Staff: public/js/admin-login-link.js).
+// It is emailed, or handed back to copy and pass on by WhatsApp, text or the
+// admin's own email; a link already made can then be emailed too. Making a new
+// one replaces the old, so only the newest works.
 
-/**
- * Emails the worker a one-time link to choose their own password for the
- * staff pages on the website. Safe to send again: a new link replaces the old
- * one, and a worker who already signs in just gets to pick a new password.
- */
+const sendChoice = z.enum(['email', 'copy']);
+const loginInviteBody = z.object({ send: sendChoice.default('email') });
+const loginEmail = z.string().trim().toLowerCase().email().max(200);
+const loginUserId = z.string().trim().min(1).max(64);
+const loginLinkBody = z.object({ email: loginEmail.optional(), userId: loginUserId.optional(), send: sendChoice })
+  .refine((b) => Boolean(b.email || b.userId), { message: 'Type the email address they log in with.', path: ['email'] });
+const loginLinkSendBody = z.object({ userId: loginUserId, token: z.string().regex(/^[a-f0-9]{64}$/) });
+
+const LOGIN_USER_SELECT = {
+  id: true, email: true, firstName: true, lastName: true, userType: true,
+  passwordHash: true, mustChangePassword: true, lastLoginAt: true,
+  resetToken: true, resetTokenExp: true, staffTier: true,
+  workerProfile: { select: { userId: true } },
+} as const;
+
+type LoginUser = NonNullable<Awaited<ReturnType<typeof findLoginUser>>>;
+
+/** A staff login (never a client's), by id or by the address they log in with (stored lower case). */
+function findLoginUser(where: { id: string } | { email: string }) {
+  return prisma.user.findFirst({ where: { ...where, userType: 'JOB_SEEKER' }, select: LOGIN_USER_SELECT });
+}
+
+function isWorker(user: LoginUser) {
+  return Boolean(user.workerProfile) || user.staffTier != null;
+}
+
+/** Who the link is for, as the admin's screens show it. */
+function loginPerson(user: LoginUser) {
+  return {
+    userId: user.id,
+    name: `${user.firstName} ${user.lastName}`.trim(),
+    firstName: user.firstName,
+    sentTo: user.email,
+    hasPassword: hasOwnPassword(user),
+    isWorker: isWorker(user),
+  };
+}
+
+/** Makes a fresh link (any earlier one stops working), then emails it or hands it back. */
+async function makeLoginLink(actor: string, user: LoginUser, send: 'email' | 'copy') {
+  const link = await issueSetPasswordLink(user.id);
+  const sent = send === 'email'
+    ? await sendStaffLoginInviteEmail({ to: user.email, name: user.firstName, url: link.url, expiresAt: link.expiresAt, userId: user.id, hasPassword: hasOwnPassword(user) })
+    : null;
+  await writeAudit(actor, {
+    action: send === 'email' ? 'STAFF_LOGIN_INVITE_SENT' : 'STAFF_LOGIN_LINK_COPIED',
+    entityType: isWorker(user) ? 'Worker' : 'User', entityId: user.id,
+    newValue: { emailSent: Boolean(sent?.success), expiresAt: link.expiresAt.toISOString() },
+  });
+  // The link is live either way. Asked to copy it, or if the email failed,
+  // hand it to the admin to pass on; otherwise it stays in the inbox only.
+  return {
+    ...loginPerson(user),
+    emailSent: Boolean(sent?.success),
+    expiresAt: link.expiresAt.toISOString(),
+    ...(sent?.success ? {} : { path: link.path }),
+    ...(sent && !sent.success ? { emailError: sent.error || 'unknown error' } : {}),
+  };
+}
+
 r.post('/workers/:id/login-invite', handle(async (req, res) => {
-  const actor = actorOf(req);
+  const { send } = loginInviteBody.parse(req.body ?? {});
   const worker = await loadWorker(req.params.id);
   if (!worker) fail(404, 'Worker not found');
-  const user = await prisma.user.findUnique({ where: { id: worker.id }, select: { email: true, firstName: true } });
-  if (!user?.email || !/@/.test(user.email)) fail(400, 'This worker has no email address to send a login to. Add one first.');
+  const user = await prisma.user.findUnique({ where: { id: worker.id }, select: LOGIN_USER_SELECT });
+  if (!user?.email || !/@/.test(user.email)) fail(400, 'This worker has no email address to sign in with. Add one first.');
+  res.json({ ok: true, data: await makeLoginLink(actorOf(req), user, send) });
+}));
 
-  const link = await issueSetPasswordLink(worker.id);
-  const sent = await sendStaffLoginInviteEmail({ to: user.email, name: user.firstName, url: link.url, expiresAt: link.expiresAt, userId: worker.id });
-  await writeAudit(actor, {
-    action: 'STAFF_LOGIN_INVITE_SENT', entityType: 'Worker', entityId: worker.id,
-    newValue: { emailSent: sent.success, expiresAt: link.expiresAt.toISOString() },
+/**
+ * The same for any staff login: by the address they log in with (typed by the
+ * admin), or by the account behind a People > Staff row.
+ */
+r.post('/login-links', handle(async (req, res) => {
+  const { email, userId, send } = loginLinkBody.parse(req.body ?? {});
+  const user = await findLoginUser(userId ? { id: userId } : { email: email! });
+  if (!user) fail(404, 'No staff login uses that email address.', { code: 'NO_LOGIN' });
+  res.json({ ok: true, data: await makeLoginLink(actorOf(req), user, send) });
+}));
+
+/**
+ * Emails a link the admin has already made, so the one they copied keeps
+ * working: only while it is still that login's newest, unused link. It goes
+ * to the address the login belongs to, never one typed here.
+ */
+r.post('/login-links/send', handle(async (req, res) => {
+  const { userId, token } = loginLinkSendBody.parse(req.body ?? {});
+  const user = await findLoginUser({ id: userId });
+  const live = user && user.resetToken === hashResetToken(token) && user.resetTokenExp && user.resetTokenExp > new Date();
+  if (!user || !live) fail(409, 'That link has been used, replaced by a newer one, or has expired. Make a new one.', { code: 'LINK_GONE' });
+  const expiresAt = user.resetTokenExp!;
+  const sent = await sendStaffLoginInviteEmail({ to: user.email, name: user.firstName, url: setPasswordUrl(token, 'invite'), expiresAt, userId: user.id, hasPassword: hasOwnPassword(user) });
+  await writeAudit(actorOf(req), {
+    action: 'STAFF_LOGIN_INVITE_SENT', entityType: isWorker(user) ? 'Worker' : 'User', entityId: user.id,
+    newValue: { emailSent: sent.success, expiresAt: expiresAt.toISOString(), linkAlreadyMade: true },
   });
-  // The link is live either way. If the email failed, hand it to the admin to
-  // pass on (WhatsApp, text); otherwise it stays in the worker's inbox only.
   res.json({
     ok: true,
-    data: {
-      emailSent: sent.success,
-      sentTo: user.email,
-      expiresAt: link.expiresAt.toISOString(),
-      ...(sent.success ? {} : { emailError: sent.error || 'unknown error', path: link.path }),
-    },
+    data: { ...loginPerson(user), emailSent: sent.success, expiresAt: expiresAt.toISOString(), ...(sent.success ? {} : { emailError: sent.error || 'unknown error' }) },
   });
 }));
 

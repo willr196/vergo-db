@@ -197,9 +197,6 @@ export function LoginScreen({ navigation, route }: Props) {
 
             <View style={styles.formCard}>
               <View style={styles.brandLockup}>
-                <View style={styles.logoMark}>
-                  <Text style={styles.logoText}>V</Text>
-                </View>
                 <View style={styles.logoCopy}>
                   <Text style={styles.brandName}>VERGO</Text>
                   <Text style={styles.brandMeta}>Secure sign in</Text>
@@ -380,24 +377,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.md,
     marginBottom: spacing.md,
-  },
-
-  logoMark: {
-    width: 52,
-    height: 52,
-    borderRadius: borderRadius.full,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: colors.primaryLine,
-    backgroundColor: colors.primarySoft,
-  },
-
-  logoText: {
-    color: colors.primary,
-    fontSize: typography.fontSize.xl,
-    fontWeight: typography.fontWeight.heavy,
-    letterSpacing: 3,
   },
 
   logoCopy: {

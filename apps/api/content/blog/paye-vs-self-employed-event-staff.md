@@ -100,7 +100,7 @@ If you book hospitality staff through us, the answer to all five is the same. Th
 
 If you engage people directly, none of that is automatic. It is still perfectly possible to do it properly, and for some jobs hiring direct is the cheaper answer. It is just work somebody has to do, and it is worth knowing who that somebody is before the event rather than after it.
 
-Tell us the date, the venue and the roles, and [we will come back with confirmed names](/hire/quote). {{CONFIRMATION_PROMISE}}
+Tell us the date, the venue and the roles, and [we will come back with confirmed names](/book). {{CONFIRMATION_PROMISE}}
 
 ## FAQ
 

@@ -1,8 +1,8 @@
-<%/* /hire: moved from public/hire.html. Shared blocks, prices and contact details come from it.blocks and it.t. */%>
+<%/* /hire: every role on one page, what they do and what they cost, then Book staff. The role and occasion pages that used to sit under /hire/ were folded in here on 30 Nov 2026; each role keeps an id (/hire#bar-staff) the old URLs redirect to. Prices come from it.t, never typed. */%>
 <% layout('/layouts/base', {
   meta: {
-    "title": "Hire Event Staff in London | VERGO Staffing",
-    "description": `Waiting, bar, kitchen, cleaning and security staff across London. ${it.t.HEADLINE_RATE} per person, four-hour minimum, staff selected and briefed for you.`,
+    "title": "Event Staff and Prices, London | VERGO Staffing",
+    "description": `Waiting staff, bar staff, hosts, kitchen porters, chefs, cleaners and security across London and Birmingham. ${it.t.HEADLINE_RATE} per person, four-hour minimum.`,
     "ogImage": "/images/og/hire.jpg",
     "canonical": "/hire"
   },
@@ -13,87 +13,49 @@
       "name": "Event and hospitality staffing",
       "serviceType": "Event and hospitality staffing",
       "url": "https://vergoltd.com/hire",
-      "description": "Waiting staff, bar staff, kitchen porters, runners, hosts and front of house, cleaners and security for events across London.",
-      "areaServed": {
-        "@type": "City",
-        "name": "London"
-      },
+      "description": "Waiting staff, bar staff, hosts and front of house, kitchen porters, chefs, cleaners and security for events across London and Birmingham.",
+      "areaServed": [
+        { "@type": "City", "name": "London" },
+        { "@type": "City", "name": "Birmingham" }
+      ],
       "provider": {
         "@id": "https://vergoltd.com/#organization"
       }
-    },
-    {
-      "@context": "https://schema.org",
-      "@type": "BreadcrumbList",
-      "itemListElement": [
-        {
-          "@type": "ListItem",
-          "position": 1,
-          "name": "Home",
-          "item": "https://vergoltd.com/"
-        },
-        {
-          "@type": "ListItem",
-          "position": 2,
-          "name": "Hire event staff",
-          "item": "https://vergoltd.com/hire"
-        }
-      ]
     }
   ]
 }) %>
+<% const roles = [
+  { id: 'waiting-staff', name: 'Waiting staff', line: 'Receptions, canapés, seated dinners and the clear-down.', price: it.t.STANDARD_RATE + '/hr' },
+  { id: 'bar-staff', name: 'Bar staff', line: 'Your drinks list, poured or made to spec. Bar set up, run and cleared.', price: it.t.STANDARD_RATE + '/hr' },
+  { id: 'front-of-house', name: 'Hosts and front of house', line: 'On the door, the guest list and the cloakroom.', price: it.t.STANDARD_RATE + '/hr' },
+  { id: 'kitchen-porters', name: 'Kitchen porters', line: 'Wash-up, waste and the kitchen cleared down.', price: it.t.STANDARD_RATE + '/hr' },
+  { id: 'event-chefs', name: 'Chefs', line: 'Prep and service, cooking your menu or your caterer’s.', price: 'From ' + it.t.CHEF_FROM_RATE + '/hr' },
+  { id: 'cleaners', name: 'Cleaners', line: 'Before, during and after. Toilets, floors and bins, venue handed back.', price: 'Priced per booking' },
+  { id: 'security', name: 'Security', line: 'SIA-licensed door staff. Entry, ID checks, guests out safely.', price: 'Priced per booking' },
+]; %>
     <section class="page-hero-plain shell">
-      <h1>Event staff for hire in London</h1>
-      <p class="home-slogan"><%~ it.t.SLOGAN %></p>
-      <p class="lede"><a href="/hire/waiting-staff">Waiting</a>, <a href="/hire/bar-staff">bar</a>, <a href="/hire/kitchen-porters">kitchen porters</a>, runners, <a href="/hire/front-of-house">hosts</a>, <a href="/hire/event-chefs">chefs</a>, <a href="/hire/cleaners">cleaners</a> and <a href="/hire/security">security</a>, in London and <a href="/birmingham">Birmingham</a>. Food and bar too: see <a href="/book-an-event">full events</a>.</p>
-      
+      <h1>Event staff and prices</h1>
+      <p class="lede">London and <a href="/birmingham">Birmingham</a>. Every person is briefed before they arrive.</p>
       <div class="btn-row">
-        <a href="/enquire" class="btn btn-primary">Tell us what you need</a>
-        <a href="/hire/quote" class="btn btn-secondary">Calculate a price</a>
+        <a href="/book" class="btn btn-primary">Book staff</a>
       </div>
-      </section>
+    </section>
 
-    <%~ it.blocks["guarantees"]() %>
+    <section class="section shell" aria-labelledby="roles-heading">
+      <h2 id="roles-heading" class="section-label">Our staff</h2>
+      <div class="guarantees">
+<% roles.forEach(function (r) { %>
+        <div class="guarantee-card" id="<%= r.id %>">
+          <p class="guarantee-label"><%~ r.price %></p>
+          <h3><%= r.name %></h3>
+          <p><%= r.line %></p>
+        </div>
+<% }) %>
+      </div>
+    </section>
 
     <%~ it.blocks["rates"]() %>
 
-    <section class="section shell" aria-labelledby="howitworks-heading">
-      <h2 id="howitworks-heading" class="section-label">How it works</h2>
-      <div class="step-grid step-grid--3">
-        <div class="step">
-          <div class="step-number">01</div>
-          <h3>Tell us about your event</h3>
-          <p>Date, place, staff needed.</p>
-        </div>
-        <div class="step">
-          <div class="step-number">02</div>
-          <h3>We arrange the team</h3>
-          <p>We check availability and confirm in writing.</p>
-        </div>
-        <div class="step">
-          <div class="step-number">03</div>
-          <h3>Staff arrive briefed</h3>
-          <p>Venue, timings, dress code.</p>
-        </div>
-      </div>
-    </section>
-
-    <%~ it.blocks["working-with-us"]() %>
-
-    <%~ it.blocks["testimonials"]() %>
-
-    <%~ it.blocks["recent-work"]() %>
-
-    <section class="section shell" aria-labelledby="byoccasion-heading">
-      <h2 id="byoccasion-heading" class="section-label">By occasion</h2>
-      <ul class="link-tiles">
-        <li><a href="/hire/corporate-events">Corporate and large events</a></li>
-        <li><a href="/hire/weddings">Weddings</a></li>
-        <li><a href="/hire/private-parties">Private parties</a></li>
-        <li><a href="/hire/production-catering">Film and TV</a></li>
-        <li><a href="/special-events/christmas">Christmas</a></li>
-        <li><a href="/special-events/new-years-eve">New Year's Eve</a></li>
-      </ul>
-    </section>
+    <%~ it.blocks["guarantees"]() %>
 
     <%~ it.blocks["cta"]({ "heading": "Got a date?" }) %>

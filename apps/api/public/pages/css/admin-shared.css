@@ -690,6 +690,12 @@ td.loading, td.empty-state {
   display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap;
 }
 
+/* Login link dialog (js/admin-login-link.js), on Ops and People > Staff */
+.login-link-alert { padding: 10px 14px; border-radius: 6px; margin: 12px 0 0; font-size: 0.85rem; }
+.login-link-alert a { color: inherit; text-decoration: underline; }
+#login-link-body .login-link-alert:first-child { margin: 0 0 12px; }
+.login-link-note { color: var(--as-muted); font-size: 0.8rem; margin-top: 12px; }
+
 /* ── Detail rows ────────────────────────────────────── */
 .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .detail-row  { display: flex; flex-direction: column; gap: 3px; }

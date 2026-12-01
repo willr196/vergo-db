@@ -392,6 +392,26 @@ test('a quick enquiry refuses a malformed email or phone', async () => {
   assert.equal((await post(buildApp(), { ...QUICK, phone: 'call me maybe' })).statusCode, 400);
 });
 
+// ── The message box (/message) ─────────────────────────────────────────────
+// One field to the inbox: the message is all it needs, a way to reply is optional.
+
+test('a message needs nothing but the message, and is saved as a website message', async () => {
+  const response = await post(buildApp(), { intent: 'ENQUIRY', source: 'MESSAGE', message: 'Do you cover Oxford?' });
+  assert.equal(response.statusCode, 201);
+  const row = saved[saved.length - 1];
+  assert.equal(row.type, 'GENERAL');
+  assert.equal(row.subject, 'Website message');
+  assert.equal(row.name, 'Not given');
+  assert.match(row.message, /Do you cover Oxford\?/);
+});
+
+test('a message keeps an optional email or phone, and refuses an empty message or a bad phone', async () => {
+  assert.equal((await post(buildApp(), { intent: 'ENQUIRY', source: 'MESSAGE', message: 'Hi there', email: 'alex@example.com' })).statusCode, 201);
+  assert.equal((await post(buildApp(), { intent: 'ENQUIRY', source: 'MESSAGE', message: 'Hi there', phone: '07700 900123' })).statusCode, 201);
+  assert.equal((await post(buildApp(), { intent: 'ENQUIRY', source: 'MESSAGE', message: ' ' })).statusCode, 400);
+  assert.equal((await post(buildApp(), { intent: 'ENQUIRY', source: 'MESSAGE', message: 'Hi there', phone: 'call me' })).statusCode, 400);
+});
+
 test('a filled honeypot is dropped quietly and never saved', async () => {
   const before = saved.length;
   const response = await post(buildApp(), { ...QUICK, email: 'bot@example.com', honeypot: 'http://spam' });

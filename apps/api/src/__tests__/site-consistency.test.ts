@@ -215,7 +215,7 @@ test('no page carries a placeholder, an old price or a retired line', () => {
 
 test('public scripts carry no placeholder or retired wording', () => {
   const dir = path.join(publicDir);
-  const files = ['vergo-site.js', 'vergo-whatsapp.js', 'vergo-consent.js', 'pages/js/quote.js', 'pages/js/quote-calc.js', 'pages/js/special-events-brief.js', 'pages/js/work-apply.js'];
+  const files = ['vergo-site.js', 'vergo-whatsapp.js', 'vergo-consent.js', 'pages/js/book.js', 'pages/js/message.js', 'pages/js/quote-calc.js', 'pages/js/special-events-brief.js', 'pages/js/work-apply.js'];
   const problems: string[] = [];
   for (const f of files) {
     const src = fs.readFileSync(path.join(dir, f), 'utf8');
@@ -240,29 +240,22 @@ test('every public page has the shared header and footer, with Cookie settings',
   assert.deepEqual(problems, []);
 });
 
-test('the header has one Seasonal item, and the season pages only inside it', () => {
+test('the header is flat: no dropdowns, a Book staff button, a season page only while it is live', () => {
   const problems: string[] = [];
   for (const p of pages) {
     for (const header of all(p.root, (n) => n.tag === 'header' && 'data-shared-header' in n.attrs)) {
-      // The Seasonal dropdown: the nav item whose own link is the hub.
-      const seasonal = all(header, (n) => 'data-nav-menu' in n.attrs).filter(
-        (li) => all(li, byTag('a'))[0]?.attrs.href === '/special-events',
-      );
-      const inside = new Set(seasonal.flatMap((li) => all(li, byTag('a'))));
-      for (const a of all(header, byTag('a'))) {
-        const href = a.attrs.href || '';
-        if ((href === '/special-events' || href.startsWith('/special-events/')) && !inside.has(a)) {
-          problems.push(`${p.rel}: header links ${href} outside Seasonal`);
-        }
-      }
-      // Focused pages (quote form, apply, links) carry a header with no nav.
+      // Focused pages (booking form, apply, links) carry a header with no nav.
       const hasNav = all(header, (n) => n.tag === 'nav').length > 0;
-      if (seasonal.length !== (hasNav ? 1 : 0)) problems.push(`${p.rel}: ${seasonal.length} Seasonal items`);
-      for (const li of seasonal) {
-        const hrefs = all(li, byTag('a')).map((a) => a.attrs.href);
-        for (const want of ['/special-events/christmas', '/special-events/new-years-eve']) {
-          if (!hrefs.includes(want)) problems.push(`${p.rel}: Seasonal is missing ${want}`);
-        }
+      if (!hasNav) continue;
+      if (all(header, (n) => 'data-nav-menu' in n.attrs).length) problems.push(`${p.rel}: header has a dropdown`);
+      const links = all(header, byTag('a'));
+      if (!links.some((a) => a.attrs.href === '/book')) problems.push(`${p.rel}: no Book staff button`);
+      const season = all(header, (n) => n.tag === 'li' && /\bnav-item--season\b/.test(n.attrs.class || ''));
+      if (season.length > 1) problems.push(`${p.rel}: ${season.length} season items`);
+      const inside = new Set(season.flatMap((li) => all(li, byTag('a'))));
+      for (const a of links) {
+        const href = a.attrs.href || '';
+        if (href.startsWith('/special-events') && !inside.has(a)) problems.push(`${p.rel}: header links ${href} outside the season item`);
       }
     }
   }
@@ -273,28 +266,15 @@ test('the header has one Seasonal item, and the season pages only inside it', ()
 
 const BUDGETS: Record<string, number> = {
   '/': 220,
-  // 250 plus the three Recent work entries the owner asked for on /hire (Nov 2026).
-  '/hire': 315,
+  '/hire': 250,
   '/birmingham': 225,
   // The four main role pages: their old budgets (160, 160, 160, 180) plus the
   // three folded FAQs the owner added for search depth (Nov 2026; SIX_FAQS).
-  '/hire/waiting-staff': 220,
-  '/hire/bar-staff': 230,
-  '/hire/kitchen-porters': 205,
-  '/hire/weddings': 240,
-  '/hire/production-catering': 200,
-  '/hire/corporate-events': 215,
-  '/hire/cleaners': 180,
-  '/hire/security': 180,
-  '/hire/front-of-house': 180,
-  '/hire/event-chefs': 180,
-  '/hire/private-parties': 180,
   '/links': 60,
-  '/special-events': 120,
-  '/book-an-event': 150,
   '/about': 150,
   '/work': 180,
-  '/hire/quote': 80,
+  '/book': 80,
+  '/message': 40,
   '/work/apply': 80,
 };
 
@@ -327,7 +307,8 @@ test('every page stays inside its word budget', () => {
 
 // A folded answer doesn't slow a scan, so the owner gave the four main role
 // pages six FAQs instead of three, for search depth (Nov 2026).
-const SIX_FAQS = new Set(['/hire/waiting-staff', '/hire/bar-staff', '/hire/kitchen-porters', '/hire/weddings']);
+// The role pages that carried six FAQs were folded into /hire on 30 Nov 2026.
+const SIX_FAQS = new Set<string>();
 
 test('paragraphs run to two sentences at most, and FAQs to three (six on the main role pages)', () => {
   const problems: string[] = [];
@@ -392,7 +373,7 @@ test('Premium is shown only while it is enabled', () => {
 });
 
 test('rate, guarantee and employment wording matches config exactly', () => {
-  const ratePages = ['/hire', '/birmingham', '/hire/waiting-staff', '/hire/bar-staff', '/hire/kitchen-porters', '/hire/weddings', '/hire/production-catering', '/hire/corporate-events', '/hire/front-of-house', '/hire/private-parties'];
+  const ratePages = ['/hire', '/birmingham'];
   for (const url of ratePages) {
     const p = page(url);
     const blocks = all(p.root, (n) => n.attrs['data-block'] === 'rates');

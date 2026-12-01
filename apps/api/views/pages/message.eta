@@ -1,0 +1,44 @@
+<%/* /message: the easy way to email us. One box; an email or phone only if they want a reply. Posted by pages/js/message.js to /api/v1/quotes as an ENQUIRY with source MESSAGE, which lands in Inbox > Requests and the booking inbox. Bookings go through /book. */%>
+<% layout('/layouts/base', {
+  meta: {
+    "title": "Message Us | VERGO Staffing",
+    "description": "Send VERGO a message. No form to fill in.",
+    "ogImage": "/images/og/hire.jpg",
+    "robots": "noindex",
+    "canonical": "/message"
+  },
+  scripts: ["/pages/js/message.js"],
+  header: {"focused":"1","back":"/","label":"← Home"}
+}) %>
+    <section class="page-hero-plain shell-form">
+      <h1>Message us</h1>
+    </section>
+
+    <section class="section-tight shell-form">
+      <form id="messageForm" novalidate>
+        <div class="hp-field" aria-hidden="true">
+          <label for="messageWebsite">Website</label>
+          <input type="text" id="messageWebsite" name="website" tabindex="-1" autocomplete="off">
+        </div>
+
+        <div class="form-field">
+          <label for="messageText">Your message</label>
+          <textarea id="messageText" name="message" maxlength="2000" required></textarea>
+        </div>
+
+        <div class="form-field">
+          <label for="messageReply">Email or phone <span class="label-note">optional, if you'd like a reply</span></label>
+          <input type="text" id="messageReply" name="reply" maxlength="255" autocomplete="email">
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary btn-block" id="messageSend">Send</button>
+        </div>
+
+        <div class="form-status" id="messageStatus" role="status" aria-live="polite" hidden></div>
+      </form>
+    </section>
+
+    <section class="section-tight shell-form">
+      <p>Or email <a href="mailto:<%~ it.t.EMAIL %>"><%~ it.t.EMAIL %></a>. To book staff, <a href="/book">use the booking form</a>.</p>
+    </section>

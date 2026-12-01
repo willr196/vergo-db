@@ -45,7 +45,7 @@ Mid-post internal link goes somewhere natural in here: our
 ## What this means if you're booking staff
 
 Close by answering the reader's actual next question, then link out:
-[send us the date, venue and roles](/hire/quote).
+[send us the date, venue and roles](/book).
 {{CONFIRMATION_PROMISE}}
 
 ## FAQ

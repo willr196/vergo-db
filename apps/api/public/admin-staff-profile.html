@@ -9,7 +9,7 @@
   <meta name="robots" content="noindex, nofollow">
   <link rel="stylesheet" href="/pages/css/admin-fonts.css">
   <link rel="stylesheet" href="/pages/css/admin-shared.css?v=13">
-  <link rel="stylesheet" href="/pages/css/admin-pay.css?v=1">
+  <link rel="stylesheet" href="/pages/css/admin-pay.css?v=4">
 </head>
 <body class="as-panel">
   <a href="#as-content" class="as-skip-link">Skip to main content</a>
@@ -19,7 +19,7 @@
       <button id="as-menu-btn" aria-label="Toggle navigation">&#9776;</button>
       <h1 class="as-topbar-title">People</h1>
       <div class="as-topbar-right">
-        <a href="/admin-staff-pay" class="btn btn-ghost btn-sm">&larr; Shifts &amp; pay</a>
+        <a href="/admin-staff-pay" class="btn btn-ghost btn-sm">&larr; Staff</a>
         <button class="btn btn-ghost btn-sm" data-action="reload" aria-label="Refresh">&#8635;</button>
       </div>
     </header>
@@ -34,16 +34,32 @@
             <h2 id="p-name"></h2>
             <div class="pay-header-meta" id="p-meta"></div>
             <div class="pay-docs" id="p-docs"></div>
+            <div class="pay-docs-ask">
+              <button type="button" class="btn btn-ghost btn-sm" id="ask-docs-btn">&#128233; Request documents</button>
+              <span class="fs-sm" id="p-last-ask"></span>
+            </div>
           </div>
           <div class="pay-header-rate">
             <div class="kpi-label">Usual pay rate</div>
             <div class="kpi-value text-gold" id="p-rate"></div>
             <div class="text-muted fs-sm">All in, holiday pay included</div>
-            <a class="btn btn-ghost btn-sm mt-1" id="p-ops-link" href="#">Edit in Ops</a>
+            <div class="pay-header-actions">
+              <button type="button" class="btn btn-primary btn-sm" id="details-btn">Edit details</button>
+              <a class="btn btn-ghost btn-sm" id="p-ops-link" href="#" title="Right to work, payroll, pension and the rest">More in Ops</a>
+            </div>
           </div>
         </section>
 
         <p class="text-muted fs-sm d-none" id="p-tracking" style="margin:-6px 0 12px"></p>
+
+        <!-- What we've asked them to send, and what they sent back -->
+        <section class="pay-section d-none" id="asks-section" aria-labelledby="asks-title">
+          <div class="pay-asks-head">
+            <h3 id="asks-title">Documents asked for</h3>
+            <button type="button" class="btn btn-ghost btn-sm d-none" id="remind-btn">Send a reminder</button>
+          </div>
+          <div id="asks-list" class="pay-asks"></div>
+        </section>
 
         <!-- Totals -->
         <div class="kpi-grid">
@@ -144,6 +160,34 @@
     </div>
   </div>
 
+  <!-- Edit their details -->
+  <div class="modal-backdrop d-none" id="details-modal" role="dialog" aria-modal="true" aria-labelledby="details-title">
+    <div class="modal">
+      <div class="modal-header"><h2 id="details-title">Edit details</h2><button class="modal-close" data-close aria-label="Close">&times;</button></div>
+      <form class="modal-body" id="details-form" novalidate>
+        <div class="pay-form">
+          <div class="form-group"><label class="as-label" for="d-first">First name</label><input class="as-input" id="d-first" name="firstName" maxlength="80" autocomplete="off" required></div>
+          <div class="form-group"><label class="as-label" for="d-last">Last name</label><input class="as-input" id="d-last" name="lastName" maxlength="80" autocomplete="off" required></div>
+          <div class="form-group wide"><label class="as-label" for="d-email">Email</label><input class="as-input" id="d-email" name="email" type="email" maxlength="255" autocomplete="off" required>
+            <span class="text-muted fs-sm d-none" id="d-email-note">They sign in with the new address from now on. Any login link already sent stops working.</span></div>
+          <div class="form-group"><label class="as-label" for="d-phone">Phone</label><input class="as-input" id="d-phone" name="phone" type="tel" maxlength="40" autocomplete="off"></div>
+          <div class="form-group"><label class="as-label" for="d-dob">Date of birth</label><input class="as-input" id="d-dob" name="dateOfBirth" type="date"></div>
+          <div class="form-group"><label class="as-label" for="d-ec-name">Emergency contact</label><input class="as-input" id="d-ec-name" name="emergencyContactName" maxlength="120" autocomplete="off"></div>
+          <div class="form-group"><label class="as-label" for="d-ec-phone">Their phone</label><input class="as-input" id="d-ec-phone" name="emergencyContactPhone" type="tel" maxlength="40" autocomplete="off"></div>
+          <div class="form-group"><label class="as-label" for="d-rate">Usual pay rate (£/h, all in)</label><input class="as-input" id="d-rate" name="defaultPayRate" type="number" min="0" step="0.01"></div>
+          <div class="form-group"><label class="as-label" for="d-status">Status</label>
+            <select class="as-input" id="d-status" name="activeStatus"><option value="ACTIVE">Active</option><option value="INACTIVE">Inactive</option><option value="LEFT">Left</option></select></div>
+          <div class="form-group wide"><label class="as-label" for="d-roles">Roles <span class="text-muted">(comma between each)</span></label><input class="as-input" id="d-roles" name="roles" maxlength="1000" autocomplete="off" placeholder="Bartender, Waiting staff"></div>
+        </div>
+        <p class="text-muted fs-sm mt-2">A changed rate applies to shifts added from now on; shifts already made keep theirs.</p>
+      </form>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" data-close>Cancel</button>
+        <button class="btn btn-primary" id="details-save">Save</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Edit one shift -->
   <div class="modal-backdrop d-none" id="edit-modal" role="dialog" aria-modal="true" aria-labelledby="edit-title">
     <div class="modal modal-sm">
@@ -172,9 +216,32 @@
     </div>
   </div>
 
+  <!-- Ask them for documents -->
+  <div class="modal-backdrop d-none" id="ask-modal" role="dialog" aria-modal="true" aria-labelledby="ask-title">
+    <div class="modal modal-sm">
+      <div class="modal-header"><h2 id="ask-title">Request documents</h2><button class="modal-close" data-close aria-label="Close">&times;</button></div>
+      <div class="modal-body">
+        <p class="text-muted fs-sm mb-2" id="ask-to"></p>
+        <label class="as-check mb-2"><input type="checkbox" id="ask-rtw"><span><strong>Right to work</strong><br><span class="text-muted fs-sm">A photo of their passport, or a share code and date of birth.</span></span></label>
+        <label class="as-check mb-2"><input type="checkbox" id="ask-contract"><span><strong>Contract documents</strong><br><span class="text-muted fs-sm">Their Key Information Document and employment agreement, to read and sign.</span></span></label>
+        <label class="as-check mb-2"><input type="checkbox" id="ask-other-on"><span><strong>Something else</strong></span></label>
+        <div class="form-group mb-2 d-none" id="ask-other-wrap">
+          <label class="as-label" for="ask-other">What do you need?</label>
+          <textarea id="ask-other" rows="3" maxlength="1000" placeholder="e.g. a photo of your food hygiene certificate"></textarea>
+          <span class="text-muted fs-sm">Goes in the email as you type it. They send a photo or PDF.</span>
+        </div>
+        <p class="text-muted fs-sm">One email with one secure link, listing everything still outstanding. What they send comes back to this profile, and you get an email when it does.</p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" data-close>Cancel</button>
+        <button class="btn btn-primary" id="ask-send">Send</button>
+      </div>
+    </div>
+  </div>
+
   <script src="/js/admin-core.js"></script>
   <script src="/js/admin-nav.js"></script>
   <script src="/pages/js/admin-pay-common.js?v=1"></script>
-  <script src="/pages/js/admin-staff-profile.js?v=1"></script>
+  <script src="/pages/js/admin-staff-profile.js?v=4"></script>
 </body>
 </html>

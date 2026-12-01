@@ -26,6 +26,8 @@ import { resolveLink, acknowledgeKid, acceptAgreement, acceptClientTerms, type A
 import { AGREEMENT_STATEMENT, CLIENT_TERMS_STATEMENT, KID_ACKNOWLEDGEMENT, companyValues } from '../ops/documents';
 import { esc, textToHtml, page, workerDocFooter, clientDocFooter, notCurrentBanner } from './ops/print';
 import { dateKey } from '../ops/time';
+import { openFor, addFile, submit as submitRequest, type RequestWithFiles } from '../ops/documentRequests';
+import { sendDocumentsReceivedAlert } from '../services/email/documentRequests';
 
 const noStore = (res: Response) => {
   res.setHeader('Cache-Control', 'private, no-store, max-age=0');
@@ -118,6 +120,13 @@ const STYLE = `
   .locked { color:var(--muted); font-style:italic; }
   ul.list { padding-left:18px; margin:6px 0 0; }
   footer { color:var(--muted); font-size:13px; margin-top:28px; }
+  h2.section { font-size:14px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin:26px 0 10px; }
+  .tag { display:inline-block; font-size:13px; font-weight:600; padding:2px 10px; border-radius:999px; border:1px solid var(--accent); color:var(--accent); vertical-align:middle; margin-left:6px; }
+  .field input[type=file] { padding:10px; }
+  .field textarea { width:100%; padding:12px; border-radius:10px; border:1px solid var(--line); background:var(--bg); color:var(--ink); font:inherit; min-height:70px; }
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:10px; } @media (max-width:520px) { .two { grid-template-columns:1fr; } }
+  .or { color:var(--muted); font-size:14px; margin:14px 0 0; }
+  .help { color:var(--muted); font-size:14px; margin:6px 0 0; }
 `;
 
 function shell(title: string, body: string) {
@@ -127,7 +136,7 @@ function shell(title: string, body: string) {
 <title>${esc(title)}</title><style>${STYLE}</style></head>
 <body><div class="wrap"><div class="brand">VERGO</div>${body}
 <footer>${esc(companyValues()['company.legalName'])} trading as ${esc(companyValues()['company.tradingName'])}, company number ${esc(companyValues()['company.number'])}. Questions: <a href="mailto:${esc(companyValues()['company.email'])}">${esc(companyValues()['company.email'])}</a> or ${esc(companyValues()['company.phone'])}. This link is personal to you; please do not share it.</footer>
-</div><script src="/js/document-links.js"></script></body></html>`;
+</div><script src="/js/document-links.js?v=2"></script></body></html>`;
 }
 
 const expiredPage = () => shell('Link not valid', '<h1>This link is not valid</h1><p class="lede">It may have expired or been replaced. Please contact VERGO and we will send you a new one.</p>');
@@ -137,7 +146,34 @@ function docCard(token: string, doc: { id: string; renderedBody: string }, label
 <div class="row"><a class="btn btn-ghost" href="/d/${esc(token)}/doc/${esc(doc.id)}" target="_blank" rel="noopener">Open full page / print / save as PDF</a></div>`;
 }
 
-function workerPage(token: string, s: Awaited<ReturnType<typeof workerPackState>>) {
+const longDay = (d: Date) => d.toLocaleDateString('en-GB', { timeZone: 'Europe/London', day: 'numeric', month: 'long', year: 'numeric' });
+
+/** One thing we asked for: what they have sent so far, and the form to send it. */
+function requestCard(token: string, q: RequestWithFiles) {
+  const rtw = q.kind === 'RIGHT_TO_WORK';
+  const sent = q.status === 'SUBMITTED';
+  const id = esc(q.id);
+  const files = q.files.length ? `<ul class="list">${q.files.map((f) => `<li class="ok">✓ ${esc(f.fileName)}</li>`).join('')}</ul>` : '';
+  const rtwHelp = rtw
+    ? `<p class="help"><strong>British or Irish passport:</strong> send a clear photo of the photo page. We will also need to see the original before your first shift (an expired passport is fine).</p>
+<p class="help"><strong>Any other status</strong> (settled or pre-settled, a visa, a BRP): get a share code at <a href="https://www.gov.uk/prove-right-to-work" target="_blank" rel="noopener">gov.uk/prove-right-to-work</a> and enter it below with your date of birth.</p>`
+    : '';
+  const shareCode = rtw
+    ? `<p class="or">Or, with a share code:</p>
+<div class="two"><div class="field"><label for="sc-${id}">Share code</label><input id="sc-${id}" name="shareCode" autocomplete="off" maxlength="20" placeholder="W12 345 67X"></div>
+<div class="field"><label for="dob-${id}">Date of birth</label><input id="dob-${id}" name="dateOfBirth" type="date" autocomplete="bday"></div></div>`
+    : '';
+  return `<div class="card" id="req-${id}"><h2>${esc(q.label)}${sent ? '<span class="tag">Sent, thank you</span>' : ''}</h2>
+<p class="meta">Asked ${esc(longDay(q.createdAt))}${sent && q.submittedAt ? `. You sent this on ${esc(longDay(q.submittedAt))}; we will check it and let you know if we need anything else` : ''}.</p>
+${rtwHelp}${files}
+<form data-request="/api/v1/document-links/${esc(token)}/requests/${id}" data-kind="${rtw ? 'rtw' : 'other'}" novalidate>
+<div class="field"><label for="f-${id}">${sent ? 'Add another photo or PDF' : 'Photo or PDF'}</label><input id="f-${id}" name="files" type="file" accept="image/*,application/pdf" multiple></div>
+${shareCode}
+<div class="field"><label for="n-${id}">Anything to add? (optional)</label><textarea id="n-${id}" name="note" maxlength="500"></textarea></div>
+<div class="row"><button class="btn btn-primary" type="submit">${sent ? 'Send more' : 'Send'}</button></div><p class="msg" role="status"></p></form></div>`;
+}
+
+function workerPage(token: string, s: Awaited<ReturnType<typeof workerPackState>>, requests: RequestWithFiles[] = []) {
   const name = s.user ? s.user.firstName : '';
   const kidDone = Boolean(s.kid?.acknowledgedAt);
   const agreementDone = Boolean(s.agreed) && !s.pending;
@@ -181,10 +217,25 @@ ${kidDone ? `${docCard(token, toAgree, 'Zero-Hours Employment Agreement')}
     ? `<div class="card"><h2>Assignment confirmations</h2><ul class="list">${s.confirmations.map((c) => `<li><a href="/d/${esc(token)}/doc/${esc(c.id)}" target="_blank" rel="noopener">${esc(c.booking ? `${dateKey(c.booking.eventDate)} ${c.booking.shiftStart} ${c.booking.role ?? ''} ${c.booking.venue ?? ''}` : `Issued ${londonTime(c.issuedAt)}`)}</a></li>`).join('')}</ul></div>`
     : '';
 
-  return shell('Your VERGO documents', `<h1>Your employment documents</h1>
+  const packHtml = `<ol class="steps">${step('Key Information Document', kidDone, !kidDone)}${step('Employment agreement', agreementDone, kidDone && !agreementDone)}</ol>
+${kidCard}${agreementCard}${confirmations}`;
+  if (!requests.length) {
+    return shell('Your VERGO documents', `<h1>Your employment documents</h1>
 <p class="lede">Hi ${esc(name)}. Please read your Key Information Document, confirm you have received it, then read and agree your employment agreement.</p>
-<ol class="steps">${step('Key Information Document', kidDone, !kidDone)}${step('Employment agreement', agreementDone, kidDone && !agreementDone)}</ol>
-${kidCard}${agreementCard}${confirmations}`);
+${packHtml}`);
+  }
+  // Asked for documents: those first, then the contract when there is one.
+  const hasPack = Boolean(s.kid || s.pending || s.agreed);
+  const packOutstanding = Boolean((s.kid && !kidDone) || s.pending);
+  const waiting = requests.some((q) => q.status === 'REQUESTED');
+  const lede = waiting
+    ? `Please send us what is below${packOutstanding ? ', then read and agree your employment documents' : ''}. A photo from your phone is fine.`
+    : `Thank you, we have what you sent and will check it.${packOutstanding ? ' Please now read and agree your employment documents below.' : ''}`;
+  return shell('Your VERGO documents', `<h1>Your documents</h1>
+<p class="lede">Hi ${esc(name)}. ${lede}</p>
+<h2 class="section">Documents we need</h2>
+${requests.map((q) => requestCard(token, q)).join('')}
+${hasPack ? `<h2 class="section">Your employment documents</h2>${packHtml}` : ''}`);
 }
 
 function clientPage(token: string, s: Awaited<ReturnType<typeof clientTermsState>>) {
@@ -222,7 +273,10 @@ pages.get('/:token', async (req, res, next) => {
     if (!link) return res.send(expiredPage());
     noStore(res);
     await prisma.documentLink.update({ where: { id: link.id }, data: { lastOpenedAt: new Date() } });
-    if (link.kind === 'WORKER_PACK' && link.userId) return res.send(workerPage(req.params.token, await workerPackState(link.userId)));
+    if (link.kind === 'WORKER_PACK' && link.userId) {
+      const [state, requests] = await Promise.all([workerPackState(link.userId), openFor(link.userId)]);
+      return res.send(workerPage(req.params.token, state, requests));
+    }
     if (link.kind === 'CLIENT_TERMS' && link.clientId) return res.send(clientPage(req.params.token, await clientTermsState(link.clientId)));
     res.status(404).send(expiredPage());
   } catch (error) { next(error); }
@@ -281,6 +335,10 @@ api.get('/:token', handle(async (_req, res, link) => {
         kid: s.kid && { ...summarise(s.kid), acknowledgedAt: s.kid.acknowledgedAt },
         agreed: summarise(s.agreed), pending: summarise(s.pending),
         confirmations: s.confirmations.map((c) => summarise(c)),
+        requests: (await openFor(link.userId)).map((q) => ({
+          id: q.id, kind: q.kind, label: q.label, status: q.status, askedAt: q.createdAt, submittedAt: q.submittedAt,
+          files: q.files.map((f) => ({ id: f.id, fileName: f.fileName })),
+        })),
       },
     });
   }
@@ -304,6 +362,42 @@ api.post('/:token/agreement/:docId/accept', handle(async (req, res, link) => {
   }).parse(req.body);
   await acceptAgreement(link.userId, req.params.docId, body.typedName, evidence(req, link, 'Electronic agreement via secure link'), linkActor(link));
   res.json({ ok: true });
+}));
+
+/** One file for something we asked for. The page sends each file on its own, then /submit. */
+api.post('/:token/requests/:requestId/files', handle(async (req, res, link) => {
+  if (link.kind !== 'WORKER_PACK' || !link.userId) return res.status(404).json({ ok: false, error: 'Request not found' });
+  const body = z.object({
+    fileName: z.string().trim().min(1).max(255),
+    dataBase64: z.string().min(1, 'That file was empty. Try choosing it again.').max(15_000_000, 'That file is over 10MB. Try a photo instead, or a smaller PDF.'),
+  }).parse(req.body);
+  const file = await addFile(link.userId, req.params.requestId, body, linkActor(link));
+  res.status(201).json({ ok: true, data: file });
+}));
+
+/** They have sent everything for an item: tells the office. */
+api.post('/:token/requests/:requestId/submit', handle(async (req, res, link) => {
+  if (link.kind !== 'WORKER_PACK' || !link.userId) return res.status(404).json({ ok: false, error: 'Request not found' });
+  const body = z.object({
+    note: z.string().trim().max(500).optional().nullable(),
+    shareCode: z.string().trim().max(20).optional().nullable(),
+    dateOfBirth: z.union([z.literal(''), z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Give your date of birth as a date.')]).optional().nullable(),
+  }).parse(req.body ?? {});
+  const row = await submitRequest(link.userId, req.params.requestId, {
+    note: body.note || null, shareCode: body.shareCode || null, dateOfBirth: body.dateOfBirth || null,
+  }, linkActor(link));
+  const user = await prisma.user.findUnique({ where: { id: link.userId }, select: { firstName: true, lastName: true } });
+  const alert = await sendDocumentsReceivedAlert({
+    workerName: [user?.firstName, user?.lastName].filter(Boolean).join(' ') || 'A worker',
+    userId: link.userId,
+    items: [{
+      label: row.kind === 'RIGHT_TO_WORK' ? 'Right to work' : row.label,
+      files: row.files.length,
+      note: body.shareCode ? 'share code given' : body.note || null,
+    }],
+  }).catch(() => null);
+  if (!alert?.success) console.warn('[DOCUMENT REQUESTS] office alert not sent for', row.id);
+  res.json({ ok: true, data: { status: row.status } });
 }));
 
 api.post('/:token/terms/:docId/accept', handle(async (req, res, link) => {

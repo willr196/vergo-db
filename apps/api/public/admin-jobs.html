@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Jobs | VERGO Admin</title>
   <meta name="theme-color" content="#0a0a0a">
-  <link rel="icon" href="/favicon.ico">
+  <link rel="icon" href="data:,">
 <meta name="robots" content="noindex, nofollow">
   <link rel="stylesheet" href="/pages/css/admin-fonts.css">
   <link rel="stylesheet" href="/pages/css/admin-shared.css?v=13">
@@ -37,6 +37,7 @@
     .aud-tag { font-size: 11px; margin-left: 6px; padding: 1px 6px; border-radius: 999px; border: 1px solid rgba(212,175,55,.5); color: #D4AF37; }
     .aud-disabled .aud-filters, .aud-disabled .aud-tools, .aud-disabled .aud-list { opacity: .45; }
     .aud-send { display: grid; gap: 6px; margin-top: 12px; }
+    .jf-aud-list { max-height: 260px; }
     .job-scope { display: inline-block; margin-top: 4px; font-size: 12px; color: #D4AF37; }
   </style>
 </head>
@@ -235,6 +236,30 @@
             <label class="as-label" for="job-closingdate">Application deadline</label>
             <input id="job-closingdate" type="date" name="closingDate" class="as-input">
           </div>
+
+          <div class="form-group" id="jf-aud">
+            <label class="as-label">Who sees it</label>
+            <div class="aud-mode" role="radiogroup" aria-label="Who sees this job">
+              <label><input type="radio" name="audMode" value="all" checked> Everyone on the job board</label>
+              <label><input type="radio" name="audMode" value="picked"> Only staff I pick</label>
+            </div>
+            <div id="jf-aud-picker" class="d-none">
+              <div class="aud-filters">
+                <input class="as-input" id="jf-aud-search" placeholder="Name or email" aria-label="Search staff" autocomplete="off">
+                <select class="as-input" id="jf-aud-role" aria-label="Role"><option value="">Any role</option></select>
+              </div>
+              <div class="aud-tools">
+                <button type="button" class="btn btn-small btn-ghost" id="jf-aud-all">Pick everyone shown</button>
+                <button type="button" class="btn btn-small btn-ghost" id="jf-aud-none">Unpick everyone shown</button>
+              </div>
+              <div class="aud-list jf-aud-list" id="jf-aud-list"></div>
+              <div class="aud-send">
+                <label class="fs-sm" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="jf-aud-notify" checked> Email anyone newly picked (only once the job is open)</label>
+                <input class="as-input" id="jf-aud-note" maxlength="500" placeholder="A line for the email (optional)" aria-label="Note for the email">
+              </div>
+            </div>
+            <span class="text-muted fs-sm" id="jf-aud-count"></span>
+          </div>
         </div>
 
         <div class="modal-footer">
@@ -335,6 +360,7 @@
     </div>
   </div>
   <script src="/pages/js/admin-jobs-audience.js"></script>
+  <script src="/pages/js/admin-jobs-pick.js"></script>
   <script src="/pages/js/admin-jobs.js"></script>
 </body>
 </html>

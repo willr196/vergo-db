@@ -68,11 +68,10 @@
     <section class="section shell" aria-labelledby="whatwedo-heading">
       <h2 id="whatwedo-heading" class="section-label">What we do</h2>
       <ul class="link-tiles">
-        <li><a href="/hire">Hire staff</a></li>
-        <li><a href="/book-an-event">Full events</a></li>
-        <li><a href="/special-events">Seasonal</a></li>
+        <li><a href="/book">Book staff</a></li>
+        <li><a href="/hire">Staff &amp; prices</a></li>
         <li><a href="/work">Work with us</a></li>
       </ul>
     </section>
 
-    <%~ it.blocks["cta"]({ "heading": "Got a date in the diary?", "line": `${it.t.CONFIRMATION_PROMISE}`, "for": "about" }) %>
+    <%~ it.blocks["cta"]({ "heading": "Got a date in the diary?", "line": `${it.t.CONFIRMATION_PROMISE}`, }) %>

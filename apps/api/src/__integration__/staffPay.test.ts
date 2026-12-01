@@ -46,7 +46,7 @@ const daysFromToday = (n: number): string => addDays(today, n);
 
 test.beforeEach(async () => {
   await resetDatabase();
-  await prisma.$executeRawUnsafe('TRUNCATE TABLE "DocumentLink", "ClientDocument", "WorkerDocument", "DocumentTemplate", "OpsSetting", "AuditLog", "HistoricPayment", "DirectHireTracking", "OpsBookingCost", "OpsBookingSeries", "OpsBooking", "OpsRequirement", "WorkerProfile", "Applicant", "RightToWorkCheck" RESTART IDENTITY CASCADE');
+  await prisma.$executeRawUnsafe('TRUNCATE TABLE "DocumentLink", "ClientDocument", "WorkerDocument", "DocumentTemplate", "OpsSetting", "AuditLog", "HistoricPayment", "DirectHireTracking", "OpsBookingCost", "OpsBookingSeries", "OpsBooking", "OpsRequirement", "WorkerProfile", "Applicant", "RightToWorkCheck", "DocumentRequest" RESTART IDENTITY CASCADE');
 });
 
 test.after(async () => {
@@ -341,4 +341,29 @@ test('starting afresh: shifts before the pay tracking start are left out of pay,
   ok(await admin('PUT', '/settings/payTrackingStartsOn', { value: null }));
   assert.equal((await profile(jo.id)).totals.owedNow, '97.50');
   assert.equal((await admin('PUT', '/settings/payTrackingStartsOn', { value: '26/11/2026' })).statusCode, 400);
+});
+
+test('the staff list says who can be booked and why not, counts documents to check, and lists hires with no login yet', async () => {
+  const ready = await readyWorker('Ada', 13);
+  n += 1;
+  const fresh = ok(await admin('POST', '/workers', { firstName: 'Bo', lastName: 'Test', email: `bo${n}@example.com`, phone: '07700900000' }), 201);
+  await prisma.documentRequest.create({ data: { userId: fresh.id, kind: 'OTHER', label: 'A P45', requestedBy: 'will', status: 'SUBMITTED' } });
+  await prisma.documentRequest.create({ data: { userId: fresh.id, kind: 'RIGHT_TO_WORK', label: 'Proof', requestedBy: 'will' } });
+  // Hired in the pipeline, never sent a login: not on the roster.
+  const applicant = await prisma.applicant.create({ data: { firstName: 'Cy', lastName: 'Hired', email: `cy${n}@example.com` } });
+  const application = await prisma.application.create({ data: { applicantId: applicant.id, status: 'HIRED', cvKey: 'cv/none' } });
+
+  const list = ok(await admin('GET', '/staff-pay'));
+  const a = list.staff.find((s: any) => s.id === ready.id);
+  const b = list.staff.find((s: any) => s.id === fresh.id);
+  assert.equal(a.ready, true);
+  assert.deepEqual(a.missing, []);
+  assert.deepEqual(a.roles, ['Waiting staff']);
+  assert.equal(b.ready, false);
+  assert.ok(b.missing.includes('No right-to-work check recorded'), JSON.stringify(b.missing));
+  assert.equal(b.docsToCheck, 1);
+  assert.equal(b.docsWaiting, 1);
+  assert.equal(a.docsToCheck, 0);
+  assert.deepEqual(list.notOnRoster.map((h: any) => [h.applicationId, h.name]), [[application.id, 'Cy Hired']]);
+  assert.equal(list.staff.some((s: any) => s.email === `cy${n}@example.com`), false);
 });

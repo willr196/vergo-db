@@ -1,5 +1,5 @@
 /**
- * admin-pay-common.js: shared by Shifts & pay, a staff profile and the pay run.
+ * admin-pay-common.js: shared by the Staff list, a staff profile and the pay run.
  *
  * Money arrives from the API as strings ("87.00") worked out in Decimal on the
  * server. This page never multiplies a rate by hours; when it adds up a

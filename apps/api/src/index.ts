@@ -396,12 +396,13 @@ app.use('/api/v1/webhooks', webhooks);
 // template. It was 5mb for every route until November 2026. Only these routes
 // take files (base64 in JSON, or a backup as one long string), and each may
 // send what its own check allows plus the encoding. The CV upload is the only
-// public one.
+// public one; the document-link upload needs a worker's secure link token.
 const LARGE_JSON_ROUTES: Array<[string, string]> = [
   ['/api/v1/applications/direct-upload', '16mb'], // a CV up to 10MB
   ['/api/applications/direct-upload', '16mb'],
   ['/api/v1/admin/site-content/photos', '17mb'], // a 12MB photo is ~16MB encoded
   ['/api/v1/admin/right-to-work', '14mb'], // a document up to 10MB
+  ['/api/v1/document-links/:token/requests/:requestId/files', '15mb'], // a worker's document up to 10MB, through their secure link
   ['/api/v1/applications/:id/email', '5mb'], // an attachment up to 3MB
   ['/api/applications/:id/email', '5mb'],
   ['/api/v1/user/profile/avatar', '2mb'], // a photo up to 1MB
@@ -716,25 +717,25 @@ export const LEGACY_REDIRECTS: Record<string, string> = {
   '/hire-staff': '/hire',
   '/rates': '/hire',
   '/pricing': '/hire',
-  '/quote': '/hire/quote',
+  '/quote': '/book',
   '/about-us': '/about',
   '/our-story': '/about',
   '/faq': '/hire',
-  '/contact': '/hire',
+  '/contact': '/message',
   '/staff-roles': '/hire',
   '/browse-staff': '/hire',
 
   // Old per-role and per-occasion landing pages, removed 2026-08-01. The five
   // with a Phase 3 service page now land on it rather than the generic /hire;
   // the rest have no closer target than /hire.
-  '/waiting-staff-london': '/hire/waiting-staff',
-  '/temporary-bar-staff-london': '/hire/bar-staff',
-  '/kitchen-porters-london': '/hire/kitchen-porters',
-  '/wedding-staff-london': '/hire/weddings',
-  '/front-of-house-staff-london': '/hire/front-of-house',
-  '/corporate-event-staff-london': '/hire/corporate-events',
-  '/event-chefs-london': '/hire/event-chefs',
-  '/festival-staff-london': '/hire/corporate-events',
+  '/waiting-staff-london': '/hire#waiting-staff',
+  '/temporary-bar-staff-london': '/hire#bar-staff',
+  '/kitchen-porters-london': '/hire#kitchen-porters',
+  '/wedding-staff-london': '/hire',
+  '/front-of-house-staff-london': '/hire#front-of-house',
+  '/corporate-event-staff-london': '/hire',
+  '/event-chefs-london': '/hire#event-chefs',
+  '/festival-staff-london': '/hire',
   '/event-staffing-agency-london': '/hire',
   '/hospitality-staffing-agency-london': '/hire',
   '/blog/event-staffing-costs-london-2026': '/hire',
@@ -742,8 +743,8 @@ export const LEGACY_REDIRECTS: Record<string, string> = {
   // Old blog posts, all removed. Two still show in Google as "VERGO Events"
   // with £17-30 pricing; they used to answer 410, which leaves the listing up.
   '/blog/event-staffing-costs-london-2024': '/hire',
-  '/blog/how-to-hire-bartenders-london': '/hire/bar-staff',
-  '/blog/bartender-to-guest-ratio': '/hire/bar-staff',
+  '/blog/how-to-hire-bartenders-london': '/hire#bar-staff',
+  '/blog/bartender-to-guest-ratio': '/hire#bar-staff',
   '/blog/corporate-event-planning-checklist': '/hire',
   '/blog/questions-to-ask-staffing-agency': '/hire',
   '/blog/how-vergo-books-a-night': '/hire',
@@ -751,13 +752,35 @@ export const LEGACY_REDIRECTS: Record<string, string> = {
   '/blog/social-proof-components': '/blog',
 
   // The seasonal pages lived under /events before /special-events.
-  '/events': '/special-events',
-  '/events/halloween': '/special-events',
+  '/events': '/special-events/christmas',
+  '/events/halloween': '/special-events/christmas',
   '/events/christmas': '/special-events/christmas',
 
   // Halloween, removed 2026-10-30.
-  '/special-events/halloween': '/special-events',
-  '/blog/halloween-event-staff-london': '/special-events',
+  '/special-events/halloween': '/special-events/christmas',
+  '/blog/halloween-event-staff-london': '/special-events/christmas',
+
+  // The site cut down to one way to book, 30 Nov 2026. Every booking form
+  // became /book; full events became a section of /hire; the seasonal hub,
+  // which only listed Christmas and New Year's Eve, goes to Christmas.
+  '/enquire': '/book',
+  '/hire/quote': '/book',
+  '/book-an-event': '/hire',
+  '/special-events': '/special-events/christmas',
+
+  // The role and occasion pages, folded into /hire the same day: a role lands
+  // on its card, an occasion on the page.
+  '/hire/waiting-staff': '/hire#waiting-staff',
+  '/hire/bar-staff': '/hire#bar-staff',
+  '/hire/kitchen-porters': '/hire#kitchen-porters',
+  '/hire/front-of-house': '/hire#front-of-house',
+  '/hire/event-chefs': '/hire#event-chefs',
+  '/hire/cleaners': '/hire#cleaners',
+  '/hire/security': '/hire#security',
+  '/hire/weddings': '/hire',
+  '/hire/production-catering': '/hire',
+  '/hire/corporate-events': '/hire',
+  '/hire/private-parties': '/hire',
 
   // Worker side. /apply still shows in search describing self-employed work.
   '/apply': '/work/apply',
@@ -786,7 +809,9 @@ export const LEGACY_REDIRECTS: Record<string, string> = {
 for (const [from, to] of Object.entries(LEGACY_REDIRECTS)) {
   app.get([from, `${from}.html`], (req, res) => {
     const qs = req.originalUrl.includes('?') ? req.originalUrl.slice(req.originalUrl.indexOf('?')) : '';
-    res.redirect(301, to + qs);
+    // A target with a #section keeps the query string before the hash.
+    const hash = to.indexOf('#');
+    res.redirect(301, hash < 0 ? to + qs : to.slice(0, hash) + qs + to.slice(hash));
   });
 }
 
@@ -964,22 +989,16 @@ app.use(express.static(publicDir, {
       // no-cache still caches; it just revalidates, and the ETag makes that a 304.
       res.setHeader('Cache-Control', 'public, no-cache');
     } else if (filePath.match(/\.(png|jpg|jpeg|gif|ico|svg|webp|woff|woff2)$/)) {
-      // The brand set is replaced in place under fixed names, so it has the same
-      // problem the stylesheets had above: when the V mark landed, returning
-      // visitors kept the old favicon and touch icon for a week. Photographs are
+      // The share cards (images/og) are rebuilt in place under fixed names by
+      // design/brand/build-brand.js when a page's wording changes, so they
+      // revalidate, as the stylesheets above do: a long max-age once kept the
+      // old favicon on returning visitors' tabs for a week. Photographs are
       // never swapped like that, so they keep the long max-age. A new cut of a
-      // font would get a new file name, so fonts are cached for a year. The
-      // share cards (images/og) are rebuilt in place too, by
-      // design/brand/build-brand.js, when the logo or a page's wording changes.
-      const isBrandAsset =
-        rel === 'favicon.ico' ||
-        rel === 'apple-touch-icon.png' ||
-        rel === 'logo.png' ||
-        rel.startsWith('images/icons/') ||
-        rel.startsWith('images/og/');
+      // font would get a new file name, so fonts are cached for a year.
+      const isShareCard = rel.startsWith('images/og/');
       res.setHeader(
         'Cache-Control',
-        isBrandAsset ? 'public, no-cache'
+        isShareCard ? 'public, no-cache'
           : rel.startsWith('fonts/') ? 'public, max-age=31536000, immutable'
           : 'public, max-age=604800'
       );

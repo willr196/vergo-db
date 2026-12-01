@@ -59,7 +59,7 @@
 
     var notices = [];
     if (run.trackingStartsOn && run.trackingStartsOn > run.weekStart) {
-      notices.push('<div class="pay-notice">Pay counts shifts from <strong>' + P.day(run.trackingStartsOn) + '</strong>, so shifts before it are not in this run. Change it on <a href="/admin-staff-pay">Shifts &amp; pay</a>.</div>');
+      notices.push('<div class="pay-notice">Pay counts shifts from <strong>' + P.day(run.trackingStartsOn) + '</strong>, so shifts before it are not in this run. Change it on <a href="/admin-staff-pay">Staff</a>.</div>');
     }
     if (run.awaitingTimesheet.length) {
       notices.push('<div class="pay-notice"><strong>Waiting on timesheets:</strong> '

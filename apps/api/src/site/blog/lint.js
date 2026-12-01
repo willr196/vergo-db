@@ -47,7 +47,7 @@ const CAVEAT_PATTERN = /correct for 2026\/27/i;
 const GOV_UK_PATTERN = /https:\/\/(www\.)?gov\.uk\//i;
 
 // The two required internal links.
-const INTERNAL_LINK_PATTERN = /\]\((\/hire(?:\/quote)?)\)/g;
+const INTERNAL_LINK_PATTERN = /\]\((\/hire|\/book)\)/g;
 
 function countWords(text) {
   return text.split(/\s+/).filter(Boolean).length;
@@ -104,7 +104,7 @@ function lintPost(post, rawBody) {
 
   const internalLinks = [...rawBody.matchAll(INTERNAL_LINK_PATTERN)];
   if (internalLinks.length < 2) {
-    add(errors, `needs two internal links to /hire or /hire/quote (one mid-post, one at the end), found ${internalLinks.length}`);
+    add(errors, `needs two internal links to /hire or /book (one mid-post, one at the end), found ${internalLinks.length}`);
   } else {
     const lastLink = internalLinks[internalLinks.length - 1];
     if (lastLink.index < rawBody.length * 0.5) {

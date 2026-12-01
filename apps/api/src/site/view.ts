@@ -20,7 +20,7 @@ import type { PhotoContent, PromoContent } from './defaults';
 
 export type PartialAttrs = Record<string, string>;
 export interface PageContext {
-  /** Clean URL of the page being served: "/", "/hire/quote", "/blog/..." */
+  /** Clean URL of the page being served: "/", "/hire/weddings", "/blog/..." */
   path: string;
 }
 
@@ -51,81 +51,31 @@ export function jsonLdString(data: unknown): string {
 /* ------------------------------------------------------------- shared data */
 
 /**
- * The Hire staff dropdown: every role and occasion page, one click from any
- * page. No /special-events links here; those live under Seasonal.
+ * The header: three links and the Book staff button (header.eta), nothing
+ * folded away in a dropdown. While a season is live its page joins the header
+ * (seasonState().header).
  */
-const HIRE_MENU = [
-  {
-    heading: 'By role',
-    links: [
-      { href: '/hire/waiting-staff', label: 'Waiting staff' },
-      { href: '/hire/bar-staff', label: 'Bar staff' },
-      { href: '/hire/front-of-house', label: 'Hosts and front of house' },
-      { href: '/hire/kitchen-porters', label: 'Kitchen porters' },
-      { href: '/hire/event-chefs', label: 'Event chefs' },
-      { href: '/hire/cleaners', label: 'Event cleaners' },
-      { href: '/hire/security', label: 'Event security' },
-    ],
-  },
-  {
-    heading: 'By occasion',
-    links: [
-      { href: '/hire/weddings', label: 'Weddings' },
-      { href: '/hire/private-parties', label: 'Private parties' },
-      { href: '/hire/corporate-events', label: 'Corporate and large events' },
-      { href: '/hire/production-catering', label: 'Film and TV catering' },
-      { href: '/birmingham', label: 'Event staff in Birmingham' },
-    ],
-  },
-];
-
-/**
- * The Seasonal dropdown: one page per season, then the hub (/special-events).
- * The pages stay up all year (out of season they book next year's), so the
- * menu is permanent; the item takes the accent while a season's promo is live.
- */
-const SEASONAL_MENU = [
-  {
-    heading: 'This season',
-    links: [
-      { href: '/special-events/christmas', label: 'Christmas' },
-      { href: '/special-events/new-years-eve', label: 'New Year’s Eve' },
-    ],
-  },
-];
-
-/**
- * The Work for us dropdown. Staff login lives here rather than in the header
- * bar, so a client booking staff doesn't have it in front of them.
- */
-const WORK_MENU = [
-  {
-    heading: 'Work with VERGO',
-    links: [
-      { href: '/work/apply', label: 'Apply to join' },
-      { href: '/staff/login', label: 'Staff login' },
-    ],
-  },
-];
-
 interface NavItem {
   href: string;
   label: string;
   match: (p: string) => boolean;
-  menu?: typeof HIRE_MENU;
-  /** The menu's last link, to the item's own page. */
-  allLabel?: string;
-  /** Takes the accent outline while a seasonal promo is live. */
-  seasonal?: boolean;
 }
 
 const NAV: NavItem[] = [
-  { href: '/hire', label: 'Hire staff', menu: HIRE_MENU, allLabel: 'All event staff and rates', match: (p: string) => p === '/hire' || (p.startsWith('/hire/') && p !== '/hire/quote') },
-  { href: '/book-an-event', label: 'Events', match: (p: string) => p === '/book-an-event' },
-  { href: '/special-events', label: 'Seasonal', menu: SEASONAL_MENU, allLabel: 'All seasonal events', seasonal: true, match: (p: string) => p === '/special-events' || p.startsWith('/special-events/') },
-  { href: '/about', label: 'About', match: (p: string) => p === '/about' },
-  { href: '/work', label: 'Work for us', menu: WORK_MENU, allLabel: 'Shifts and pay', match: (p: string) => p === '/work' || p.startsWith('/work/') || p === '/staff' || p.startsWith('/staff/') },
+  { href: '/hire', label: 'Staff & prices', match: (p: string) => p === '/hire' || p === '/birmingham' },
+  { href: '/message', label: 'Message us', match: (p: string) => p === '/message' },
+  { href: '/work', label: 'Work for us', match: (p: string) => p === '/work' || p.startsWith('/work/') || p === '/staff' || p.startsWith('/staff/') },
 ];
+
+/** The header links for a page, with the live season's page second. */
+function navFor(pagePath: string) {
+  const items = NAV.map((item) => ({ href: item.href, label: item.label, seasonal: false, current: item.match(pagePath) }));
+  const season = seasonState().header;
+  if (season) {
+    items.splice(1, 0, { href: season.href, label: season.navLabel, seasonal: true, current: pagePath === season.href });
+  }
+  return items;
+}
 
 /** Pages that don't sell a booking, so the seasonal banner stays off them. */
 function bannerAllowed(pagePath: string): boolean {
@@ -181,7 +131,6 @@ const ORIGIN = 'https://vergoltd.com';
 /** What a parent section is called in a breadcrumb trail. */
 const SECTION_NAMES: Record<string, string> = {
   '/hire': 'Hire event staff',
-  '/special-events': 'Seasonal',
   '/work': 'Work for us',
   '/blog': 'Blog',
 };
@@ -358,17 +307,7 @@ export function pageData(ctx: PageContext) {
     /** Published photos carrying a tag, in order. */
     photos: (tag: string) => content.photos.filter((ph) => ph.tags.includes(tag)),
     fillTokens: (text: string) => fillTokens(text, tokens),
-    nav: NAV.map((item) => ({
-      href: item.href,
-      label: item.label,
-      allLabel: item.allLabel || item.label,
-      seasonal: Boolean(item.seasonal),
-      current: item.match(ctx.path),
-      menu: (item.menu || []).map((group) => ({
-        heading: group.heading,
-        links: group.links.map((l) => ({ ...l, current: l.href === ctx.path })),
-      })),
-    })),
+    nav: navFor(ctx.path),
     bannerAllowed: bannerAllowed(ctx.path),
     season: seasonState(),
     /** An event page's season: it.eventSeason('christmas', 'Christmas'). */
@@ -423,28 +362,16 @@ export const VIEW_ROUTES: ViewRoute[] = [
   { path: '/legal', view: 'legal' },
   { path: '/about', view: 'about' },
   { path: '/work', view: 'work' },
-  { path: '/hire/waiting-staff', view: 'hire/waiting-staff' },
-  { path: '/hire/bar-staff', view: 'hire/bar-staff' },
-  { path: '/hire/kitchen-porters', view: 'hire/kitchen-porters' },
-  { path: '/hire/weddings', view: 'hire/weddings' },
-  { path: '/hire/production-catering', view: 'hire/production-catering' },
-  { path: '/hire/corporate-events', view: 'hire/corporate-events' },
-  { path: '/hire/cleaners', view: 'hire/cleaners' },
-  { path: '/hire/security', view: 'hire/security' },
-  { path: '/hire/front-of-house', view: 'hire/front-of-house' },
-  { path: '/hire/event-chefs', view: 'hire/event-chefs' },
-  { path: '/hire/private-parties', view: 'hire/private-parties' },
   { path: '/links', view: 'links' },
   { path: '/hire', view: 'hire' },
   { path: '/birmingham', view: 'birmingham' },
-  { path: '/special-events', view: 'special-events' },
   { path: '/special-events/christmas', view: 'special-events/christmas' },
   { path: '/special-events/new-years-eve', view: 'special-events/new-years-eve' },
-  { path: '/book-an-event', view: 'book-an-event' },
   { path: '/', view: 'index' },
-  { path: '/hire/quote', view: 'hire/quote' },
-  // The quick enquiry: noindex like the quote form, not in the sitemap.
-  { path: '/enquire', view: 'enquire' },
+  // The one booking form every button leads to. noindex, not in the sitemap.
+  { path: '/book', view: 'book' },
+  // The message box: one field to our inbox. noindex, not in the sitemap.
+  { path: '/message', view: 'message' },
   { path: '/work/apply', view: 'work/apply' },
   // Staff logins (session auth through /api/v1/user). noindex, not in the sitemap.
   { path: '/staff', view: 'staff/index' },

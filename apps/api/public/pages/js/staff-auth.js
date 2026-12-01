@@ -180,55 +180,122 @@
     return;
   }
 
-  // ── Set password (invite, reset or forced change) ─────────────────────
+  // ── Set password (invite, login link from Ops, reset or forced change) ─
   if (kind === 'set-password') {
     var query = new URLSearchParams(window.location.search);
     var token = query.get('token') || '';
     var invite = query.get('invite') === '1';
+    // A link from Ops or the roster welcome opens their profile; a forgotten
+    // password goes back to the account's front page.
+    var landing = invite ? '/staff/profile' : '/staff';
+    var heading = document.getElementById('setPasswordHeading');
+    var lede = document.getElementById('setPasswordLede');
+    var expiredMessage = 'This link has expired or has already been used. Get a new one from "Forgot your password?" on the login page, or ask us to send another.';
     // The token is a key to the account: keep it out of the address bar, the
     // history and any Referer once it has been read.
     if (token && window.history && window.history.replaceState) {
       window.history.replaceState(null, '', window.location.pathname + (invite ? '?invite=1' : ''));
     }
     if (invite) {
-      document.getElementById('setPasswordHeading').textContent = 'Set up your login';
-      document.getElementById('setPasswordLede').textContent = 'Choose a password for your VERGO staff account. At least 8 characters, and something you don\'t use anywhere else.';
+      heading.textContent = 'Set up your login';
+      lede.textContent = 'Choose a password for your VERGO staff account. At least 8 characters, and something you don\'t use anywhere else.';
     }
     if (!/^[a-f0-9]{64}$/i.test(token)) {
       busy(true);
-      show('This link is missing its code or has been cut short. Open it straight from the email, or ask for a new one from "Forgot your password?".', 'error');
+      show('This link is missing its code or has been cut short. Open it straight from the message, or ask for a new one from "Forgot your password?".', 'error');
       return;
     }
 
+    var remember = function () { return Boolean(form.elements.remember && form.elements.remember.checked); };
+    var keepButton = null;
+    var working = false;
+
+    function signedIn(r) {
+      if (r.status === 200 && r.body.ok) {
+        window.location.assign(r.body.signedIn ? landing : '/staff/login?set=1');
+        return true;
+      }
+      if (r.status === 400 && r.body && r.body.code === 'PASSWORD_NEEDED') show('Choose a password above to log in.', 'error');
+      else if (r.status === 400) show(expiredMessage, 'error');
+      else if (r.status === 429) show('Too many tries. Wait a few minutes and try again.', 'error');
+      else show('Something went wrong. Try again in a moment.', 'error');
+      return false;
+    }
+
+    function offline(label) {
+      show('Could not reach VERGO. Check your connection and try again.', 'error');
+      busy(false, label);
+      if (keepButton) keepButton.disabled = false;
+      working = false;
+    }
+
+    // Check the link before they type anything, greet them by name and show
+    // the address they log in with (a link sent by WhatsApp may be the only
+    // place they see it, and password managers save it with the password).
+    post('/api/v1/user/set-password/check', { token: token })
+      .then(function (r) {
+        if (r.status === 400) { busy(true); show(expiredMessage, 'error'); return; }
+        if (!(r.status === 200 && r.body.ok)) return;
+        var name = r.body.firstName ? String(r.body.firstName).trim() : '';
+        if (r.body.email) {
+          document.getElementById('loginEmail').value = r.body.email;
+          document.getElementById('loginEmailField').hidden = false;
+        }
+        // Only a link from Ops or the roster welcome offers to keep a password:
+        // someone who asked to reset theirs came for a new one.
+        if (invite && r.body.hasPassword) {
+          heading.textContent = name ? 'Hi ' + name + ', log in to VERGO' : 'Log in to VERGO';
+          lede.textContent = 'Choose a new password if you\'d like one, or keep the one you have.';
+          keepButton = document.createElement('button');
+          keepButton.type = 'button';
+          keepButton.className = 'btn btn-quiet btn-block';
+          keepButton.textContent = 'Keep my password and log in';
+          button.parentNode.appendChild(keepButton);
+          keepButton.addEventListener('click', function () {
+            if (working) return;
+            working = true;
+            var label = keepButton.textContent;
+            keepButton.disabled = true;
+            keepButton.textContent = 'Logging in…';
+            busy(true);
+            post('/api/v1/user/set-password/sign-in', { token: token, remember: remember() })
+              .then(function (res) {
+                if (signedIn(res)) return;
+                keepButton.textContent = label;
+                keepButton.disabled = false;
+                busy(false);
+                working = false;
+              })
+              .catch(function () { keepButton.textContent = label; offline(); });
+          });
+        } else if (name) {
+          heading.textContent = invite ? 'Hi ' + name + ', set up your login' : 'Hi ' + name + ', choose a new password';
+        }
+      })
+      // The check only shapes the page; saving still works without it.
+      .catch(function () {});
+
     form.addEventListener('submit', function (event) {
       event.preventDefault();
+      if (working) return;
       var password = form.elements.password.value;
       var confirm = form.elements.confirm.value;
       if (password.length < 8) return show('Use at least 8 characters.', 'error');
       if (password.length > 72) return show('Use 72 characters or fewer.', 'error');
       if (password !== confirm) return show('The two passwords are different. Type them again.', 'error');
 
+      working = true;
       var label = button.textContent;
       busy(true, 'Saving…');
-      post('/api/v1/user/reset-password', { token: token, password: password })
+      if (keepButton) keepButton.disabled = true;
+      post('/api/v1/user/reset-password', { token: token, password: password, signIn: true, remember: remember() })
         .then(function (r) {
-          if (r.status === 200 && r.body.ok) {
-            window.location.assign('/staff/login?set=1');
-            return;
-          }
-          if (r.status === 400) {
-            show('This link has expired or has already been used. Get a new one from "Forgot your password?".', 'error');
-          } else if (r.status === 429) {
-            show('Too many tries. Wait a few minutes and try again.', 'error');
-          } else {
-            show('Something went wrong. Try again in a moment.', 'error');
-          }
+          if (signedIn(r)) return;
           busy(false, label);
+          if (keepButton) keepButton.disabled = false;
+          working = false;
         })
-        .catch(function () {
-          show('Could not reach VERGO. Check your connection and try again.', 'error');
-          busy(false, label);
-        });
+        .catch(function () { offline(label); });
     });
   }
 })();

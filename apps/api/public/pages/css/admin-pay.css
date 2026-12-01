@@ -56,3 +56,32 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
 .pay-import-table td, .pay-import-table th { padding: 6px 8px; font-size: .82rem; vertical-align: top; }
 .pay-import-summary { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 12px; font-size: .9rem; }
 .pay-import-table .nowrap { white-space: nowrap; }
+
+/* Request documents, under the document chips on the profile */
+.pay-docs-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 10px; }
+.pay-asks-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 10px; }
+.pay-asks-head h3 { margin: 0; }
+.pay-asks { display: grid; gap: 10px; margin-bottom: 18px; }
+.pay-ask {
+  border: 1px solid var(--as-border); border-radius: 10px; padding: 12px 14px; background: rgba(255,255,255,0.02);
+  display: grid; grid-template-columns: 1fr auto; gap: 6px 14px; align-items: start;
+}
+.pay-ask.is-submitted { border-color: var(--as-gold); }
+.pay-ask.is-closed { opacity: 0.65; }
+.pay-ask-title { font-weight: 600; }
+.pay-ask-meta { color: var(--as-muted); font-size: 0.8rem; }
+.pay-ask-note { white-space: pre-wrap; font-size: 0.85rem; margin-top: 6px; padding: 6px 10px; border-left: 2px solid var(--as-border); }
+.pay-ask-files { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.pay-ask-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+@media (max-width: 640px) { .pay-ask { grid-template-columns: 1fr; } .pay-ask-actions { justify-content: flex-start; } }
+.pay-header-actions { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; margin-top: 8px; }
+@media (max-width: 640px) { .pay-header-actions { justify-content: flex-start; } }
+
+/* Staff list: the cards narrow the list; the pay-tracking date folds away */
+button.pay-kpi { text-align: left; font: inherit; color: inherit; cursor: pointer; width: 100%; }
+button.pay-kpi.is-on { outline: 2px solid var(--as-gold); outline-offset: -2px; }
+.pay-tracking { margin: 0 0 14px; font-size: 0.85rem; color: var(--as-muted); }
+.pay-tracking summary { cursor: pointer; }
+.pay-hired { margin-top: 0; margin-bottom: 16px; }
+.pay-missing { font-size: 0.8rem; color: var(--as-muted); }
+.pay-roles { font-size: 0.8rem; color: var(--as-muted); max-width: 220px; }

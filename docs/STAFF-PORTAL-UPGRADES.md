@@ -42,6 +42,9 @@ For review. Tick what to build, cross out what to skip, and add notes. Nothing h
 - ✅ Ask to be paid early (for shifts already worked): the office gets the list and an estimate, and decides
 - ✅ Ask to swap a confirmed shift, optionally naming someone; the office arranges it, and they stay booked until then
 
+**Built 26 Nov 2026 (not deployed yet)**
+- ✅ Login link: a "Login link" button on Ops > Workers and People > Staff (type the address they log in with), on each People > Staff row that has a login, and "Send login link" on a worker's Ops page. Email them the link, or make one to copy; a copied link can then be emailed from VERGO too (the same link, so the copy keeps working) or opened as a draft in your own email. An address nobody logs in with offers to add them as a worker. The page the link opens shows the address they log in with, signs them in once they choose a password, and opens their profile; someone who has signed in before may keep their password instead. Works once, for 7 days; a new link stops the old one.
+
 **Decided 18 Nov 2026 (no build needed)**
 - Premium is about the job (cocktail and silver service usually) and the owner decides who fits, so no "progress to Premium" bar
 - Staff rules are common sense, so no handbook or training pages for now

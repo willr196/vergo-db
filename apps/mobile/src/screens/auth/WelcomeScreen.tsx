@@ -28,9 +28,6 @@ export function WelcomeScreen({ navigation }: Props) {
         >
           <View style={styles.brandSection}>
             <View style={styles.logoRow}>
-              <View style={styles.logoMark}>
-                <Text style={styles.logoText}>V</Text>
-              </View>
               <View style={styles.logoCopy}>
                 <Text style={styles.brandName}>VERGO</Text>
                 <Text style={styles.brandMeta}>London & Birmingham hospitality staffing</Text>
@@ -122,24 +119,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-  },
-
-  logoMark: {
-    width: 64,
-    height: 64,
-    borderRadius: borderRadius.full,
-    borderWidth: 1,
-    borderColor: colors.primaryLine,
-    backgroundColor: colors.surfaceLight,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
-  logoText: {
-    color: colors.primary,
-    fontSize: typography.fontSize.xxl,
-    fontWeight: typography.fontWeight.heavy,
-    letterSpacing: 4,
   },
 
   logoCopy: {
