@@ -232,3 +232,106 @@ canonical; robots.txt lets the AI search crawlers in.
 - WhatsApp button hides while the cookie banner is open (it covered Accept).
 - The old number 07506 615242 survived only in `design_handoff_vergo_site/`;
   replaced there too.
+
+---
+
+## Run 1, December 2026: service pages and technical gaps
+
+Brief: `apps/api/VERGO-SEO-Run1-ClaudeCode.md` (not committed). One commit on
+`main` (Will's standing rule, over the brief's branch + PR); not deployed.
+Run 2 (case studies, enquiry fields, analytics, festival/exhibition pages) not started.
+
+### Audit
+
+Already working, verified and left alone:
+- `vergoltd.com` is canonical; `www` 301s; `vergo-app.fly.dev` serves with `X-Robots-Tag: noindex`.
+- `robots.txt` lists the sitemap and disallows /admin, /api, /login, /ops, /d/.
+  It blocks AhrefsBot, SemrushBot and MJ12bot. It has **no AI-crawler rules**
+  (GPTBot, ClaudeBot, PerplexityBot and Google-Extended all fall under `*`, so allowed). Unchanged.
+- `/sitemap.xml` is built on request; lastmod is the later of git and database edits.
+- JSON-LD: EmploymentAgency `#organization` and WebSite on `/`, Service on /hire and
+  /birmingham, a BreadcrumbList on every indexable page, all hashed into the CSP per page.
+- `LEGACY_REDIRECTS`: every entry already tested to land in one hop on a 200.
+- Titles, descriptions, canonicals, one H1 and links are checked per sitemap page (`seo.test.ts`); unknown URLs 404.
+- Prices come from `PRICING` and the rate card only.
+
+Gaps found:
+- No page per service: the role and occasion pages were folded into /hire on 30 Nov,
+  so "bar staff hire" and similar searches could only land on /hire.
+- Old URLs pointed at `/hire#bar-staff` and the like. Google drops the fragment, so they
+  counted as /hire. Those URLs are listed in the migration table below.
+- `tools/sitemap-lastmod.mjs` had no source for a `/hire/<slug>` page and would have dated it "today" on every run.
+- The breadcrumb called /hire "Hire event staff"; the header calls it "Services".
+- The homepage title led with "Plan Your Event Staff".
+
+### What changed
+
+- `src/site/servicePages.ts`: one entry per page (copy, roles, FAQs, related pages, CTA,
+  schema type, areas, owner questions); `views/pages/service.eta` draws them all;
+  `public/pages/css/service.css` (tokens only). Routes come from `VIEW_ROUTES`, so the
+  existing SEO, smoke and consistency suites cover the pages automatically.
+- Six pages: /hire/production-catering, /hire/corporate-events, /hire/bar-staff,
+  /hire/waiting-staff, /hire/kitchen-porters, /hire/regular-staff. Each has a Service
+  (provider `#organization`; Birmingham only where the page says it) and a
+  BreadcrumbList (Home › Services › page), visible too. No review or rating markup.
+- New token `{{NIGHT_UNTIL}}` ("6am", from `PRICING.afterMidnightUntilHour`) for the early-start answers.
+- Homepage: title "Event Staff Hire London & Birmingham | VERGO Staffing", new meta
+  description. The production-catering recent-work heading links to its page and looks the same until hovered.
+  Desktop 1440 screenshots before/after are byte-identical. At 390 the only difference is the lazy-loaded founder photo.
+- Sitemap: the six pages added; lastmod tool dates a service page from its config and template.
+
+### URL migration (all 301, one hop)
+
+| Old URL | Was | Now |
+| --- | --- | --- |
+| /hire/production-catering | 301 → /hire | **200** (page) |
+| /hire/corporate-events | 301 → /hire | **200** (page) |
+| /hire/bar-staff | 301 → /hire#bar-staff | **200** (page) |
+| /hire/waiting-staff | 301 → /hire#waiting-staff | **200** (page) |
+| /hire/kitchen-porters | 301 → /hire#kitchen-porters | **200** (page) |
+| /waiting-staff-london | /hire#waiting-staff | /hire/waiting-staff |
+| /temporary-bar-staff-london | /hire#bar-staff | /hire/bar-staff |
+| /kitchen-porters-london | /hire#kitchen-porters | /hire/kitchen-porters |
+| /corporate-event-staff-london | /hire | /hire/corporate-events |
+| /blog/how-to-hire-bartenders-london | /hire#bar-staff | /hire/bar-staff |
+| /blog/bartender-to-guest-ratio | /hire#bar-staff | /hire/bar-staff |
+| /blog/corporate-event-planning-checklist | /hire | /hire/corporate-events |
+
+Every other redirect, /gallery included, is unchanged. The `.html` forms of the six pages 301 to the clean URL.
+
+### Where each page is linked from
+
+- /hire: "More about …" on the waiting, bar and kitchen porter cards, and an "Also:" line
+  linking production catering, corporate events and regular staff (the hub).
+- Homepage: the "Film and TV production catering" recent-work entry → production catering.
+- /birmingham lede and the Christmas page's role links → waiting, bar, kitchen porters.
+- Between the pages: in-text links plus one "You might also need …" sentence each.
+
+### Conflicts with the brief (code rules kept)
+
+- Titles end "| VERGO Staffing", not "| VERGO" (the SEO test requires it). The brief's
+  homepage title would be 62 characters with that suffix.
+- "All staff are PAYE": `SITE_TERMS.employmentLine` says chefs and cooks may be
+  self-employed. The production catering and regular staff pages carry that line.
+- /book has no role pre-fill, so "Book staff" goes to plain /book. The planner pre-fill (`/?need=bar#plan`) already existed.
+- FAQs were capped at three; the service pages are allowed six (`SIX_FAQS`), per the brief.
+
+### For Will ([CONFIRM] comments in the pages)
+
+1. Production catering: are the cooks on that rota PAYE? If so, the page can say the short PAYE line.
+2. Bar staff: do you ever supply drinks, glassware or ice?
+3. Regular staff: public rate card or an account rate? Any contract or minimum term? Birmingham too?
+
+### Owner actions (can't be done from the code)
+
+- Verify Google Search Console and Bing Webmaster Tools; submit the sitemap in both.
+- Complete the Google Business Profile: services (match the six pages), areas (London, Birmingham), photos.
+- Ask recent clients for Google reviews.
+- Get listed in two or three event-supplier directories.
+
+### Suggested for Run 2
+
+- Case studies: the studio kitchen rota and the Mayfair reception are the strongest stories.
+- /book could take `?role=` to pre-fill a count, so "Book staff" from a service page starts on that role.
+- Front of house and chefs have /hire cards but no page; private parties and weddings still 301 to /hire.
+- The Organization could carry `hasOfferCatalog` listing the service pages.

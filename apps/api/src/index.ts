@@ -726,15 +726,15 @@ export const LEGACY_REDIRECTS: Record<string, string> = {
   '/staff-roles': '/hire',
   '/browse-staff': '/hire',
 
-  // Old per-role and per-occasion landing pages, removed 2026-08-01. The five
-  // with a Phase 3 service page now land on it rather than the generic /hire;
-  // the rest have no closer target than /hire.
-  '/waiting-staff-london': '/hire#waiting-staff',
-  '/temporary-bar-staff-london': '/hire#bar-staff',
-  '/kitchen-porters-london': '/hire#kitchen-porters',
+  // Old per-role and per-occasion landing pages, removed 2026-08-01. Those
+  // with a service page (site/servicePages.ts, SEO Run 1, Dec 2026) land on it
+  // in one hop; the rest have no closer target than /hire.
+  '/waiting-staff-london': '/hire/waiting-staff',
+  '/temporary-bar-staff-london': '/hire/bar-staff',
+  '/kitchen-porters-london': '/hire/kitchen-porters',
   '/wedding-staff-london': '/hire',
   '/front-of-house-staff-london': '/hire#front-of-house',
-  '/corporate-event-staff-london': '/hire',
+  '/corporate-event-staff-london': '/hire/corporate-events',
   '/event-chefs-london': '/hire#event-chefs',
   '/festival-staff-london': '/hire',
   '/event-staffing-agency-london': '/hire',
@@ -744,9 +744,9 @@ export const LEGACY_REDIRECTS: Record<string, string> = {
   // Old blog posts, all removed. Two still show in Google as "VERGO Events"
   // with £17-30 pricing; they used to answer 410, which leaves the listing up.
   '/blog/event-staffing-costs-london-2024': '/hire',
-  '/blog/how-to-hire-bartenders-london': '/hire#bar-staff',
-  '/blog/bartender-to-guest-ratio': '/hire#bar-staff',
-  '/blog/corporate-event-planning-checklist': '/hire',
+  '/blog/how-to-hire-bartenders-london': '/hire/bar-staff',
+  '/blog/bartender-to-guest-ratio': '/hire/bar-staff',
+  '/blog/corporate-event-planning-checklist': '/hire/corporate-events',
   '/blog/questions-to-ask-staffing-agency': '/hire',
   '/blog/how-vergo-books-a-night': '/hire',
   '/blog/what-event-staff-cost-in-london': '/hire',
@@ -770,17 +770,14 @@ export const LEGACY_REDIRECTS: Record<string, string> = {
   '/special-events': '/special-events/christmas',
 
   // The role and occasion pages, folded into /hire the same day: a role lands
-  // on its card, an occasion on the page.
-  '/hire/waiting-staff': '/hire#waiting-staff',
-  '/hire/bar-staff': '/hire#bar-staff',
-  '/hire/kitchen-porters': '/hire#kitchen-porters',
+  // on its card, an occasion on the page. Waiting staff, bar staff, kitchen
+  // porters, production catering and corporate events came back as service
+  // pages in December (site/servicePages.ts), so they serve, not redirect.
   '/hire/front-of-house': '/hire#front-of-house',
   '/hire/event-chefs': '/hire#event-chefs',
   '/hire/cleaners': '/hire#cleaners',
   '/hire/security': '/hire#security',
   '/hire/weddings': '/hire',
-  '/hire/production-catering': '/hire',
-  '/hire/corporate-events': '/hire',
   '/hire/private-parties': '/hire',
 
   // Worker side. /apply still shows in search describing self-employed work.

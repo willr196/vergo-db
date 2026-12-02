@@ -1,4 +1,4 @@
-<%/* /hire: every role on one page, what they do and what they cost, then Book staff. The role and occasion pages that used to sit under /hire/ were folded in here on 30 Nov 2026; each role keeps an id (/hire#bar-staff) the old URLs redirect to. Prices come from it.t, never typed. */%>
+<%/* /hire: every role on one page, what they do and what they cost, then Book staff. The role and occasion pages that used to sit under /hire/ were folded in here on 30 Nov 2026; each role keeps an id (/hire#bar-staff) the old URLs redirect to. Since December the roles with a service page (site/servicePages.ts) link to it, and this page is the hub for those pages. Prices come from it.t, never typed. */%>
 <% layout('/layouts/base', {
   meta: {
     "title": "Event Staff and Prices, London | VERGO Staffing",
@@ -25,10 +25,10 @@
   ]
 }) %>
 <% const roles = [
-  { id: 'waiting-staff', name: 'Waiting staff', line: 'Receptions, canapés, seated dinners and the clear-down.', price: it.t.STANDARD_RATE + '/hr' },
-  { id: 'bar-staff', name: 'Bar staff', line: 'Your drinks list, poured or made to spec. Bar set up, run and cleared.', price: it.t.STANDARD_RATE + '/hr' },
+  { id: 'waiting-staff', name: 'Waiting staff', line: 'Receptions, canapés, seated dinners and the clear-down.', price: it.t.STANDARD_RATE + '/hr', page: '/hire/waiting-staff', more: 'waiting staff' },
+  { id: 'bar-staff', name: 'Bar staff', line: 'Your drinks list, poured or made to spec. Bar set up, run and cleared.', price: it.t.STANDARD_RATE + '/hr', page: '/hire/bar-staff', more: 'bar staff' },
   { id: 'front-of-house', name: 'Hosts and front of house', line: 'On the door, the guest list and the cloakroom.', price: it.t.STANDARD_RATE + '/hr' },
-  { id: 'kitchen-porters', name: 'Kitchen porters', line: 'Wash-up, waste and the kitchen cleared down.', price: it.t.STANDARD_RATE + '/hr' },
+  { id: 'kitchen-porters', name: 'Kitchen porters', line: 'Wash-up, waste and the kitchen cleared down.', price: it.t.STANDARD_RATE + '/hr', page: '/hire/kitchen-porters', more: 'kitchen porters' },
   { id: 'event-chefs', name: 'Chefs', line: 'Prep and service, cooking your menu or your caterer’s.', price: 'From ' + it.t.CHEF_FROM_RATE + '/hr' },
   { id: 'cleaners', name: 'Cleaners', line: 'Before, during and after. Toilets, floors and bins, venue handed back.', price: 'Priced per booking' },
   { id: 'security', name: 'Security', line: 'SIA-licensed door staff. Entry, ID checks, guests out safely.', price: 'Priced per booking' },
@@ -49,9 +49,13 @@
           <p class="guarantee-label"><%~ r.price %></p>
           <h3><%= r.name %></h3>
           <p><%= r.line %></p>
+<% if (r.page) { %>
+          <p class="hire-more"><a href="<%= r.page %>">More about <%= r.more %> <span aria-hidden="true">→</span></a></p>
+<% } %>
         </div>
 <% }) %>
       </div>
+      <p class="hire-also">Also: staff for <a href="/hire/production-catering">production catering</a>, <a href="/hire/corporate-events">corporate events</a>, and <a href="/hire/regular-staff">regular staff for businesses</a>.</p>
     </section>
 
     <%~ it.blocks["rates"]() %>

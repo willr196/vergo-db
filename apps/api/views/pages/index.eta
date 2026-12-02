@@ -1,8 +1,8 @@
 <%/* /: the planner first (partials/planner.eta), then how it works, what we do, recent work, the founder, reviews and the closing call. No price is typed here: the planner prices through the rate card. Brief: VERGO-Codex-Brief v1.1, 1 Dec 2026. */%>
 <% layout('/layouts/base', {
   meta: {
-    "title": "Plan Your Event Staff: London & Birmingham | VERGO Staffing",
-    "description": "Tell us what you're planning and get your own Call Sheet: the team, the timings and an estimate. Event staff for London and Birmingham.",
+    "title": "Event Staff Hire London & Birmingham | VERGO Staffing",
+    "description": "Event and hospitality staff across London and Birmingham: waiting, bar, kitchen and front of house. Plan your event and get a Call Sheet with an estimate.",
     "ogImage": "/images/og/home.jpg",
     "canonical": "/"
   },
@@ -111,7 +111,8 @@
     <%~ it.blocks["season-feature"]() %>
 
 <%/* Recently on the Call Sheet: the published entries in Admin > Site content > Recent work
-     ("Service, Area" as the title, one line as the detail). Hidden below two entries: nothing is ever made up. */%>
+     ("Service, Area" as the title, one line as the detail). Hidden below two entries: nothing is ever made up.
+     An entry about a service with its own page (servicePages.ts recentWorkMatch) links to it; the link looks like the heading until hovered. */%>
 <% const work = it.proof.recentWork; %>
 <% if (work.length >= it.minRecentWork) { %>
     <section class="gr-section gr-recent" id="our-work" aria-labelledby="recent-heading">
@@ -122,10 +123,11 @@
 <% work.forEach(function (w, i) {
      const cut = w.title.lastIndexOf(',');
      const service = cut > 0 ? w.title.slice(0, cut) : w.title;
-     const area = cut > 0 ? w.title.slice(cut + 1).trim() : ''; %>
+     const area = cut > 0 ? w.title.slice(cut + 1).trim() : '';
+     const link = it.serviceLinkForWork(w.title); %>
           <li class="callsheet-strip">
             <p class="cs-strip-ref" aria-hidden="true"><%= String(i + 1).padStart(2, '0') %></p>
-            <h3 class="cs-strip-head"><%= service %><% if (area) { %> <span aria-hidden="true">·</span> <%= area %><% } %></h3>
+            <h3 class="cs-strip-head"><% if (link) { %><a class="cs-strip-link" href="<%= link %>"><% } %><%= service %><% if (area) { %> <span aria-hidden="true">·</span> <%= area %><% } %><% if (link) { %></a><% } %></h3>
             <p class="cs-strip-line"><%= w.detail %></p>
           </li>
 <% }) %>

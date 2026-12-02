@@ -695,6 +695,10 @@ p:last-child { margin-bottom: 0; }
 .guarantee-card h3 { margin: 0; font-size: 19px; }
 .guarantee-card p { margin: 10px 0 0; font-size: 18px; line-height: 1.5; color: var(--text-secondary); }
 .guarantee-card p strong { color: var(--text); font-weight: 600; }
+/* /hire: a role card's link to its service page, and the line under the cards. */
+.guarantee-card .hire-more { font-size: var(--vg-step-0); font-weight: 600; }
+.hire-also { margin: 28px 0 0; max-width: 62ch; color: var(--text-secondary); }
+.hire-also a { text-decoration: underline; text-underline-offset: 3px; }
 .guarantee-note {
   margin-top: 20px;
   color: var(--text-muted);

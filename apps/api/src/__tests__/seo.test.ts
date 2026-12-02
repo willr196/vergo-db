@@ -149,3 +149,85 @@ test('every internal link on every page lands', async () => {
     }
   }
 });
+
+/* ------------------------------------------------ service pages (SEO Run 1) */
+
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+const { SERVICE_PAGES, servicePath } = require('../site/servicePages') as typeof import('../site/servicePages');
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+const { LEGACY_REDIRECTS } = require('../index') as { LEGACY_REDIRECTS: Record<string, string> };
+
+const SERVICE_PATHS: string[] = SERVICE_PAGES.map(servicePath);
+
+function jsonLdBlocks(html: string): any[] {
+  return [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
+}
+
+/** Every key anywhere in a parsed JSON-LD value. */
+function keysIn(value: unknown, out: Set<string> = new Set()): Set<string> {
+  if (Array.isArray(value)) value.forEach((v) => keysIn(v, out));
+  else if (value && typeof value === 'object') {
+    for (const [k, v] of Object.entries(value)) {
+      out.add(k);
+      keysIn(v, out);
+    }
+  }
+  return out;
+}
+
+test('every service page is in the sitemap, and no redirected URL is', () => {
+  assert.ok(SERVICE_PATHS.length >= 6, `only ${SERVICE_PATHS.length} service pages`);
+  for (const p of SERVICE_PATHS) {
+    assert.ok(pages.has(p), `${p} is missing from the sitemap`);
+    assert.ok(!LEGACY_REDIRECTS[p], `${p} is a service page, so it can't also be a redirect`);
+  }
+  for (const from of Object.keys(LEGACY_REDIRECTS)) assert.ok(!pages.has(from), `${from} redirects, so it can't be in the sitemap`);
+});
+
+test('no page marks up reviews or ratings', () => {
+  for (const [p, html] of pages) {
+    const keys = keysIn(jsonLdBlocks(html));
+    for (const banned of ['aggregateRating', 'review', 'reviewRating']) assert.ok(!keys.has(banned), `${p}: JSON-LD carries ${banned}`);
+  }
+});
+
+test('each service page has a Service from the organisation, serving where its text says', () => {
+  for (const p of SERVICE_PATHS) {
+    const html = pages.get(p)!;
+    const service = jsonLdBlocks(html).find((b) => b['@type'] === 'Service');
+    assert.ok(service, `${p}: no Service`);
+    assert.equal(service.provider['@id'], `${ORIGIN}/#organization`, `${p}: provider`);
+    assert.equal(service.url, ORIGIN + p, `${p}: Service url`);
+    const areas = (service.areaServed as Array<{ name: string }>).map((a) => a.name);
+    assert.ok(areas.includes('London'), `${p}: areaServed should include London`);
+    // Visible text only: an owner's [CONFIRM] note is an HTML comment.
+    const main = (html.match(/<main\b[\s\S]*<\/main>/) || [''])[0].replace(/<!--[\s\S]*?-->/g, '');
+    assert.equal(areas.includes('Birmingham'), /Birmingham/.test(main), `${p}: Birmingham in areaServed only where the page says so`);
+    const trail = jsonLdBlocks(html).find((b) => b['@type'] === 'BreadcrumbList');
+    assert.deepEqual(trail.itemListElement.map((i: { name: string }) => i.name).slice(0, 2), ['Home', 'Services'], `${p}: breadcrumb`);
+    assert.match(main, /<nav class="svc-crumbs[^"]*" aria-label="Breadcrumb">/, `${p}: visible breadcrumb`);
+  }
+});
+
+test('each service page is linked from another indexable page', () => {
+  // Crawl the homepage, /hire and the service pages themselves, as served.
+  const linkedFrom = new Map<string, Set<string>>(SERVICE_PATHS.map((p) => [p, new Set<string>()]));
+  for (const source of ['/', '/hire', ...SERVICE_PATHS]) {
+    const html = pages.get(source);
+    assert.ok(html, `${source} is in the sitemap`);
+    for (const m of html!.matchAll(/<a\b[^>]*\bhref="(\/hire\/[^"#?]*)"/g)) {
+      if (m[1] !== source && linkedFrom.has(m[1])) linkedFrom.get(m[1])!.add(source);
+    }
+  }
+  for (const [p, from] of linkedFrom) assert.ok(from.size > 0, `${p} has no internal link from /, /hire or another service page`);
+  // /hire is the hub: it links to every one.
+  for (const p of SERVICE_PATHS) assert.ok(linkedFrom.get(p)!.has('/hire'), `/hire doesn't link to ${p}`);
+});
+
+test('an unknown /hire/ page is a real 404, not a soft one', async () => {
+  for (const url of ['/hire/whatever', '/hire/bar-staff-london']) {
+    const res = await fetch(base + url, { redirect: 'manual' });
+    await res.arrayBuffer();
+    assert.equal(res.status, 404, `${url} should 404`);
+  }
+});

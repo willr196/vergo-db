@@ -127,6 +127,8 @@ export function siteTokens(): Record<string, string> {
     MIN_HOURS_WORD: hoursWord(PRICING.minimumChargeHours),
     OVERRUN_MINUTES: String(PRICING.overrunBlockMinutes),
     UPLIFT_PCT: String(upliftPct),
+    /** "6am": a shift starting after midnight carries the uplift on its hours before this. */
+    NIGHT_UNTIL: formatHour(PRICING.afterMidnightUntilHour),
     NYE_UPLIFT_PCT: String(Math.round((PRICING.newYearsEveMultiplier - 1) * 100)),
     NYE_FROM: formatHour(PRICING.newYearsEveFromHour),
     SENIOR_ROLES: seniorRolesLine(),

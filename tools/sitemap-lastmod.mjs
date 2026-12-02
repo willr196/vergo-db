@@ -26,16 +26,27 @@ function git(args) {
   return execFileSync('git', args, { cwd: repo, encoding: 'utf8' }).trim();
 }
 
-function sourceFor(pagePath) {
+/** The files a page is built from. A service page (/hire/<slug>) is its entry in servicePages.ts and the shared template. */
+function sourcesFor(pagePath) {
   const page = pagePath === '/' ? 'index' : pagePath.slice(1);
   const template = path.join(apiDir, 'views', 'pages', `${page}.eta`);
-  return fs.existsSync(template) ? template : path.join(apiDir, 'public', `${page}.html`);
+  if (fs.existsSync(template)) return [template];
+  const html = path.join(apiDir, 'public', `${page}.html`);
+  if (!fs.existsSync(html) && pagePath.startsWith('/hire/')) {
+    return [path.join(apiDir, 'src', 'site', 'servicePages.ts'), path.join(apiDir, 'views', 'pages', 'service.eta')];
+  }
+  return [html];
 }
 
-function lastChanged(file) {
-  const rel = path.relative(repo, file).split(path.sep).join('/');
-  if (git(['status', '--porcelain', '--', rel])) return today;
-  return git(['log', '-1', '--format=%cs', '--', rel]) || today;
+function lastChanged(files) {
+  let latest = '';
+  for (const file of files) {
+    const rel = path.relative(repo, file).split(path.sep).join('/');
+    if (git(['status', '--porcelain', '--', rel])) return today;
+    const date = git(['log', '-1', '--format=%cs', '--', rel]) || today;
+    if (date > latest) latest = date;
+  }
+  return latest || today;
 }
 
 const source = fs.readFileSync(sitemapTs, 'utf8');
@@ -45,7 +56,7 @@ if (start < 0 || end < 0) throw new Error('PAGES:START / PAGES:END markers not f
 
 let changed = 0;
 const block = source.slice(start, end).replace(/\{ path: '([^']+)', lastmod: '([^']+)'/g, (match, pagePath, old) => {
-  const date = lastChanged(sourceFor(pagePath));
+  const date = lastChanged(sourcesFor(pagePath));
   if (date === old) return match;
   changed += 1;
   return `{ path: '${pagePath}', lastmod: '${date}'`;

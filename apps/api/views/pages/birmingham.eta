@@ -46,7 +46,7 @@
       <span class="eyebrow">Birmingham</span>
       <h1>Event staff in Birmingham</h1>
       <p class="home-slogan"><%~ it.t.SLOGAN %></p>
-      <p class="lede"><a href="/hire#waiting-staff">Waiting</a>, <a href="/hire#bar-staff">bar</a>, <a href="/hire#kitchen-porters">kitchen porters</a>, runners, hosts, <a href="/hire#cleaners">cleaners</a> and <a href="/hire#security">security</a>. Same staff standards, same rates as London.</p>
+      <p class="lede"><a href="/hire/waiting-staff">Waiting</a>, <a href="/hire/bar-staff">bar</a>, <a href="/hire/kitchen-porters">kitchen porters</a>, runners, hosts, <a href="/hire#cleaners">cleaners</a> and <a href="/hire#security">security</a>. Same staff standards, same rates as London.</p>
       <div class="btn-row">
         <a href="/book" class="btn btn-primary">Book staff</a>
       </div>

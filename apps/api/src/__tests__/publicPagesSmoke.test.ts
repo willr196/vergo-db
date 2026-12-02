@@ -95,7 +95,8 @@ test('old blog URLs still in Google redirect permanently to their closest page',
   assert.equal(res1.statusCode, 301);
   assert.equal(res1.headers.location, '/hire');
   assert.equal(res2.statusCode, 301);
-  assert.equal(res2.headers.location, '/hire#bar-staff');
+  // Bartending has its own page again (SEO Run 1, Dec 2026).
+  assert.equal(res2.headers.location, '/hire/bar-staff');
   assert.equal(res3.statusCode, 301);
   assert.equal(res3.headers.location, '/work');
 });
@@ -114,6 +115,31 @@ test('every legacy URL redirects in one hop to a page that serves', async () => 
 
     const target = await inject(app, { method: 'GET', url: to });
     assert.equal(target.statusCode, 200, `${from} redirects to ${to}, which must serve 200 rather than hop again`);
+    assert.ok(!LEGACY_REDIRECTS[to.split(/[?#]/)[0]], `${from} redirects to ${to}, which is itself a redirect`);
+  }
+});
+
+test('old service URLs land on the service pages in one hop, and the pages themselves serve', async () => {
+  const moved: Record<string, string> = {
+    '/waiting-staff-london': '/hire/waiting-staff',
+    '/temporary-bar-staff-london': '/hire/bar-staff',
+    '/kitchen-porters-london': '/hire/kitchen-porters',
+    '/corporate-event-staff-london': '/hire/corporate-events',
+    '/blog/how-to-hire-bartenders-london': '/hire/bar-staff',
+    '/blog/bartender-to-guest-ratio': '/hire/bar-staff',
+    '/blog/corporate-event-planning-checklist': '/hire/corporate-events',
+  };
+  for (const [from, to] of Object.entries(moved)) {
+    const res = await inject(app, { method: 'GET', url: from });
+    assert.equal(res.statusCode, 301, `${from} should 301`);
+    assert.equal(res.headers.location, to, `${from} should go to ${to}`);
+  }
+  for (const url of ['/hire/production-catering', '/hire/corporate-events', '/hire/bar-staff', '/hire/waiting-staff', '/hire/kitchen-porters', '/hire/regular-staff']) {
+    const res = await inject(app, { method: 'GET', url });
+    assert.equal(res.statusCode, 200, `${url} should serve`);
+    const old = await inject(app, { method: 'GET', url: `${url}.html` });
+    assert.equal(old.statusCode, 301, `${url}.html should 301`);
+    assert.equal(old.headers.location, url);
   }
 });
 

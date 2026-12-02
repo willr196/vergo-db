@@ -1,0 +1,127 @@
+/*
+ * The service pages, /hire/<slug> (views/pages/service.eta).
+ * Greenroom: the offer on green, the reading on paper, one action.
+ * Every colour and size is a --vg-* token or a vergo-site.css name; no hex.
+ */
+
+/* Breadcrumb: Home › Services › Bar staff, in the Call Sheet's mono. */
+.svc-crumbs { padding-top: clamp(20px, 3vw, 36px); }
+.svc-crumbs ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--vg-font-mono);
+  font-size: var(--vg-step--1);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.svc-crumbs li + li::before { content: "›"; content: "›" / ""; margin-right: 10px; }
+.svc-crumbs a {
+  color: var(--text-muted);
+  text-decoration: underline;
+  text-decoration-color: var(--hairline-strong);
+  text-underline-offset: 4px;
+}
+.svc-crumbs a:hover { color: var(--text); text-decoration-color: currentColor; }
+.svc-crumbs [aria-current] { color: var(--text); }
+
+/* The opening: big type, one sentence or two, one action. */
+.svc-hero { padding-block: clamp(36px, 6vw, 80px) clamp(48px, 7vw, 96px); }
+.svc-title {
+  margin: 0;
+  font-family: var(--vg-font-display);
+  font-weight: 800;
+  font-size: var(--vg-step-hero);
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+  max-width: 15ch;
+  text-wrap: balance;
+}
+.svc-intro {
+  margin: clamp(20px, 3vw, 32px) 0 0;
+  max-width: 54ch;
+  font-size: var(--vg-step-1);
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+.svc-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px 28px;
+  margin-top: clamp(28px, 4vw, 44px);
+}
+.svc-alt {
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--hairline-strong);
+  text-underline-offset: 5px;
+}
+.svc-alt:hover, .svc-alt:focus-visible { text-decoration-color: currentColor; }
+
+/* What's included: the roles as Call Sheet rows, price on the right. */
+.svc-included { padding-block: 0 clamp(56px, 8vw, 104px); }
+.svc-included > .cs-label { margin-bottom: 14px; }
+.svc-roles { list-style: none; margin: 0; padding: 0; border-bottom: 1px solid var(--hairline-soft); }
+.svc-role {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px 24px;
+  padding: 18px 0;
+  border-top: 1px solid var(--hairline-soft);
+}
+.svc-role-name { font-family: var(--vg-font-display); font-weight: 700; font-size: var(--vg-step-1); letter-spacing: -0.01em; }
+.svc-role-price {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: baseline;
+  font-family: var(--vg-font-mono);
+  font-weight: 500;
+  color: var(--accent);
+  white-space: nowrap;
+}
+.svc-role-line { grid-column: 1 / -1; max-width: 62ch; color: var(--text-secondary); }
+@media (min-width: 800px) {
+  .svc-role { grid-template-columns: minmax(200px, 17rem) 1fr auto; align-items: baseline; }
+  .svc-role-line { grid-column: 2; grid-row: 1; }
+  .svc-role-price { grid-column: 3; }
+}
+.svc-timing { margin: 26px 0 0; max-width: 62ch; }
+.svc-terms {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--vg-font-mono);
+  font-size: var(--vg-step--1);
+  color: var(--text-muted);
+}
+.svc-more { margin: 20px 0 0; font-weight: 600; }
+
+/* The reading, on paper. */
+.svc-paper { padding-block: clamp(56px, 8vw, 112px); }
+.svc-read > * { max-width: 68ch; }
+.svc-block + .svc-block { margin-top: clamp(48px, 6vw, 80px); }
+.svc-h2 {
+  margin: 0 0 18px;
+  font-family: var(--vg-font-display);
+  font-weight: 800;
+  font-size: var(--vg-step-3);
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+}
+.svc-read p a,
+.svc-intro a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.svc-checks li { color: var(--text); }
+.svc-work { padding-top: 20px; border-top: 1px solid var(--hairline); }
+.svc-read .faq-list { margin-top: 0; }
+.svc-related { margin-top: clamp(48px, 6vw, 80px); padding-top: 24px; border-top: 1px solid var(--hairline); font-size: var(--vg-step-1); }

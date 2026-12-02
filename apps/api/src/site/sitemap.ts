@@ -26,12 +26,18 @@ interface SitemapPage {
 
 // PAGES:START (tools/sitemap-lastmod.mjs rewrites the lastmod values)
 export const PAGES: SitemapPage[] = [
-  { path: '/', lastmod: '2026-12-01', changefreq: 'weekly', priority: '1.0', shows: ['testimonials', 'recentWork', 'photos', 'promos'] },
-  { path: '/hire', lastmod: '2026-12-01', changefreq: 'monthly', priority: '0.9', shows: ['testimonials'] },
-  { path: '/birmingham', lastmod: '2026-12-01', changefreq: 'monthly', priority: '0.8' },
+  { path: '/', lastmod: '2026-12-02', changefreq: 'weekly', priority: '1.0', shows: ['testimonials', 'recentWork', 'photos', 'promos'] },
+  { path: '/hire', lastmod: '2026-12-02', changefreq: 'monthly', priority: '0.9', shows: ['testimonials'] },
+  { path: '/hire/production-catering', lastmod: '2026-12-02', changefreq: 'monthly', priority: '0.8' },
+  { path: '/hire/corporate-events', lastmod: '2026-12-02', changefreq: 'monthly', priority: '0.8' },
+  { path: '/hire/bar-staff', lastmod: '2026-12-02', changefreq: 'monthly', priority: '0.8' },
+  { path: '/hire/waiting-staff', lastmod: '2026-12-02', changefreq: 'monthly', priority: '0.8' },
+  { path: '/hire/kitchen-porters', lastmod: '2026-12-02', changefreq: 'monthly', priority: '0.8' },
+  { path: '/hire/regular-staff', lastmod: '2026-12-02', changefreq: 'monthly', priority: '0.8' },
+  { path: '/birmingham', lastmod: '2026-12-02', changefreq: 'monthly', priority: '0.8' },
   { path: '/work', lastmod: '2026-11-26', changefreq: 'monthly', priority: '0.9', shows: ['faqs:work'] },
   { path: '/about', lastmod: '2026-12-01', changefreq: 'monthly', priority: '0.6' },
-  { path: '/special-events/christmas', lastmod: '2026-12-01', changefreq: 'weekly', priority: '0.9', shows: ['faqs:special-events/christmas', 'promos'] },
+  { path: '/special-events/christmas', lastmod: '2026-12-02', changefreq: 'weekly', priority: '0.9', shows: ['faqs:special-events/christmas', 'promos'] },
   { path: '/special-events/new-years-eve', lastmod: '2026-11-03', changefreq: 'weekly', priority: '0.8', shows: ['faqs:special-events/new-years-eve', 'promos'] },
   { path: '/terms', lastmod: '2026-11-22', changefreq: 'monthly', priority: '0.3' },
   { path: '/privacy', lastmod: '2026-12-01', changefreq: 'monthly', priority: '0.3' },

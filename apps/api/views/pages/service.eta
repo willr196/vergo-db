@@ -1,0 +1,155 @@
+<%/*
+  /hire/<slug>: a service page. Every word, role and question comes from the
+  page's entry in src/site/servicePages.ts; prices come from the rate card
+  through it.t, never typed. Breadcrumb, then the offer, then the reading
+  (on paper), then the one call to action. No JavaScript.
+*/%>
+<% const s = it.service;
+   const origin = 'https://vergoltd.com';
+   const f = it.fillTokens;
+   const premiumOn = it.pricing.premiumEnabled;
+   const planHref = '/?' + s.plannerQuery + '#plan';
+   const regularHref = '/message?context=Regular%20staff';
+   const priceOf = function (r) {
+     if (r.price === 'standard') return it.t.STANDARD_RATE + '/hr';
+     if (r.price === 'premium') return it.t.PREMIUM_RATE + '/hr';
+     if (r.price === 'chef') return 'From ' + it.t.CHEF_FROM_RATE + '/hr';
+     return 'Priced per booking';
+   };
+   const roles = s.roles.filter(function (k) { return k !== 'premium' || premiumOn; }).map(function (k) { return it.serviceRoles[k]; });
+   const faqs = s.faqs.filter(function (q) { return !q.premiumOnly || premiumOn; }).map(function (q) { return { question: f(q.question), answer: f(q.answer) }; });
+   const evidence = s.evidence ? it.serviceEvidence[s.evidence] : null;
+   const related = s.related.map(it.serviceBySlug).filter(Boolean);
+   const plain = function (html) { return f(html).replace(/<[^>]+>/g, ''); };
+%>
+<% layout('/layouts/base', {
+  meta: {
+    "title": s.title,
+    "description": f(s.description),
+    "ogImage": "/images/og/hire.jpg",
+    "canonical": it.path
+  },
+  styles: ["/pages/css/service.css"],
+  bodyClass: "page-service",
+  jsonLd: [
+    {
+      "@context": "https://schema.org",
+      "@type": "Service",
+      "@id": origin + it.path + "#service",
+      "name": s.h1,
+      "serviceType": s.serviceType,
+      "url": origin + it.path,
+      "description": plain(s.intro),
+      "areaServed": s.areaServed.map(function (name) { return { "@type": "City", "name": name }; }),
+      "provider": { "@id": origin + "/#organization" }
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "Home", "item": origin + "/" },
+        { "@type": "ListItem", "position": 2, "name": "Services", "item": origin + "/hire" },
+        { "@type": "ListItem", "position": 3, "name": s.crumb, "item": origin + it.path }
+      ]
+    }
+  ]
+}); %>
+<% (s.confirm || []).forEach(function (c) { %>
+    <!-- [CONFIRM: <%~ c.replace(/-{2,}/g, '-').replace(/[<>]/g, '') %>] -->
+<% }) %>
+    <nav class="svc-crumbs shell" aria-label="Breadcrumb">
+      <ol>
+        <li><a href="/">Home</a></li>
+        <li><a href="/hire">Services</a></li>
+        <li><span aria-current="page"><%= s.crumb %></span></li>
+      </ol>
+    </nav>
+
+    <section class="svc-hero shell" aria-labelledby="svc-title">
+      <h1 id="svc-title" class="svc-title"><%= s.h1 %></h1>
+      <p class="svc-intro"><%~ f(s.intro) %></p>
+      <div class="svc-actions">
+<% if (s.cta === 'regular') { %>
+        <a class="btn btn-primary btn-xl" href="<%= regularHref %>">Talk to us about regular staff <span aria-hidden="true">→</span></a>
+        <a class="svc-alt" href="<%= planHref %>">Or plan an event</a>
+<% } else { %>
+        <a class="btn btn-primary btn-xl" href="<%= planHref %>">Plan your event <span aria-hidden="true">→</span></a>
+        <a class="svc-alt" href="/book">Or book staff directly</a>
+<% } %>
+      </div>
+    </section>
+
+    <section class="svc-included shell" aria-labelledby="included-heading">
+      <h2 id="included-heading" class="cs-label">What’s included</h2>
+      <ul class="svc-roles">
+<% roles.forEach(function (r) { %>
+        <li class="svc-role">
+          <span class="svc-role-name"><%= r.name %></span>
+          <span class="svc-role-line"><%= f(r.line) %></span>
+          <span class="svc-role-price"><%= priceOf(r) %></span>
+        </li>
+<% }) %>
+      </ul>
+      <p class="svc-timing">Each person is charged for at least <%= it.t.MIN_HOURS_WORD %> hours. If the night runs over, the extra time is billed in <%= it.t.OVERRUN_MINUTES %>-minute blocks.</p>
+      <ul class="svc-terms">
+<% it.rateTerms.forEach(function (item) { %>
+        <li><%= item %></li>
+<% }) %>
+      </ul>
+      <p class="svc-more"><a href="/hire#rate">All rates and terms</a></p>
+    </section>
+
+    <div class="on-paper svc-paper">
+      <div class="shell svc-read">
+<% s.sections.forEach(function (sec, i) { %>
+        <section class="svc-block" aria-labelledby="svc-sec-<%= i %>">
+          <h2 id="svc-sec-<%= i %>" class="svc-h2"><%= sec.heading %></h2>
+<% sec.paragraphs.forEach(function (para) { %>
+          <p><%~ f(para) %></p>
+<% }) %>
+        </section>
+<% }) %>
+
+        <section class="svc-block" aria-labelledby="svc-how">
+          <h2 id="svc-how" class="svc-h2">How we work</h2>
+          <ul class="check-list svc-checks">
+            <li><%= s.employment === 'line' ? it.terms.employmentLine : it.terms.employmentShort %></li>
+            <li><%= it.terms.rosterLine %></li>
+            <li>Your dress code, not ours</li>
+            <li>Employers’ liability and public liability insurance in place</li>
+            <li>Right to work checked</li>
+            <li><%= it.terms.noShowPromise + it.terms.noShowExtra %></li>
+            <li><%= it.terms.favouritesPromise %></li>
+          </ul>
+        </section>
+
+<% if (evidence) { %>
+        <section class="svc-block" aria-labelledby="svc-work">
+          <h2 id="svc-work" class="svc-h2">Recent work</h2>
+          <div class="svc-work">
+            <h3 class="cs-strip-head"><%= evidence.heading %></h3>
+            <p class="cs-strip-line"><%= evidence.text %></p>
+          </div>
+        </section>
+<% } %>
+
+<% if (faqs.length) { %>
+        <section class="svc-block" aria-labelledby="svc-faq">
+          <h2 id="svc-faq" class="svc-h2">Questions</h2>
+          <div class="faq-list">
+            <%~ include('/partials/faq', { items: faqs, name: 'svc-faq', esc: it.esc }) %>
+          </div>
+        </section>
+<% } %>
+
+<% if (related.length) { %>
+        <p class="svc-related">You might also need <% related.forEach(function (r, i) { %><%= i === 0 ? '' : (i === related.length - 1 ? ' or ' : ', ') %><a href="<%= r.href %>"><%= r.crumb.toLowerCase() %></a><% }) %>.</p>
+<% } %>
+      </div>
+    </div>
+
+<% if (s.cta === 'regular') { %>
+    <%~ it.blocks["cta"]({ "heading": "Need people every week?", "button": "Talk to us about regular staff", "href": regularHref }) %>
+<% } else { %>
+    <%~ it.blocks["cta"]({ "heading": "Got a date?", "button": "Plan your event", "href": planHref }) %>
+<% } %>

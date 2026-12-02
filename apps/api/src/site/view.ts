@@ -7,6 +7,7 @@ import { SITE, seniorRolesLine, siteTokens } from './content';
 import { siteContent } from './store';
 import type { PhotoContent, PromoContent } from './defaults';
 import { plannerConfig } from '../config/planner-rules';
+import { SERVICE_PAGES, SERVICE_ROLES, SERVICE_EVIDENCE, servicePageFor, servicePath, serviceLinkForWork } from './servicePages';
 
 /**
  * Server-rendered public pages (Eta). Templates live in apps/api/views/:
@@ -63,7 +64,7 @@ interface NavItem {
 }
 
 const NAV: NavItem[] = [
-  { href: '/hire', label: 'Services', match: (p: string) => p === '/hire' || p === '/birmingham' },
+  { href: '/hire', label: 'Services', match: (p: string) => p === '/hire' || p.startsWith('/hire/') || p === '/birmingham' },
   // "Recently on the Call Sheet" on the homepage; listed only while it shows (navFor).
   { href: '/#our-work', label: 'Our work', match: () => false },
   { href: '/hire#rate', label: 'Prices', match: () => false },
@@ -140,7 +141,8 @@ const ORIGIN = 'https://vergoltd.com';
 
 /** What a parent section is called in a breadcrumb trail. */
 const SECTION_NAMES: Record<string, string> = {
-  '/hire': 'Hire event staff',
+  // The header calls /hire Services, so the trail does too.
+  '/hire': 'Services',
   '/work': 'Work for us',
   '/blog': 'Blog',
 };
@@ -338,6 +340,17 @@ export function pageData(ctx: PageContext) {
     jsonLdString,
     breadcrumbJsonLd,
     postalAddress,
+    /** The service page at this path (site/servicePages.ts), for views/pages/service.eta. */
+    service: servicePageFor(ctx.path),
+    serviceRoles: SERVICE_ROLES,
+    serviceEvidence: SERVICE_EVIDENCE,
+    /** A service page by slug, with its URL: for the related-pages line. */
+    serviceBySlug: (slug: string) => {
+      const page = SERVICE_PAGES.find((x) => x.slug === slug);
+      return page ? { crumb: page.crumb, href: servicePath(page) } : null;
+    },
+    /** The service page a homepage recent-work entry is about, if any. */
+    serviceLinkForWork,
   };
   const blocks: Record<string, BlockFn> = {};
   for (const [name, file] of Object.entries(BLOCKS)) {
@@ -380,6 +393,8 @@ export const VIEW_ROUTES: ViewRoute[] = [
   { path: '/birmingham', view: 'birmingham' },
   { path: '/special-events/christmas', view: 'special-events/christmas' },
   { path: '/special-events/new-years-eve', view: 'special-events/new-years-eve' },
+  // The service pages, /hire/<slug>, one template drawn from site/servicePages.ts.
+  ...SERVICE_PAGES.map((page) => ({ path: servicePath(page), view: 'service' })),
   { path: '/', view: 'index' },
   // A Call Sheet, rebuilt in the browser from its #v1... link. noindex, not in the sitemap.
   { path: '/plan', view: 'plan' },

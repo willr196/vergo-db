@@ -13,6 +13,7 @@ import { renderPublicSource } from '../lib/publicHtml';
 import { renderView, VIEW_ROUTES } from '../site/view';
 import { loadBlog, publishedPosts, renderBlogPage } from '../site/blog';
 import { specialEventCharges } from '../site/content';
+import { SERVICE_PAGES, servicePath } from '../site/servicePages';
 
 function setRequiredEnv() {
   process.env.NODE_ENV = 'test';
@@ -312,7 +313,9 @@ test('every page stays inside its word budget', () => {
 // A folded answer doesn't slow a scan, so the owner gave the four main role
 // pages six FAQs instead of three, for search depth (Nov 2026).
 // The role pages that carried six FAQs were folded into /hire on 30 Nov 2026.
-const SIX_FAQS = new Set<string>();
+// The service pages under /hire/ (SEO Run 1, Dec 2026) answer three to six buyer
+// questions each, per the owner's brief.
+const SIX_FAQS = new Set<string>(SERVICE_PAGES.map(servicePath));
 
 test('paragraphs run to two sentences at most, and FAQs to three (six on the main role pages)', () => {
   const problems: string[] = [];
