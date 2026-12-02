@@ -396,12 +396,10 @@
     } else if (name === 'city') {
       state.city = value;
     } else if (name === 'need') {
-      if (value === 'custom') { state.need = 'custom'; showMore('custom', '#pop-need-text'); refreshBlanks(); return; }
+      if (value === 'custom') { E.chooseNeed(state, 'custom', cfg); showMore('custom', '#pop-need-text'); refreshBlanks(); return; }
+      // Bar staff, waiting or kitchen puts that role on as 1; the rest keep their counts (planner-engine.js).
+      E.chooseNeed(state, value, cfg);
       var group = find(O.needs, value);
-      var keep = group ? group.roles : [];
-      // Counts for roles outside the new group go; roles the visitor added on the sheet stay.
-      if (state.need !== value) state.roles = state.roles.filter(function (r) { return keep.indexOf(r.key) !== -1 || r.addedOnSheet; });
-      state.need = value; state.needText = '';
       if (group && group.roles.length) { changed(name); openPop('need', '.pop-roles .step-btn[data-step="1"]'); return; }
     }
     changed(name);
@@ -526,8 +524,8 @@
       '<div class="sheet-head-actions"><button type="button" class="btn btn-ghost" data-edit data-fk="edit">← Edit request</button></div>');
 
     if (sentTo) {
-      h += row('sheet-sent', '<p class="sent-stamp" aria-hidden="true">Sent</p><p class="sent-thanks">Thanks, ' + esc(sentTo) + '. We\'ll confirm availability and a final price in writing.</p>' +
-        '<p class="sent-when">' + esc(cfg.terms && cfg.terms.replyTime ? 'We\'ll reply ' + cfg.terms.replyTime + '.' : 'We\'ll be in touch soon.') + '</p>');
+      h += row('sheet-sent', '<p class="sent-stamp" aria-hidden="true">Sent</p><p class="sent-thanks">Thanks, ' + esc(sentTo) + '. Your plan is with VERGO.</p>' +
+        '<p class="sent-when">We\'ll confirm availability and a final price in writing. ' + esc(cfg.terms && cfg.terms.replyTime ? 'We\'ll reply ' + cfg.terms.replyTime + '.' : 'We\'ll be in touch soon.') + '</p>');
     }
 
     // Summary: what they told us, first and biggest.
@@ -575,6 +573,31 @@
     }
     h += row('sheet-team', team);
 
+    // The figure, third: after what they told us and the team, before what is still open.
+    var est = '';
+    if (sheet.premiumEnabled && !custom) {
+      est += '<div class="cs-level" role="group" aria-label="Service level">' +
+        '<button type="button" class="cs-level-btn" data-level="standard" data-fk="lv-s" aria-pressed="' + (sheet.level === 'standard') + '">Standard</button>' +
+        '<button type="button" class="cs-level-btn" data-level="premium" data-fk="lv-p" aria-pressed="' + (sheet.level === 'premium') + '">Premium</button></div>';
+    }
+    var e = sheet.estimate;
+    if (e && e.state === 'priced') {
+      est += '<p class="cs-label">' + esc(e.label) + '</p><p class="cs-figure">' + esc(e.text) + '</p>' +
+        '<p class="cs-covers">' + esc(e.covers) + (e.excludes ? ' ' + esc(e.excludes) : '') + '</p>' +
+        e.notes.map(function (n) { return '<p class="cs-covers">' + esc(n) + '</p>'; }).join('') +
+        '<p class="cs-confirmed">Confirmed in writing by VERGO.</p>';
+    } else if (e && e.state === 'custom') {
+      est += '<p class="cs-figure cs-figure--words">We\'ll come back with ideas and a price.</p>';
+    } else if (e && e.state === 'needs_times') {
+      est += '<p class="cs-figure cs-figure--words">Add times to see an estimate.</p><p class="cs-covers">Set the call and finish above.</p>';
+    } else if (e && e.state === 'needs_counts') {
+      est += '<p class="cs-figure cs-figure--words">Set the numbers to see an estimate.</p>';
+    } else {
+      est += '<p class="cs-figure cs-figure--words">We\'ll price it with you.</p><p class="cs-covers">Add the roles and times you know, and the estimate appears here.</p>';
+    }
+    if (!cfg.rates.vatRegistered) est += '<p class="cs-quiet">No VAT charged.</p>';
+    h += row('sheet-estimate', est);
+
     // Everything else, each with its type.
     var rest = '<dl class="cs-details">';
     rest += '<div class="cs-detail"><dt>Setup and breakdown' + tags(sheet.setup.type, sheet.setup.source) + '</dt><dd>' + esc(sheet.setup.text) + '</dd></div>';
@@ -608,41 +631,17 @@
     }
     h += row('sheet-idea', idea);
 
-    // Still to confirm: one compact group.
+    // Still to confirm: one compact group, last before sending.
     if (sheet.toConfirm.length) {
       h += row('sheet-confirm', '<p class="cs-label">Still to confirm</p><ul class="cs-chips">' + sheet.toConfirm.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>');
     }
 
-    // The figure.
-    var est = '';
-    if (sheet.premiumEnabled && !custom) {
-      est += '<div class="cs-level" role="group" aria-label="Service level">' +
-        '<button type="button" class="cs-level-btn" data-level="standard" data-fk="lv-s" aria-pressed="' + (sheet.level === 'standard') + '">Standard</button>' +
-        '<button type="button" class="cs-level-btn" data-level="premium" data-fk="lv-p" aria-pressed="' + (sheet.level === 'premium') + '">Premium</button></div>';
-    }
-    var e = sheet.estimate;
-    if (e && e.state === 'priced') {
-      est += '<p class="cs-label">' + esc(e.label) + '</p><p class="cs-figure">' + esc(e.text) + '</p>' +
-        '<p class="cs-covers">' + esc(e.covers) + (e.excludes ? ' ' + esc(e.excludes) : '') + '</p>' +
-        e.notes.map(function (n) { return '<p class="cs-covers">' + esc(n) + '</p>'; }).join('') +
-        '<p class="cs-confirmed">Confirmed in writing by VERGO.</p>';
-    } else if (e && e.state === 'custom') {
-      est += '<p class="cs-figure cs-figure--words">We\'ll come back with ideas and a price.</p>';
-    } else if (e && e.state === 'needs_times') {
-      est += '<p class="cs-figure cs-figure--words">Add times to see an estimate.</p><p class="cs-covers">Set the call and finish above.</p>';
-    } else if (e && e.state === 'needs_counts') {
-      est += '<p class="cs-figure cs-figure--words">Set the numbers to see an estimate.</p>';
-    } else {
-      est += '<p class="cs-figure cs-figure--words">We\'ll price it with you.</p><p class="cs-covers">Add the roles and times you know, and the estimate appears here.</p>';
-    }
-    if (!cfg.rates.vatRegistered) est += '<p class="cs-quiet">No VAT charged.</p>';
-    h += row('sheet-estimate', est);
 
     h += row('sheet-disclaimer', '<p>This is a plan, not a booking. Send it and we\'ll confirm availability and a final price in writing. ' + esc((cfg.terms && cfg.terms.paymentTerms) || '') + '</p>');
 
     // Actions.
     h += row('sheet-actions',
-      (sentTo ? '' : '<button type="button" class="btn btn-primary btn-xl" data-send-open data-fk="send-open">Send booking request</button>') +
+      (sentTo ? '' : '<button type="button" class="btn btn-primary btn-xl" data-send-open data-fk="send-open">Send to VERGO</button>') +
       '<a class="btn btn-secondary" data-wa data-fk="wa" target="_blank" rel="noopener" href="#">Continue on WhatsApp</a>' +
       '<button type="button" class="btn btn-ghost" data-copy data-fk="copy">Copy link</button>' +
       (navigator.share ? '<button type="button" class="btn btn-ghost" data-share data-fk="share">Share</button>' : '') +
@@ -667,7 +666,7 @@
   function sendFormHtml() {
     var c = contact;
     return '<form class="cs-send" data-send-form novalidate>' +
-      '<h3 class="cs-section-title">Send your booking request</h3>' +
+      '<h3 class="cs-section-title">Send your plan to VERGO</h3>' +
       '<p class="cs-quiet">We reply with availability and a final price. Email or phone, whichever suits you.</p>' +
       '<div class="hp-field" aria-hidden="true"><label for="cs-website">Website</label><input id="cs-website" name="website" tabindex="-1" autocomplete="off"></div>' +
       '<div class="cs-send-grid">' +
@@ -680,7 +679,7 @@
       '</div>' +
       '<p class="cs-quiet">We use these details to reply about this event. See our <a href="/privacy">privacy policy</a>.</p>' +
       '<p class="cs-send-error" data-send-error role="alert"' + (sendError ? '' : ' hidden') + '>' + esc(sendError) + '</p>' +
-      '<button type="submit" class="btn btn-primary btn-xl" data-send-submit>' + (sending ? 'Sending…' : 'Send booking request') + '</button>' +
+      '<button type="submit" class="btn btn-primary btn-xl" data-send-submit>' + (sending ? 'Sending…' : 'Send to VERGO') + '</button>' +
       '</form>';
   }
 
@@ -860,7 +859,7 @@
           renderSheet();
           var head = $('#sheet-title', stage);
           if (head) head.focus();
-          announce('Sent. Thanks, ' + sentTo + '. We\'ll confirm availability and a final price in writing.');
+          announce('Sent to VERGO. Thanks, ' + sentTo + '. We\'ll confirm availability and a final price in writing.');
           window.scrollTo({ top: stage.getBoundingClientRect().top + window.scrollY - 80, behavior: reduced ? 'auto' : 'smooth' });
         })
         .catch(function () {
@@ -875,7 +874,7 @@
     sendError = text;
     var box = $('[data-send-error]', stage);
     var submit = $('[data-send-submit]', stage);
-    if (submit) { submit.disabled = false; submit.removeAttribute('aria-busy'); submit.textContent = 'Send booking request'; }
+    if (submit) { submit.disabled = false; submit.removeAttribute('aria-busy'); submit.textContent = 'Send to VERGO'; }
     if (box) { box.textContent = text; box.hidden = false; }
   }
 
@@ -930,9 +929,21 @@
     if (opts.instant) swap(); else playCurtain(swap);
   }
 
+  var BLANK_PROMPTS = { event: 'Choose what you\'re planning', guests: 'Choose how many guests', date: 'Choose the date', city: 'Choose where', need: 'Choose who you need' };
+
   function generate() {
     // What they picked in the native controls before this script ran (or with it slow to load).
     readNativeControls();
+    // Nothing chosen yet: the words in the sentence are only examples, so open the first picker instead of an empty sheet.
+    var open = E.blankToOpen(state);
+    if (open && blanks[open]) {
+      track('planner_prompted', { blank: open });
+      var b = blanks[open].btn;
+      if (b.getBoundingClientRect().top < 0) b.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' });
+      openPop(open);
+      announce(BLANK_PROMPTS[open]);
+      return;
+    }
     recalcNote = false;
     sharedCustom = false;
     try { history.pushState({ plan: true }, '', '/plan#' + fragment()); } catch (e) { /* ignore */ }
@@ -983,7 +994,7 @@
     if (gu && gu.value && !state.guests && find(O.guests, gu.value)) state.guests = { band: gu.value };
     if (da && da.value && !state.date) state.date = da.value;
     if (ci && ci.value && !state.city && find(O.cities, ci.value)) state.city = ci.value;
-    if (ne && ne.value && !state.need && (ne.value === 'custom' || find(O.needs, ne.value))) state.need = ne.value;
+    if (ne && ne.value && !state.need && (ne.value === 'custom' || find(O.needs, ne.value))) E.chooseNeed(state, ne.value, cfg);
   }
   function resetNativeControls() {
     ['event', 'guests', 'date', 'city', 'need'].forEach(function (n) { if (form.elements[n]) form.elements[n].value = ''; });
@@ -1003,7 +1014,7 @@
     var ci = q.get('city');
     if (ci && find(O.cities, ci)) { state.city = ci; any = true; }
     var ne = q.get('need');
-    if (ne && find(O.needs, ne)) { state.need = ne; any = true; }
+    if (ne && find(O.needs, ne)) { E.chooseNeed(state, ne, cfg); any = true; }
     return any;
   }
 
@@ -1052,8 +1063,11 @@
       // Off screen and above (scrolled past the hero), or the sheet's own buttons out of view.
       var past = sheetOpen ? !entry.isIntersecting : (!entry.isIntersecting && entry.boundingClientRect.top < 0);
       bar.hidden = !past;
-      document.body.classList.toggle('has-contact-bar', past);
-    });
+      // With a sheet open its stage keeps its own room for the bar (planner.css), so the
+      // page's length never changes as the bar comes and goes, and the last buttons can't
+      // be pushed back under it.
+      document.body.classList.toggle('has-contact-bar', past && !sheetOpen);
+    }, sheetOpen ? { rootMargin: '0px 0px -80px 0px' } : undefined);
     observer.observe(target);
   }
 
@@ -1127,7 +1141,7 @@
         e.preventDefault();
         var key = a.getAttribute('data-preset-need');
         if (sheetOpen) showSentence(false);
-        if (state.need !== key) { state.need = key; state.needText = ''; changed('need'); }
+        if (state.need !== key) { E.chooseNeed(state, key, cfg); changed('need'); }
         focusPlanner(key);
       });
     });

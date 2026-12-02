@@ -1,7 +1,8 @@
 <%/*
   The header on every public page. Call and WhatsApp are always in view: on a
   phone they sit as icons beside Menu, never inside it, because that is how
-  clients actually get in touch. Enquire goes to the planner (/#plan).
+  clients actually get in touch. Book staff is the direct route (/book); the
+  planner is the homepage itself (planner round 1, 2 Dec 2026).
   focused: the slim header on forms and the staff area (a way back, Call, WhatsApp).
 */%>
 <% const phoneIcon = '<svg class="icon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M6.6 3.5h2.6l1.4 4-2 1.3a11.5 11.5 0 0 0 6.6 6.6l1.3-2 4 1.4v2.6a2 2 0 0 1-2.2 2A16.8 16.8 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>'; %>
@@ -38,7 +39,7 @@
         <div class="nav-actions">
           <a class="nav-call" href="tel:<%= it.site.phoneE164 %>"><%~ phoneIcon %><span><%= it.site.phoneDisplay %></span></a>
           <a class="nav-whatsapp" href="<%= it.site.whatsappUrl %>" data-whatsapp target="_blank" rel="noopener"><%~ waIcon %><span>WhatsApp</span></a>
-          <a class="btn btn-primary nav-quote" href="/#plan" data-enquire>Book now</a>
+          <a class="btn btn-primary nav-quote" href="/book">Book staff</a>
         </div>
       </nav>
     </div>

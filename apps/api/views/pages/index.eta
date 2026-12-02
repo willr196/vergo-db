@@ -86,21 +86,21 @@
           <li>
             <a class="gr-service" href="/hire">
               <span class="gr-service-word">People<span class="gr-dot">.</span></span>
-              <span class="gr-service-line">Waiting, bar, chefs, kitchen porters and front of house. Book the roles, or let us build the team.</span>
+              <span class="gr-service-line"><strong class="gr-service-lead">The right people.</strong> Waiting, bar, chefs, kitchen porters and hosts. Book the roles, or let us build the team.</span>
               <span class="gr-service-go" aria-hidden="true">→</span>
             </a>
           </li>
           <li>
             <a class="gr-service" href="/?need=bar#plan" data-preset-need="bar">
               <span class="gr-service-word">Hospitality<span class="gr-dot">.</span></span>
-              <span class="gr-service-line">Private dinners, cocktail receptions and corporate events. We plan the service; you enjoy it.</span>
+              <span class="gr-service-line"><strong class="gr-service-lead">The complete service.</strong> Private dinners, cocktail receptions and corporate events. We plan the team and run the service.</span>
               <span class="gr-service-go" aria-hidden="true">→</span>
             </a>
           </li>
           <li>
             <a class="gr-service" href="/?need=performers#plan" data-preset-need="performers">
               <span class="gr-service-word">Experiences<span class="gr-dot">.</span></span>
-              <span class="gr-service-line">Themed staff, characters and seasonal events. Bring the idea, and we'll find the people.</span>
+              <span class="gr-service-line"><strong class="gr-service-lead">Something different.</strong> Themed performers, seasonal events and unusual requests. Bring the idea, and we'll find the people.</span>
               <span class="gr-service-go" aria-hidden="true">→</span>
             </a>
           </li>

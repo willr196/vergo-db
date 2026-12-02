@@ -205,9 +205,9 @@ test('the season decides the banner, the header item and the homepage section', 
     assert.equal(renderBlock('season-feature', {}, { path: '/' }), '');
     const header = renderBlock('header', {}, { path: '/' });
     assert.doesNotMatch(header, /season-banner|nav-link--season/);
-    // Out of season the header has no season link at all, just the links and Enquire.
+    // Out of season the header has no season link at all, just the links and Book staff.
     assert.doesNotMatch(header, /href="\/special-events/);
-    assert.match(header, /href="\/#plan" data-enquire>Book now</);
+    assert.match(header, /href="\/book">Book staff</);
   } finally {
     (global as any).Date = RealDate;
     Date.now = realNow;

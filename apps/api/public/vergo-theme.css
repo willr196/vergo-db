@@ -84,8 +84,11 @@
   --vg-step-2: clamp(1.375rem, 1.2rem + 0.9vw, 1.875rem);
   --vg-step-3: clamp(1.75rem, 1.4rem + 1.6vw, 2.75rem);
   --vg-step-4: clamp(2.125rem, 1.6rem + 2.6vw, 3.75rem);
-  /* The planner sentence: 28px on a phone, about 60px on a wide screen. */
-  --vg-step-hero: clamp(1.625rem, 0.95rem + 3.1vw, 4rem);
+  /* The planner sentence: as big as the screen allows while the whole sentence
+     and See my plan stay above the fold with the cookie bar up. Width sets it
+     on phones (about 33px at 390); height sets it on desktops (about 53px at
+     1280x720, 64px at 1440x900, 78px at 1920x1080). */
+  --vg-step-hero: clamp(1.75rem, min(0.6rem + 6vw, 1rem + 5.4vh), 5rem);
   /* The footer wordmark: edge to edge. */
   --vg-step-wordmark: clamp(3.5rem, 17vw, 13.5rem);
 

@@ -53,6 +53,12 @@ export interface PlannerOption {
 export interface NeedOption extends PlannerOption {
   /** The roles this need puts on the sheet for the visitor to count. Empty: "the right team". */
   roles: string[];
+  /**
+   * The one role that choosing this need puts on the sheet straight away, as
+   * 1 person the visitor asked for (they change it with the stepper). Null:
+   * nothing is added ("the right team", "a mixed team", performers).
+   */
+  adds: string | null;
 }
 
 export const PLANNER_OPTIONS = {
@@ -84,12 +90,12 @@ export const PLANNER_OPTIONS = {
     { key: 'elsewhere', phrase: 'somewhere else', label: 'Somewhere else' },
   ] as PlannerOption[],
   needs: [
-    { key: 'right_team', phrase: 'the right team', label: 'The right team', roles: [] },
-    { key: 'waiting', phrase: 'waiting and front of house staff', label: 'Waiting and front of house', roles: ['waiting', 'foh', 'runner'] },
-    { key: 'bar', phrase: 'bar staff', label: 'Bar and cocktails', roles: ['bar'] },
-    { key: 'kitchen', phrase: 'a kitchen team', label: 'Kitchen (chefs, kitchen porters)', roles: ['chef', 'kp'] },
-    { key: 'performers', phrase: 'performers', label: 'Performers and entertainment', roles: ['themed'] },
-    { key: 'mixed', phrase: 'a mixed team', label: 'A mixed team', roles: ['waiting', 'bar', 'kp'] },
+    { key: 'right_team', phrase: 'the right team', label: 'The right team', roles: [], adds: null },
+    { key: 'waiting', phrase: 'waiting and front of house staff', label: 'Waiting and front of house', roles: ['waiting', 'foh', 'runner'], adds: 'waiting' },
+    { key: 'bar', phrase: 'bar staff', label: 'Bar and cocktails', roles: ['bar'], adds: 'bar' },
+    { key: 'kitchen', phrase: 'a kitchen team', label: 'Kitchen (chefs, kitchen porters)', roles: ['chef', 'kp'], adds: 'chef' },
+    { key: 'performers', phrase: 'performers', label: 'Performers and entertainment', roles: ['themed'], adds: null },
+    { key: 'mixed', phrase: 'a mixed team', label: 'A mixed team', roles: ['waiting', 'bar', 'kp'], adds: null },
   ] as NeedOption[],
   /** The placeholders shown before anything is chosen. Never a value. */
   examples: { event: 'a Christmas party', guests: '80', date: 'Sat 19 Dec', city: 'London', need: 'the right team' },

@@ -32,17 +32,22 @@
   background: radial-gradient(60% 70% at 12% 8%, rgba(var(--vg-accent-rgb), 0.09), transparent 70%);
 }
 
+/* The entrance: big, but the sentence and See my plan always sit in the first
+   screen, cookie bar and all (checked at 390x844, 1280x720, 1440x900 and
+   1920x1080). Vertical rhythm follows the screen's height. */
 .planner-hero {
   position: relative;
   display: grid;
-  gap: 28px;
-  padding-block: clamp(28px, 6vw, 96px) clamp(32px, 6vw, 88px);
+  gap: clamp(14px, 2.4vh, 28px);
+  padding-block: clamp(20px, 4.2vh, 64px) clamp(32px, 6vw, 88px);
 }
 .planner-hero[hidden] { display: none; }
-@media (min-width: 1200px) {
+/* The call sheet preview only where it leaves the sentence a wide column. */
+@media (min-width: 1600px) {
   .planner-hero {
-    grid-template-columns: minmax(0, 1fr) 280px;
-    column-gap: 72px;
+    max-width: 1480px;
+    grid-template-columns: minmax(0, 1fr) 250px;
+    column-gap: 56px;
     align-items: start;
   }
   .planner-hero > :not(.planner-ticket) { grid-column: 1; }
@@ -73,7 +78,7 @@
   font-family: var(--vg-font-display);
   font-weight: 600;
   font-size: var(--vg-step-hero);
-  line-height: 1.22;
+  line-height: 1.2;
   letter-spacing: -0.025em;
   color: var(--vg-paper);
   text-wrap: pretty;
@@ -99,16 +104,19 @@
 .planner-form.is-enhanced .blank input,
 .planner-form.is-enhanced .blank label { display: none; }
 
-/* A blank: a soft green chip with a swap mark, so it reads as "tap to change".
-   Set: bright accent. Still an example: the same chip, dimmer, with a dashed edge. */
+/* A blank, in two states you can tell apart at a glance:
+   - chosen (.is-set): a filled green chip, bright accent text, solid underline;
+   - still an example: no fill, dim text and a dashed outline, like a placeholder.
+   Both carry the swap mark, so both read as "tap to change". The border is
+   there in both states (transparent when chosen) so choosing never shifts the line. */
 .blank-btn {
   display: inline;
   margin: 0 0.04em;
   padding: 0 0.16em 0.02em 0.18em;
-  border: 0;
+  border: max(2px, 0.04em) solid transparent;
   border-radius: 0.22em;
-  background: rgba(var(--vg-accent-rgb), 0.13);
-  box-shadow: inset 0 -0.06em 0 rgba(var(--vg-accent-rgb), 0.55);
+  background: rgba(var(--vg-accent-rgb), 0.16);
+  box-shadow: inset 0 -0.07em 0 var(--vg-accent);
   font: inherit;
   letter-spacing: inherit;
   color: var(--vg-accent);
@@ -132,16 +140,22 @@
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 4v15M3.5 15.5 7 19l3.5-3.5M17 20V5M13.5 8.5 17 5l3.5 3.5'/%3E%3C/svg%3E") center / contain no-repeat;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 4v15M3.5 15.5 7 19l3.5-3.5M17 20V5M13.5 8.5 17 5l3.5 3.5'/%3E%3C/svg%3E") center / contain no-repeat;
 }
+/* An example: about half the contrast of a chosen word (3.9:1 against 7.8:1 on green). */
 .blank-btn:not(.is-set) {
-  color: color-mix(in srgb, var(--vg-accent) 72%, var(--vg-paper));
-  background: rgba(var(--vg-accent-rgb), 0.08);
-  box-shadow: inset 0 -0.06em 0 rgba(var(--vg-accent-rgb), 0.35);
-  outline: 1px dashed rgba(var(--vg-accent-rgb), 0.38);
-  outline-offset: -1px;
+  color: color-mix(in srgb, var(--vg-accent) 60%, var(--vg-green));
+  background: transparent;
+  box-shadow: none;
+  border-style: dashed;
+  border-color: color-mix(in srgb, var(--vg-accent) 70%, var(--vg-green));
 }
+.blank-btn:not(.is-set)::after { opacity: 0.7; }
 .blank-btn:hover, .blank-btn[aria-expanded="true"] {
   background: rgba(var(--vg-accent-rgb), 0.24);
   color: var(--vg-accent);
+}
+.blank-btn:not(.is-set):hover, .blank-btn:not(.is-set)[aria-expanded="true"] {
+  background: rgba(var(--vg-accent-rgb), 0.08);
+  border-color: var(--vg-accent);
 }
 .blank-btn:focus-visible { outline: 3px solid var(--vg-focus); outline-offset: 3px; }
 /* The example blank cycling on first load: a soft fade between occasions. */
@@ -153,7 +167,7 @@
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  margin: 0 0 14px;
+  margin: 0 0 clamp(8px, 1.6vh, 16px);
   padding: 6px 12px 6px 8px;
   border: 1px solid rgba(var(--vg-accent-rgb), 0.35);
   border-radius: var(--radius-pill);
@@ -185,18 +199,17 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 18px 28px;
-  margin-top: clamp(24px, 4vw, 44px);
+  margin-top: clamp(18px, 3.2vh, 40px);
 }
-/* BOOK NOW: the biggest thing after the sentence. */
+/* See my plan: the biggest thing after the sentence. */
 .planner-go {
-  min-height: 68px;
-  min-width: 280px;
-  padding: 18px 40px;
+  min-height: 64px;
+  min-width: 260px;
+  padding: 16px 36px;
   font-family: var(--vg-font-display);
-  font-weight: 800;
-  font-size: 22px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-weight: 700;
+  font-size: var(--vg-step-2);
+  letter-spacing: -0.01em;
   box-shadow: 0 14px 40px -14px rgba(var(--vg-accent-rgb), 0.55);
 }
 .planner-go span { transition: transform 0.2s var(--vg-ease); }
@@ -234,7 +247,7 @@
 
 /* The ticket beside the sentence on wide screens: fills in as you choose. */
 .planner-ticket { display: none; }
-@media (min-width: 1200px) {
+@media (min-width: 1600px) {
   .planner-ticket:not([hidden]) {
     display: block;
     position: relative;
@@ -382,6 +395,11 @@
 
 .sheet-stage { padding-block: clamp(20px, 4vw, 56px) clamp(40px, 6vw, 96px); }
 .sheet-stage[hidden] { display: none; }
+/* On phones the Send plan bar is fixed to the bottom: the sheet keeps room under its last
+   controls (Start again, Print) so they always scroll clear of it. */
+@media (max-width: 768px) {
+  .planner-stage.has-sheet .sheet-stage { padding-bottom: calc(112px + env(safe-area-inset-bottom)); }
+}
 .sheet-shell { max-width: 960px; }
 .sheet { color: var(--vg-paper); }
 .sheet > .sheet-shell > div { padding-block: 22px; border-top: 1px solid var(--vg-line-on-green); }
@@ -414,14 +432,17 @@ em { font-style: normal; color: var(--vg-accent); }
 .sheet-head-actions { margin-top: 12px; }
 .sheet-head-actions .btn-ghost { padding-left: 0; }
 
-/* What they told us, set big. */
-.sum-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 18px 28px; margin: 0; }
-.sum-item { margin: 0; }
-.sum-item dt { margin-bottom: 4px; }
-.sum-item dd { margin: 0; font-family: var(--vg-font-display); font-weight: 600; font-size: var(--vg-step-1); line-height: 1.2; letter-spacing: -0.01em; }
-.sum-item.is-big dd { font-size: var(--vg-step-3); font-weight: 800; letter-spacing: -0.03em; }
-.sum-item--need, .sum-item--event { grid-column: span 2; }
-@media (max-width: 520px) { .sum-item--need, .sum-item--event { grid-column: 1 / -1; } }
+/* What they told us: first and biggest on the sheet. Each value takes the room it
+   needs (a band like 51–100 never runs into the date beside it). */
+.sum-grid { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 20px 44px; margin: 0; }
+.sum-item { margin: 0; min-width: 0; max-width: 100%; }
+.sum-item dt { margin-bottom: 6px; }
+.sum-item dd { margin: 0; font-family: var(--vg-font-display); font-weight: 700; font-size: var(--vg-step-2); line-height: 1.15; letter-spacing: -0.015em; }
+.sum-item.is-big dd { font-size: var(--vg-step-4); font-weight: 800; line-height: 1; letter-spacing: -0.035em; }
+/* A band ("51–100") is one value: never broken across lines. */
+.sum-item--guests dd { white-space: nowrap; }
+/* The occasion and who they need lead their own lines. */
+.sum-item--event, .sum-item--need { flex-basis: 100%; }
 .sum-empty { margin: 0 0 14px; font-size: var(--vg-step-1); max-width: 40ch; }
 
 /* Call, finish, and the one accent rule. */
@@ -508,7 +529,8 @@ em { font-style: normal; color: var(--vg-accent); }
 .cs-level { display: inline-flex; justify-self: start; margin-bottom: 18px; padding: 4px; border: 1px solid var(--vg-line-on-green-strong); border-radius: var(--radius-pill); }
 .cs-level-btn { min-height: 44px; padding: 0 18px; border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--vg-paper); font: 600 15px var(--vg-font-body); cursor: pointer; }
 .cs-level-btn[aria-pressed="true"] { background: var(--vg-paper); color: var(--vg-ink); }
-.cs-figure { margin: 0; font-family: var(--vg-font-display); font-weight: 800; font-size: clamp(44px, 9vw, 88px); line-height: 1; letter-spacing: -0.04em; }
+/* The price comes third: clear, but smaller than what they told us. */
+.cs-figure { margin: 0; font-family: var(--vg-font-display); font-weight: 800; font-size: var(--vg-step-4); line-height: 1; letter-spacing: -0.04em; }
 .cs-figure--words { font-size: var(--vg-step-2); font-weight: 600; letter-spacing: -0.02em; }
 .cs-covers { margin: 8px 0 0; color: var(--vg-sage); font-size: 15px; max-width: 62ch; }
 .cs-confirmed { margin: 10px 0 0; font-family: var(--vg-font-mono); font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--vg-accent); }
@@ -577,6 +599,7 @@ em { font-style: normal; color: var(--vg-accent); }
 .gr-service-word { min-width: 0; font-family: var(--vg-font-display); font-weight: 800; font-size: clamp(38px, 7.4vw, 76px); line-height: 0.95; letter-spacing: -0.045em; transition: color 0.2s ease; }
 .gr-dot { color: var(--vg-accent); }
 .gr-service-line { grid-column: 1; max-width: 46ch; font-size: var(--vg-step-1); line-height: 1.45; color: var(--vg-sage); }
+.gr-service-lead { display: block; margin-bottom: 2px; font-weight: 600; color: var(--vg-paper); }
 .gr-service-go { grid-column: 2; grid-row: 1 / span 2; font-size: clamp(28px, 4vw, 48px); color: var(--vg-accent); transition: transform 0.25s var(--vg-ease); }
 .gr-service:hover { color: var(--vg-paper); }
 .gr-service:hover .gr-service-word { color: var(--vg-accent); }
@@ -716,9 +739,9 @@ em { font-style: normal; color: var(--vg-accent); }
   .sheet > .sheet-shell > div { padding-block: 18px; }
   .sheet-title { font-size: clamp(34px, 11vw, 44px); }
   .sheet-strip { font-size: 12.5px; }
-  .sum-grid { grid-template-columns: 1fr 1fr; gap: 14px 18px; }
-  .sum-item dd { font-size: 19px; }
-  .sum-item.is-big dd { font-size: 30px; }
+  .sum-grid { gap: 14px 28px; }
+  .sum-item dd { font-size: 22px; }
+  .sum-item.is-big dd { font-size: 34px; }
   .sheet-times { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; align-items: end; }
   .cs-arrow { display: none; }
   .cs-time { width: 100%; min-height: 54px; padding-inline: 10px 28px; font-size: 26px; }
@@ -738,7 +761,10 @@ em { font-style: normal; color: var(--vg-accent); }
   .cs-add { display: grid; grid-template-columns: 1fr auto; }
   .cs-add .cs-label { grid-column: 1 / -1; }
   .cs-add select { width: 100%; }
-  .cs-figure { font-size: clamp(48px, 16vw, 64px); }
+  .cs-figure { font-size: clamp(40px, 12vw, 52px); }
+  /* Steppers and time pickers sized for a thumb. */
+  .step-btn { width: 48px; height: 48px; }
+  .cs-time { min-height: 58px; }
   .sheet-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .sheet-actions .btn { width: 100%; min-height: 50px; margin: 0; padding-inline: 12px; }
   .sheet-actions .btn-primary { grid-column: 1 / -1; }

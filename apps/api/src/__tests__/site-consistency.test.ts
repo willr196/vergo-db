@@ -240,7 +240,7 @@ test('every public page has the shared header and footer, with Cookie settings',
   assert.deepEqual(problems, []);
 });
 
-test('the header is flat: no dropdowns, an Enquire button to the planner, a season page only while it is live', () => {
+test('the header is flat: no dropdowns, a Book staff button to /book, a season page only while it is live', () => {
   const problems: string[] = [];
   for (const p of pages) {
     for (const header of all(p.root, (n) => n.tag === 'header' && 'data-shared-header' in n.attrs)) {
@@ -249,8 +249,8 @@ test('the header is flat: no dropdowns, an Enquire button to the planner, a seas
       if (!hasNav) continue;
       if (all(header, (n) => 'data-nav-menu' in n.attrs).length) problems.push(`${p.rel}: header has a dropdown`);
       const links = all(header, byTag('a'));
-      // Enquire opens the planner (Greenroom brief, 1 Dec 2026); /book is linked from the planner and the footer.
-      if (!links.some((a) => a.attrs.href === '/#plan')) problems.push(`${p.rel}: no Enquire button`);
+      // Book staff is the header's direct route (planner round 1, 2 Dec 2026); the homepage is the planner.
+      if (!links.some((a) => a.attrs.href === '/book' && /Book staff/.test(text(a)))) problems.push(`${p.rel}: no Book staff button`);
       const season = all(header, (n) => n.tag === 'li' && /\bnav-item--season\b/.test(n.attrs.class || ''));
       if (season.length > 1) problems.push(`${p.rel}: ${season.length} season items`);
       const inside = new Set(season.flatMap((li) => all(li, byTag('a'))));

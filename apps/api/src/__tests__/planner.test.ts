@@ -7,9 +7,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
-import { PRICING } from '../config/pricing';
+import { PRICING, SITE_TERMS } from '../config/pricing';
 import { PLANNER_RULES } from '../config/planner-rules';
 import { siteConfigScript } from '../site/render';
+import { renderView } from '../site/view';
 
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 const engine = require(path.join(process.cwd(), 'public', 'pages', 'js', 'planner-engine.js'));
@@ -234,4 +235,72 @@ test('the payload passes the quotes route\'s own schema rules', () => {
   assert.ok(payload.staffByRole.length <= 20);
   assert.ok(payload.estimatedTotal > 0);
   assert.equal(payload.honeypot, '');
+});
+
+/* ------------------------------------------- planner round 1 (2 Dec 2026) */
+
+test('an untouched sentence opens the first picker instead of an empty sheet (fix 1)', () => {
+  // Nothing chosen: every word in the sentence is an example, so See my plan opens "What you're planning".
+  assert.equal(engine.blankToOpen(state()), 'event');
+  // The examples are never values: nothing in the link, the sheet or the enquiry.
+  assert.equal(decodedLink(engine.encodeState(state())), '{}');
+  assert.equal(sheetFor().summary.length, 0);
+  // Any one blank chosen, wherever it is, and See my plan draws the sheet.
+  for (const over of [{ event: 'wedding' }, { guests: { band: '20_50' } }, { guests: { exact: 80 } }, { date: '2026-12-19' }, { date: 'tbc' }, { city: 'london' }, { need: 'right_team' }, { need: 'custom' }]) {
+    assert.equal(engine.blankToOpen(state(over)), null, JSON.stringify(over));
+  }
+});
+
+test('choosing a need that stands for one role puts that role on as 1, "you asked" (fix 4)', () => {
+  const cfg = config();
+  const pick = (key: string, from: Record<string, unknown> = {}) => engine.chooseNeed(state(from), key, cfg);
+  const roles = (s: { roles: Array<{ key: string; count: number; source: string }> }) => s.roles.map((r) => [r.key, r.count, r.source]);
+
+  assert.deepEqual(roles(pick('bar')), [['bar', 1, 'you_asked']]);
+  assert.deepEqual(roles(pick('waiting')), [['waiting', 1, 'you_asked']]);
+  assert.deepEqual(roles(pick('kitchen')), [['chef', 1, 'you_asked']]);
+  // The right team, a mixed team, performers and something different behave as before: nothing added.
+  for (const key of ['right_team', 'mixed', 'performers', 'custom']) assert.deepEqual(roles(pick(key)), [], key);
+
+  // A count the visitor already set for that need is kept, never reset to 1.
+  assert.deepEqual(roles(pick('bar', { roles: [{ key: 'bar', count: 4, source: 'you_asked' }] })), [['bar', 4, 'you_asked']]);
+  // Picking the same need again changes nothing (they may have stepped it down to 0 on purpose).
+  assert.deepEqual(roles(pick('bar', { need: 'bar', roles: [] })), []);
+  // Switching need drops the old group's counts, keeps roles added on the sheet, and adds the new role.
+  const switched = pick('bar', { need: 'kitchen', roles: [{ key: 'chef', count: 2, source: 'you_asked' }, { key: 'security', count: 1, source: 'you_asked', addedOnSheet: true }] });
+  assert.deepEqual(roles(switched), [['security', 1, 'you_asked'], ['bar', 1, 'you_asked']]);
+  // A role they removed earlier comes back when they choose it again.
+  assert.deepEqual(pick('bar', { dismissed: ['bar'] }).dismissed, []);
+  // Every role a need adds is a real role in its own group.
+  for (const n of cfg.planner.options.needs) {
+    if (n.adds) assert.ok(n.roles.includes(n.adds) && cfg.planner.roles.some((r: { key: string }) => r.key === n.adds), n.key);
+  }
+});
+
+test('bar staff, then 18:00 to 23:00: 1 bar staff and a £95 estimated subtotal at Standard (acceptance)', () => {
+  const cfg = config();
+  const s = engine.chooseNeed(state(), 'bar', cfg);
+  s.start = '18:00';
+  s.end = '23:00';
+  const sheet = engine.buildSheet(s, cfg, calc, TODAY);
+  assert.deepEqual(sheet.team.map((t: { key: string; count: number; source: string }) => [t.key, t.count, t.source]), [['bar', 1, 'you_asked']]);
+  assert.equal(sheet.level, 'standard');
+  assert.equal(sheet.estimate.label, 'Estimated subtotal');
+  assert.equal(sheet.estimate.amount, 5 * PRICING.standardRate);
+  assert.equal(sheet.estimate.text, '£95', 'at the current Standard rate');
+});
+
+test('payment terms are one value: the sheet, /hire and /book all read SITE_TERMS.paymentTerms (fix 5)', () => {
+  const original = SITE_TERMS.paymentTerms;
+  const probe = 'Probe terms: paid on the night.';
+  try {
+    // Admin > Site content writes here (site/settings.ts applySettings); every reader follows.
+    SITE_TERMS.paymentTerms = probe;
+    assert.equal(config().terms.paymentTerms, probe, 'the Call Sheet');
+    for (const view of ['hire', 'book']) {
+      assert.ok(renderView(view, { path: '/' + view }).includes(probe), `/${view}`);
+    }
+  } finally {
+    SITE_TERMS.paymentTerms = original;
+  }
 });

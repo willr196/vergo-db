@@ -107,6 +107,43 @@
     return Boolean(state.event || state.guests || state.date || state.city || state.need || (state.roles || []).length);
   }
 
+  var BLANK_ORDER = ['event', 'guests', 'date', 'city', 'need'];
+
+  /**
+   * What the main button should do. With nothing chosen in the sentence, the
+   * name of the blank to open first, so an untouched sentence (all examples)
+   * never becomes an empty sheet. With any blank chosen, null: draw the sheet.
+   */
+  function blankToOpen(state) {
+    for (var i = 0; i < BLANK_ORDER.length; i++) if (state[BLANK_ORDER[i]]) return null;
+    return BLANK_ORDER[0];
+  }
+
+  /**
+   * The visitor picks who they need (a key from options.needs, or 'custom').
+   * Counts for roles outside the new need go; roles added on the sheet stay.
+   * A need that stands for one role (its `adds`: bar staff, waiting, kitchen)
+   * puts that role on as 1 person they asked for, unless one of the need's
+   * roles is already counted. "The right team", "a mixed team" and
+   * performers add nothing. Picking the same need again changes nothing.
+   * Changes and returns `state`.
+   */
+  function chooseNeed(state, key, cfg) {
+    if (key === 'custom') { state.need = 'custom'; return state; }
+    var need = find(cfg.planner.options.needs, key);
+    if (!need || state.need === key) return state;
+    var group = need.roles || [];
+    state.roles = (state.roles || []).filter(function (r) { return group.indexOf(r.key) !== -1 || r.addedOnSheet; });
+    state.need = key;
+    state.needText = '';
+    var counted = state.roles.some(function (r) { return group.indexOf(r.key) !== -1 && r.count > 0; });
+    if (need.adds && find(cfg.planner.roles, need.adds) && !counted) {
+      state.roles.push({ key: need.adds, count: 1, source: 'you_asked' });
+      state.dismissed = (state.dismissed || []).filter(function (k) { return k !== need.adds; });
+    }
+    return state;
+  }
+
   /** The count a ratio may be worked from: an exact number, or a band's lower bound. Never a band's top. */
   function guestBasis(state) {
     if (!state.guests) return null;
@@ -495,6 +532,8 @@
     emptyState: emptyState,
     isCustom: isCustom,
     hasAnything: hasAnything,
+    blankToOpen: blankToOpen,
+    chooseNeed: chooseNeed,
     buildSheet: buildSheet,
     encodeState: encodeState,
     decodeState: decodeState,

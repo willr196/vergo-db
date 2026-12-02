@@ -299,12 +299,18 @@ p:last-child { margin-bottom: 0; }
 .nav-link:hover, .nav-link:focus-visible { color: var(--text); background: var(--hover-fill); }
 .nav-link[aria-current="page"] { color: var(--text); font-weight: 600; }
 .nav-item--season[hidden] { display: none; }
-.nav-link--season {
-  color: var(--link, var(--accent));
-  border: 1px solid var(--accent);
-  font-weight: 600;
+/* The season's page: an ordinary link with a small accent dot. Only the page
+   you're on (aria-current) looks active, the season link included. */
+.nav-link--season::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin: 0 7px 2px 0;
+  border-radius: 50%;
+  background: var(--accent);
+  vertical-align: middle;
 }
-.nav-link--season:hover, .nav-link--season:focus-visible { color: var(--link, var(--accent)); }
 /* Seasonal, while a season is live: the caret sits clear of the outline. */
 .nav-link--season + .nav-sub-toggle { margin-left: 0; }
 
@@ -459,9 +465,8 @@ p:last-child { margin-bottom: 0; }
   .nav-link:hover { background: transparent; }
   /* Directly under Hire staff on a phone. */
   .nav-links > .nav-item:first-child { order: 0; }
-  .nav-item--season { order: 1; border-bottom: 1px solid var(--hairline-soft); padding: 8px 0; }
+  .nav-item--season { order: 1; border-bottom: 1px solid var(--hairline-soft); }
   .nav-links > .nav-item:not(:first-child):not(.nav-item--season) { order: 2; }
-  .nav-link--season { display: inline-block; padding: 8px 16px; border-radius: var(--radius-pill); }
   .nav-item--menu > .nav-link--season { flex: 0 1 auto; margin-right: auto; }
   .nav-item--menu { flex-wrap: wrap; }
   .nav-item--menu > .nav-link { flex: 1; }
@@ -580,6 +585,8 @@ p:last-child { margin-bottom: 0; }
   max-width: 54ch;
   margin: 24px 0 0;
 }
+/* /book: the payment terms under the lede, from SITE_TERMS like /hire and the Call Sheet. */
+.book-terms { margin: 10px 0 0; font-size: 15px; color: var(--text-secondary); }
 
 /* Section label (mono, muted, used above section headings) */
 .section-label {

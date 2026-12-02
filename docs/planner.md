@@ -7,6 +7,15 @@ shareable plan. **Send to VERGO** posts it to the existing enquiry endpoint, so
 it lands in Admin > Inbox > Requests and the booking inbox like any other
 enquiry, with the subject "Call sheet from the website".
 
+The words in brackets are examples, never values: dimmer, with a dashed
+outline, until chosen. Pressing See my plan with nothing chosen opens the first
+picker ("Choose what you're planning") instead of an empty sheet
+(`blankToOpen` in the engine). The header's **Book staff** goes straight to
+/book for visitors who already know who they need.
+
+The payment line on the sheet is `SITE_TERMS.paymentTerms` (Admin > Site
+content > Terms), the same value that /hire's rate block and /book show.
+
 A Call Sheet is a plan, not a booking. Nothing is reserved, charged or promised
 until VERGO confirms it in writing.
 
@@ -85,8 +94,10 @@ Add an entry to the list in `PLANNER_OPTIONS` (`planner-rules.ts`):
 - `events`: `{ key, phrase, label }`. The phrase reads inside the sentence ("a
   garden party"), the label on the sheet and in the enquiry ("Garden party").
 - `guests`: bands. A key starting with a number (`'20_50'`) gives the lower bound.
-- `needs`: `{ key, phrase, label, roles }`. `roles` are the role keys the
-  visitor can count straight away.
+- `needs`: `{ key, phrase, label, roles, adds }`. `roles` are the role keys the
+  visitor can count straight away. `adds` is the one role that choosing the
+  need puts on the sheet as 1 ("you asked"): bar staff, waiting, a kitchen team
+  (chefs). Null adds nothing ("the right team", "a mixed team", performers).
 - `PLANNER_ROLES`: a new role. `pricing: 'standard'` prices it at the
   Standard or Premium rate; `'by_vergo'` reads "Priced by VERGO";
   `'assessment'` reads "We'll look at this with you".
