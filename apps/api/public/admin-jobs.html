@@ -39,6 +39,8 @@
     .aud-send { display: grid; gap: 6px; margin-top: 12px; }
     .jf-aud-list { max-height: 260px; }
     .job-scope { display: inline-block; margin-top: 4px; font-size: 12px; color: #D4AF37; }
+    th[data-sort] { cursor: pointer; user-select: none; white-space: nowrap; }
+    th[data-sort]:hover { color: #D4AF37; }
   </style>
 </head>
 <body class="as-panel">
@@ -83,20 +85,31 @@
             <option value="EXTERNAL">External jobs</option>
           </select>
         </div>
+        <div class="as-filter-group">
+          <label for="filter-board">Board</label>
+          <select id="filter-board">
+            <option value="">All jobs</option>
+            <option value="in-app">On the board: published in the app</option>
+            <option value="to-add">To add to the board: drafts, not in the app</option>
+            <option value="sched">On the Scheduling board</option>
+            <option value="not-sched">Not on the Scheduling board</option>
+          </select>
+        </div>
       </div>
+      <p id="jobs-count" class="text-muted fs-sm" style="margin:0 0 8px"></p>
 
       <!-- Table -->
       <div class="as-table-wrap">
         <table>
           <thead>
             <tr>
-              <th>Job</th>
-              <th>Company</th>
-              <th>Date</th>
-              <th>Pay</th>
-              <th>Apps</th>
-              <th>Staffed</th>
-              <th>Status</th>
+              <th data-sort="title" aria-sort="none">Job <span class="sort-icon">&#8597;</span></th>
+              <th data-sort="company" aria-sort="none">Company <span class="sort-icon">&#8597;</span></th>
+              <th data-sort="date" aria-sort="none">Date <span class="sort-icon">&#8597;</span></th>
+              <th data-sort="pay" aria-sort="none" class="hide-mobile">Pay <span class="sort-icon">&#8597;</span></th>
+              <th data-sort="apps" aria-sort="none" class="hide-mobile">Apps <span class="sort-icon">&#8597;</span></th>
+              <th data-sort="staffed" aria-sort="none">Staffed <span class="sort-icon">&#8597;</span></th>
+              <th data-sort="status" aria-sort="none">Status <span class="sort-icon">&#8597;</span></th>
               <th>Actions</th>
             </tr>
           </thead>
@@ -361,6 +374,6 @@
   </div>
   <script src="/pages/js/admin-jobs-audience.js"></script>
   <script src="/pages/js/admin-jobs-pick.js"></script>
-  <script src="/pages/js/admin-jobs.js"></script>
+  <script src="/pages/js/admin-jobs.js?v=2"></script>
 </body>
 </html>

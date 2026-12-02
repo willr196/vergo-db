@@ -170,3 +170,6 @@ a.ops-rota-shift:hover { border-color: rgba(212,175,55,0.45); }
 .ops-photo-none { display: flex; align-items: center; justify-content: center; text-align: center; font-size: 12px; color: #888; flex: none; }
 a:hover > .ops-photo, a:focus-visible > .ops-photo { border-color: #D4AF37; }
 @media (max-width: 600px) { .ops-photo { width: 80px; height: 80px; } }
+
+/* The permanent worker ID (VW-0042): monospaced so a column of them lines up. */
+.ops-ref { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.8rem; white-space: nowrap; color: #D4AF37; }

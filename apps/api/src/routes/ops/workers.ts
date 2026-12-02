@@ -8,10 +8,11 @@ import { z } from 'zod';
 import { prisma } from '../../prisma';
 import { writeAudit, actorOf, diff } from '../../ops/audit';
 import {
-  loadWorkers, loadWorker, ensureApplicant, unusablePasswordHash, WORKER_WHERE,
+  loadWorkers, loadWorker, ensureApplicant, unusablePasswordHash, WORKER_WHERE, workerRef, ensureWorkerProfile,
   type WorkerView,
 } from '../../ops/service';
 import { identityNumberIn } from '../../ops/compliance';
+import { loadOpsSettings } from '../../ops/settings';
 import { dateKey, londonDateKey } from '../../ops/time';
 import { handle, fail, ymd, optionalText, dateOnly, money } from './common';
 import { issueSetPasswordLink, hasOwnPassword, hashResetToken, setPasswordUrl } from '../../services/staffLogin';
@@ -41,7 +42,7 @@ const listQuery = z.object({
 export function filterWorkers(workers: WorkerView[], q: z.infer<typeof listQuery>) {
   const term = q.search?.trim().toLowerCase();
   return workers.filter((w) => {
-    if (term && !`${w.name} ${w.email} ${w.phone ?? ''}`.toLowerCase().includes(term)) return false;
+    if (term && !`${w.workerRef ?? ''} ${w.name} ${w.email} ${w.phone ?? ''}`.toLowerCase().includes(term)) return false;
     if (q.role && !w.roles.some((role) => role.toLowerCase() === q.role!.toLowerCase())) return false;
     if (q.ready === 'ready' && !w.readiness.ready) return false;
     if (q.ready === 'not_ready' && w.readiness.ready) return false;
@@ -79,11 +80,22 @@ r.get('/workers/candidates', handle(async (req, res) => {
         { email: { contains: search, mode: 'insensitive' } },
       ] } : {}),
     },
-    select: { id: true, firstName: true, lastName: true, email: true, phone: true },
+    select: {
+      id: true, firstName: true, lastName: true, email: true, phone: true,
+      workerProfile: { select: { workerNo: true, removedAt: true } },
+    },
     take: 25,
     orderBy: { createdAt: 'desc' },
   });
-  res.json({ ok: true, data: users });
+  // Someone removed from Ops shows here too; adding them back keeps their number.
+  res.json({
+    ok: true,
+    data: users.map(({ workerProfile, ...u }) => ({
+      ...u,
+      workerRef: workerRef(workerProfile?.workerNo),
+      removedAt: workerProfile?.removedAt ?? null,
+    })),
+  });
 }));
 
 const createWorker = z.union([
@@ -122,9 +134,53 @@ r.post('/workers', handle(async (req, res) => {
     userId = user.id;
   }
 
-  const profile = await prisma.workerProfile.upsert({ where: { userId }, create: { userId }, update: {} });
-  await writeAudit(actor, { action: 'WORKER_ADDED', entityType: 'Worker', entityId: userId, newValue: { profileId: profile.id } });
+  let { profile } = await ensureWorkerProfile(prisma, userId);
+  const removedAt = profile.removedAt;
+  if (removedAt) profile = await prisma.workerProfile.update({ where: { userId }, data: { removedAt: null, removedBy: null } });
+  await writeAudit(actor, removedAt
+    ? { action: 'WORKER_RESTORED', entityType: 'Worker', entityId: userId, oldValue: { removedAt }, newValue: { workerNo: profile.workerNo } }
+    : { action: 'WORKER_ADDED', entityType: 'Worker', entityId: userId, newValue: { profileId: profile.id, workerNo: profile.workerNo } });
   res.status(201).json({ ok: true, data: await loadWorker(userId) });
+}));
+
+/**
+ * Take someone off the Ops roster (and People > Staff). Nothing is deleted:
+ * their shifts, pay, documents and right-to-work history stay on record, the
+ * worker number stays theirs, and Add worker brings them back. Refused while
+ * they have shifts to come or pay owed, so nothing drops out of sight.
+ */
+r.post('/workers/:id/remove', handle(async (req, res) => {
+  const actor = actorOf(req);
+  const user = await prisma.user.findFirst({
+    where: { AND: [WORKER_WHERE, { id: req.params.id }] },
+    select: { id: true, firstName: true, lastName: true },
+  });
+  if (!user) fail(404, 'Worker not found');
+
+  const today = londonDateKey(new Date());
+  const start = (await loadOpsSettings()).payTrackingStartsOn;
+  const [upcoming, owed] = await Promise.all([
+    prisma.booking.count({
+      where: { staffId: user.id, status: { in: ['PENDING', 'CONFIRMED'] }, eventDate: { gte: dateOnly(today) } },
+    }),
+    prisma.booking.count({
+      where: {
+        staffId: user.id, opsBookingId: { not: null }, status: 'COMPLETED', staffPaidAt: null,
+        ...(start ? { eventDate: { gte: dateOnly(start) } } : {}),
+      },
+    }),
+  ]);
+  const name = `${user.firstName} ${user.lastName}`.trim();
+  if (upcoming) fail(409, `${name} is on ${upcoming} shift${upcoming === 1 ? '' : 's'} still to come. Take them off ${upcoming === 1 ? 'it' : 'those'} first.`);
+  if (owed) fail(409, `${name} is owed pay for ${owed} shift${owed === 1 ? '' : 's'}. Mark ${owed === 1 ? 'it' : 'them'} paid first.`);
+
+  const at = new Date();
+  await ensureWorkerProfile(prisma, user.id);
+  const profile = await prisma.workerProfile.update({
+    where: { userId: user.id }, data: { removedAt: at, removedBy: actor.slice(0, 100) },
+  });
+  await writeAudit(actor, { action: 'WORKER_REMOVED', entityType: 'Worker', entityId: user.id, newValue: { workerNo: profile.workerNo, removedAt: at } });
+  res.json({ ok: true, data: { id: user.id, workerRef: workerRef(profile.workerNo) } });
 }));
 
 // ── One worker ────────────────────────────────────────────────────────────
@@ -298,9 +354,8 @@ r.patch('/workers/:id', handle(async (req, res) => {
         profileData.pensionNotes = [before?.pensionNotes, `Opt-out evidence (${londonDateKey(new Date())}, ${actor}): ${optOutEvidence}`].filter(Boolean).join('\n');
       }
     }
-    const after = await tx.workerProfile.upsert({
-      where: { userId: user.id }, create: { userId: user.id, ...profileData }, update: profileData,
-    });
+    await ensureWorkerProfile(tx, user.id);
+    const after = await tx.workerProfile.update({ where: { userId: user.id }, data: profileData });
 
     const changes = diff((before ?? {}) as Record<string, unknown>, profileData);
     const identity: { firstName?: string; lastName?: string; email?: string; loginLinkHash?: null; loginLinkExp?: null } = {};
@@ -474,10 +529,10 @@ r.post('/workers/:id/ready-override', handle(async (req, res) => {
     fail(400, 'An override needs a reason of at least 10 characters.');
   }
   await prisma.$transaction(async (tx) => {
-    await tx.workerProfile.upsert({
+    await ensureWorkerProfile(tx, worker.id);
+    await tx.workerProfile.update({
       where: { userId: worker.id },
-      create: { userId: worker.id, readyOverride: body.active, readyOverrideReason: body.reason ?? null, readyOverrideBy: actor, readyOverrideAt: new Date() },
-      update: { readyOverride: body.active, readyOverrideReason: body.active ? body.reason ?? null : null, readyOverrideBy: actor, readyOverrideAt: new Date() },
+      data: { readyOverride: body.active, readyOverrideReason: body.active ? body.reason ?? null : null, readyOverrideBy: actor, readyOverrideAt: new Date() },
     });
     await writeAudit(actor, {
       action: body.active ? 'READY_OVERRIDE_SET' : 'READY_OVERRIDE_CLEARED',
@@ -500,10 +555,10 @@ r.post('/workers/:id/rtw-block', handle(async (req, res) => {
   if (!worker) fail(404, 'Worker not found');
   if (body.blocked && !body.reason) fail(400, 'Say why the worker is blocked.');
   await prisma.$transaction(async (tx) => {
-    await tx.workerProfile.upsert({
+    await ensureWorkerProfile(tx, worker.id);
+    await tx.workerProfile.update({
       where: { userId: worker.id },
-      create: { userId: worker.id, rtwBlocked: body.blocked, rtwBlockedReason: body.reason ?? null },
-      update: { rtwBlocked: body.blocked, rtwBlockedReason: body.blocked ? body.reason ?? null : null },
+      data: { rtwBlocked: body.blocked, rtwBlockedReason: body.blocked ? body.reason ?? null : null },
     });
     await writeAudit(actor, {
       action: 'RTW_STATUS_CHANGED', entityType: 'Worker', entityId: worker.id,

@@ -85,3 +85,6 @@ button.pay-kpi.is-on { outline: 2px solid var(--as-gold); outline-offset: -2px; 
 .pay-hired { margin-top: 0; margin-bottom: 16px; }
 .pay-missing { font-size: 0.8rem; color: var(--as-muted); }
 .pay-roles { font-size: 0.8rem; color: var(--as-muted); max-width: 220px; }
+
+/* The permanent worker ID (VW-0042). */
+.staff-ref { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.8em; color: #D4AF37; white-space: nowrap; }

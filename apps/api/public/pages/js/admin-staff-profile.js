@@ -43,7 +43,7 @@
 
   function render() {
     document.title = data.name + ' | VERGO Admin';
-    el('p-name').innerHTML = esc(data.name) + (data.activeStatus !== 'ACTIVE' ? ' <span class="badge badge-muted">' + esc(words(data.activeStatus)) + '</span>' : '');
+    el('p-name').innerHTML = esc(data.name) + (data.workerRef ? ' <span class="staff-ref" title="Permanent worker ID">' + esc(data.workerRef) + '</span>' : '') + (data.activeStatus !== 'ACTIVE' ? ' <span class="badge badge-muted">' + esc(words(data.activeStatus)) + '</span>' : '');
     var meta = [];
     if (data.email) meta.push('<a href="mailto:' + esc(data.email) + '">' + esc(data.email) + '</a>');
     if (data.phone) meta.push('<a href="tel:' + esc(data.phone.replace(/\s+/g, '')) + '">' + esc(data.phone) + '</a>');

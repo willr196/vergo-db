@@ -29,11 +29,45 @@ export const toPence = (v: Prisma.Decimal | number | null | undefined) => (v == 
 
 // ── Workers ───────────────────────────────────────────────────────────────
 
-/** Roster members, plus anyone else given an Ops profile. */
+/** Roster members, plus anyone else given an Ops profile, less anyone removed from Ops. */
 export const WORKER_WHERE: Prisma.UserWhereInput = {
   userType: 'JOB_SEEKER',
   OR: [{ staffTier: { not: null } }, { workerProfile: { isNot: null } }],
+  NOT: { workerProfile: { is: { removedAt: { not: null } } } },
 };
+
+/**
+ * A worker's profile, made with `create` if they have none yet. Never upsert a
+ * WorkerProfile: Postgres takes a number from the workerNo sequence for every
+ * INSERT ... ON CONFLICT, even one that ends up updating, so each edit would
+ * leave a gap in worker numbers.
+ */
+export async function ensureWorkerProfile(
+  db: Prisma.TransactionClient | typeof prisma,
+  userId: string,
+  create: Omit<Prisma.WorkerProfileUncheckedCreateInput, 'userId'> = {},
+) {
+  const existing = await db.workerProfile.findUnique({ where: { userId } });
+  if (existing) return { profile: existing, created: false };
+  try {
+    return { profile: await db.workerProfile.create({ data: { ...create, userId } }), created: true };
+  } catch (err) {
+    // Made by another request a moment ago.
+    if ((err as { code?: string })?.code !== 'P2002') throw err;
+    return { profile: await db.workerProfile.findUniqueOrThrow({ where: { userId } }), created: false };
+  }
+}
+
+/** A worker's permanent number as people read it: 42 is VW-0042. */
+export function workerRef(workerNo: number | null | undefined): string | null {
+  return workerNo == null ? null : `VW-${String(workerNo).padStart(4, '0')}`;
+}
+
+/** "VW-0042" or "vw42" to 42; anything else (a bare number may be a phone) to null. */
+export function parseWorkerRef(text: string): number | null {
+  const m = /^\s*vw-?0*(\d{1,7})\s*$/i.exec(text);
+  return m ? Number(m[1]) : null;
+}
 
 const workerInclude = {
   workerProfile: true,
@@ -176,6 +210,9 @@ export function shapeWorker(user: WorkerRow, ctx: WorkerContext) {
     /** Their profile photo from /staff/profile, as an image URL; null until they add one. */
     photoUrl: user.staffAvatar ? staffPhotoUrl(user.id, user.updatedAt) : null,
     hasProfile: Boolean(profile),
+    /** Permanent: VW-0042. Every worker has one once loadWorkers has run. */
+    workerNo: profile?.workerNo ?? null,
+    workerRef: workerRef(profile?.workerNo),
     applicantId: user.applicant?.id ?? null,
     activeStatus,
     roles,
@@ -230,11 +267,19 @@ export function shapeWorker(user: WorkerRow, ctx: WorkerContext) {
 export type WorkerView = ReturnType<typeof shapeWorker>;
 
 export async function loadWorkers(where: Prisma.UserWhereInput = {}): Promise<WorkerView[]> {
-  const users = await prisma.user.findMany({
+  const find = () => prisma.user.findMany({
     where: { AND: [WORKER_WHERE, where] },
     include: workerInclude,
     orderBy: [{ firstName: 'asc' }, { lastName: 'asc' }],
   });
+  let users = await find();
+  // On the roster by staff tier alone means no profile, so no number: give
+  // them one the first time Ops sees them.
+  const bare = users.filter((u) => !u.workerProfile).map((u) => u.id);
+  if (bare.length) {
+    await prisma.workerProfile.createMany({ data: bare.map((userId) => ({ userId })), skipDuplicates: true });
+    users = await find();
+  }
   const ctx = await workerContext(users.map((u) => u.id));
   return users.map((u) => shapeWorker(u, ctx));
 }

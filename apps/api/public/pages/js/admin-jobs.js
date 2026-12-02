@@ -1,4 +1,8 @@
 let jobs = [];
+    let jobsTotal = 0;
+    // No column picked: the API's order (soonest still to come first, then
+    // undated, then past). A header click sorts by that column; again flips it.
+    let sort = { col: null, dir: 'asc' };
     let roles = [];
     let editingId = null;
     let pendingCount = 0;
@@ -29,7 +33,9 @@ let jobs = [];
       const status = document.getElementById('filter-status').value;
       const type = document.getElementById('filter-type').value;
 
-      const params = new URLSearchParams({ limit: '50' });
+      // The most the API gives in one go, so sorting and the Board filter work
+      // over the whole list rather than one page of it.
+      const params = new URLSearchParams({ limit: '100' });
       if (status) params.append('status', status);
       if (type) params.append('type', type);
       
@@ -38,7 +44,8 @@ let jobs = [];
         const payload = await res.json();
         const data = payload.data ?? payload;
         jobs = data.jobs || [];
-        
+        jobsTotal = data.pagination ? data.pagination.total : jobs.length;
+
         // Count pending jobs
         pendingCount = jobs.filter(j => j.status === 'PENDING').length;
         updatePendingBanner();
@@ -69,16 +76,90 @@ let jobs = [];
       loadJobs();
     }
     
+    // Board: "on the board" is published in the app (workers can see and
+    // apply); "to add" is a draft not in the app yet. The Scheduling options
+    // are whether the job is on the VERGO Scheduling board.
+    const BOARD_FILTERS = {
+      'in-app': (job) => job.status === 'OPEN' || job.status === 'FILLED',
+      'to-add': (job) => job.status === 'DRAFT',
+      'sched': (job) => Boolean(job.schedSynced),
+      'not-sched': (job) => !job.schedSynced,
+    };
+
+    const STATUS_ORDER = { PENDING: 0, DRAFT: 1, OPEN: 2, FILLED: 3, CLOSED: 4 };
+
+    function companyOf(job) {
+      return job.companyName || (job.type === 'INTERNAL' ? 'VERGO' : '');
+    }
+
+    // Blank values (no date, no pay) always sort last, whichever way round.
+    function sortValue(job) {
+      const staffing = job.staffing || {};
+      switch (sort.col) {
+        case 'title': return (job.title || '').toLowerCase();
+        case 'company': return companyOf(job).toLowerCase() || null;
+        case 'date': return staffing.firstDate || (job.eventDate ? String(job.eventDate).slice(0, 10) : null);
+        case 'pay': return job.payRate != null && job.payRate !== '' ? Number(job.payRate) : null;
+        case 'apps': return job._count?.applications || 0;
+        // Share of places filled, then how many places, so 0/10 sits below 0/1.
+        case 'staffed': return staffing.slots ? staffing.filled / staffing.slots + staffing.slots / 1e6 : null;
+        case 'status': return STATUS_ORDER[job.status] ?? 9;
+        default: return 0;
+      }
+    }
+
+    function visibleJobs() {
+      const board = document.getElementById('filter-board')?.value;
+      let list = board && BOARD_FILTERS[board] ? jobs.filter(BOARD_FILTERS[board]) : jobs.slice();
+      if (sort.col) {
+        list = list
+          .map((job, i) => ({ job, i, v: sortValue(job) }))
+          .sort((a, b) => {
+            if (a.v == null && b.v == null) return a.i - b.i;
+            if (a.v == null) return 1;
+            if (b.v == null) return -1;
+            const c = a.v < b.v ? -1 : a.v > b.v ? 1 : 0;
+            return (sort.dir === 'asc' ? c : -c) || a.i - b.i;
+          })
+          .map((x) => x.job);
+      }
+      return list;
+    }
+
+    function renderSortHeaders() {
+      document.querySelectorAll('th[data-sort]').forEach((th) => {
+        const on = th.dataset.sort === sort.col;
+        th.classList.toggle('sorted', on);
+        th.setAttribute('aria-sort', on ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none');
+        const icon = th.querySelector('.sort-icon');
+        if (icon) icon.innerHTML = on ? (sort.dir === 'asc' ? '&#9650;' : '&#9660;') : '&#8597;';
+      });
+    }
+
     // Render table
     function renderTable() {
       const tbody = document.getElementById('jobs-table');
-      
+      const list = visibleJobs();
+      renderSortHeaders();
+
+      const count = document.getElementById('jobs-count');
+      if (count) {
+        count.textContent = jobs.length === 0 ? ''
+          : `${list.length} job${list.length === 1 ? '' : 's'}`
+            + (list.length !== jobs.length ? ` of ${jobs.length}` : '')
+            + (jobsTotal > jobs.length ? ` (the first ${jobs.length} of ${jobsTotal}: narrow it with Status or Type to see the rest)` : '');
+      }
+
       if (jobs.length === 0) {
         tbody.innerHTML = '<tr><td colspan="8" class="empty-state"><h3>No jobs yet</h3><p>Click "Add job" to create your first listing</p></td></tr>';
         return;
       }
-      
-      tbody.innerHTML = jobs.map(job => {
+      if (list.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="8" class="empty-state">No jobs match this filter</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = list.map(job => {
         const staffing = job.staffing || { dayCount: 0, slots: 0, filled: 0, fullyStaffed: false };
         const date = staffing.dayCount > 1
           ? `${JobStaffing.formatDayShort(staffing.firstDate)} – ${JobStaffing.formatDayShort(staffing.lastDate)}`
@@ -121,6 +202,7 @@ let jobs = [];
           `;
         } else {
           actionButtons = `
+            ${job.status === 'DRAFT' ? `<button type="button" class="btn btn-small btn-approve" data-action="publish-job" data-job-id="${job.id}">Publish</button>` : ''}
             <button type="button" class="btn btn-small btn-primary" data-action="open-staffing" data-job-id="${job.id}">Staffing</button>
             <button type="button" class="btn btn-small btn-ghost" data-action="open-audience" data-job-id="${job.id}">Who sees it</button>
             <button type="button" class="btn btn-small btn-edit" data-action="edit-job" data-job-id="${job.id}">Edit</button>
@@ -444,6 +526,19 @@ let jobs = [];
 
     document.getElementById('filter-status')?.addEventListener('change', loadJobs);
     document.getElementById('filter-type')?.addEventListener('change', loadJobs);
+    document.getElementById('filter-board')?.addEventListener('change', renderTable);
+    document.querySelectorAll('th[data-sort]').forEach((th) => {
+      th.tabIndex = 0;
+      const pick = () => {
+        const col = th.dataset.sort;
+        // Numbers read best biggest first; words and dates A to Z / soonest first.
+        const firstDir = ['pay', 'apps'].includes(col) ? 'desc' : 'asc';
+        sort = sort.col === col ? { col, dir: sort.dir === 'asc' ? 'desc' : 'asc' } : { col, dir: firstDir };
+        renderTable();
+      };
+      th.addEventListener('click', pick);
+      th.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } });
+    });
     document.getElementById('job-form')?.addEventListener('submit', saveJob);
     
     // Modal backdrop + Escape behavior (uses local closeModal to reset editingId)

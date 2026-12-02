@@ -1222,9 +1222,17 @@ model WorkerProfile {
   readyOverrideAt          DateTime?
   /// The usual pay rate (GBP/h), filled in when they are booked onto a shift.
   defaultPayRate           Decimal?           @db.Decimal(10, 2)
+  /// The worker's permanent number, shown as VW-0042. Given once, in the order
+  /// people joined, and never reused or changed, even if they are removed.
+  workerNo                 Int                @unique @default(autoincrement())
+  /// Taken off the Ops roster (and People > Staff). Their records stay; adding
+  /// them again from Add worker clears this and keeps the same number.
+  removedAt                DateTime?
+  removedBy                String?            @db.VarChar(100)
   user                     User               @relation(fields: [userId], references: [id], onDelete: Restrict)
 
   @@index([activeStatus])
+  @@index([removedAt])
   @@index([payrollStatus])
   @@index([pensionStatus])
 }

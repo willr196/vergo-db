@@ -16,6 +16,7 @@ import { staffPhotoUrls } from '../services/staffPhoto';
 import { summariseChecks } from '../services/rightToWork';
 import { authLogger } from '../services/logger';
 import { groupRoleCounts, roleGroupLabel, roleNamesForLabel } from '../services/roleGroups';
+import { ensureWorkerProfile } from '../ops/service';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
@@ -1676,16 +1677,11 @@ r.post('/:id/roster-approval-email', adminAuth, async (req, res, next) => {
     // puts them in Ops > Workers and gives the staff pages their roles and
     // emergency contact. Started with the roles they applied for; an existing
     // record is left exactly as it is.
-    await prisma.workerProfile.upsert({
-      where: { userId: user.id },
-      create: {
-        userId: user.id,
-        // Under the apply form's wording ("Bartender" becomes "Bar staff"), so
-        // the staff profile ticks them and Ops filters find them.
-        roles: [...new Set(app.roles.map((r) => roleGroupLabel(r.role.name)))],
-        availabilityNotes: app.applicant.availability || null,
-      },
-      update: {}
+    await ensureWorkerProfile(prisma, user.id, {
+      // Under the apply form's wording ("Bartender" becomes "Bar staff"), so
+      // the staff profile ticks them and Ops filters find them.
+      roles: [...new Set(app.roles.map((r) => roleGroupLabel(r.role.name)))],
+      availabilityNotes: app.applicant.availability || null,
     });
 
     // The temporary password is never sent anywhere; the worker picks their

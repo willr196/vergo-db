@@ -20,7 +20,7 @@ import { Prisma, type BookingStatus } from '@prisma/client';
 import { z } from 'zod';
 import { prisma } from '../../prisma';
 import { writeAudit, actorOf } from '../../ops/audit';
-import { WORKER_WHERE, toNum, loadWorkers } from '../../ops/service';
+import { WORKER_WHERE, toNum, loadWorkers, workerRef, parseWorkerRef } from '../../ops/service';
 import { dateKey, londonDateKey, londonInstant, weekStartKey, addDays } from '../../ops/time';
 import { payStateOf, payHours, shiftPay, payTotals, money2, hoursOut, totalsOut, type PayRow } from '../../ops/staffPay';
 import { PRICING } from '../../config/pricing';
@@ -101,17 +101,21 @@ function shapeShift(row: ShiftRow, today: string) {
   };
 }
 
-/** Every term must match the name, email or phone. */
+/** Every term must match the name, email, phone or worker number (VW-0042). */
 function searchWhere(search: string | undefined): Prisma.UserWhereInput[] {
   if (!search) return [];
-  return search.split(/\s+/).filter(Boolean).slice(0, 5).map((term) => ({
-    OR: [
-      { firstName: { contains: term, mode: 'insensitive' } },
-      { lastName: { contains: term, mode: 'insensitive' } },
-      { email: { contains: term, mode: 'insensitive' } },
-      { phone: { contains: term } },
-    ],
-  }));
+  return search.split(/\s+/).filter(Boolean).slice(0, 5).map((term) => {
+    const workerNo = parseWorkerRef(term);
+    return {
+      OR: [
+        { firstName: { contains: term, mode: 'insensitive' } },
+        { lastName: { contains: term, mode: 'insensitive' } },
+        { email: { contains: term, mode: 'insensitive' } },
+        { phone: { contains: term } },
+        ...(workerNo != null ? [{ workerProfile: { is: { workerNo } } }] : []),
+      ],
+    };
+  });
 }
 
 // ── Staff list ────────────────────────────────────────────────────────────
@@ -171,6 +175,7 @@ r.get('/staff-pay', handle(async (req, res) => {
     if (o) grand = grand.plus(o.total);
     return [{
       id: u.id,
+      workerRef: u.workerRef,
       name: u.name,
       email: u.email,
       phone: u.phone,
@@ -236,7 +241,7 @@ r.get('/staff-pay/:id', handle(async (req, res) => {
     where: { AND: [WORKER_WHERE, { id: req.params.id }] },
     select: {
       id: true, firstName: true, lastName: true, email: true, phone: true,
-      workerProfile: { select: { defaultPayRate: true, activeStatus: true, payrollStatus: true, payrollExternalReference: true } },
+      workerProfile: { select: { workerNo: true, defaultPayRate: true, activeStatus: true, payrollStatus: true, payrollExternalReference: true } },
       applicant: {
         select: {
           rightToWorkChecks: {
@@ -290,6 +295,7 @@ r.get('/staff-pay/:id', handle(async (req, res) => {
       lastName: user.lastName,
       email: user.email,
       phone: user.phone,
+      workerRef: workerRef(user.workerProfile?.workerNo),
       activeStatus: user.workerProfile?.activeStatus ?? 'ACTIVE',
       payRate: user.workerProfile?.defaultPayRate == null ? null : money2(new Decimal(user.workerProfile.defaultPayRate)),
       payrollStatus: user.workerProfile?.payrollStatus ?? 'NOT_ADDED',

@@ -528,8 +528,8 @@ r.get('/exports/:name', handle(async (req, res) => {
     case 'workers': {
       const workers = await loadWorkers();
       csv = toCsv(
-        ['id', 'first_name', 'last_name', 'email', 'phone', 'active_status', 'roles', 'ready', 'availability', 'rating', 'first_assignment', 'last_assignment'],
-        workers.map((w) => [w.id, w.firstName, w.lastName, w.email, w.phone, w.activeStatus, w.roles.join('; '), w.readiness.ready ? 'yes' : 'no', w.availabilityStatus, w.rating, w.firstAssignmentDate, w.lastAssignmentDate]),
+        ['worker_id', 'id', 'first_name', 'last_name', 'email', 'phone', 'active_status', 'roles', 'ready', 'availability', 'rating', 'first_assignment', 'last_assignment'],
+        workers.map((w) => [w.workerRef, w.id, w.firstName, w.lastName, w.email, w.phone, w.activeStatus, w.roles.join('; '), w.readiness.ready ? 'yes' : 'no', w.availabilityStatus, w.rating, w.firstAssignmentDate, w.lastAssignmentDate]),
       );
       break;
     }

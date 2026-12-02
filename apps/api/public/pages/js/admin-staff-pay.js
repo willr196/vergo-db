@@ -159,7 +159,7 @@
         ? '<span class="badge badge-success" title="Documents sent back to check">' + r.docsToCheck + ' to check</span>'
         : r.docsWaiting ? '<span class="text-muted fs-sm" title="Asked for, not sent yet">' + r.docsWaiting + ' asked</span>' : '';
       return '<tr class="pay-row" tabindex="0" data-id="' + esc(r.id) + '">'
-        + '<td><div class="as-stack"><strong>' + esc(r.name) + '</strong>' + inactive + '<span class="text-muted fs-sm">' + esc(r.email || '') + '</span></div></td>'
+        + '<td><div class="as-stack"><strong>' + esc(r.name) + '</strong>' + inactive + '<span class="text-muted fs-sm">' + (r.workerRef ? '<span class="staff-ref">' + esc(r.workerRef) + '</span> · ' : '') + esc(r.email || '') + '</span></div></td>'
         + '<td class="pay-roles">' + esc((r.roles || []).join(', ')) + '</td>'
         + '<td><div class="as-stack">' + ready + docs + '</div></td>'
         + '<td class="num">' + P.rate(r.payRate) + '</td>'

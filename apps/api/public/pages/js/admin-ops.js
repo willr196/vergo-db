@@ -356,7 +356,7 @@
       '<div class="ops-head"><div><h2>Workers</h2><div class="ops-lede">Ready for Work is worked out from the records: active, right to work valid, agreement accepted, KID issued, contact and emergency details, and payroll active.</div></div>' +
       '<div class="ops-actions"><a class="btn btn-ghost btn-sm" href="' + API + '/exports/workers.csv">Export list</a><a class="btn btn-ghost btn-sm" href="' + API + '/exports/compliance.csv">Export compliance</a><button class="btn btn-ghost btn-sm" id="login-link" title="Email someone their login link, or make one to copy, from the address they log in with">Login link</button><button class="btn btn-primary" id="add-worker">Add worker</button></div></div>' +
       '<form class="as-filters" id="filters">' +
-        '<div class="as-filter-group"><label>Search</label><input type="search" name="search" value="' + esc(query.search || '') + '" placeholder="Name, email, phone"></div>' +
+        '<div class="as-filter-group"><label>Search</label><input type="search" name="search" value="' + esc(query.search || '') + '" placeholder="Name, email, phone, VW-0001"></div>' +
         '<div class="as-filter-group"><label>Role</label><input type="text" name="role" value="' + esc(query.role || '') + '"></div>' +
         '<div class="as-filter-group"><label>Ready</label><select name="ready">' + options([['ready', 'Ready'], ['not_ready', 'Not ready'], ['overridden', 'Overridden']], query.ready, 'Any') + '</select></div>' +
         '<div class="as-filter-group"><label>Right to work</label><select name="rtw">' + options(['valid', 'follow_up_required', 'expired', 'blocked', 'not_checked'], query.rtw, 'Any') + '</select></div>' +
@@ -371,8 +371,8 @@
         '<div class="as-filter-actions"><button class="btn btn-ghost btn-sm" type="button" id="clear">Clear</button></div>' +
       '</form>' +
       '<div class="as-table-wrap"><div class="as-table-toolbar"><span class="text-muted fs-sm">' + workers.length + ' worker(s)</span></div>' +
-      table(['Name', 'Roles', 'Ready', 'Right to work', 'Contract', 'KID', 'Payroll', 'Pension', 'Last shift', '>Rating'], workers.map(function (w) {
-        return '<tr class="clickable" data-href="#/worker/' + esc(w.id) + '"><td><div class="ops-person">' + photoThumb(w) + '<div><strong>' + esc(w.name) + '</strong>' + (w.activeStatus !== 'ACTIVE' ? ' ' + chip(words(w.activeStatus), 'muted') : '') + '<div class="text-muted fs-sm">' + esc(w.email) + '</div></div></div></td>' +
+      table(['ID', 'Name', 'Roles', 'Ready', 'Right to work', 'Contract', 'KID', 'Payroll', 'Pension', 'Last shift', '>Rating'], workers.map(function (w) {
+        return '<tr class="clickable" data-href="#/worker/' + esc(w.id) + '"><td class="ops-ref">' + esc(w.workerRef || '—') + '</td><td><div class="ops-person">' + photoThumb(w) + '<div><strong>' + esc(w.name) + '</strong>' + (w.activeStatus !== 'ACTIVE' ? ' ' + chip(words(w.activeStatus), 'muted') : '') + '<div class="text-muted fs-sm">' + esc(w.email) + '</div></div></div></td>' +
           '<td>' + esc(w.roles.join(', ') || '—') + '</td>' +
           '<td>' + readyChip(w.readiness) + (w.readiness.missing.length && !w.readiness.computedReady ? '<div class="text-muted fs-sm">' + w.readiness.missing.length + ' missing</div>' : '') + '</td>' +
           '<td>' + chip(words(w.rtw.status), CHIPS.rtw[w.rtw.status]) + (w.rtw.expiresAt ? '<div class="text-muted fs-sm">until ' + day(w.rtw.expiresAt) + '</div>' : '') + '</td>' +
@@ -415,7 +415,8 @@
       var list = await api('/workers/candidates?search=' + encodeURIComponent(input.value));
       var results = body.querySelector('#cand-results');
       results.innerHTML = table(['Name', 'Email', ''], list.map(function (u) {
-        return '<tr><td>' + esc(u.firstName + ' ' + u.lastName) + '</td><td>' + esc(u.email) + '</td><td><button class="btn btn-sm btn-primary" data-id="' + esc(u.id) + '">Add</button></td></tr>';
+        var removed = u.removedAt ? '<div class="text-muted fs-sm">' + esc(u.workerRef || '') + ' · removed from Ops ' + day(u.removedAt) + '</div>' : '';
+        return '<tr><td>' + esc(u.firstName + ' ' + u.lastName) + removed + '</td><td>' + esc(u.email) + '</td><td><button class="btn btn-sm btn-primary" data-id="' + esc(u.id) + '">' + (u.removedAt ? 'Add back' : 'Add') + '</button></td></tr>';
       }), 'No matching accounts that are not already workers.');
       on(results, 'button[data-id]', 'click', async function (_e, el) {
         try {
@@ -476,10 +477,11 @@
             '<button class="btn btn-sm btn-ghost" id="remove-photo" title="Take it off; they are asked for a new one when they next sign in">Remove photo</button></div>'
           : '<div class="ops-photo ops-photo-none" title="Asked for when they first sign in at /staff">No photo yet</div>') +
       '<div><a href="#/workers" class="text-muted fs-sm">← Workers</a><h2>' + esc(w.name) + ' ' + readyChip(r) + '</h2>' +
-      '<div class="ops-lede">' + esc(w.email) + (w.phone ? ' · ' + esc(w.phone) : '') + ' · first shift ' + day(w.firstAssignmentDate) + ' · last shift ' + day(w.lastAssignmentDate) + '</div></div></div>' +
+      '<div class="ops-lede">' + (w.workerRef ? '<strong class="ops-ref" title="Permanent worker ID">' + esc(w.workerRef) + '</strong> · ' : '') + esc(w.email) + (w.phone ? ' · ' + esc(w.phone) : '') + ' · first shift ' + day(w.firstAssignmentDate) + ' · last shift ' + day(w.lastAssignmentDate) + '</div></div></div>' +
       '<div class="ops-actions">' +
         '<button class="btn btn-ghost btn-sm" id="login-invite" title="' + (w.usesApp ? 'Has signed in before' : 'Has not signed in yet') + '">Send login link</button>' +
-        '<a class="btn btn-ghost btn-sm" href="' + API + '/workers/' + esc(w.id) + '/export">Export all records (JSON)</a></div></div>' +
+        '<a class="btn btn-ghost btn-sm" href="' + API + '/workers/' + esc(w.id) + '/export">Export all records (JSON)</a>' +
+        '<button class="btn btn-sm btn-danger-quiet" id="remove-worker" title="Take them off Ops and the Staff list. Their records and ID are kept.">Remove from Ops</button></div></div>' +
 
       '<div class="ops-card"><h3 style="margin-top:0">Ready for Work</h3>' +
         (r.computedReady ? '<p>All requirements are met.</p>' : '<p>Not ready. Missing:</p><ul class="ops-missing">' + r.missing.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>') +
@@ -591,6 +593,16 @@
     if (removePhoto) removePhoto.addEventListener('click', async function () {
       if (!(await confirmDialog('Remove ' + w.name + "'s photo? They will be asked for a new one the next time they sign in.", 'Remove photo'))) return;
       try { await api('/workers/' + id + '/photo', { method: 'DELETE' }); toast('Photo removed'); reload(); } catch (err) { fail(err); }
+    });
+    main.querySelector('#remove-worker').addEventListener('click', async function (e) {
+      var msg = 'Remove ' + w.name + (w.workerRef ? ' (' + w.workerRef + ')' : '') + ' from Ops? ' +
+        'They come off the Workers and Staff lists and can no longer be booked. Nothing is deleted: their shifts, pay, documents and ID are kept, and Add worker brings them back.';
+      if (!(await confirmDialog(msg, 'Remove from Ops', true))) return;
+      try {
+        await AdminCore.withLoading(e.target, function () { return api('/workers/' + encodeURIComponent(id) + '/remove', { method: 'POST' }); });
+        toast(w.name + ' removed from Ops');
+        location.hash = '#/workers';
+      } catch (err) { fail(err); }
     });
     var clearO = main.querySelector('#clear-override');
     if (clearO) clearO.addEventListener('click', async function () {

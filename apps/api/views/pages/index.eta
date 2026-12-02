@@ -144,7 +144,7 @@
           <p class="cs-label" id="founder-heading">From the founder</p>
           <blockquote class="gr-founder-quote">
             <p>“I'm <%= it.t.FOUNDER_NAME.split(' ')[0] %>. I've spent <%= it.site.founderYears ? it.site.founderYears + ' years' : 'years' %> in hospitality and events.</p>
-            <p>Every VERGO team is chosen and briefed by us, not by an app.”</p>
+            <p>We strive to make your plan work, no matter how obscure. We're here to make things happen.”</p>
           </blockquote>
           <p class="gr-founder-sign"><%= it.t.FOUNDER_NAME %>, founder · <a href="/about">About VERGO</a></p>
         </div>
