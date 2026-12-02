@@ -70,7 +70,6 @@ export const PLANNER_OPTIONS = {
     { key: 'christmas_party', phrase: 'a Christmas party', label: 'Christmas party' },
     { key: 'brand_activation', phrase: 'a brand activation', label: 'Brand activation' },
     { key: 'exhibition', phrase: 'an exhibition', label: 'Exhibition' },
-    { key: 'halloween', phrase: 'a Halloween event', label: 'Halloween event' },
     { key: 'new_years_eve', phrase: "a New Year's Eve party", label: "New Year's Eve" },
     { key: 'festival', phrase: 'a festival or outdoor event', label: 'Festival or outdoor event' },
   ] as PlannerOption[],

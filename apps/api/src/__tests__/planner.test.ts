@@ -42,7 +42,7 @@ test('the config the browser gets carries the planner, with no rules approved', 
   const cfg = config();
   assert.equal(cfg.planner.rules.approved, false);
   assert.equal(PLANNER_RULES.approved, false, 'v1 launches with no approved rules');
-  assert.ok(cfg.planner.options.events.length >= 10);
+  assert.ok(cfg.planner.options.events.length >= 9);
   assert.ok(cfg.planner.roles.some((r: { key: string }) => r.key === 'bar'));
   assert.equal(cfg.rates.vatRegistered, PRICING.vatRegistered);
 });
