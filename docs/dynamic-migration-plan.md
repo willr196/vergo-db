@@ -15,13 +15,13 @@ The brief describes a static Fastify site. The code and the live site say otherw
 | CDN in front of vergoltd.com | **No CDN.** DNS points straight at Fly (66.241.124.152); headers are `server: Fly`, `via: 1.1 fly.io`. Nothing to purge; `src/site/cdn.ts` is a no-op hook already called on every save. |
 | Fly may cold-start | `min_machines_running = 1`, `auto_stop_machines = "off"`, bluegreen deploys. |
 | Anonymous visitors may get sessions | `saveUninitialized: false`, sessions in Postgres via `connect-pg-simple`. Live public pages send no `Set-Cookie`. |
-| Halloween £22/£30/£40 vs Christmas £21/£26/£35 | Already reconciled: both pages read `PRICING.specialEvents` and show £21 / £26 / £35 live. Standard rate is £19 everywhere; no £18.50 left in pages (only in two code comments in `pricing.ts`). |
+| Special events prices | Already reconciled: the Christmas page reads `PRICING.specialEvents` and show £21 / £26 / £35 live. Standard rate is £19 everywhere; no £18.50 left in pages (only in two code comments in `pricing.ts`). |
 
 So Phases 1 and 3, and most of 2, 6 and 7, are done. The rest of this file is what is left.
 
 ## 1. Routes
 
-- Templates: `/`, `/terms`, `/privacy`, `/legal`, `/about`, `/work`, `/work/apply`, `/hire`, `/hire/quote`, `/hire/{waiting-staff,bar-staff,kitchen-porters,weddings,production-catering,corporate-events,cleaners,security}`, `/birmingham`, `/book-an-event`, `/special-events`, `/special-events/christmas`, `/special-events/halloween`, 404.
+- Templates: `/`, `/terms`, `/privacy`, `/legal`, `/about`, `/work`, `/work/apply`, `/hire`, `/hire/quote`, `/hire/{waiting-staff,bar-staff,kitchen-porters,weddings,production-catering,corporate-events,cleaners,security}`, `/birmingham`, `/book-an-event`, `/special-events`, `/special-events/christmas`, 404.
 - Blog: `/blog`, `/blog/<slug>`.
 - Static: `/login`, admin pages (session-guarded in `src/index.ts`), `/scheduling/`, `/ops`.
 - `.html` URLs: `/<page>.html` 301s to the clean URL (checked live: `/terms.html` → 301 `/terms`); `/index` 301s to `/`.
@@ -32,7 +32,6 @@ Clean. `site-consistency.test.ts` (33 tests) and `npm run validate:pages` fail a
 
 - `public/vergo-public-shell.js:199,229`: phone `07944 505783` as a fallback, and a hard-coded WhatsApp message. Only `login.html` still loads this script.
 - `src/config/pricing.ts`: comments still say "£18.50" in two examples (`formatRate`, `headlineRateText`). Comment only.
-- `views/pages/special-events/halloween.eta:643`: "Now booking 23–24 and 30–31 October." Dates typed into the template; goes stale on 1 November.
 - `minimumChargeHours`, `overrunBlockMinutes`, `newYearsEveFromHour`, `cancellation`, `paymentTerms`, company number and registered office are code constants, **not** editable in the admin.
 
 No conflicting values to resolve.
@@ -82,7 +81,7 @@ Each item is real work the current site lacks. Ordered by value for the effort.
 
 1. **Editable terms and company details**: add minimum hours, overrun block, NYE start hour, cancellation, payment terms, company number and registered office to `SETTING_SCHEMAS`. Small; same pattern as today.
 2. **Change history with revert** (`ContentAudit`): who, when, old/new, one-click revert, on every admin site-content save. Medium.
-3. **Seasonal pages that don't go stale**: out-of-season state for `/special-events/<event>` ("Now booking for 2027" plus the enquiry form, page stays 200), and event dates from the `SeasonalPromo` record instead of typed into the template. Fixes `halloween.eta:643` before 1 November. Medium.
+3. **Seasonal pages that don't go stale**: out-of-season state for `/special-events/<event>` ("Now booking for 2027" plus the enquiry form, page stays 200), and event dates from the `SeasonalPromo` record instead of typed into the template. Medium.
 4. **Draft / preview / publish** for seasonal promos and FAQs. Medium-large.
 5. **`SpecialEvent` model** with hero, sections JSON, FAQs per event, so a new event page needs no template. Large; worth it only if new event pages are expected (festivals). The current approach (one template per event, content from settings/FAQs/photos) may be enough.
 6. **Per-role `Rate` model in integer pence** (with `public`/`quote_only` visibility). Large: touches `pricing.ts`, `quoteShift`, `quote-calc.js`, `/api/v1/rates`, the admin, and the tests. The existing rates (standard, premium, three special-events roles) work; this is mainly for the pence rule and for adding roles like Santa without code.

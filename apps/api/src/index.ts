@@ -754,12 +754,7 @@ export const LEGACY_REDIRECTS: Record<string, string> = {
 
   // The seasonal pages lived under /events before /special-events.
   '/events': '/special-events/christmas',
-  '/events/halloween': '/special-events/christmas',
   '/events/christmas': '/special-events/christmas',
-
-  // Halloween, removed 2026-10-30.
-  '/special-events/halloween': '/special-events/christmas',
-  '/blog/halloween-event-staff-london': '/special-events/christmas',
 
   // The site cut down to one way to book, 30 Nov 2026. Every booking form
   // became /book; full events became a section of /hire; the seasonal hub,
