@@ -70,11 +70,8 @@
       <div class="planner-actions">
         <%/* See my plan opens their Call Sheet (or, with nothing chosen yet, the first blank's picker).
              Sending the sheet from there is an enquiry, never a booking. */%>
+        <%/* No secondary links under it (owner, 2 Dec 2026): Book staff, Call and WhatsApp are in the header. */%>
         <button type="submit" class="btn btn-primary planner-go" data-planner-go>See my plan <span aria-hidden="true">→</span></button>
-        <p class="planner-alt">
-          <span>Know exactly who you need? <a href="/book">Book staff</a></span>
-          <span>Rather talk? <a href="<%= it.site.whatsappUrl %>" data-whatsapp target="_blank" rel="noopener">WhatsApp</a> · <a href="tel:<%= it.site.phoneE164 %>">Call <%= it.site.phoneDisplay %></a></span>
-        </p>
       </div>
     </form>
     <ul class="planner-trust" aria-label="Why book with us">

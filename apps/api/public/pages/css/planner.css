@@ -214,16 +214,6 @@
 }
 .planner-go span { transition: transform 0.2s var(--vg-ease); }
 .planner-go:hover span { transform: translateX(4px); }
-.planner-alt {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin: 0;
-  font-size: 15px;
-  color: var(--vg-sage);
-}
-.planner-alt a { color: var(--vg-paper); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--vg-line-on-green-strong); }
-.planner-alt a:hover { color: var(--vg-accent); }
 
 .planner-trust {
   display: flex;
@@ -657,7 +647,6 @@ em { font-style: normal; color: var(--vg-accent); }
   .planner-actions { gap: 14px; margin-top: 20px; }
   .planner-go { width: 100%; min-width: 0; min-height: 64px; font-size: 21px; }
   .planner-hint { font-size: 11px; margin-bottom: 12px; }
-  .planner-alt { font-size: 14px; }
 }
 
 /* --------------------------------------------------------------- phones
