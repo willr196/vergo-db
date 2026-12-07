@@ -270,6 +270,30 @@ is `src/ops/legacyImport.ts`.
 Imported workers have no right-to-work check (the desktop tool never held one),
 so they cannot be assigned to new shifts here until one is recorded.
 
+## Google Sheets
+
+**Ops > Google Sheets** (`/admin-sheets`) reads tabs of Google Sheets into the
+admin. Read only: the scope is `spreadsheets.readonly`, nothing is written back.
+
+- **Setup, once.** A Google Cloud project with the Google Sheets API enabled and
+  a service account (no roles) with a JSON key. Its contents (or base64 of them)
+  go in the `GOOGLE_SERVICE_ACCOUNT_JSON` secret. Until it is set the tab shows
+  these steps; with a bad key `/health/ready` lists it as a config problem.
+- **Per sheet.** Share it with the service account's address (shown on the tab)
+  as Viewer, paste the tab's link (the `#gid=` picks the tab), say what it is.
+  The admin keeps a copy (headers and rows, as the sheet shows them, up to
+  10,000 rows) and pulls it again every hour, or on **Pull now**. The header row
+  is found (first row with two filled cells) or set by hand.
+- **Hours and pay** sheets map onto the past-shifts import (see
+  `src/ops/shiftImport.ts`): each field to a column, or one value for every row
+  (the client, for a client's own sheet). The mapping is guessed from the
+  column names. **Preview** pulls the sheet and checks every row (roster,
+  client, duplicates) and shows its sheet row; **Import** writes exactly what
+  was previewed. Nothing imports on a timer.
+- Code: `src/services/googleSheets.ts` (token and REST calls, no SDK),
+  `src/ops/sheetLinks.ts` (copy, mapping, hourly pull), `src/routes/ops/sheets.ts`.
+  Table `SheetLink`. Link, change, unlink and import are in the audit log.
+
 ## Timesheets → profit
 
 - Hours come from the worker's check-in/out in the app (existing). In

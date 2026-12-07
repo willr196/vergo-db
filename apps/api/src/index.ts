@@ -65,6 +65,7 @@ import { logger, requestLogger } from './services/logger';
 import { startMemoryMonitoring, stopMemoryMonitoring } from './services/memory';
 import { startSeriesFiller, stopSeriesFiller } from './ops/series';
 import { startShiftReminders, stopShiftReminders } from './ops/shiftReminders';
+import { startSheetSync, stopSheetSync } from './ops/sheetLinks';
 import { initSentry, sentryErrorHandler, flushSentry } from './services/sentry';
 import { enforceHttpsRedirect } from './utils/httpsRedirect';
 import { clearRenderCaches, sendPublicHtml, renderPublicSource, versionAssetUrls, virtualAsset, PUBLIC_HTML_CACHE_CONTROL } from './lib/publicHtml';
@@ -579,6 +580,7 @@ app.get([
   '/admin-comms',
   '/admin-settings',
   '/admin-site-content',
+  '/admin-sheets',
 ], adminPageAuth, (req, res) => {
   const fileByPath: Record<string, string> = {
     '/admin': 'admin.html',
@@ -595,6 +597,7 @@ app.get([
     '/admin-comms': 'admin-comms.html',
     '/admin-settings': 'admin-settings.html',
     '/admin-site-content': 'admin-site-content.html',
+    '/admin-sheets': 'admin-sheets.html',
   };
   const file = fileByPath[req.path] ?? 'admin.html';
   res.sendFile(path.join(publicDir, file));
@@ -1052,6 +1055,7 @@ async function startServer() {
   startMemoryMonitoring();
   startSeriesFiller();
   startShiftReminders();
+  startSheetSync();
 
   // A new machine's first visitors get the site content from the database,
   // not the built-in defaults. If the database is slow or down this gives up
@@ -1073,6 +1077,7 @@ async function startServer() {
       stopMemoryMonitoring();
       stopSeriesFiller();
       stopShiftReminders();
+      stopSheetSync();
       await emailQueue.shutdown();
       await flushSentry();
 

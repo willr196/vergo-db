@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Google Sheets | VERGO Admin</title>
+  <meta name="theme-color" content="#0a0a0a">
+  <link rel="icon" href="data:,">
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="stylesheet" href="/pages/css/admin-fonts.css">
+  <link rel="stylesheet" href="/pages/css/admin-shared.css?v=13">
+  <link rel="stylesheet" href="/pages/css/admin-pay.css?v=4">
+  <link rel="stylesheet" href="/pages/css/admin-sheets.css?v=1">
+</head>
+<body class="as-panel">
+  <a href="#as-content" class="as-skip-link">Skip to main content</a>
+
+  <div class="as-main">
+    <header class="as-topbar">
+      <button id="as-menu-btn" aria-label="Toggle navigation">&#9776;</button>
+      <h1 class="as-topbar-title">Ops</h1>
+      <div class="as-topbar-right">
+        <button class="btn btn-ghost btn-sm" data-action="reload" aria-label="Refresh">&#8635;</button>
+      </div>
+    </header>
+
+    <div class="as-content" id="as-content">
+      <div id="sh-setup"></div>
+
+      <form class="sh-add" id="sh-add" autocomplete="off">
+        <div class="form-group sh-add-link">
+          <label class="as-label" for="sh-link">Link to a Google Sheet tab</label>
+          <input class="as-input" id="sh-link" type="url" placeholder="https://docs.google.com/spreadsheets/d/…/edit#gid=0" required>
+        </div>
+        <div class="form-group">
+          <label class="as-label" for="sh-purpose">What it is</label>
+          <select class="as-input" id="sh-purpose">
+            <option value="reference">For reference</option>
+            <option value="shift_import">Hours and pay</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="as-label" for="sh-name">Name (optional)</label>
+          <input class="as-input" id="sh-name" maxlength="120" placeholder="The sheet's own title">
+        </div>
+        <button class="btn btn-primary" type="submit" id="sh-add-go">Link sheet</button>
+      </form>
+
+      <div class="as-table-wrap mb-3">
+        <div class="as-table-toolbar">
+          <div class="as-toolbar-left"><span id="sh-count" class="text-muted fs-sm">Loading…</span></div>
+          <div class="as-toolbar-right"><span class="text-muted fs-sm">Pulled every hour. Read only: nothing is written back.</span></div>
+        </div>
+        <table>
+          <thead><tr><th>Sheet</th><th>What it is</th><th class="num">Rows</th><th>Last pulled</th><th></th></tr></thead>
+          <tbody id="sh-list"><tr><td colspan="5" class="loading">Loading…</td></tr></tbody>
+        </table>
+      </div>
+
+      <section id="sh-detail" class="d-none" aria-labelledby="sh-d-title">
+        <div class="as-section-hdr">
+          <span class="as-section-title" id="sh-d-title"></span>
+          <div class="sh-d-actions">
+            <a class="btn btn-ghost btn-sm" id="sh-d-open" target="_blank" rel="noopener">Open in Google Sheets &#8599;</a>
+            <button class="btn btn-ghost btn-sm" data-action="pull">Pull now</button>
+            <button class="btn btn-danger-quiet btn-sm" data-action="remove">Unlink</button>
+          </div>
+        </div>
+        <p class="text-muted fs-sm mb-2" id="sh-d-meta"></p>
+
+        <div class="sh-settings">
+          <div class="form-group"><label class="as-label" for="sh-d-name">Name</label><input class="as-input" id="sh-d-name" maxlength="120"></div>
+          <div class="form-group"><label class="as-label" for="sh-d-tab">Tab</label><select class="as-input" id="sh-d-tab"></select></div>
+          <div class="form-group"><label class="as-label" for="sh-d-header">Header row</label><input class="as-input" id="sh-d-header" type="number" min="1" max="1000" placeholder="Auto"></div>
+          <div class="form-group"><label class="as-label" for="sh-d-purpose">What it is</label>
+            <select class="as-input" id="sh-d-purpose"><option value="reference">For reference</option><option value="shift_import">Hours and pay</option></select></div>
+          <label class="sh-check"><input type="checkbox" id="sh-d-auto"> Pull every hour</label>
+          <button class="btn btn-ghost btn-sm" data-action="save">Save</button>
+        </div>
+
+        <div id="sh-import" class="d-none">
+          <div class="as-section-hdr"><span class="as-section-title">Import as past shifts</span></div>
+          <p class="text-muted fs-sm mb-2">Match each field to a column, or type one value for every row (often the client). Preview checks every row against the roster and what is already in; nothing is written until Import. Same rules as Staff &gt; Import past shifts: a person not on the roster is left out, rows already in are skipped, nobody is notified.</p>
+          <div class="sh-map" id="sh-map"></div>
+          <div class="sh-import-actions">
+            <button class="btn btn-ghost btn-sm" data-action="save-map">Save mapping</button>
+            <label class="sh-check"><input type="checkbox" id="sh-pull-first" checked> Pull the sheet first</label>
+            <button class="btn btn-ghost" data-action="preview">Preview</button>
+            <button class="btn btn-primary" data-action="import" id="sh-import-go" disabled>Import</button>
+          </div>
+          <div id="sh-preview"></div>
+        </div>
+
+        <div class="as-table-wrap mt-2">
+          <div class="as-table-toolbar">
+            <div class="as-toolbar-left"><input class="as-input sh-search" type="search" id="sh-search" placeholder="Search this sheet" aria-label="Search this sheet"></div>
+            <div class="as-toolbar-right"><span id="sh-shown" class="text-muted fs-sm"></span></div>
+          </div>
+          <div class="sh-grid" id="sh-grid"></div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script src="/js/admin-core.js"></script>
+  <script src="/js/admin-nav.js"></script>
+  <script src="/pages/js/admin-pay-common.js?v=1"></script>
+  <script src="/pages/js/admin-sheets.js?v=1"></script>
+</body>
+</html>

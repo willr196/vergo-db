@@ -31,6 +31,7 @@
     { label: 'Ops', icon: '🧭', tabs: [
       { href: '/ops',                    label: 'VERGO Ops' },
       { href: '/admin-bookings',         label: 'App bookings' },
+      { href: '/admin-sheets',           label: 'Google Sheets' },
     ] },
     { label: 'Settings', icon: '⚙️', tabs: [
       { href: '/admin-site-content',     label: 'Site content' },

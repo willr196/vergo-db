@@ -1,0 +1,42 @@
+/* Ops > Google Sheets (admin-sheets.html). Admin theme: tokens from admin-shared.css. */
+
+.sh-setup { border: 1px solid var(--as-border); border-left: 3px solid var(--as-gold); border-radius: 8px; padding: 14px 16px; margin-bottom: 18px; background: var(--as-card); }
+.sh-setup h2 { font-size: 1rem; margin: 0 0 8px; }
+.sh-setup ol { margin: 6px 0 0 18px; padding: 0; line-height: 1.6; font-size: .9rem; }
+.sh-share { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 18px; font-size: .9rem; }
+.sh-share code, .sh-setup code { background: var(--as-hover); border: 1px solid var(--as-border); border-radius: 4px; padding: 2px 6px; font-size: .85rem; }
+
+.sh-add { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; margin-bottom: 18px; }
+.sh-add .form-group { margin: 0; }
+.sh-add-link { flex: 1 1 340px; }
+
+.sh-name { font-weight: 600; }
+.sh-sub { color: var(--as-muted); font-size: .8rem; }
+.sh-err { color: var(--as-error); font-size: .8rem; }
+.sh-row-actions { display: flex; gap: 6px; justify-content: flex-end; white-space: nowrap; }
+tr.sh-current td { background: var(--as-gold-bg); }
+
+.sh-d-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.sh-settings { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; margin-bottom: 18px; }
+.sh-settings .form-group { margin: 0; min-width: 140px; }
+.sh-settings #sh-d-header { width: 90px; }
+.sh-check { display: inline-flex; align-items: center; gap: 6px; font-size: .85rem; color: var(--as-text); }
+
+.sh-map { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 8px 14px; margin-bottom: 12px; }
+.sh-map-field { display: grid; grid-template-columns: 110px 1fr; align-items: center; gap: 6px; font-size: .85rem; }
+.sh-map-field .sh-map-name { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .8rem; }
+.sh-map-field .sh-map-name.req::after { content: ' *'; color: var(--as-gold); }
+.sh-map-field .sh-map-inputs { display: flex; flex-wrap: wrap; gap: 4px; }
+.sh-map-field .sh-map-inputs input { flex-basis: 100%; }
+.sh-map-field select, .sh-map-field input { padding: 5px 6px; font-size: .82rem; min-width: 0; flex: 1; }
+.sh-import-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 8px; }
+
+.sh-search { max-width: 280px; padding: 6px 10px; }
+.sh-grid { max-height: 62vh; overflow: auto; }
+.sh-grid table { width: max-content; min-width: 100%; }
+.sh-grid th { position: sticky; top: 0; background: var(--as-card); z-index: 1; white-space: nowrap; }
+.sh-grid td, .sh-grid th { padding: 6px 10px; font-size: .82rem; max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sh-grid .sh-rownum { color: var(--as-muted); text-align: right; }
+
+/* No shared disabled look for buttons: Import stays visibly off until a clean preview. */
+.as-content .btn:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }

@@ -54,7 +54,8 @@ Monorepo with three apps:
   Board (/scheduling/, admin-jobs), People (admin = pipeline, admin-staff-pay =
   the one Staff list, each row opening admin-staff-profile, admin-pay-run;
   admin-staff is the old directory, off the tabs, linked from Staff),
-  Ops (/ops, admin-bookings), Settings (admin-site-content, admin-comms, admin-settings).
+  Ops (/ops, admin-bookings, admin-sheets = Google Sheets read in, see
+  docs/VERGO-OPS.md), Settings (admin-site-content, admin-comms, admin-settings).
   A new page goes into a section, not onto the sidebar. Login lands on Inbox.
 - Staff pay: a shift is a Booking row on an Ops booking; no separate Shift table.
   Pay = max(hours, minimum) x the rate copied onto the shift (src/ops/staffPay.ts),

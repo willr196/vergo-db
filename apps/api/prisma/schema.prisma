@@ -1599,6 +1599,41 @@ model OpsLegacyImport {
   @@unique([entity, legacyId])
 }
 
+/// A Google Sheet read into the admin (Ops > Sheets): one tab of it, the
+/// last copy pulled (headers and rows, as the sheet shows them), and, for a
+/// sheet of hours and pay, how its columns map onto the past-shifts import.
+/// Read only: nothing is ever written back to the sheet.
+model SheetLink {
+  id            String    @id @default(cuid())
+  name          String    @db.VarChar(120)
+  spreadsheetId String    @db.VarChar(120)
+  /// The tab's id (the #gid= in its link); stays put when the tab is renamed.
+  sheetGid      Int
+  tabTitle      String?   @db.VarChar(200)
+  fileTitle     String?   @db.VarChar(300)
+  /// Every tab in the file at the last pull, [{ gid, title }], to switch tab.
+  tabs          Json?
+  /// 1-based row holding the column names; null finds the first row with two filled cells.
+  headerRow     Int?
+  /// reference (read and search) or shift_import (feeds Staff pay's past-shifts import).
+  purpose       String    @default("reference") @db.VarChar(30)
+  /// Import field to { col } (a column name) or { value } (the same for every row).
+  mapping       Json?
+  /// Pulled again every hour.
+  autoSync      Boolean   @default(true)
+  headers       Json?
+  /// [{ r: sheet row number, c: cells }]
+  rows          Json?
+  rowCount      Int       @default(0)
+  lastSyncedAt  DateTime?
+  lastError     String?
+  createdBy     String    @db.VarChar(100)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@unique([spreadsheetId, sheetGid])
+}
+
 /// Business-client Terms of Business as issued to one hirer: the exact text
 /// (renderedBody) of the version issued, and the acceptance recorded against
 /// it. Never edited after acceptance; a newer issue supersedes it.
