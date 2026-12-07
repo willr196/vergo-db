@@ -72,13 +72,13 @@
           + '<td class="text-muted fs-sm">' + fmtD(c.createdAt) + '</td>'
           + '<td class="text-muted fs-sm" style="text-align:center">' + quoteCount + '</td>'
           + '<td><div style="display:flex;gap:6px;flex-wrap:wrap">'
-            + '<button class="btn btn-info btn-sm" data-action="view-client" data-id="' + esc(c.id) + '">View</button>'
+            + '<button class="btn btn-ghost btn-sm" data-action="view-client" data-id="' + esc(c.id) + '">View</button>'
             + (c.status === 'PENDING' && c.emailVerified
-                ? '<button class="btn btn-success btn-sm" data-action="approve-client" data-id="' + esc(c.id) + '">Approve</button>'
-                  + '<button class="btn btn-danger btn-sm" data-action="open-reject" data-id="' + esc(c.id) + '">Reject</button>'
+                ? '<button class="btn btn-primary btn-sm" data-action="approve-client" data-id="' + esc(c.id) + '">Approve</button>'
+                  + '<button class="btn btn-danger-quiet btn-sm" data-action="open-reject" data-id="' + esc(c.id) + '">Reject</button>'
                 : '')
             + (c.status === 'APPROVED'
-                ? '<button class="btn btn-warning btn-sm" data-action="suspend-client" data-id="' + esc(c.id) + '">Suspend</button>'
+                ? '<button class="btn btn-danger-quiet btn-sm" data-action="suspend-client" data-id="' + esc(c.id) + '">Suspend</button>'
                 : '')
             + (c.status === 'SUSPENDED' || c.status === 'REJECTED'
                 ? '<button class="btn btn-ghost btn-sm" data-action="reinstate-client" data-id="' + esc(c.id) + '">Reinstate</button>'
@@ -98,10 +98,8 @@
   function renderPagination() {
     var el = document.getElementById('pagination');
     if (!el) return;
-    el.innerHTML = ''
-      + '<button data-action="paginate" data-page="' + (currentPage - 1) + '" ' + (currentPage <= 1 ? 'disabled' : '') + '>← Prev</button>'
-      + '<span>Page ' + currentPage + ' of ' + (totalPages || 1) + '</span>'
-      + '<button data-action="paginate" data-page="' + (currentPage + 1) + '" ' + (currentPage >= totalPages ? 'disabled' : '') + '>Next →</button>';
+    el.innerHTML = AdminCore.paginationHtml(currentPage, totalPages, null, 'paginate');
+    el.classList.toggle('d-none', !el.innerHTML);
   }
 
   // ── Bulk helpers ─────────────────────────────────────────
@@ -129,7 +127,7 @@
     var ids = Array.from(selectedIds);
     if (!ids.length) return;
     var action = status === 'APPROVED' ? 'approve' : (status === 'REJECTED' ? 'reject' : 'suspend');
-    if (!confirm(action.charAt(0).toUpperCase() + action.slice(1) + ' ' + ids.length + ' client(s)?')) return;
+    if (!(await AdminCore.confirm(action.charAt(0).toUpperCase() + action.slice(1) + ' ' + ids.length + ' client(s)?'))) return;
     var ok = 0, fail = 0;
     await Promise.all(ids.map(async function (id) {
       try {
@@ -194,10 +192,10 @@
       footer.innerHTML = '<button class="btn btn-ghost" data-action="close-modal">Close</button>';
       if (c.status === 'PENDING' && c.emailVerified) {
         footer.innerHTML +=
-          '<button class="btn btn-success" data-action="approve-client" data-id="' + esc(c.id) + '">Approve</button>'
-          + '<button class="btn btn-danger" data-action="open-reject" data-id="' + esc(c.id) + '">Reject</button>';
+          '<button class="btn btn-primary" data-action="approve-client" data-id="' + esc(c.id) + '">Approve</button>'
+          + '<button class="btn btn-danger-quiet" data-action="open-reject" data-id="' + esc(c.id) + '">Reject</button>';
       } else if (c.status === 'APPROVED') {
-        footer.innerHTML += '<button class="btn btn-warning" data-action="suspend-client" data-id="' + esc(c.id) + '">Suspend</button>';
+        footer.innerHTML += '<button class="btn btn-danger-quiet" data-action="suspend-client" data-id="' + esc(c.id) + '">Suspend</button>';
       } else if (c.status === 'SUSPENDED' || c.status === 'REJECTED') {
         footer.innerHTML += '<button class="btn btn-ghost" data-action="reinstate-client" data-id="' + esc(c.id) + '">Reinstate</button>';
       }
@@ -208,7 +206,7 @@
 
   // ── Client actions ───────────────────────────────────────
   async function approveClient(id, btn) {
-    if (!confirm('Approve this client?')) return;
+    if (!(await AdminCore.confirm('Approve this client?'))) return;
     var doApprove = async function () {
       await get('/api/v1/admin/clients/' + id + '/approve', { method: 'POST' });
       toast('Client approved', 'success');
@@ -245,7 +243,7 @@
   }
 
   async function suspendClient(id, btn) {
-    if (!confirm('Suspend this client?')) return;
+    if (!(await AdminCore.confirm('Suspend this client?', { ok: 'Suspend', danger: true }))) return;
     var doSuspend = async function () {
       await get('/api/v1/admin/clients/' + id + '/suspend', { method: 'POST' });
       toast('Client suspended', 'warning');
@@ -258,7 +256,7 @@
   }
 
   async function reinstateClient(id, btn) {
-    if (!confirm('Reinstate this client?')) return;
+    if (!(await AdminCore.confirm('Reinstate this client?'))) return;
     var doReinstate = async function () {
       await get('/api/v1/admin/clients/' + id + '/reinstate', { method: 'POST' });
       toast('Client reinstated', 'success');
@@ -365,15 +363,18 @@
     pendingRejectId = null;
   });
 
-  // Live search
+  // Filters apply as they change, as on every list page.
   document.getElementById('filter-search')?.addEventListener('input', debounceSearch);
+  document.getElementById('filter-status')?.addEventListener('change', function () { loadClients(1); });
 
   // ── Init ─────────────────────────────────────────────────
   async function init() {
     var session = await AdminCore.checkAuth();
     if (!session) return;
     await Promise.all([loadStats(), loadClients(1)]);
+    AdminCore.stampUpdated();
   }
+  AdminCore.onRefresh(function () { return Promise.all([loadStats(), loadClients(currentPage)]); });
 
   window.addEventListener('load', init);
 }());

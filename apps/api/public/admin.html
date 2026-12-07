@@ -8,7 +8,7 @@
   <link rel="icon" href="data:,">
 <meta name="robots" content="noindex, nofollow">
   <link rel="stylesheet" href="/pages/css/admin-fonts.css">
-  <link rel="stylesheet" href="/pages/css/admin-shared.css?v=13">
+  <link rel="stylesheet" href="/pages/css/admin-shared.css">
 </head>
 <body class="as-panel">
   <a href="#as-content" class="as-skip-link">Skip to main content</a>
@@ -23,6 +23,7 @@
         </button>
         <span id="as-refresh-label" class="text-muted fs-sm"></span>
         <button class="btn btn-ghost btn-sm" data-action="refresh-stats" aria-label="Refresh">&#8635;</button>
+        <button class="btn btn-primary btn-sm" data-action="open-add-candidate">+ Add candidate</button>
       </div>
     </header>
 
@@ -62,7 +63,7 @@
         <!-- Bulk bar -->
         <div class="as-bulk-bar" id="app-bulk-bar">
           <span class="as-bulk-count"><span id="app-bulk-count">0</span> selected</span>
-          <button class="btn btn-success btn-sm" data-action="bulk-select">Select</button>
+          <button class="btn btn-ghost btn-sm" data-action="bulk-select">Select</button>
           <button class="btn btn-danger-quiet btn-sm" data-action="bulk-reject">Reject</button>
           <span class="as-bulk-sep" aria-hidden="true"></span>
           <select id="bulk-group-select" class="as-input as-input-sm" aria-label="Group"></select>
@@ -122,7 +123,6 @@
             <div class="as-toolbar-right">
               <a href="admin-staff-pay" class="btn btn-ghost btn-sm">Hired staff <span class="badge badge-muted" id="staff-count">0</span></a>
               <button class="btn btn-ghost btn-sm" data-action="show-rejected-pile">Rejected <span class="badge badge-muted" id="rejected-pile-count">0</span></button>
-              <button class="btn btn-primary btn-sm" data-action="open-add-candidate">+ Add candidate</button>
               <button class="btn btn-ghost btn-sm" data-action="export-csv">&darr; CSV</button>
             </div>
           </div>

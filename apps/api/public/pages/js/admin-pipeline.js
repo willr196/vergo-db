@@ -382,7 +382,7 @@
     if (!selectedIds.size) return;
     var ids = Array.from(selectedIds);
     var label = AdminApplicant.statusLabel(status).toLowerCase();
-    if (!confirm('Mark ' + ids.length + ' candidate' + (ids.length > 1 ? 's' : '') + ' as ' + label + '?')) return;
+    if (!(await AdminCore.confirm('Mark ' + ids.length + ' candidate' + (ids.length > 1 ? 's' : '') + ' as ' + label + '?'))) return;
 
     try {
       await AdminCore.withLoading(btn, function () {

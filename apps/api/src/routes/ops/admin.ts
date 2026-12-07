@@ -22,6 +22,7 @@ import { needsWording, DOC_TYPE_LABELS, type OpsDocType } from '../../ops/docume
 import { dateKey, londonDateKey, addDays, taxYearOf } from '../../ops/time';
 import { loadOpsBookings } from './bookings';
 import { importLegacy, parsePgDump } from '../../ops/legacyImport';
+import { boardData } from '../../ops/boardImport';
 import { handle, fail, ymd, optionalText, sendCsv, dateOnly } from './common';
 
 const r = Router();
@@ -442,6 +443,21 @@ r.post('/legacy-import', handle(async (req, res) => {
   const result = await importLegacy(data, { commit: body.commit, actor });
   if (body.commit) {
     await writeAudit(actor, { action: 'LEGACY_IMPORT', entityType: 'OpsLegacyImport', entityId: 'vergo_admin', newValue: { source: result.source, counts: result.counts } });
+  }
+  res.json({ ok: true, data: result });
+}));
+
+/**
+ * Preview (commit false) or bring the Scheduling board's clients, people,
+ * jobs, crew, leads and running orders into Ops (ops/boardImport.ts). Same
+ * importer and same record of what came across as a desktop backup.
+ */
+r.post('/legacy-import/board', handle(async (req, res) => {
+  const body = z.object({ commit: z.boolean().default(false) }).parse(req.body ?? {});
+  const actor = actorOf(req);
+  const result = await importLegacy(await boardData(), { commit: body.commit, actor });
+  if (body.commit) {
+    await writeAudit(actor, { action: 'BOARD_IMPORT', entityType: 'OpsLegacyImport', entityId: 'scheduling_board', newValue: { source: result.source, counts: result.counts } });
   }
   res.json({ ok: true, data: result });
 }));

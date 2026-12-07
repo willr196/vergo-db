@@ -404,7 +404,7 @@ let jobs = [];
     // Approve pending job
     async function approveJob(id) {
       const job = jobs.find(j => j.id === id);
-      if (!confirm(`Approve "${job?.title}"?\n\nThis will make it visible to job seekers.`)) return;
+      if (!(await AdminCore.confirm(`Approve "${job?.title}"?\n\nThis will make it visible to job seekers.`))) return;
       
       try {
         const res = await fetch(`/api/v1/jobs/${id}/approve`, { method: 'POST', credentials: 'include' });
@@ -425,7 +425,7 @@ let jobs = [];
     // Reject pending job
     async function rejectJob(id) {
       const job = jobs.find(j => j.id === id);
-      const reason = prompt(`Reject "${job?.title}"?\n\nOptionally enter a reason (will be emailed to submitter):`);
+      const reason = await AdminCore.ask(`Reject "${job?.title}"?`, { title: 'Reject job', label: 'Reason (optional, emailed to whoever sent it)', multiline: true, ok: 'Reject', danger: true });
       
       if (reason === null) return; // User cancelled
       
@@ -454,7 +454,7 @@ let jobs = [];
     async function setPublished(id, publish) {
       const job = jobs.find(j => j.id === id);
       if (publish && job && !job.payRate) {
-        if (!confirm(`"${job.title}" has no pay rate yet. Publish it anyway?`)) return;
+        if (!(await AdminCore.confirm(`"${job.title}" has no pay rate yet. Publish it anyway?`))) return;
       }
       try {
         const res = await fetch(`/api/v1/jobs/${id}/status`, {
@@ -475,7 +475,7 @@ let jobs = [];
 
     // Delete job
     async function deleteJob(id) {
-      if (!confirm('Are you sure you want to delete this job? This cannot be undone.')) return;
+      if (!(await AdminCore.confirm('Are you sure you want to delete this job? This cannot be undone.', { ok: 'Delete', danger: true }))) return;
       
       try {
         const res = await fetch(`/api/v1/jobs/${id}`, { method: 'DELETE', credentials: 'include' });
@@ -549,12 +549,15 @@ let jobs = [];
       if (e.key === 'Escape') closeModal();
     });
 
+    AdminCore.onRefresh(() => loadJobs());
+
     // Init
     (async () => {
       const session = await AdminCore.checkAuth();
       if (!session) return;
       await loadRoles();
       await loadJobs();
+      AdminCore.stampUpdated();
       // Linked from a Scheduling job: open its staffing straight away.
       const linked = new URLSearchParams(window.location.search).get('job');
       if (linked) JobStaffing.openStaffingModal(linked);

@@ -368,7 +368,7 @@
     if (!res.ok) {
       // Someone with no rate can be given one right here and tried again.
       if (res.status === 422 && !body.hourlyRate) {
-        var rate = prompt((data.error || 'They need an hourly rate.') + '\n\nHourly rate (£):');
+        var rate = await AdminCore.ask(data.error || 'They need an hourly rate.', { title: 'Hourly rate', label: 'Hourly rate (£)', type: 'number', step: '0.01', ok: 'Add them' });
         if (rate && Number(rate) > 0) return addPerson(Object.assign({}, body, { hourlyRate: Number(rate) }));
       }
       throw new Error(data.error || 'Could not add them');

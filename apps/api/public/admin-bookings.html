@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Bookings | VERGO Admin</title>
+  <title>App bookings | VERGO Admin</title>
   <meta name="theme-color" content="#0a0a0a">
   <link rel="icon" href="data:,">
 <meta name="robots" content="noindex, nofollow">
   <link rel="stylesheet" href="/pages/css/admin-fonts.css">
-  <link rel="stylesheet" href="/pages/css/admin-shared.css?v=13">
+  <link rel="stylesheet" href="/pages/css/admin-shared.css">
   <style>
     .as-table-wrap { overflow-x: auto; }
 
@@ -312,7 +312,6 @@
       <h1 class="as-topbar-title">Ops</h1>
       <div class="as-topbar-right">
         <button class="btn btn-primary btn-sm" data-action="open-new-booking">+ New Booking</button>
-        <button class="btn btn-ghost btn-sm" data-action="refresh-bookings">&#8635; Refresh</button>
       </div>
     </header>
 
@@ -397,7 +396,6 @@
           <input type="search" id="filter-search" placeholder="Company, staff, location...">
         </div>
         <div class="as-filter-actions">
-          <button class="btn btn-primary" data-action="apply-filters">Apply</button>
           <button class="btn btn-ghost" data-action="clear-filters">Clear</button>
         </div>
       </div>
@@ -473,7 +471,7 @@
       </div>
       <div class="modal-footer">
         <button class="btn btn-ghost" data-action="close-complete-modal">Cancel</button>
-        <button class="btn btn-info" data-action="confirm-complete">Mark Completed</button>
+        <button class="btn btn-primary" data-action="confirm-complete">Mark Completed</button>
       </div>
     </div>
   </div>

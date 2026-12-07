@@ -591,7 +591,7 @@
     if (action === 'remove-line') { el.closest('.sc-line').remove(); return; }
 
     if (action === 'delete') {
-      if (!window.confirm('Delete this ' + TYPES[type].label + '? It comes off the site straight away.')) return;
+      if (!(await AdminCore.confirm('Delete this ' + TYPES[type].label + '? It comes off the site straight away.', { ok: 'Delete', danger: true }))) return;
       try {
         await api(BASE + '/' + type + '/' + encodeURIComponent(el.dataset.id), { method: 'DELETE' });
         toast('Deleted.', 'success');
@@ -629,7 +629,7 @@
     }
 
     if (action === 'discard-draft') {
-      if (!window.confirm('Discard this draft? The live version stays as it is.')) return;
+      if (!(await AdminCore.confirm('Discard this draft? The live version stays as it is.', { ok: 'Discard', danger: true }))) return;
       try {
         await api(BASE + '/drafts/' + encodeURIComponent(el.dataset.id), { method: 'DELETE' });
         toast('Draft discarded.', 'success');
@@ -639,7 +639,7 @@
     }
 
     if (action === 'revert') {
-      if (!window.confirm('Undo this change? The site shows the earlier version straight away.')) return;
+      if (!(await AdminCore.confirm('Undo this change? The site shows the earlier version straight away.', { ok: 'Undo it', danger: true }))) return;
       await AdminCore.withLoading(el, async function () {
         try {
           await api(BASE + '/changes/' + encodeURIComponent(el.dataset.id) + '/revert', { method: 'POST' });

@@ -51,7 +51,7 @@
     if (!subject) { toast('Subject is required', 'warning'); return; }
     if (!body)    { toast('Body is required', 'warning'); return; }
 
-    if (!confirm('Send this email to ' + audience.replace('_', ' ') + '? This cannot be undone.')) return;
+    if (!(await AdminCore.confirm('Send this email to ' + audience.replace('_', ' ') + '? This cannot be undone.', { ok: 'Send' }))) return;
 
     var btn = document.querySelector('[data-action="send-email"]');
     if (btn) { btn.disabled = true; btn.textContent = 'Sending…'; }

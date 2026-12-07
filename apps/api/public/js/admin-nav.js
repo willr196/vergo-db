@@ -227,4 +227,22 @@
     return AdminCore.formatDate(dateStr);
   };
 
+  // ── Zero counts read muted ─────────────────────────────
+  // A stat card's colour (green, red, blue) is for a number that needs a look;
+  // 0 or £0 never does. Pages fill their cards in whenever they like, so watch
+  // and mark them (CSS: .kpi-value.is-zero in admin-shared.css).
+  var zeroQueued = false;
+  function markZeros() {
+    zeroQueued = false;
+    document.querySelectorAll('.kpi-value').forEach(function (el) {
+      el.classList.toggle('is-zero', /^£?0(\.00)?$/.test(el.textContent.trim()));
+    });
+  }
+  new MutationObserver(function () {
+    if (zeroQueued) return;
+    zeroQueued = true;
+    window.requestAnimationFrame(markZeros);
+  }).observe(document.body, { subtree: true, childList: true, characterData: true });
+  markZeros();
+
 }());

@@ -160,11 +160,11 @@
 
       const actions = [];
       if (booking.status === 'PENDING') {
-        actions.push('<button class="btn btn-success btn-sm" data-action="confirm-booking" data-id="' + esc(booking.id) + '">Confirm</button>');
-        actions.push('<button class="btn btn-danger btn-sm" data-action="open-reject" data-id="' + esc(booking.id) + '">Reject</button>');
+        actions.push('<button class="btn btn-primary btn-sm" data-action="confirm-booking" data-id="' + esc(booking.id) + '">Confirm</button>');
+        actions.push('<button class="btn btn-danger-quiet btn-sm" data-action="open-reject" data-id="' + esc(booking.id) + '">Reject</button>');
       } else if (booking.status === 'CONFIRMED') {
-        actions.push('<button class="btn btn-info btn-sm" data-action="open-complete" data-id="' + esc(booking.id) + '">Complete</button>');
-        actions.push('<button class="btn btn-danger btn-sm" data-action="mark-no-show" data-id="' + esc(booking.id) + '">No-Show</button>');
+        actions.push('<button class="btn btn-ghost btn-sm" data-action="open-complete" data-id="' + esc(booking.id) + '">Complete</button>');
+        actions.push('<button class="btn btn-danger-quiet btn-sm" data-action="mark-no-show" data-id="' + esc(booking.id) + '">No-Show</button>');
       } else if (booking.status === 'COMPLETED') {
         actions.push('<button class="btn btn-ghost btn-sm" data-action="send-review-request" data-id="' + esc(booking.id) + '">Send review request</button>');
       }
@@ -204,12 +204,8 @@
     const el = document.getElementById('bookings-pagination');
     if (!el) return;
 
-    el.innerHTML = ''
-      + '<span class="as-pagination-info">Page ' + currentPage + ' of ' + (totalPages || 1) + '</span>'
-      + '<div class="as-pagination-controls">'
-      + '<button data-action="paginate" data-page="' + (currentPage - 1) + '" ' + (currentPage <= 1 ? 'disabled' : '') + '>Prev</button>'
-      + '<button data-action="paginate" data-page="' + (currentPage + 1) + '" ' + (currentPage >= totalPages ? 'disabled' : '') + '>Next</button>'
-      + '</div>';
+    el.innerHTML = AdminCore.paginationHtml(currentPage, totalPages, null, 'paginate');
+    el.classList.toggle('d-none', !el.innerHTML);
   }
 
   async function refreshData() {
@@ -247,11 +243,11 @@
       case 'PENDING': {
         const chase = whatsappChaseUrl(booking);
         return (chase ? '<a class="btn btn-ghost btn-sm" href="' + esc(chase) + '" target="_blank" rel="noopener noreferrer">Chase via WhatsApp</a>' : '') +
-          '<button class="btn btn-success btn-sm" data-action="confirm-booking" data-id="' + id + '">Confirm</button>' +
-          '<button class="btn btn-danger btn-sm" data-action="open-reject" data-id="' + id + '">Reject</button>';
+          '<button class="btn btn-primary btn-sm" data-action="confirm-booking" data-id="' + id + '">Confirm</button>' +
+          '<button class="btn btn-danger-quiet btn-sm" data-action="open-reject" data-id="' + id + '">Reject</button>';
       }
       case 'CONFIRMED':
-        return '<button class="btn btn-info btn-sm" data-action="open-complete" data-id="' + id + '">Log hours</button>';
+        return '<button class="btn btn-ghost btn-sm" data-action="open-complete" data-id="' + id + '">Log hours</button>';
       case 'COMPLETED':
         if (!booking.invoicedAt) {
           return '<button class="btn btn-primary btn-sm" data-action="send-invoice" data-id="' + id + '">Send invoice</button>';
@@ -341,7 +337,7 @@
   }
 
   async function sendInvoice(id) {
-    if (!confirm('Mark this booking as invoiced? This starts the 14-day staff pay clock.')) return;
+    if (!(await AdminCore.confirm('Mark this booking as invoiced? This starts the 14-day staff pay clock.', { ok: 'Mark invoiced' }))) return;
     try {
       await get('/api/v1/admin/bookings/' + encodeURIComponent(id) + '/invoice', {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({}),
@@ -355,7 +351,7 @@
 
   // Never sent automatically: the office decides the booking went well first.
   async function sendReviewRequest(id) {
-    if (!confirm('Email the client asking for a Google review?')) return;
+    if (!(await AdminCore.confirm('Email the client asking for a Google review?', { ok: 'Send email' }))) return;
     try {
       await get('/api/v1/admin/bookings/' + encodeURIComponent(id) + '/review-request', {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({}),
@@ -367,7 +363,7 @@
   }
 
   async function markClientPaid(id) {
-    if (!confirm('Mark the client as paid for this booking?')) return;
+    if (!(await AdminCore.confirm('Mark the client as paid for this booking?'))) return;
     try {
       await get('/api/v1/admin/bookings/' + encodeURIComponent(id) + '/mark-client-paid', {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({}),
@@ -380,7 +376,7 @@
   }
 
   async function markStaffPaid(id) {
-    if (!confirm('Mark staff as paid for this booking?')) return;
+    if (!(await AdminCore.confirm('Mark staff as paid for this booking?'))) return;
     try {
       await get('/api/v1/admin/bookings/' + encodeURIComponent(id) + '/mark-staff-paid', {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({}),
@@ -393,7 +389,7 @@
   }
 
   async function confirmBooking(id) {
-    if (!confirm('Confirm this booking request?')) return;
+    if (!(await AdminCore.confirm('Confirm this booking request?'))) return;
 
     try {
       console.log('[BOOKING] Confirm action', id);
@@ -489,7 +485,7 @@
   }
 
   async function markNoShow(id) {
-    if (!confirm('Mark this booking as no-show?')) return;
+    if (!(await AdminCore.confirm('Mark this booking as no-show?', { ok: 'Mark no-show', danger: true }))) return;
 
     try {
       console.log('[BOOKING] No-show action', id);
@@ -765,7 +761,6 @@
       return loadBookings(1);
     }
 
-    if (action === 'apply-filters') return loadBookings(1);
     if (action === 'clear-filters') {
       document.getElementById('filter-status').value = '';
       document.getElementById('filter-search').value = '';
@@ -970,11 +965,11 @@
     }
   }
 
+  // Filters apply as they change, as on every admin page.
+  document.getElementById('filter-status').addEventListener('change', () => loadBookings(1));
+  document.getElementById('filter-search').addEventListener('input', AdminCore.debounce(() => loadBookings(1), 300));
   document.getElementById('filter-search').addEventListener('keydown', (event) => {
-    if (event.key === 'Enter') {
-      event.preventDefault();
-      loadBookings(1);
-    }
+    if (event.key === 'Enter') event.preventDefault();
   });
 
   (async function init() {
@@ -988,5 +983,7 @@
     AdminCore.initModalBehavior('timesheet-modal');
 
     await Promise.all([loadStats(), loadBookings(1), loadDashboard(), loadTimesheets()]);
+    AdminCore.stampUpdated();
   })();
+  AdminCore.onRefresh(refreshData);
 })();

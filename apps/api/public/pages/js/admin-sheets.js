@@ -296,14 +296,7 @@
 
   async function removeSheet(btn) {
     var s = state.open;
-    if (btn.dataset.confirming !== '1') {
-      btn.dataset.confirming = '1';
-      btn.textContent = 'Unlink "' + s.name + '"? Click again';
-      setTimeout(function () { btn.dataset.confirming = ''; btn.textContent = 'Unlink'; }, 4000);
-      return;
-    }
-    btn.dataset.confirming = '';
-    btn.textContent = 'Unlink';
+    if (!(await AdminCore.confirm('Unlink "' + s.name + '"? The admin forgets its copy; the Google Sheet itself is untouched.', { ok: 'Unlink', danger: true }))) return;
     try {
       await AdminCore.fetchJSON(API + '/' + encodeURIComponent(s.id), { method: 'DELETE' });
       AdminCore.notify('Unlinked "' + s.name + '". The sheet itself is untouched.', 'success');
@@ -323,7 +316,6 @@
     if (t.dataset.open) return void openSheet(t.dataset.open);
     if (t.dataset.pull) return void pull(t.dataset.pull, t);
     switch (t.dataset.action) {
-      case 'reload': loadList().then(function () { if (state.open) openSheet(state.open.id); }); break;
       case 'copy-email':
         navigator.clipboard.writeText(state.email).then(function () { AdminCore.notify('Copied ' + state.email, 'success'); });
         break;
@@ -336,7 +328,9 @@
     }
   });
 
+  AdminCore.onRefresh(function () { return loadList().then(function () { if (state.open) return openSheet(state.open.id); }); });
   loadList().then(function () {
+    AdminCore.stampUpdated();
     var id = new URLSearchParams(window.location.search).get('id');
     if (id) openSheet(id);
   });

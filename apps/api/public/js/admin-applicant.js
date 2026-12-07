@@ -772,7 +772,7 @@
   async function resendRtwRequest(applicantId, btn) {
     var detail = applicationDetails[activeDrawerAppId];
     var name = (btn && btn.dataset.name) || (detail && detail.applicant ? detail.applicant.fullName : '') || 'this person';
-    if (!confirm('Email ' + name + ' the welcome / right-to-work request?\n\nIt asks for their share code, or an appointment to see their passport.')) return;
+    if (!(await AdminCore.confirm('Email ' + name + ' the welcome / right-to-work request?\n\nIt asks for their share code, or an appointment to see their passport.'))) return;
 
     try {
       var result = await AdminCore.withLoading(btn, function () {
@@ -839,8 +839,8 @@
 
   // ── Actions ─────────────────────────────────────────────
   async function updateStatus(appId, status) {
-    if (status === 'REJECTED' && !confirm('Move this application to the rejected pile?')) return;
-    if (status === 'HIRED' && !confirm('Mark this applicant as hired?\n\nNothing is emailed. Use the Email button beside their name if you want to send the welcome / right-to-work request.')) return;
+    if (status === 'REJECTED' && !(await AdminCore.confirm('Move this application to the rejected pile?', { ok: 'Reject', danger: true }))) return;
+    if (status === 'HIRED' && !(await AdminCore.confirm('Mark this applicant as hired?\n\nNothing is emailed. Use the Email button beside their name if you want to send the welcome / right-to-work request.'))) return;
     try {
       await fetch_('/api/v1/applications/' + appId + '/status', {
         method: 'PATCH',
@@ -865,7 +865,7 @@
   async function deleteApplication(appId) {
     var app = findApplication(appId);
     var applicantName = app ? (app.firstName + ' ' + app.lastName).trim() : 'this applicant';
-    if (!confirm('Delete the application from ' + applicantName + '?\n\nThis removes the application and their CV and cannot be undone. Right-to-work records and any worker login are kept.')) return;
+    if (!(await AdminCore.confirm('Delete the application from ' + applicantName + '?\n\nThis removes the application and their CV and cannot be undone. Right-to-work records and any worker login are kept.', { ok: 'Delete', danger: true }))) return;
 
     try {
       await fetch_('/api/v1/applications/' + appId, { method: 'DELETE' });
@@ -883,7 +883,7 @@
   async function deletePerson(appId) {
     var app = findApplication(appId);
     var applicantName = app ? (app.firstName + ' ' + app.lastName).trim() : 'this person';
-    if (!confirm('Delete ' + applicantName + ' completely?\n\nThis removes them from the roster with their applications, CV and worker login. Nothing is emailed to them. It cannot be undone.')) return;
+    if (!(await AdminCore.confirm('Delete ' + applicantName + ' completely?\n\nThis removes them from the roster with their applications, CV and worker login. Nothing is emailed to them. It cannot be undone.', { ok: 'Delete', danger: true }))) return;
 
     try {
       await fetch_('/api/v1/applications/' + appId + '/person', { method: 'DELETE' });
@@ -898,7 +898,7 @@
   async function sendRosterLoginEmail(appId) {
     var app = findApplication(appId);
     var applicantName = app ? (app.firstName + ' ' + app.lastName).trim() : 'this applicant';
-    if (!confirm('Send ' + applicantName + ' their login email? It has a link to set their own password (valid for 7 days), and adds them to Ops > Workers.')) return;
+    if (!(await AdminCore.confirm('Send ' + applicantName + ' their login email? It has a link to set their own password (valid for 7 days), and adds them to Ops > Workers.'))) return;
 
     try {
       var result = await fetch_('/api/v1/applications/' + appId + '/roster-approval-email', {
@@ -1032,7 +1032,7 @@
     }
 
     if (!attachContract && !attachment && /attached|attachment/i.test(message)
-      && !confirm('The message mentions an attachment, but no file is attached. Send anyway?')) return;
+      && !(await AdminCore.confirm('The message mentions an attachment, but no file is attached. Send anyway?'))) return;
 
     try {
       var result = await AdminCore.withLoading(btn, function () {

@@ -108,7 +108,7 @@
       buttons.push('<button type="button" class="btn btn-secondary btn-sm" data-action="update-status" data-app-id="' + id + '" data-status="' + SELECTED_STATUS + '">Select</button>');
     }
     if (app.status === SELECTED_STATUS) {
-      buttons.push('<button type="button" class="btn btn-success btn-sm" data-action="update-status" data-app-id="' + id + '" data-status="CONFIRMED">Confirm</button>');
+      buttons.push('<button type="button" class="btn btn-primary btn-sm" data-action="update-status" data-app-id="' + id + '" data-status="CONFIRMED">Confirm</button>');
     }
     if (app.status !== 'REJECTED' && app.status !== 'WITHDRAWN') {
       buttons.push('<button type="button" class="btn btn-danger-quiet btn-sm" data-action="open-reject" data-app-id="' + id + '">Reject</button>');
@@ -206,7 +206,7 @@
       if (app.status !== SELECTED_STATUS) {
         actions.push('<button type="button" class="btn btn-secondary" data-action="update-status" data-from-modal="true" data-app-id="' + esc(app.id) + '" data-status="' + SELECTED_STATUS + '">Select</button>');
       }
-      actions.push('<button type="button" class="btn btn-success" data-action="update-status" data-from-modal="true" data-app-id="' + esc(app.id) + '" data-status="CONFIRMED">Confirm</button>');
+      actions.push('<button type="button" class="btn btn-primary" data-action="update-status" data-from-modal="true" data-app-id="' + esc(app.id) + '" data-status="CONFIRMED">Confirm</button>');
       if (app.status !== 'REJECTED') {
         actions.push('<button type="button" class="btn btn-danger-quiet" data-action="open-reject" data-from-modal="true" data-app-id="' + esc(app.id) + '">Reject</button>');
       }
@@ -261,7 +261,7 @@
 
   // ── Other status changes ────────────────────────────────
   async function updateStatus(id, status, fromModal) {
-    if (status === 'CONFIRMED' && !confirm('Confirm this applicant for the shift? They will be emailed.')) return;
+    if (status === 'CONFIRMED' && !(await AdminCore.confirm('Confirm this applicant for the shift? They will be emailed.'))) return;
 
     var result;
     try {
@@ -293,7 +293,7 @@
     if (!app) return;
     var who = app.user.firstName + ' ' + app.user.lastName;
     var warn = app.status === 'CONFIRMED' ? ' They are confirmed, so the place goes back to the job.' : '';
-    if (!confirm('Delete ' + who + "'s application for " + app.job.title + '? This cannot be undone.' + warn)) return;
+    if (!(await AdminCore.confirm('Delete ' + who + "'s application for " + app.job.title + '? This cannot be undone.' + warn, { ok: 'Delete', danger: true }))) return;
 
     try {
       await get('/api/v1/job-applications/' + encodeURIComponent(id), { method: 'DELETE' });
@@ -375,5 +375,7 @@
     if (!session) return;
     await loadJobs();
     await loadApplications();
+    AdminCore.stampUpdated();
   }());
+  AdminCore.onRefresh(function () { return loadApplications(); });
 }());

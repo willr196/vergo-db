@@ -38,5 +38,6 @@ tr.sh-current td { background: var(--as-gold-bg); }
 .sh-grid td, .sh-grid th { padding: 6px 10px; font-size: .82rem; max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sh-grid .sh-rownum { color: var(--as-muted); text-align: right; }
 
-/* No shared disabled look for buttons: Import stays visibly off until a clean preview. */
-.as-content .btn:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
+
+
+.sh-setup a { color: var(--as-gold); }

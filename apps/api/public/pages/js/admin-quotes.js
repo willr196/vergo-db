@@ -102,8 +102,8 @@
         + '<td><span class="badge badge-' + esc(q.status) + '">' + esc(q.status) + '</span></td>'
         + '<td>' + fmtD(q.createdAt) + '</td>'
         + '<td><div style="display:flex;gap:6px;flex-wrap:wrap">'
-        + '<button class="btn btn-info btn-sm" data-action="view-quote" data-id="' + esc(q.id) + '">View</button>'
-        + '<button class="btn btn-warning btn-sm" data-action="update-status" data-id="' + esc(q.id) + '">Status</button>'
+        + '<button class="btn btn-ghost btn-sm" data-action="view-quote" data-id="' + esc(q.id) + '">View</button>'
+        + '<button class="btn btn-ghost btn-sm" data-action="update-status" data-id="' + esc(q.id) + '">Status</button>'
         + (client.email ? '<a class="btn btn-ghost btn-sm" href="mailto:' + esc(client.email) + '">Email</a>' : '')
         + '</div></td>'
         + '</tr>';
@@ -161,8 +161,8 @@
 
       document.getElementById('qm-footer').innerHTML =
         '<button class="btn btn-ghost" data-action="close-modal">Close</button>'
-        + '<button class="btn btn-warning" data-action="update-status" data-id="' + esc(id) + '">Update Status</button>'
-        + (client.email ? '<a class="btn btn-info" href="mailto:' + esc(client.email) + '">Email Client</a>' : '');
+        + '<button class="btn btn-primary" data-action="update-status" data-id="' + esc(id) + '">Update Status</button>'
+        + (client.email ? '<a class="btn btn-ghost" href="mailto:' + esc(client.email) + '">Email Client</a>' : '');
 
       document.getElementById('quote-modal').classList.remove('d-none');
     } catch (e) {
@@ -282,12 +282,21 @@
     }
   });
 
+  // Filters apply as they change, as on every list page.
+  var reloadFromFirst = function () { currentPage = 1; loadQuotes(); };
+  ['filter-status', 'filter-date-from', 'filter-date-to'].forEach(function (id) {
+    document.getElementById(id)?.addEventListener('change', reloadFromFirst);
+  });
+  document.getElementById('filter-search')?.addEventListener('input', AdminCore.debounce(reloadFromFirst, 300));
+
   // ── Init ─────────────────────────────────────────────
   async function init() {
     var session = await AdminCore.checkAuth();
     if (!session) return;
     await Promise.all([loadStats(), loadQuotes()]);
+    AdminCore.stampUpdated();
   }
+  AdminCore.onRefresh(function () { return Promise.all([loadStats(), loadQuotes()]); });
 
   window.addEventListener('load', init);
 }());

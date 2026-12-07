@@ -197,18 +197,9 @@
     return body;
   }
 
+  /** The admin-wide confirm (admin-core.js), so Ops asks the way every page does. */
   function confirmDialog(message, label, danger) {
-    return new Promise(function (resolve) {
-      var settled = false;
-      openModal('Please confirm', '<p>' + esc(message) + '</p>', [{
-        label: label || 'Confirm', kind: danger ? 'btn-danger' : 'btn-primary',
-        onClick: function () { settled = true; resolve(true); },
-      }]);
-      var obs = new MutationObserver(function () {
-        if (modal.classList.contains('d-none')) { obs.disconnect(); if (!settled) resolve(false); }
-      });
-      obs.observe(modal, { attributes: true, attributeFilter: ['class'] });
-    });
+    return AdminCore.confirm(message, { ok: label || 'Confirm', danger: danger });
   }
 
   /**
@@ -354,7 +345,7 @@
     var workers = await api('/workers' + (params ? '?' + params : ''));
     main.innerHTML =
       '<div class="ops-head"><div><h2>Workers</h2><div class="ops-lede">Ready for Work is worked out from the records: active, right to work valid, agreement accepted, KID issued, contact and emergency details, and payroll active.</div></div>' +
-      '<div class="ops-actions"><a class="btn btn-ghost btn-sm" href="' + API + '/exports/workers.csv">Export list</a><a class="btn btn-ghost btn-sm" href="' + API + '/exports/compliance.csv">Export compliance</a><button class="btn btn-ghost btn-sm" id="login-link" title="Email someone their login link, or make one to copy, from the address they log in with">Login link</button><button class="btn btn-primary" id="add-worker">Add worker</button></div></div>' +
+      '<div class="ops-actions"><a class="btn btn-ghost btn-sm" href="/admin-staff-pay" title="The same people, with pay owed and readiness to book">People &gt; Staff</a><a class="btn btn-ghost btn-sm" href="' + API + '/exports/workers.csv">Export list</a><a class="btn btn-ghost btn-sm" href="' + API + '/exports/compliance.csv">Export compliance</a><button class="btn btn-ghost btn-sm" id="login-link" title="Email someone their login link, or make one to copy, from the address they log in with">Login link</button><button class="btn btn-primary" id="add-worker">Add worker</button></div></div>' +
       '<form class="as-filters" id="filters">' +
         '<div class="as-filter-group"><label>Search</label><input type="search" name="search" value="' + esc(query.search || '') + '" placeholder="Name, email, phone, VW-0001"></div>' +
         '<div class="as-filter-group"><label>Role</label><input type="text" name="role" value="' + esc(query.role || '') + '"></div>' +
@@ -730,7 +721,7 @@
 
   async function viewClients(query) {
     var data = await api('/clients' + (query.search || query.type ? '?' + new URLSearchParams(query) : ''));
-    main.innerHTML = '<div class="ops-head"><div><h2>Clients and hirers</h2><div class="ops-lede">Current business Terms of Business: ' + esc(data.currentTermsVersion || 'none yet') + '. Private consumers need separate consumer booking terms.</div></div><button class="btn btn-primary" id="new-client">Add client</button></div>' +
+    main.innerHTML = '<div class="ops-head"><div><h2>Clients and hirers</h2><div class="ops-lede">Current business Terms of Business: ' + esc(data.currentTermsVersion || 'none yet') + '. Private consumers need separate consumer booking terms. Sign-ups from the client app are here too; approve them in <a href="/admin-clients">Inbox &gt; Client sign-ups</a>.</div></div><button class="btn btn-primary" id="new-client">Add client</button></div>' +
       '<form class="as-filters" id="filters"><div class="as-filter-group"><label>Search</label><input type="search" name="search" value="' + esc(query.search || '') + '"></div>' +
       '<div class="as-filter-group"><label>Type</label><select name="type">' + options(CLIENT_TYPES, query.type, 'Any') + '</select></div></form>' +
       '<div class="as-table-wrap">' + table(['Client', 'Type', 'Contact', 'Terms', '>Bookings'], data.clients.map(function (c) {
@@ -2095,7 +2086,7 @@
 
   async function viewImport() {
     var done = await api('/legacy-import');
-    main.innerHTML = '<div class="ops-head"><div><h2>Import from the desktop tool</h2><div class="ops-lede">Brings bookings made offline in the desktop VERGO Ops tool into Ops: new clients, staff, jobs, people put on jobs, leads and running orders. Nothing already here is changed or removed, and anything imported before is skipped, so uploading the same backup twice is safe.</div></div></div>' +
+    main.innerHTML = '<div class="ops-head"><div><h2>Import into Ops</h2><div class="ops-lede">Brings bookings kept elsewhere (the desktop VERGO Ops tool, or the Scheduling board) into Ops: new clients, staff, jobs, people put on jobs, leads and running orders. Nothing already here is changed or removed, and anything imported before is skipped, so uploading the same backup twice is safe.</div></div></div>' +
       '<div class="ops-grid-2"><div class="ops-card"><h3 style="margin-top:0">1. Choose a backup</h3>' +
         '<p class="fs-sm">The desktop tool writes one every day at 6pm to <span class="ops-mono">Documents\\vergo_admin\\backups</span>, named like <span class="ops-mono">vergo-ops-2026-10-05-1800.sql</span>. Pick the newest. To include today\'s offline bookings, run <span class="ops-mono">.\\backup.ps1</span> in vergo_admin first.</p>' +
         '<div class="ops-form"><div class="wide"><label for="import-file">Backup file (.sql)</label><input type="file" id="import-file" accept=".sql,text/plain"></div></div>' +
@@ -2104,14 +2095,26 @@
       '<div class="ops-card"><h3 style="margin-top:0">Imported so far</h3>' + table(['Records', '>Count', 'Last added'], done.map(function (x) {
         return '<tr><td>' + esc(x.label) + '</td><td class="num">' + x.count + '</td><td>' + when(x.lastAt) + '</td></tr>';
       }), 'Nothing imported yet.') + '</div></div>' +
+      '<div class="ops-card"><h3 style="margin-top:0">Or bring across the Scheduling board</h3>' +
+        '<p class="fs-sm">The Scheduling board (<a href="/scheduling/" style="color:var(--as-gold)">/scheduling/</a>) keeps its own clients, people and jobs. This copies them into Ops the same way: preview first, nothing on the board changes, and anything already brought across (or imported from a desktop backup it was restored from) is skipped, so it is safe to run again after more is added there.</p>' +
+        '<div class="ops-actions"><button class="btn btn-primary" id="board-preview">Preview the board</button></div></div>' +
       '<div id="import-result"></div>';
 
     var input = main.querySelector('#import-file');
+    var mode = 'file';
+    var SOURCE = { file: 'The backup holds ', board: 'The Scheduling board holds ' };
+    var FROM = { file: 'the desktop tool', board: 'the Scheduling board' };
+    var post = function (commit) {
+      return mode === 'board'
+        ? api('/legacy-import/board', { method: 'POST', body: { commit: commit } })
+        : api('/legacy-import', { method: 'POST', body: { sql: sql, commit: commit } });
+    };
     var previewBtn = main.querySelector('#import-preview');
     var slot = main.querySelector('#import-result');
     var sql = null;
     input.addEventListener('change', async function () {
       slot.innerHTML = '';
+      mode = 'file';
       sql = null;
       previewBtn.disabled = true;
       var file = input.files[0];
@@ -2127,25 +2130,25 @@
       var created = entities.reduce(function (n, k) { return n + res.counts[k].created + res.counts[k].linked; }, 0) + res.ratesFilled;
       var s = res.source;
       slot.innerHTML = '<div class="ops-card"><h3 style="margin-top:0">' + (res.committed ? 'Imported' : '2. Check what will come in') + '</h3>' +
-        '<p class="fs-sm">The backup holds ' + s.clients + ' clients, ' + s.staff + ' staff, ' + s.jobs + ' jobs, ' + s.assignments + ' people on jobs, ' + s.leads + ' leads and ' + s.scheduleItems + ' running order lines.</p>' +
+        '<p class="fs-sm">' + SOURCE[mode] + s.clients + ' clients, ' + s.staff + ' staff, ' + s.jobs + ' jobs, ' + s.assignments + ' people on jobs, ' + s.leads + ' leads and ' + s.scheduleItems + ' running order lines.</p>' +
         table(['Records', '>New', '>Matched to an existing record', '>Already imported or skipped'], entities.map(function (k) {
           var c = res.counts[k];
           return '<tr><td>' + esc(NAMES[k] || k) + '</td><td class="num">' + c.created + '</td><td class="num">' + c.linked + '</td><td class="num">' + c.skipped + '</td></tr>';
-        }), 'Nothing in this backup.') +
+        }), mode === 'board' ? 'Nothing on the board.' : 'Nothing in this backup.') +
         (res.ratesFilled ? '<p class="fs-sm" style="margin-top:8px">Usual rates to fill in on ' + res.ratesFilled + ' client(s) and staff imported earlier.</p>' : '') +
         (res.report.length ? '<details style="margin-top:10px"' + (res.report.length <= 20 ? ' open' : '') + '><summary class="fs-sm">Details (' + res.report.length + ')</summary><ul class="fs-sm ops-import-report">' + res.report.map(function (l) { return '<li>' + esc(l) + '</li>'; }).join('') + '</ul></details>' : '') +
         (res.committed
           ? alertBox('info', 'Done.' + (res.seriesDaysAdded ? ' ' + res.seriesDaysAdded + ' upcoming day(s) added to repeating bookings.' : '') + ' Imported clients and staff without an email have a placeholder address ending @import.vergoltd.invalid; correct it on their record.', '#/bookings?view=calendar')
           : created
             ? '<div class="ops-actions" style="margin-top:12px"><button class="btn btn-success" id="import-commit">Import these ' + created + ' change(s)</button></div>'
-            : alertBox('info', 'Everything in this backup is already in Ops. Nothing to import.')) +
+            : alertBox('info', 'Everything in ' + (mode === 'board' ? 'the Scheduling board' : 'this backup') + ' is already in Ops. Nothing to import.')) +
         '</div>';
       var commitBtn = slot.querySelector('#import-commit');
       if (commitBtn) commitBtn.addEventListener('click', async function () {
-        if (!(await confirmDialog('Import these ' + created + ' change(s) from the desktop tool into Ops?', 'Import'))) return;
+        if (!(await confirmDialog('Import these ' + created + ' change(s) from ' + FROM[mode] + ' into Ops?', 'Import'))) return;
         try {
-          var out = await AdminCore.withLoading(commitBtn, function () { return api('/legacy-import', { method: 'POST', body: { sql: sql, commit: true } }); });
-          toast('Imported from the desktop tool');
+          var out = await AdminCore.withLoading(commitBtn, function () { return post(true); });
+          toast('Imported from ' + FROM[mode]);
           render(out);
           var list = await api('/legacy-import');
           main.querySelector('.ops-grid-2 .ops-card:last-child').innerHTML = '<h3 style="margin-top:0">Imported so far</h3>' + table(['Records', '>Count', 'Last added'], list.map(function (x) {
@@ -2157,8 +2160,17 @@
 
     previewBtn.addEventListener('click', async function () {
       if (!sql) return;
+      mode = 'file';
       try {
-        var res = await AdminCore.withLoading(previewBtn, function () { return api('/legacy-import', { method: 'POST', body: { sql: sql, commit: false } }); });
+        var res = await AdminCore.withLoading(previewBtn, function () { return post(false); });
+        render(res);
+      } catch (err) { fail(err); }
+    });
+    var boardBtn = main.querySelector('#board-preview');
+    boardBtn.addEventListener('click', async function () {
+      mode = 'board';
+      try {
+        var res = await AdminCore.withLoading(boardBtn, function () { return post(false); });
         render(res);
       } catch (err) { fail(err); }
     });

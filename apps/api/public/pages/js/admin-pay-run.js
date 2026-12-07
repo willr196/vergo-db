@@ -160,7 +160,6 @@
     if (wk) { setWeek(wk.dataset.week === 'last' ? lastWeek() : P.addDays(weekStart, Number(wk.dataset.week))); return; }
     var a = e.target.closest('[data-action]');
     if (!a || !run) return;
-    if (a.dataset.action === 'reload') load();
     if (a.dataset.action === 'select-all') { run.people.forEach(function (p) { p.shifts.forEach(function (s) { ticked.add(s.id); }); }); syncBoxes(); }
     if (a.dataset.action === 'select-none') { ticked.clear(); syncBoxes(); }
     if (a.dataset.action === 'export-csv') {
@@ -177,5 +176,6 @@
     }
   });
 
-  AdminCore.checkAuth().then(function (s) { if (s) load(); });
+  AdminCore.checkAuth().then(function (s) { if (s) load().then(AdminCore.stampUpdated); });
+  AdminCore.onRefresh(function () { return load(); });
 }());

@@ -670,7 +670,7 @@
       toast(job.reference + (run ? ' and ' + (run.created - 1) + ' more days are' : ' is') + ' on the board'
         + (crew.added ? ' with ' + crew.added + (crew.added === 1 ? ' person' : ' people') : ''), 'success');
       crew.notes.forEach(function (n) { toast(n, 'warning'); });
-      if (confirm(job.reference + ' is on the board. Open it now?')) {
+      if (await AdminCore.confirm(job.reference + ' is on the board. Open it now?', { ok: 'Open it', cancel: 'Not now' })) {
         window.location.href = '/scheduling/#/jobs/' + encodeURIComponent(job.id);
       }
     } catch (e) {
@@ -716,7 +716,7 @@
   async function remove(id, fromModal) {
     var r = find(id);
     if (!r) return;
-    if (!confirm('Delete the request from ' + r.name + '? This cannot be undone.')) return;
+    if (!(await AdminCore.confirm('Delete the request from ' + r.name + '? This cannot be undone.', { ok: 'Delete', danger: true }))) return;
     try {
       await get('/api/v1/contacts/' + encodeURIComponent(id), { method: 'DELETE' });
     } catch (e) {
@@ -795,5 +795,7 @@
     var session = await AdminCore.checkAuth();
     if (!session) return;
     await load();
+    AdminCore.stampUpdated();
   }());
+  AdminCore.onRefresh(function () { return load(); });
 }());

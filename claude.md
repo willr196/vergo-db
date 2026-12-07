@@ -59,7 +59,20 @@ Monorepo with three apps:
   A new page goes into a section, not onto the sidebar. Login lands on Inbox.
 - Staff pay: a shift is a Booking row on an Ops booking; no separate Shift table.
   Pay = max(hours, minimum) x the rate copied onto the shift (src/ops/staffPay.ts),
-  paid = staffPaidAt. API in src/routes/ops/pay.ts.
+  paid = staffPaidAt. API in src/routes/ops/pay.ts. Ops shifts are invoiced in
+  Ops and paid only in Pay run: App bookings (admin-bookings) lists and acts on
+  client-app bookings only (opsBookingId null).
+- One way to do each thing on every admin page (public/js/admin-core.js):
+  AdminCore.confirm / AdminCore.ask, never confirm() or prompt();
+  AdminCore.onRefresh(loader) for the top bar's "Updated 14:05 ↻";
+  AdminCore.paginationHtml for pagers; filters apply as they change (no Apply);
+  the page's add button sits last in the top bar; row actions are btn-ghost,
+  one btn-primary at most, btn-danger-quiet for destructive (btn-danger only
+  on a dialog's final step); <title> = the tab's label; body class="as-panel".
+  Don't hand-version asset links: admin pages are served with content-hash
+  ?v= stamps (versionAssetUrls in src/index.ts).
+- The Scheduling board (/scheduling/) is still a separate data set; Ops >
+  Import brings it across (src/ops/boardImport.ts). See docs/VERGO-SCHEDULING.md.
 - Backend routes: apps/api/src/routes/admin*.ts, jobs.ts, jobApplications.ts, contacts.ts
 - Auth: session-based (web), same as the rest of the web platform
 - Stack: vanilla HTML/CSS/JS (no framework), dark theme (#0a0a0a bg, #D4AF37 gold accent).

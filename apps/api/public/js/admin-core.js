@@ -209,6 +209,133 @@
     });
   };
 
+  // ── Confirm and ask ───────────────────────────────────────────────────
+  // One dialog for every "are you sure?" and every short typed answer in the
+  // admin, in the panel's own modal style, instead of the browser's
+  // confirm() / prompt() boxes. Both return a promise: confirm resolves true or
+  // false; ask resolves the text typed (trimmed, may be '') or null if cancelled.
+  // Ops uses the same look through its own modal (admin-ops.js confirmDialog).
+
+  function dialog(opts) {
+    return new Promise(function (resolve) {
+      var back = document.createElement('div');
+      back.className = 'modal-backdrop';
+      back.setAttribute('role', 'dialog');
+      back.setAttribute('aria-modal', 'true');
+      back.setAttribute('aria-labelledby', 'as-dialog-title');
+      var paragraphs = String(opts.message || '').split(/\n{2,}/).filter(function (p) { return p.trim(); }).map(function (p) {
+        return '<p class="mb-2">' + AdminCore.escapeHtml(p).replace(/\n/g, '<br>') + '</p>';
+      }).join('');
+      var field = opts.input
+        ? (opts.input.multiline
+          ? '<textarea class="as-input" id="as-dialog-input" rows="3" maxlength="' + (opts.input.max || 1000) + '"></textarea>'
+          : '<input class="as-input" id="as-dialog-input" maxlength="' + (opts.input.max || 200) + '"' + (opts.input.type ? ' type="' + opts.input.type + '"' : '') + (opts.input.step ? ' step="' + opts.input.step + '"' : '') + '>')
+        : '';
+      back.innerHTML = '<div class="modal modal-sm"><div class="modal-header"><h2 id="as-dialog-title">' + AdminCore.escapeHtml(opts.title || 'Please confirm') + '</h2>'
+        + '<button class="modal-close" type="button" data-dialog="cancel" aria-label="Close">&times;</button></div>'
+        + '<div class="modal-body">' + paragraphs
+        + (field ? '<label class="as-label" for="as-dialog-input">' + AdminCore.escapeHtml(opts.input.label || 'Answer') + '</label>' + field : '') + '</div>'
+        + '<div class="modal-footer"><button class="btn btn-ghost" type="button" data-dialog="cancel">' + AdminCore.escapeHtml(opts.cancel || 'Cancel') + '</button>'
+        + '<button class="btn ' + (opts.danger ? 'btn-danger' : 'btn-primary') + '" type="button" data-dialog="ok">' + AdminCore.escapeHtml(opts.ok || 'Confirm') + '</button></div></div>';
+      var input = back.querySelector('#as-dialog-input');
+      if (input && opts.input.value != null) input.value = opts.input.value;
+      if (input && opts.input.placeholder) input.placeholder = opts.input.placeholder;
+      var before = document.activeElement;
+      function done(ok) {
+        document.removeEventListener('keydown', onKey, true);
+        back.remove();
+        if (before && before.focus) before.focus();
+        resolve(opts.input ? (ok ? input.value.trim() : null) : ok);
+      }
+      function onKey(e) {
+        if (e.key === 'Escape') { e.stopPropagation(); done(false); }
+        else if (e.key === 'Enter' && input && !opts.input.multiline && document.activeElement === input) { e.preventDefault(); done(true); }
+      }
+      back.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-dialog]');
+        if (b) done(b.dataset.dialog === 'ok');
+        else if (e.target === back) done(false);
+      });
+      document.addEventListener('keydown', onKey, true);
+      document.body.appendChild(back);
+      (input || back.querySelector('[data-dialog="ok"]')).focus();
+    });
+  }
+
+  /** AdminCore.confirm('Delete this?', { ok: 'Delete', danger: true }) -> Promise<boolean> */
+  AdminCore.confirm = function (message, opts) {
+    opts = opts || {};
+    return dialog({ title: opts.title, message: message, ok: opts.ok, cancel: opts.cancel, danger: opts.danger });
+  };
+
+  /** AdminCore.ask('Reason?', { label, placeholder, value, ok, multiline, type }) -> Promise<string|null> */
+  AdminCore.ask = function (message, opts) {
+    opts = opts || {};
+    return dialog({
+      title: opts.title || 'One more thing', message: message, ok: opts.ok || 'OK', danger: opts.danger,
+      input: { label: opts.label, placeholder: opts.placeholder, value: opts.value, multiline: opts.multiline, type: opts.type, step: opts.step, max: opts.max },
+    });
+  };
+
+  // ── Refresh ───────────────────────────────────────────────────────────
+  // Every list page has the same refresh in the top bar: "Updated 14:05 ↻".
+  // The page registers its loader once; the button runs it and stamps the time.
+  // A page that loads by itself (first load, after a save) calls stampUpdated().
+
+  AdminCore.stampUpdated = function () {
+    var el = document.getElementById('as-refresh-label');
+    if (el) el.textContent = 'Updated ' + new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  };
+
+  AdminCore.onRefresh = function (loader) {
+    function wire() {
+      var right = document.querySelector('.as-topbar .as-topbar-right');
+      if (!right) {
+        var bar = document.querySelector('.as-topbar');
+        if (!bar) return;
+        right = document.createElement('div');
+        right.className = 'as-topbar-right';
+        bar.appendChild(right);
+      }
+      if (!document.getElementById('as-refresh-label')) {
+        var label = document.createElement('span');
+        label.id = 'as-refresh-label';
+        label.className = 'text-muted fs-sm';
+        right.insertBefore(label, right.firstChild);
+      }
+      var btn = right.querySelector('[data-as-refresh]');
+      if (!btn) {
+        btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn btn-ghost btn-sm';
+        btn.setAttribute('data-as-refresh', '');
+        btn.setAttribute('aria-label', 'Refresh');
+        btn.innerHTML = '&#8635;';
+        // Refresh sits after the label and before the page's own add button.
+        var label2 = document.getElementById('as-refresh-label');
+        right.insertBefore(btn, label2.nextSibling);
+      }
+      btn.addEventListener('click', function () {
+        AdminCore.withLoading(btn, async function () { await loader(); AdminCore.stampUpdated(); })
+          .catch(function (e) { AdminCore.toast('Could not refresh: ' + e.message, 'error'); });
+      });
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire); else wire();
+  };
+
+  // ── Pagination ────────────────────────────────────────────────────────
+  /** The one pager: "Page 2 of 5 · 93 total" and Prev / Next. Empty when there is one page. */
+  AdminCore.paginationHtml = function (page, totalPages, total, action) {
+    totalPages = totalPages || 1;
+    if (totalPages <= 1) return '';
+    var a = action || 'paginate';
+    return '<span class="as-pagination-info">Page ' + page + ' of ' + totalPages + (total != null ? ' · ' + total + ' total' : '') + '</span>'
+      + '<div class="as-pagination-controls">'
+      + '<button type="button" data-action="' + a + '" data-page="' + (page - 1) + '"' + (page <= 1 ? ' disabled' : '') + '>&larr; Prev</button>'
+      + '<button type="button" data-action="' + a + '" data-page="' + (page + 1) + '"' + (page >= totalPages ? ' disabled' : '') + '>Next &rarr;</button>'
+      + '</div>';
+  };
+
   // ── Debounce ──────────────────────────────────────────────────────────
   AdminCore.debounce = function (fn, wait) {
     var timer;

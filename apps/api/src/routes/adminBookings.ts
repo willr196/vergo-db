@@ -9,6 +9,15 @@ import { PRICING, getPublicRateCard } from '../config/pricing';
 import { SITE } from '../site/content';
 import { writeAuditBestEffort } from '../ops/audit';
 
+/**
+ * App bookings are the bookings made through the client app. A shift on an
+ * Ops booking is a Booking row too, but it is invoiced in Ops and paid in
+ * People > Pay run (with an audit entry and a payment reference), so it is
+ * left out of every list here and refused by the money actions below.
+ */
+const APP_ONLY = { opsBookingId: null } satisfies Prisma.BookingWhereInput;
+const ON_OPS = 'This shift is on an Ops booking: invoice it in Ops and pay it in People > Pay run.';
+
 const r = Router();
 r.use(adminAuth);
 
@@ -265,8 +274,9 @@ export function buildQueue(bookings: QueueBookingInput[], needsStaff: NeedsStaff
 r.get('/stats', async (_req, res, next) => {
   try {
     const [counts, totals] = await Promise.all([
-      prisma.booking.groupBy({ by: ['status'], _count: { id: true } }),
+      prisma.booking.groupBy({ by: ['status'], where: APP_ONLY, _count: { id: true } }),
       prisma.booking.aggregate({
+        where: APP_ONLY,
         _sum: {
           totalEstimated: true,
         },
@@ -299,7 +309,7 @@ r.get('/', async (req, res, next) => {
     const query = listBookingsQuerySchema.parse(req.query);
     const skip = (query.page - 1) * query.limit;
 
-    const where: any = {};
+    const where: any = { ...APP_ONLY };
     if (query.status) where.status = query.status;
     if (query.bookingLane) where.bookingLane = query.bookingLane;
     if (query.clientId) where.clientId = query.clientId;
@@ -365,7 +375,7 @@ r.get('/', async (req, res, next) => {
         },
       }),
       prisma.booking.count({ where }),
-      prisma.booking.count({ where: { status: 'PENDING' } }),
+      prisma.booking.count({ where: { ...APP_ONLY, status: 'PENDING' } }),
     ]);
 
     const shaped = bookings
@@ -417,7 +427,7 @@ r.get('/timesheets', async (req, res, next) => {
   try {
     const query = timesheetQuerySchema.parse(req.query);
 
-    const where: any = { checkedInAt: { not: null } };
+    const where: any = { ...APP_ONLY, checkedInAt: { not: null } };
     if (query.from || query.to) {
       where.eventDate = {};
       if (query.from) where.eventDate.gte = parseDateString(query.from, 'from');
@@ -601,6 +611,7 @@ r.get('/dashboard', async (_req, res, next) => {
     const [bookings, openQuoteRequests] = await Promise.all([
       prisma.booking.findMany({
         where: {
+          ...APP_ONLY,
           OR: [
             { status: { notIn: ['REJECTED', 'CANCELLED'] } },
             { updatedAt: { gte: relevanceCutoff } },
@@ -1384,6 +1395,7 @@ r.post('/:id/invoice', async (req, res, next) => {
 
     const booking = await prisma.booking.findUnique({ where: { id: req.params.id } });
     if (!booking) return res.status(404).json({ ok: false, error: 'Booking not found' });
+    if (booking.opsBookingId) return res.status(409).json({ ok: false, error: ON_OPS });
     if (booking.status !== 'COMPLETED') {
       return res.status(400).json({ ok: false, error: 'Only completed bookings can be invoiced' });
     }
@@ -1400,7 +1412,7 @@ r.post('/:id/invoice', async (req, res, next) => {
       data: { invoicedAt, staffPayDueAt, invoiceRef: data.invoiceRef ?? booking.invoiceRef },
     });
 
-    console.log(`[BOOKING] Invoiced: ${booking.id} by ${req.session.username || 'admin'}`);
+    await writeAuditBestEffort(req.session.username || 'admin', { action: 'APP_BOOKING_INVOICED', entityType: 'Booking', entityId: booking.id, newValue: { invoicedAt, invoiceRef: updated.invoiceRef } });
     res.json({ ok: true, data: { id: updated.id, invoicedAt: updated.invoicedAt, staffPayDueAt: updated.staffPayDueAt } });
   } catch (error) {
     next(error);
@@ -1412,6 +1424,7 @@ r.post('/:id/mark-client-paid', async (req, res, next) => {
   try {
     const booking = await prisma.booking.findUnique({ where: { id: req.params.id } });
     if (!booking) return res.status(404).json({ ok: false, error: 'Booking not found' });
+    if (booking.opsBookingId) return res.status(409).json({ ok: false, error: ON_OPS });
     if (!booking.invoicedAt) {
       return res.status(400).json({ ok: false, error: 'Booking has not been invoiced yet' });
     }
@@ -1424,7 +1437,7 @@ r.post('/:id/mark-client-paid', async (req, res, next) => {
       data: { clientPaidAt: new Date() },
     });
 
-    console.log(`[BOOKING] Client paid: ${booking.id} by ${req.session.username || 'admin'}`);
+    await writeAuditBestEffort(req.session.username || 'admin', { action: 'APP_BOOKING_CLIENT_PAID', entityType: 'Booking', entityId: booking.id, newValue: { clientPaidAt: updated.clientPaidAt } });
     res.json({ ok: true, data: { id: updated.id, clientPaidAt: updated.clientPaidAt } });
   } catch (error) {
     next(error);
@@ -1436,6 +1449,7 @@ r.post('/:id/mark-staff-paid', async (req, res, next) => {
   try {
     const booking = await prisma.booking.findUnique({ where: { id: req.params.id } });
     if (!booking) return res.status(404).json({ ok: false, error: 'Booking not found' });
+    if (booking.opsBookingId) return res.status(409).json({ ok: false, error: ON_OPS });
     if (!booking.clientPaidAt) {
       return res.status(400).json({ ok: false, error: 'Client has not paid yet' });
     }
@@ -1448,7 +1462,7 @@ r.post('/:id/mark-staff-paid', async (req, res, next) => {
       data: { staffPaidAt: new Date() },
     });
 
-    console.log(`[BOOKING] Staff paid: ${booking.id} by ${req.session.username || 'admin'}`);
+    await writeAuditBestEffort(req.session.username || 'admin', { action: 'APP_BOOKING_STAFF_PAID', entityType: 'Booking', entityId: booking.id, newValue: { staffPaidAt: updated.staffPaidAt } });
     res.json({ ok: true, data: { id: updated.id, staffPaidAt: updated.staffPaidAt } });
   } catch (error) {
     next(error);

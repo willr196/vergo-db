@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Quotes | VERGO Admin</title>
+  <title>App requests | VERGO Admin</title>
   <meta name="theme-color" content="#0a0a0a">
   <link rel="icon" href="data:,">
 <meta name="robots" content="noindex, nofollow">
   <link rel="stylesheet" href="/pages/css/admin-fonts.css">
-  <link rel="stylesheet" href="/pages/css/admin-shared.css?v=13">
+  <link rel="stylesheet" href="/pages/css/admin-shared.css">
 </head>
 <body class="as-panel">
 
@@ -25,7 +25,7 @@
         <div class="kpi-card kpi-info"><div class="kpi-label">New</div><div class="kpi-value" id="q-new">-</div><div class="kpi-sub">Awaiting review</div></div>
         <div class="kpi-card kpi-warning"><div class="kpi-label">Quoted</div><div class="kpi-value" id="q-quoted">-</div><div class="kpi-sub">Sent to client</div></div>
         <div class="kpi-card kpi-success"><div class="kpi-label">Accepted</div><div class="kpi-value" id="q-accepted">-</div></div>
-        <div class="kpi-card" style="border-color:rgba(32,201,151,0.3)"><div class="kpi-label" style="color:#20c997">Completed</div><div class="kpi-value" id="q-completed" style="color:#20c997">-</div></div>
+        <div class="kpi-card kpi-hired"><div class="kpi-label">Completed</div><div class="kpi-value" id="q-completed">-</div></div>
         <div class="kpi-card kpi-error"><div class="kpi-label">Declined</div><div class="kpi-value" id="q-declined">-</div></div>
         <div class="kpi-card kpi-success"><div class="kpi-label">Total Value</div><div class="kpi-value" id="q-value" style="font-size:1.4rem">-</div><div class="kpi-sub">Quoted amounts</div></div>
       </div>
@@ -56,7 +56,6 @@
           <input type="search" id="filter-search" placeholder="Client, event type, location…">
         </div>
         <div class="as-filter-actions">
-          <button class="btn btn-primary" data-action="apply-filters">Apply</button>
           <button class="btn btn-ghost" data-action="clear-filters">Clear</button>
         </div>
       </div>

@@ -6,21 +6,23 @@
   padding: 10px 24px; border-bottom: 1px solid var(--as-border);
   background: var(--as-card); position: sticky; top: 0; z-index: 50;
 }
+/* Same pills as every other second row of tabs (.as-tab in admin-shared.css). */
 .ops-subnav a {
-  color: var(--as-muted); text-decoration: none; font-size: 0.82rem;
-  padding: 6px 10px; border-radius: 6px; border: 1px solid transparent;
+  color: var(--as-muted); text-decoration: none; font-size: 0.85rem; font-weight: 500;
+  padding: 8px 14px; border-radius: 999px; background: rgba(255,255,255,0.03);
 }
-.ops-subnav a:hover { color: var(--as-text); background: var(--as-hover); }
-.ops-subnav a.active { color: var(--as-gold); border-color: rgba(212,175,55,0.35); background: var(--as-gold-bg); }
+.ops-subnav a:hover { color: var(--as-text); }
+.ops-subnav a.active { color: var(--as-gold); background: rgba(212,175,55,0.14); box-shadow: inset 0 0 0 1px rgba(212,175,55,0.18); }
 .ops-more { position: relative; }
 .ops-more summary {
-  list-style: none; cursor: pointer; color: var(--as-muted); font-size: 0.82rem;
-  padding: 6px 10px; border-radius: 6px; border: 1px solid transparent;
+  list-style: none; cursor: pointer; color: var(--as-muted); font-size: 0.85rem; font-weight: 500;
+  padding: 8px 14px; border-radius: 999px; background: rgba(255,255,255,0.03);
 }
 .ops-more summary::-webkit-details-marker { display: none; }
 .ops-more summary::after { content: ' ▾'; }
-.ops-more summary:hover { color: var(--as-text); background: var(--as-hover); }
-.ops-more:has(a.active) summary { color: var(--as-gold); border-color: rgba(212,175,55,0.35); background: var(--as-gold-bg); }
+.ops-more summary:hover { color: var(--as-text); }
+.ops-more:has(a.active) summary { color: var(--as-gold); background: rgba(212,175,55,0.14); box-shadow: inset 0 0 0 1px rgba(212,175,55,0.18); }
+.ops-more-menu a { border-radius: 6px; background: none; }
 .ops-more-menu {
   /* --as-card is translucent in the panel theme; a menu over content must not be. */
   position: absolute; top: calc(100% + 4px); right: 0; z-index: 60; min-width: 190px;

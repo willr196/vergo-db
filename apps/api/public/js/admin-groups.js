@@ -74,7 +74,7 @@
   async function rename(groupId) {
     var group = byId(groupId);
     if (!group) return;
-    var name = window.prompt('Rename group', group.name);
+    var name = await AdminCore.ask('', { title: 'Rename group', label: 'Group name', value: group.name, ok: 'Rename', max: 80 });
     if (name === null || !name.trim() || name.trim() === group.name) return;
     try {
       await send(BASE + '/' + encodeURIComponent(groupId), 'PATCH', { name: name.trim() });
@@ -87,7 +87,7 @@
   async function remove(groupId) {
     var group = byId(groupId);
     if (!group) return;
-    if (!confirm('Delete the group "' + group.name + '"? The ' + group.count + ' people in it stay on the roster.')) return;
+    if (!(await AdminCore.confirm('Delete the group "' + group.name + '"? The ' + group.count + ' people in it stay on the roster.', { ok: 'Delete', danger: true }))) return;
     try {
       await send(BASE + '/' + encodeURIComponent(groupId), 'DELETE');
       await load();

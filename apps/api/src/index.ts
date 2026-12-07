@@ -600,7 +600,11 @@ app.get([
     '/admin-sheets': 'admin-sheets.html',
   };
   const file = fileByPath[req.path] ?? 'admin.html';
-  res.sendFile(path.join(publicDir, file));
+  // Like /ops below: every script and stylesheet link is stamped with its
+  // content hash, so a deploy reaches every open browser and no page needs a
+  // hand-kept ?v= number.
+  res.setHeader('Cache-Control', 'no-cache');
+  res.type('html').send(versionAssetUrls(fs.readFileSync(path.join(publicDir, file), 'utf8'), publicDir));
 });
 
 // VERGO Ops: the internal operations console. One page, hash-routed, plus

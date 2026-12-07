@@ -1365,7 +1365,7 @@ tbody tr:hover {
 }
 .btn-link:hover { color: var(--as-gold); }
 
-/* ── Type (admin pages; Ops keeps its own) ──────────────
+/* ── Type (every admin page, Ops included since Dec 2026) ──
    The panel asked for Inter and Cormorant Garamond but only loaded DM Sans,
    so text fell back to Arial and headings to Georgia, whose old-style
    figures made 0 read as "o" and 1 as "I" on every stat card. Pages with
@@ -1389,3 +1389,16 @@ body.as-panel .kpi-value { font-size: 2rem; line-height: 1.15; }
 .as-photo-link { display: inline-block; }
 .as-photo { width: 120px; height: 120px; border-radius: 12px; object-fit: cover; display: block; border: 1px solid #2a2a2a; }
 .as-photo-link:hover .as-photo, .as-photo-link:focus-visible .as-photo { border-color: #D4AF37; }
+
+/* ============================================================
+   One set of rules for every admin page (Dec 2026)
+   ============================================================ */
+
+/* A button that cannot be used looks it, on every page. */
+.btn:disabled, .btn[aria-disabled="true"] { opacity: .45; cursor: not-allowed; box-shadow: none; filter: none; transform: none; }
+
+/* A count of nothing is not news: zero reads muted whatever the card's colour
+   (admin-nav.js marks .kpi-value elements showing 0 or £0). */
+.kpi-card .kpi-value.is-zero { color: var(--as-muted); }
+.kpi-card.kpi-hired .kpi-value { color: var(--as-hired); }
+.kpi-card.kpi-hired { border-color: rgba(32,201,151,0.3); }

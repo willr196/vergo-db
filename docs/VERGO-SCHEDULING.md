@@ -14,6 +14,14 @@ clients, workers or bookings. Ops is for the employment-business side
 (compliance, documents, assignments, timesheets, invoicing); Scheduling is the
 quick booking board you already know. Its jobs are Admin > Jobs, though (below).
 
+**Bringing it into Ops (Dec 2026).** The aim is one place for bookings, workers
+and clients: Ops. **Ops > Import > Bring across the Scheduling board** copies
+the board into Ops with the desktop importer (`src/ops/boardImport.ts`):
+preview, then import; re-runnable; nothing on the board changes. The board
+stays until the one thing only it does, feeding Admin > Jobs ("Jobs in the
+app", `appJobs.ts` below), is rebuilt on Ops bookings; then the board and its
+`sched_*` tables can go.
+
 ## Scheduling and Admin > Jobs
 
 One set of jobs. The board owns the work; Admin > Jobs ("Jobs in the app")
@@ -63,7 +71,7 @@ owns the listing workers see. `src/scheduling/appJobs.ts`, one function,
 - The screens are the desktop's Svelte source, unchanged apart from: the
   login (the admin login replaces the desktop's own), "Scheduling" under the
   VERGO mark, links at the foot of the sidebar (Restore a desktop
-  backup, Jobs in the app, back to the Admin panel, Sign out), and `min-width: 0` on `.main` so every screen
+  backup, Bring across to Ops, Jobs in the app, back to the Admin panel, Logout), and `min-width: 0` on `.main` so every screen
   fits a phone (tables scroll inside their box; on a computer nothing changes).
 - The API routes are the desktop's own route files
   (`src/scheduling/routes/*.ts`), run through a small Fastify-to-Express

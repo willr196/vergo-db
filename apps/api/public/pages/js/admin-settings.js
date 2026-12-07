@@ -49,7 +49,7 @@
         + '<td>' + esc(a.username) + (isSelf ? ' <span class="text-muted fs-sm">(you)</span>' : '') + '</td>'
         + '<td class="text-muted fs-sm">' + fmtDt(a.createdAt) + '</td>'
         + '<td>' + statusBadge + '</td>'
-        + '<td>' + (isSelf ? '' : '<button class="btn btn-danger btn-sm" data-action="delete-admin" data-id="' + esc(a.id) + '" data-username="' + esc(a.username) + '">Remove</button>') + '</td>'
+        + '<td>' + (isSelf ? '' : '<button class="btn btn-danger-quiet btn-sm" data-action="delete-admin" data-id="' + esc(a.id) + '" data-username="' + esc(a.username) + '">Remove</button>') + '</td>'
         + '</tr>';
     }).join('');
   }
@@ -85,7 +85,7 @@
   }
 
   async function deleteAdmin(id, username) {
-    if (!confirm('Remove admin "' + username + '"? This cannot be undone.')) return;
+    if (!(await AdminCore.confirm('Remove admin "' + username + '"? This cannot be undone.', { ok: 'Remove', danger: true }))) return;
     try {
       await get('/api/v1/admin/users/' + encodeURIComponent(id), { method: 'DELETE' });
       toast('Admin "' + username + '" removed', 'success');

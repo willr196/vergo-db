@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Clients | VERGO Admin</title>
+  <title>Client sign-ups | VERGO Admin</title>
   <meta name="theme-color" content="#0a0a0a">
   <link rel="icon" href="data:,">
 <meta name="robots" content="noindex, nofollow">
   <link rel="stylesheet" href="/pages/css/admin-fonts.css">
-  <link rel="stylesheet" href="/pages/css/admin-shared.css?v=13">
+  <link rel="stylesheet" href="/pages/css/admin-shared.css">
 </head>
 <body class="as-panel">
 
@@ -30,8 +30,8 @@
       <!-- Bulk bar -->
       <div class="as-bulk-bar" id="bulk-bar">
         <span class="as-bulk-count"><span id="bulk-count">0</span> selected</span>
-        <button class="btn btn-success btn-sm" data-action="bulk-approve">Approve All</button>
-        <button class="btn btn-danger btn-sm" data-action="bulk-reject">Reject All</button>
+        <button class="btn btn-primary btn-sm" data-action="bulk-approve">Approve All</button>
+        <button class="btn btn-danger-quiet btn-sm" data-action="bulk-reject">Reject All</button>
         <button class="btn btn-ghost btn-sm" data-action="bulk-clear">Clear</button>
       </div>
 
@@ -52,7 +52,6 @@
           <input type="search" id="filter-search" placeholder="Company, email, contact name…">
         </div>
         <div class="as-filter-actions">
-          <button class="btn btn-primary" data-action="apply-filters">Apply</button>
           <button class="btn btn-ghost" data-action="clear-filters">Clear</button>
         </div>
       </div>
@@ -64,6 +63,7 @@
             <span id="client-count" class="text-muted fs-sm">Loading…</span>
           </div>
           <div class="as-toolbar-right">
+            <a href="/ops#/clients" class="btn btn-ghost btn-sm" title="Every client, with terms and bookings">All clients in Ops</a>
             <button class="btn btn-ghost btn-sm" data-action="export-csv">↓ CSV</button>
           </div>
         </div>

@@ -100,7 +100,8 @@
       <div class="sidebar-foot">
         <div>{username}</div>
         <a href="#/restore" class="foot-link" class:active={route.name === 'restore'}>Restore a desktop backup</a>
-        <button class="btn sm" style="margin-top:.5rem" onclick={signOut}>Sign out</button>
+        <a href="/ops#/import" class="foot-link" title="Copy the board's clients, people and jobs into Ops">Bring across to Ops</a>
+        <button class="btn sm" style="margin-top:.5rem" onclick={signOut}>Logout</button>
       </div>
     </aside>
 

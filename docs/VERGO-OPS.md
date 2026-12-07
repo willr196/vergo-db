@@ -251,7 +251,13 @@ Taken over from the desktop VERGO Ops tool (`Documents/vergo_admin`):
 - **Book onto a shift** on a worker's page lists upcoming places still to fill.
   It uses the same assignment checks as assigning from the booking.
 
-## Importing from the desktop tool
+## Importing from the desktop tool (and the Scheduling board)
+
+**Bring across the Scheduling board**, on the same screen, runs the same
+importer over the board's `sched_*` tables instead of a file (they are the
+desktop tool's tables; `src/ops/boardImport.ts`, `POST /legacy-import/board`).
+Ids already brought across, from the board or a backup it was restored from,
+are skipped.
 
 The desktop tool stays in use for offline bookings. **Ops > Import** takes one
 of its daily backups (`vergo_admin/backups/vergo-ops-*.sql`, written by
