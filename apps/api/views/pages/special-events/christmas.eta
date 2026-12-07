@@ -79,8 +79,8 @@
     <section class="se-hero">
       <div class="se-hero-inner">
         <span class="eyebrow">A VERGO Christmas</span>
-        <h1>Christmas Staff and Bookings</h1>
-        <p class="lede">Bar, waiting and kitchen staff for your Christmas party, straight or themed.</p>
+        <h1>Christmas Party Staff</h1>
+        <p class="lede">Bar, waiting and kitchen staff for Christmas parties in London and Birmingham, straight or themed.</p>
         <div class="btn-row">
           <a href="#plan" class="btn btn-primary">Plan your party</a>
           <a href="<%~ it.t.WHATSAPP_URL %>" class="btn btn-secondary" data-whatsapp target="_blank" rel="noopener">WhatsApp us</a>
@@ -114,13 +114,13 @@
     <div class="se-band se-band--deep">
       <section class="section shell" id="festive" aria-labelledby="festive-heading">
         <h2 id="festive-heading" class="se-h2">Pick your Christmas</h2>
-        <p class="se-caveat">Some ideas to start from.</p>
+        <p class="se-caveat">Some ideas to start from. Pick one and it goes into your brief.</p>
 
         <div class="se-concept-grid">
           <article class="se-concept se-concept--feature" style="--se-c1: #6b1620; --se-c2: #1a0709; --se-concept-img: url(&quot;/images/special-events/concept-santas-grotto.svg&quot;)">
             <div class="se-concept-inner">
               <div class="se-concept-media" role="presentation">
-                <h3 class="se-concept-title">Santa's Grotto</h3>
+                <h3 class="se-concept-title"><a class="se-concept-link" href="#plan" data-concept="Santa's Grotto">Santa's Grotto</a></h3>
               </div>
             </div>
           </article>
@@ -128,7 +128,7 @@
           <article class="se-concept" style="--se-c1: #1d3a2a; --se-c2: #07110c; --se-concept-img: url(&quot;/images/special-events/concept-toy-factory.svg&quot;)">
             <div class="se-concept-inner">
               <div class="se-concept-media" role="presentation">
-                <h3 class="se-concept-title">The Toy Factory</h3>
+                <h3 class="se-concept-title"><a class="se-concept-link" href="#plan" data-concept="The Toy Factory">The Toy Factory</a></h3>
               </div>
             </div>
           </article>
@@ -136,7 +136,7 @@
           <article class="se-concept" style="--se-c1: #1c2e4a; --se-c2: #070b12; --se-concept-img: url(&quot;/images/special-events/concept-winter-wonderland.svg&quot;)">
             <div class="se-concept-inner">
               <div class="se-concept-media" role="presentation">
-                <h3 class="se-concept-title">Winter Wonderland</h3>
+                <h3 class="se-concept-title"><a class="se-concept-link" href="#plan" data-concept="Winter Wonderland">Winter Wonderland</a></h3>
               </div>
             </div>
           </article>
@@ -144,7 +144,7 @@
           <article class="se-concept" style="--se-c1: #3d2a12; --se-c2: #0f0a05; --se-concept-img: url(&quot;/images/special-events/concept-victorian-christmas.svg&quot;)">
             <div class="se-concept-inner">
               <div class="se-concept-media" role="presentation">
-                <h3 class="se-concept-title">A Victorian Christmas</h3>
+                <h3 class="se-concept-title"><a class="se-concept-link" href="#plan" data-concept="A Victorian Christmas">A Victorian Christmas</a></h3>
               </div>
             </div>
           </article>
@@ -199,7 +199,7 @@
           <p>Nothing here is binding. Tell us where it is and how to reach you; the rest helps if you know it.</p>
         </div>
 
-        <form id="christmasForm" novalidate data-se-brief data-required="location" data-event-type="Christmas (Special Events)" data-brief-label="Christmas party brief">
+        <form id="christmasForm" novalidate data-se-brief data-required="location" data-event-type="Christmas (Special Events)">
           <div class="hp-field" aria-hidden="true">
             <label for="xmWebsite">Website</label>
             <input type="text" id="xmWebsite" name="website" tabindex="-1" autocomplete="off">
@@ -249,7 +249,7 @@
             <div class="form-row form-row-2">
               <div class="form-field">
                 <label for="xmName">Name</label>
-                <input type="text" id="xmName" name="name" autocomplete="name">
+                <input type="text" id="xmName" name="name" autocomplete="name" maxlength="100">
               </div>
               <div class="form-field">
                 <label for="xmCompany">Company <span class="label-note">optional</span></label>
@@ -264,7 +264,7 @@
               </div>
               <div class="form-field">
                 <label for="xmPhone">Phone</label>
-                <input type="tel" id="xmPhone" name="phone" autocomplete="tel">
+                <input type="tel" id="xmPhone" name="phone" autocomplete="tel" maxlength="20">
               </div>
             </div>
 
@@ -275,7 +275,7 @@
               </div>
               <div class="form-field">
                 <label for="xmLocation">Location <span class="label-note">required</span></label>
-                <input type="text" id="xmLocation" name="location" autocomplete="address-level2" placeholder="e.g. Birmingham, B1" required>
+                <input type="text" id="xmLocation" name="location" autocomplete="address-level2" maxlength="200" placeholder="Venue or postcode, e.g. Shoreditch, E1" required>
               </div>
             </div>
 
@@ -297,7 +297,7 @@
 
             <div class="form-field">
               <label for="xmMessage">Notes</label>
-              <textarea id="xmMessage" name="message" maxlength="2000" placeholder="Venue, timings, anything you're unsure about."></textarea>
+              <textarea id="xmMessage" name="message" maxlength="2000" placeholder="The venue, the dress code, anything you're not sure about yet."></textarea>
             </div>
           </fieldset>
 

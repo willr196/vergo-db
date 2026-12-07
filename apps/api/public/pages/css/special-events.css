@@ -563,6 +563,13 @@ html:has(body.se-page) { scroll-behavior: smooth; }
   transition: border-color 180ms ease, transform 180ms ease;
 }
 .se-concept:hover { border-color: rgba(var(--accent-rgb), 0.5); transform: translateY(-3px); }
+/* A concept card is one link: it picks that theme in the brief and jumps to
+   it (pages/js/special-events-brief.js). The title's link covers the card. */
+.se-concept { position: relative; }
+.se-concept-link { color: inherit; text-decoration: none; }
+.se-concept-link::after { content: ''; position: absolute; inset: 0; z-index: 2; }
+.se-concept:focus-within { border-color: rgba(var(--accent-rgb), 0.8); outline: 2px solid rgba(var(--accent-rgb), 0.8); outline-offset: 2px; }
+.se-concept-link:focus-visible { outline: none; }
 .se-concept-inner { height: 100%; display: flex; flex-direction: column; }
 
 /* The first concept is the flagship — full row, art running the whole width

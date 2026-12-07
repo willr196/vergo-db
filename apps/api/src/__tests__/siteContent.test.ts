@@ -281,7 +281,7 @@ test('event pages switch to next year once their season has passed, and stay up'
   assert.match(after, /data-block="event-season"/);
   assert.match(after, /<h2 id="season-heading">Now booking Christmas 2027<\/h2>/);
   // Everything else stays, so the page keeps its rankings.
-  assert.match(after, /<h1>Christmas Staff and Bookings<\/h1>/);
+  assert.match(after, /<h1>Christmas Party Staff<\/h1>/);
   assert.match(after, /id="christmasForm"/);
 
   (global as any).Date = class extends RealDate {

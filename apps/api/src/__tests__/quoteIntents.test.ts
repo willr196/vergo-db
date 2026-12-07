@@ -228,9 +228,8 @@ test('the next-day flag is optional, and only a boolean will do', async () => {
 });
 
 // The Christmas brief (/special-events/christmas) posts here as an ENQUIRY via
-// pages/js/special-events-brief.js. It always sends special_requirements, which the
-// route folds into the message body — so the composed message, not the typed
-// one, is what the schema checks.
+// pages/js/special-events-brief.js. Its picks are fields of their own, saved in
+// details; the message is only what was typed.
 const CHRISTMAS_BRIEF = {
   intent: 'ENQUIRY',
   name: 'Sam Host',
@@ -242,12 +241,57 @@ const CHRISTMAS_BRIEF = {
   location: 'Shoreditch, E1',
   guestCount: 150,
   roles: ['Themed bartenders', 'Character performers', 'Makeup artists'],
-  special_requirements:
-    'Christmas party brief · Service style: Drinks and canapés · Approx guests: 150',
-  event_hours: 5,
+  concept: "Santa's Grotto",
+  serviceStyle: 'Drinks and canapés',
+  shiftStart: '19:00',
+  shiftEnd: '01:00',
+  shiftEndsNextDay: true,
   message: 'Basement bar, two rooms.',
   honeypot: '',
 };
+
+test('a Christmas brief keeps each detail in its own field, and the message as typed', async () => {
+  saved.length = 0;
+  const response = await post(buildApp(), CHRISTMAS_BRIEF);
+  assert.equal(response.statusCode, 201);
+  const row = saved[saved.length - 1];
+  assert.equal(row.message, 'Basement bar, two rooms.');
+  assert.equal(row.guests, 150);
+  assert.equal(row.eventType, 'Christmas (Special Events)');
+  assert.deepEqual(row.details, {
+    location: 'Shoreditch, E1',
+    shiftStart: '19:00',
+    shiftEnd: '01:00',
+    nextDay: true,
+    concept: "Santa's Grotto",
+    serviceStyle: 'Drinks and canapés',
+  });
+});
+
+test('a brief from a page cached before the change still lands in its fields', async () => {
+  // The old script sent its picks as one "special_requirements" line and the
+  // hours as event_hours.
+  saved.length = 0;
+  const { concept, serviceStyle, ...rest } = CHRISTMAS_BRIEF;
+  const response = await post(buildApp(), {
+    ...rest,
+    special_requirements: "Christmas party brief · Concept: Santa's Grotto · Service style: Buffet · Approx guests: 150 · Gluten free",
+    event_hours: 5,
+  });
+  assert.equal(response.statusCode, 201);
+  const row = saved[saved.length - 1];
+  assert.equal(row.details.concept, "Santa's Grotto");
+  assert.equal(row.details.serviceStyle, 'Buffet');
+  assert.equal(row.details.hours, 5);
+  assert.equal(row.message, 'Basement bar, two rooms.\n\nSpecial requirements: Gluten free');
+});
+
+test('a brief with nothing typed saves an empty message, not a placeholder', async () => {
+  saved.length = 0;
+  const { message, ...noMessage } = CHRISTMAS_BRIEF;
+  assert.equal((await post(buildApp(), noMessage)).statusCode, 201);
+  assert.equal(saved[saved.length - 1].message, '');
+});
 
 test('the Christmas brief is accepted with everything the form sends', async () => {
   const response = await post(buildApp(), CHRISTMAS_BRIEF);
@@ -363,7 +407,8 @@ test('a quick enquiry with email only is accepted and saved as a quick enquiry',
   assert.equal(row.subject, 'Quick enquiry');
   assert.equal(row.email, 'alex@example.com');
   assert.match(row.message, /Two bartenders/);
-  assert.match(row.message, /Asked about: Bar staff/);
+  assert.equal(row.details.askedAbout, 'Bar staff');
+  assert.doesNotMatch(row.message, /Asked about/);
 });
 
 test('a quick enquiry with a phone only, or both, is accepted', async () => {
@@ -376,7 +421,8 @@ test('a quick enquiry keeps its optional date and location', async () => {
   assert.equal(response.statusCode, 201);
   const row = saved[saved.length - 1];
   assert.equal(row.eventDate.toISOString().slice(0, 10), '2026-12-12');
-  assert.match(row.message, /Location: Fulham/);
+  assert.equal(row.details.location, 'Fulham');
+  assert.doesNotMatch(row.message, /Location/);
 });
 
 test('a quick enquiry needs a name, a message and a way of replying', async () => {

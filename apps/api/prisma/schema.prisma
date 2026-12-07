@@ -442,6 +442,11 @@ model Contact {
   roles      String?
   subject    String?
   message    String
+  /// The website form's details with no column of their own, keyed: location,
+  /// venue, city, lastDay, shiftStart, shiftEnd, nextDay, dressCode, serviceLevel,
+  /// lane, askedAbout, concept, decorTheme, themeIdea, serviceStyle, hours. Shown
+  /// as rows in Inbox > Requests; the message is only what the customer typed.
+  details    Json?
   status     ContactStatus @default(NEW)
   adminNotes String?
 

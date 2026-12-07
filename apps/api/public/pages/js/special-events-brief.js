@@ -1,23 +1,22 @@
 /**
- * Special events brief forms — "Plan your party" on /special-events/christmas,
- * the general brief on /special-events and the brief on /book-an-event.
+ * Special events brief forms — "Plan your party" on /special-events/christmas
+ * and the brief on /special-events/new-years-eve.
  *
- * data-required lists fields a form insists on, comma-separated (Christmas
- * needs the location, since it books anywhere in the UK).
+ * data-required lists fields a form insists on, comma-separated (both need
+ * the location).
  *
- * Each form opts in with data-se-brief. data-event-type tags the lead; a form
- * with a "concept" radio group (the general brief) tags it with the concept
- * picked instead, so a Christmas brief reads as one in the inbox.
+ * Each form opts in with data-se-brief. data-event-type tags the lead, so a
+ * Christmas brief reads as one in the inbox. A concept card's link
+ * (a[data-concept]) picks that theme in the form.
  *
  * There is no new backend here. The brief is posted to the existing quote
  * endpoint as an ENQUIRY, which is the intent that matches what this form
  * actually is: a conversation starter with no price attached and nothing
  * committed. That means the only hard requirement is a way of replying.
  *
- * The concept, theme and service style have no column of their own in the
- * quote payload. They travel in `special_requirements`, which the API already
- * folds into the message body, so the notification email carries them without
- * a schema change. Approximate hours travels the same way via `event_hours`.
+ * Every pick travels as a field of its own (concept, decorTheme, themeIdea,
+ * serviceStyle, eventHours), so Inbox > Requests and the notification email
+ * show each as a row. The message is only what the customer typed.
  */
 (function () {
   'use strict';
@@ -136,6 +135,10 @@
     // the API takes it as eventEndDate, up to MAX_DAYS days.
     var MAX_DAYS = 30;
     var dateInput = form.querySelector('input[type="date"][name="eventDate"]');
+    if (dateInput && !dateInput.min) {
+      var now = new Date();
+      dateInput.min = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+    }
     var multiBox = null;
     var endWrap = null;
     if (dateInput) {
@@ -236,30 +239,10 @@
       return null;
     }
 
-    /** The bits of the brief with nowhere structured to sit, written out in the
-     *  order someone reading the email would want them. */
-    function buildRequirements() {
-      var parts = [];
-      var guests = wholeNumber('guestCount', 100000);
-
-      parts.push(form.dataset.briefLabel || 'Special events brief');
-      var concept = checkedValue('concept');
-      if (concept) parts.push('Concept: ' + concept);
-      var decor = checkedValue('decorTheme');
-      if (decor) parts.push('Decor theme: ' + decor);
-      var themeIdea = value('themeIdea');
-      if (themeIdea) parts.push('Theme idea: ' + themeIdea);
-      var serviceStyle = checkedValue('serviceStyle');
-      if (serviceStyle) parts.push('Service style: ' + serviceStyle);
-      if (guests) parts.push('Approx guests: ' + guests);
-      return parts.join(' · ');
-    }
-
+    // The theme picked is sent as concept, a row of its own, so the event type
+    // stays the page's tag ("Christmas (Special Events)").
     function eventType() {
-      var tag = form.dataset.eventType || 'Special Events';
-      var concept = checkedValue('concept');
-      if (concept) return concept + ' (' + tag + ')';
-      return tag;
+      return form.dataset.eventType || 'Special Events';
     }
 
     function buildPayload() {
@@ -290,9 +273,11 @@
         shiftEndsNextDay: start && end && end <= start ? true : undefined,
         // What they ticked, in the field the API already renders as "Roles".
         roles: needs.length ? needs : undefined,
-        // Folded into the message body server-side.
-        special_requirements: buildRequirements(),
-        event_hours: wholeNumber('hours', 24),
+        concept: checkedValue('concept') || undefined,
+        decorTheme: checkedValue('decorTheme') || undefined,
+        themeIdea: value('themeIdea') || undefined,
+        serviceStyle: checkedValue('serviceStyle') || undefined,
+        eventHours: wholeNumber('hours', 24),
         message: value('message') || undefined,
         honeypot: value('website') || ''
       };

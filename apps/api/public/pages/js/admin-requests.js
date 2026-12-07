@@ -47,12 +47,100 @@
     }
   }
 
+  // ── Details ─────────────────────────────────────────────
+  // What the form asked beyond the columns (location, times, theme...). A
+  // request from Dec 2026 on carries them in r.details and its message is only
+  // what the customer typed. An older one wrote them into the message as
+  // "Label: value" lines, plus a "Special requirements: ... · ..." line from
+  // the special events briefs; they are read back out here, so it shows the
+  // same rows and its message reads as typed.
+
+  /** Rows in the order they show, after the columns. Times are composed. */
+  var DETAIL_ROWS = [
+    ['location', 'Location'], ['venue', 'Venue'], ['city', 'City'], ['date', 'Date as sent'],
+    ['times', 'Times'], ['hours', 'Approx hours'], ['days', 'Days'],
+    ['concept', 'Theme'], ['serviceStyle', 'Service style'], ['decorTheme', 'Decor theme'], ['themeIdea', 'Theme idea'],
+    ['dressCode', 'Dress code'], ['serviceLevel', 'Service level'], ['lane', 'Lane'], ['askedAbout', 'Asked about']
+  ];
+  var LEGACY_LINES = {
+    'City': 'city', 'Venue': 'venue', 'Location': 'location', 'Date': 'date', 'Last day': 'lastDay',
+    'Days': 'days', 'Dress code': 'dressCode', 'Service level': 'serviceLevel', 'Lane': 'lane',
+    'Asked about': 'askedAbout', 'Estimated hours': 'hours', 'Shift': null, 'Special requirements': null
+  };
+  var LEGACY_BRIEF = { 'concept': 'concept', 'decor theme': 'decorTheme', 'theme idea': 'themeIdea', 'service style': 'serviceStyle', 'approx guests': '' };
+
+  function readLegacy(message) {
+    var d = {};
+    var kept = [];
+    String(message || '').split(/\n\n/).forEach(function (block) {
+      var lines = block.split('\n').map(function (line) { return /^([A-Za-z ]+): (.+)$/.exec(line.trim()); });
+      var allKnown = lines.every(function (m) { return m && Object.prototype.hasOwnProperty.call(LEGACY_LINES, m[1]); });
+      if (!allKnown) { kept.push(block); return; }
+      lines.forEach(function (m) {
+        var label = m[1];
+        var text = m[2].trim();
+        if (label === 'Shift') {
+          var t = /^(\d{1,2}:\d{2}|\?) ?- ?(\d{1,2}:\d{2}|\?)( \(next day\))?/.exec(text);
+          if (t) {
+            if (t[1] !== '?') d.shiftStart = t[1];
+            if (t[2] !== '?') d.shiftEnd = t[2];
+            if (t[3]) d.nextDay = true;
+          }
+        } else if (label === 'Special requirements') {
+          var rest = [];
+          text.split(' · ').forEach(function (part, i) {
+            var pm = /^([^:]+):\s*(.+)$/.exec(part.trim());
+            var key = pm ? pm[1].trim().toLowerCase() : '';
+            if (pm && Object.prototype.hasOwnProperty.call(LEGACY_BRIEF, key)) {
+              if (LEGACY_BRIEF[key]) d[LEGACY_BRIEF[key]] = pm[2].trim();
+            } else if (!(i === 0 && / brief$/i.test(part.trim()))) {
+              rest.push(part.trim());
+            }
+          });
+          if (rest.length) kept.push('Special requirements: ' + rest.join(' · '));
+        } else {
+          d[LEGACY_LINES[label]] = text;
+        }
+      });
+    });
+    var note = kept.join('\n\n').trim();
+    return { d: d, note: note === '(no message)' ? '' : note };
+  }
+
+  /** { d: details, note: the typed message }, worked out once per request. */
+  function readRequest(r) {
+    if (!r._read) {
+      r._read = r.details && typeof r.details === 'object'
+        ? { d: r.details, note: (r.message || '').trim() }
+        : readLegacy(r.message);
+    }
+    return r._read;
+  }
+
+  function pad(t) { return t && t.length === 4 ? '0' + t : (t || ''); }
+
+  function timesLabel(d) {
+    if (!d.shiftStart && !d.shiftEnd) return '';
+    return (pad(d.shiftStart) || '?') + ' - ' + (pad(d.shiftEnd) || '?') + (d.nextDay ? ' (next day)' : '');
+  }
+
+  /** [label, text] for each detail the request has, in DETAIL_ROWS order. */
+  function detailRows(r) {
+    var d = readRequest(r).d;
+    return DETAIL_ROWS.map(function (pair) {
+      var v = pair[0] === 'times' ? timesLabel(d) : d[pair[0]];
+      return [pair[1], v === undefined || v === null ? '' : String(v)];
+    }).filter(function (pair) { return pair[1] !== ''; });
+  }
+
   function summary(req) {
     var bits = [];
     if (req.staffCount) bits.push(req.staffCount + ' staff');
     if (req.eventType) bits.push(req.eventType);
     var roles = parseRoles(req.roles);
     if (roles.length) bits.push(roles.join(', '));
+    var where = readRequest(req).d.location || readRequest(req).d.venue;
+    if (where) bits.push(String(where));
     return bits.length ? bits.join(' · ') : (req.subject || '');
   }
 
@@ -83,7 +171,9 @@
       if (filters.type && r.type !== filters.type) return false;
       if (filters.status && r.status !== filters.status) return false;
       if (!q) return true;
-      return [r.name, r.email, r.phone, r.company, r.eventType, r.message].filter(Boolean)
+      var d = readRequest(r).d;
+      return [r.name, r.email, r.phone, r.company, r.eventType, r.message].concat(Object.keys(d).map(function (k) { return d[k]; }))
+        .filter(function (v) { return v !== undefined && v !== null && v !== '' && v !== true; })
         .join(' ').toLowerCase().indexOf(q) !== -1;
     });
   }
@@ -139,6 +229,7 @@
     var r = find(id);
     if (!r) return;
     var roles = parseRoles(r.roles);
+    var note = readRequest(r).note;
 
     document.getElementById('modal-title').textContent = requestLabel(r) + ' from ' + r.name;
     document.getElementById('modal-body').innerHTML =
@@ -152,10 +243,14 @@
         + row('Staff', r.staffCount ? esc(String(r.staffCount)) : '<span class="text-muted">-</span>')
         + row('Guests', r.guests ? esc(String(r.guests)) : '<span class="text-muted">-</span>')
         + row('Roles', roles.length ? esc(roles.join(', ')) : '<span class="text-muted">-</span>')
+        + detailRows(r).map(function (pair) { return row(pair[0], esc(pair[1])); }).join('')
         + row('Received', esc(AdminCore.formatDateTime(r.createdAt)))
       + '</div>'
-      + '<div class="detail-row mb-2"><span class="detail-label">Message and details</span>'
-        + '<p class="detail-value" style="white-space:pre-wrap">' + esc(r.message || '') + '</p></div>'
+      + '<div class="detail-row mb-2"><span class="detail-label">Message</span>'
+        + (note
+          ? '<p class="detail-value" style="white-space:pre-wrap">' + esc(note) + '</p>'
+          : '<p class="detail-value text-muted">No message</p>')
+      + '</div>'
       + '<div class="detail-row mb-2">'
         + '<label class="as-label" for="req-status">Status</label>'
         + '<select id="req-status" class="as-input" data-id="' + esc(r.id) + '">'
@@ -182,26 +277,19 @@
   // ── Add to board ────────────────────────────────────────
   // Turns a request into a job on the Scheduling board, through the board's
   // own API (/api/v1/scheduling), so its rules apply and Admin > Jobs follows.
-  // The request has no columns for venue or shift times; saveWebsiteRequest
-  // writes them into the message as "Label: value" lines, read back here.
+  // Venue, times and the last day come from the request's details (see
+  // readRequest above).
 
   var SCHED = '/api/v1/scheduling';
 
-  function detailLine(message, label) {
-    var match = new RegExp('^' + label + ': (.+)$', 'm').exec(message || '');
-    return match ? match[1].trim() : '';
+  function shiftTimes(r) {
+    var d = readRequest(r).d;
+    return { start: pad(d.shiftStart), end: pad(d.shiftEnd) };
   }
 
-  function shiftTimes(message) {
-    var match = /^Shift: (\d{1,2}:\d{2})? ?- ?(\d{1,2}:\d{2})?/m.exec(message || '');
-    function pad(t) { return t && t.length === 4 ? '0' + t : (t || ''); }
-    return match ? { start: pad(match[1]), end: pad(match[2]) } : { start: '', end: '' };
-  }
-
-  /** The last day of a multi-day request, yyyy-mm-dd, from the "Last day:" line
-   *  the quote page writes into the message. Blank for a one-day request. */
+  /** The last day of a multi-day request, yyyy-mm-dd. Blank for a one-day request. */
   function lastDay(r) {
-    var v = detailLine(r.message, 'Last day');
+    var v = String(readRequest(r).d.lastDay || '');
     return /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : '';
   }
 
@@ -381,9 +469,13 @@
     var match = found ? found.client : null;
     var already = boardRefs(r);
     var roles = parseRoles(r.roles);
-    var shift = shiftTimes(r.message);
-    var venue = [detailLine(r.message, 'Venue'), detailLine(r.message, 'Location'), detailLine(r.message, 'City')]
-      .filter(Boolean).join(', ');
+    var shift = shiftTimes(r);
+    var read = readRequest(r);
+    var venue = [read.d.venue, read.d.location, read.d.city].filter(Boolean).join(', ');
+    // The details the board has no field for go in the job's notes.
+    var extras = detailRows(r).filter(function (pair) {
+      return ['Location', 'Venue', 'City', 'Times', 'Date as sent', 'Days'].indexOf(pair[0]) === -1;
+    }).map(function (pair) { return pair[0] + ': ' + pair[1]; });
     var title = r.eventType ? r.eventType + (r.company ? ' - ' + r.company : '') : clientName;
     var rate = match && match.defaultChargeRate ? String(match.defaultChargeRate) : '';
 
@@ -398,9 +490,10 @@
       'Contact: ' + [r.name, r.phone, r.email].filter(Boolean).join(', '),
       r.guests ? 'Guests: ' + r.guests : '',
       roles.length > 1 ? 'Roles asked for: ' + roles.join(', ') : '',
+      extras.join('\n'),
       '',
-      r.message || ''
-    ].filter(function (line, i) { return line || i === 4; }).join('\n').trim();
+      read.note
+    ].filter(function (line, i) { return line || i === 5; }).join('\n').trim();
 
     document.getElementById('modal-title').textContent = 'Add to the board';
     document.getElementById('modal-body').innerHTML =

@@ -130,7 +130,7 @@
           <p>Nothing here is binding. Tell us where it is and how to reach you; the rest helps if you know it.</p>
         </div>
 
-        <form id="nyeForm" novalidate data-se-brief data-required="location" data-event-type="New Year's Eve (Special Events)" data-brief-label="New Year's Eve brief">
+        <form id="nyeForm" novalidate data-se-brief data-required="location" data-event-type="New Year's Eve (Special Events)">
           <div class="hp-field" aria-hidden="true">
             <label for="nyWebsite">Website</label>
             <input type="text" id="nyWebsite" name="website" tabindex="-1" autocomplete="off">

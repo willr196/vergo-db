@@ -85,11 +85,21 @@ const baseQuoteShape = {
     )
     .max(20)
     .optional(),
-  
+
+  // The special events briefs' picks (/special-events/christmas, New Year's
+  // Eve). Each is saved and emailed as its own row, never folded into the
+  // message.
+  concept: z.string().max(100).trim().optional(),
+  decorTheme: z.string().max(100).trim().optional(),
+  themeIdea: z.string().max(200).trim().optional(),
+  serviceStyle: z.string().max(100).trim().optional(),
+  eventHours: z.number().positive().max(24).optional(),
+
   // Additional info
   // The composed body from buildMessage(), not the raw textarea: the typed
-  // message is capped at 2,000 there and the appended brief lines at 500 each,
-  // so this bound sits above their sum rather than at the textarea's limit.
+  // message is capped at 2,000 there and the appended lines a page cached
+  // before Dec 2026 may still send at 500 each, so this bound sits above their
+  // sum rather than at the textarea's limit.
   message: z.string().max(3200).optional(),
   
   // Calculated estimate (from frontend calculator)
@@ -275,30 +285,62 @@ function computeShiftEnd(start: string | undefined, hoursValue: unknown) {
   return `${String(endHours).padStart(2, "0")}:${String(endMinutes).padStart(2, "0")}`;
 }
 
-/** The form fields with nowhere structured to sit are folded into the message
- *  body. Each piece is bounded here because the composed result is what the
- *  schema's message cap is checked against: a special events brief always appends
- *  a "Special requirements" line, so a message typed up to the textarea's own
- *  2,000-character limit would otherwise push the total over the cap and the
- *  whole enquiry would come back as a 400. */
+/** Anything a form sends that has no field of its own is folded into the
+ *  message body. Each piece is bounded here because the composed result is what
+ *  the schema's message cap is checked against, so a message typed up to the
+ *  textarea's own 2,000-character limit never turns the request into a 400. */
 const MESSAGE_LIMIT = 2000;
 const EXTRA_LIMIT = 500;
 
 const clamp = (value: string, limit: number) =>
   value.length > limit ? `${value.slice(0, limit - 1).trimEnd()}…` : value;
 
+/** The brief's picks by the label the special events script used to write
+ *  them under, before they were fields of their own (Dec 2026). */
+const BRIEF_LABELS: Record<string, "concept" | "decorTheme" | "themeIdea" | "serviceStyle" | null> = {
+  "concept": "concept",
+  "decor theme": "decorTheme",
+  "theme idea": "themeIdea",
+  "service style": "serviceStyle",
+  // Already sent as guestCount.
+  "approx guests": null,
+};
+
+/** A page cached before Dec 2026 still sends the brief as one line,
+ *  "Christmas party brief · Concept: Santa's Grotto · Service style: Buffet".
+ *  Its picks are read back into their fields; the leading label is dropped (the
+ *  event type says it), and anything else is kept for the message. */
+function briefFromRequirements(text: string) {
+  const picks: Partial<Record<"concept" | "decorTheme" | "themeIdea" | "serviceStyle", string>> = {};
+  const rest: string[] = [];
+  text.split(" · ").forEach((part, index) => {
+    const piece = part.trim();
+    if (!piece) return;
+    const match = /^([^:]+):\s*(.+)$/.exec(piece);
+    const key = match ? match[1].trim().toLowerCase() : "";
+    if (match && key in BRIEF_LABELS) {
+      const field = BRIEF_LABELS[key];
+      if (field) picks[field] = match[2].trim();
+      return;
+    }
+    if (index === 0 && / brief$/i.test(piece)) return;
+    rest.push(piece);
+  });
+  return { picks, rest: rest.join(" · ") };
+}
+
 function buildMessage(body: Record<string, unknown>) {
   const parts: string[] = [];
 
   const message = typeof body.message === "string" ? body.message.trim() : "";
   const specialRequirements =
-    typeof body.special_requirements === "string" ? body.special_requirements.trim() : "";
-  const estimatedHours = parseNumber(body.event_hours);
+    typeof body.special_requirements === "string"
+      ? briefFromRequirements(body.special_requirements.trim()).rest
+      : "";
   const source = typeof body.how_found === "string" ? body.how_found.trim() : "";
 
   if (message) parts.push(clamp(message, MESSAGE_LIMIT));
   if (specialRequirements) parts.push(`Special requirements: ${clamp(specialRequirements, EXTRA_LIMIT)}`);
-  if (estimatedHours != null) parts.push(`Estimated hours: ${estimatedHours}`);
   if (source) parts.push(`Lead source: ${clamp(source, EXTRA_LIMIT)}`);
 
   return parts.length ? parts.join("\n\n") : undefined;
@@ -320,6 +362,9 @@ function normaliseQuotePayload(body: unknown) {
     (staffByRole ? staffByRole.map((entry) => entry.role) : undefined);
   const message = buildMessage(raw);
   const intent = normaliseIntent(raw.intent);
+  const legacyBrief =
+    typeof raw.special_requirements === "string" ? briefFromRequirements(raw.special_requirements).picks : {};
+  const eventHours = parseNumber(raw.eventHours ?? raw.event_hours);
 
   return {
     intent,
@@ -358,7 +403,7 @@ function normaliseQuotePayload(body: unknown) {
     shiftEnd:
       typeof raw.shiftEnd === "string"
         ? raw.shiftEnd
-        : computeShiftEnd(shiftStart, raw.event_hours),
+        : computeShiftEnd(shiftStart, eventHours),
     shiftEndsNextDay:
       raw.shiftEndsNextDay === true || raw.shift_ends_next_day === true ? true : undefined,
     guestCount: parseNumber(raw.guestCount),
@@ -381,6 +426,11 @@ function normaliseQuotePayload(body: unknown) {
     roles,
     staffByRole,
     serviceLevel: raw.serviceLevel === "PREMIUM" || raw.serviceLevel === "STANDARD" ? raw.serviceLevel : undefined,
+    concept: firstString(raw.concept) ?? legacyBrief.concept,
+    decorTheme: firstString(raw.decorTheme) ?? legacyBrief.decorTheme,
+    themeIdea: firstString(raw.themeIdea) ?? legacyBrief.themeIdea,
+    serviceStyle: firstString(raw.serviceStyle) ?? legacyBrief.serviceStyle,
+    eventHours,
     message,
     estimatedTotal: parseNumber(raw.estimatedTotal),
     honeypot: typeof raw.honeypot === "string" ? raw.honeypot : undefined,
@@ -389,9 +439,39 @@ function normaliseQuotePayload(body: unknown) {
   };
 }
 
+/** The request's details with no column of their own, as Contact.details
+ *  keeps them: each one a row in Inbox > Requests, read by its "Add to board"
+ *  form too. Keys left out when the form didn't send them. */
+function requestDetails(data: z.infer<typeof quoteRequestSchema>, eventDate: Date | null) {
+  const days = data.eventEndDate ? daysInRange(data.eventDate, data.eventEndDate) ?? undefined : data.duration;
+  const all: Record<string, string | number | boolean | undefined> = {
+    location: data.location?.trim(),
+    venue: data.venue?.trim(),
+    city: data.city,
+    // A date the browser sent in a shape Date can't read is kept as typed.
+    date: data.eventDate && !eventDate ? data.eventDate : undefined,
+    lastDay: data.eventEndDate,
+    days,
+    shiftStart: data.shiftStart,
+    shiftEnd: data.shiftEnd,
+    nextDay: data.shiftEndsNextDay || undefined,
+    hours: data.eventHours,
+    concept: data.concept,
+    serviceStyle: data.serviceStyle,
+    decorTheme: data.decorTheme,
+    themeIdea: data.themeIdea,
+    dressCode: data.dressCode,
+    serviceLevel: data.serviceLevel === "PREMIUM" ? "Premium" : data.serviceLevel === "STANDARD" ? "Standard" : undefined,
+    lane: data.requestedLane,
+    askedAbout: data.context,
+  };
+  const kept = Object.fromEntries(Object.entries(all).filter(([, value]) => value !== undefined && value !== ""));
+  return kept;
+}
+
 /** Stores a public request as a Contact: a booking as STAFF_REQUEST, a
- *  question as GENERAL. Fields Contact has no column for go into the message
- *  as labelled lines, so the admin sees the whole brief. Returns the id. */
+ *  question as GENERAL. The message is what the customer typed; everything
+ *  else the form asked sits in its own column or in details. Returns the id. */
 async function saveWebsiteRequest(data: z.infer<typeof quoteRequestSchema>): Promise<string> {
   const isBooking = data.intent === "BOOKING";
   const parsedDate = data.eventDate ? new Date(data.eventDate) : null;
@@ -399,27 +479,7 @@ async function saveWebsiteRequest(data: z.infer<typeof quoteRequestSchema>): Pro
   const roles = data.staffByRole?.length
     ? data.staffByRole.map((entry) => `${entry.role} × ${entry.count}`)
     : data.roles || [];
-  const details: Array<[string, string | number | undefined]> = [
-    ["City", data.city],
-    ["Venue", data.venue],
-    ["Location", data.location],
-    ["Date", data.eventDate && !eventDate ? data.eventDate : undefined],
-    ["Shift", data.shiftStart || data.shiftEnd
-      ? `${data.shiftStart || "?"} - ${data.shiftEnd || "?"}${data.shiftEndsNextDay ? " (next day)" : ""}`
-      : undefined],
-    // Read back by Inbox > Requests when the request goes on the board.
-    ["Last day", data.eventEndDate],
-    ["Days", data.eventEndDate ? daysInRange(data.eventDate, data.eventEndDate) ?? undefined : data.duration],
-    ["Dress code", data.dressCode],
-    ["Service level", data.serviceLevel === "PREMIUM" ? "Premium" : data.serviceLevel === "STANDARD" ? "Standard" : undefined],
-    ["Lane", data.requestedLane],
-    ["Asked about", data.context],
-  ];
-  const detailText = details
-    .filter(([, value]) => value !== undefined && value !== "")
-    .map(([label, value]) => `${label}: ${value}`)
-    .join("\n");
-  const message = [data.message?.trim(), detailText].filter(Boolean).join("\n\n") || "(no message)";
+  const details = requestDetails(data, eventDate);
 
   const saved = await prisma.contact.create({
     data: {
@@ -443,7 +503,8 @@ async function saveWebsiteRequest(data: z.infer<typeof quoteRequestSchema>): Pro
       guests: data.guestCount ?? null,
       staffCount: data.staffNeeded ?? null,
       roles: roles.length ? JSON.stringify(roles) : null,
-      message,
+      message: data.message?.trim() || "",
+      details,
       status: "NEW",
     },
     select: { id: true },
@@ -527,6 +588,49 @@ r.post("/", quoteLimiter, async (req, res, next) => {
     
     const isQuick = data.source === "QUICK";
     const isMessage = data.source === "MESSAGE";
+    // "Christmas" from "Christmas (Special Events)": a special events brief,
+    // which the email names as one rather than as a quote page question. A page
+    // cached before Dec 2026 sends "Winter Wonderland (Christmas (Special Events))".
+    const briefOf = /([^()]+) \(Special Events\)\)?$/.exec(data.eventType || "")?.[1]?.trim();
+
+    // One row per detail the form gave. A row nobody filled in is left out, so
+    // a short brief reads short; name, email, phone and the date always show.
+    const shiftLabel = data.shiftStart || data.shiftEnd
+      ? `${data.shiftStart || "?"} - ${data.shiftEnd || "?"}${data.shiftEndsNextDay ? " (next day)" : ""}`
+      : undefined;
+    const emailRows: Array<[string, string | number | null | undefined, string?]> = [
+      ["Name", quoteDetails.name],
+      ["Email", quoteDetails.email, data.email ? `<a href="mailto:${safe(data.email)}">${safe(data.email)}</a>` : undefined],
+      ["Phone", quoteDetails.phone],
+      ["Company", data.company],
+      ["Occasion", data.eventType],
+      ["Event date", quoteDetails.eventDate],
+      ["Duration", data.eventEndDate || data.duration ? quoteDetails.duration : undefined],
+      ["Location", data.location],
+      ["Venue", data.venue],
+      ["City", data.city],
+      ["Times", shiftLabel],
+      ["Approx hours", data.eventHours],
+      ["Guests", data.guestCount],
+      ["Staff needed", data.staffNeeded],
+      ["Roles", quoteDetails.staffByRole || data.roles?.join(", ")],
+      ["Theme", data.concept],
+      ["Service style", data.serviceStyle],
+      ["Decor theme", data.decorTheme],
+      ["Theme idea", data.themeIdea],
+      ["Dress code", data.dressCode],
+      ["Service level", data.serviceLevel ? quoteDetails.serviceLevel : undefined],
+      ["Requested lane", data.requestedLane],
+      ["Estimate (rate card, not shown to the client)", data.estimatedTotal ? quoteDetails.estimatedTotal : undefined],
+      ["Message", quoteDetails.message],
+    ];
+    const cell = "padding: 8px; border: 1px solid #ddd; vertical-align: top;";
+    const emailTable = emailRows
+      .filter(([, value]) => value !== undefined && value !== null && value !== "")
+      .map(([label, value, html]) =>
+        `<tr><td style="${cell} font-weight: bold;">${safe(label)}</td>`
+        + `<td style="${cell}${label === "Message" ? " white-space: pre-wrap;" : ""}">${html ?? safe(value)}</td></tr>`)
+      .join("\n              ");
     // Whether the team heard about it by email. With the save above, this decides
     // whether the visitor may be told it arrived (see the end of the handler).
     let notified = false;
@@ -544,9 +648,11 @@ r.post("/", quoteLimiter, async (req, res, next) => {
             // the occasion is appended when the form supplied one, so a Christmas
             // brief is identifiable in the inbox without opening it. Enquiries from
             // the plain quote page carry no event type and read as before.
+            : briefOf
+              ? `${briefOf} brief from ${data.name || data.email || data.phone}${data.location ? ` — ${data.location}` : ""}${data.eventDate ? `, ${datesLabel(data)}` : ""}`
             : `Message from ${data.name || data.email || "the quote page"}${data.eventType ? ` — ${data.eventType}` : ""}${data.city ? ` (${data.city})` : ""}`,
           html: `
-            <h2 style="margin-bottom: 4px;">${isBooking ? "Booking request" : isMessage ? "Message from the website" : isQuick ? "Quick enquiry from the website" : "Message from the quote page"}</h2>
+            <h2 style="margin-bottom: 4px;">${isBooking ? "Booking request" : isMessage ? "Message from the website" : isQuick ? "Quick enquiry from the website" : briefOf ? `${safe(briefOf)} brief from the website` : "Message from the quote page"}</h2>
             ${isQuick && data.context ? `<p style="margin-top: 0;"><strong>Asked about:</strong> ${safe(data.context)}</p>` : ""}
             <p style="margin-top: 0; padding: 10px 14px; border-radius: 6px; font-weight: bold; background: ${isBooking ? "#e6f6ea" : "#f2f0ea"}; color: #1a1410;">
               ${isBooking
@@ -555,25 +661,7 @@ r.post("/", quoteLimiter, async (req, res, next) => {
             </p>
             ${savedQuoteId ? `<p style="color: green;"><strong>✅ Saved to database:</strong> ${safe(savedQuoteId)}</p>` : '<p style="color: orange;"><strong>⚠️ Email only</strong> (could not save to Admin &gt; Requests)</p>'}
             <table style="border-collapse: collapse; width: 100%; max-width: 600px;">
-              <tr><td style="padding: 8px; border: 1px solid #ddd; font-weight: bold;">Name</td><td style="padding: 8px; border: 1px solid #ddd;">${safe(quoteDetails.name)}</td></tr>
-              <tr><td style="padding: 8px; border: 1px solid #ddd; font-weight: bold;">Email</td><td style="padding: 8px; border: 1px solid #ddd;"><a href="mailto:${safe(data.email)}">${safe(data.email)}</a></td></tr>
-              <tr><td style="padding: 8px; border: 1px solid #ddd; font-weight: bold;">Phone</td><td style="padding: 8px; border: 1px solid #ddd;">${safe(quoteDetails.phone)}</td></tr>
-              <tr><td style="padding: 8px; border: 1px solid #ddd; font-weight: bold;">Company</td><td style="padding: 8px; border: 1px solid #ddd;">${safe(quoteDetails.company)}</td></tr>
-              <tr><td style="padding: 8px; border: 1px solid #ddd; font-weight: bold;">Occasion Type</td><td style="padding: 8px; border: 1px solid #ddd;">${safe(quoteDetails.eventType)}</td></tr>
-              <tr><td style="padding: 8px; border: 1px solid #ddd; font-weight: bold;">Requested Lane</td><td style="padding: 8px; border: 1px solid #ddd;">${safe(quoteDetails.requestedLane)}</td></tr>
-              <tr><td style="padding: 8px; border: 1px solid #ddd; font-weight: bold;">Event Date</td><td style="padding: 8px; border: 1px solid #ddd;">${safe(quoteDetails.eventDate)}</td></tr>
-              <tr><td style="padding: 8px; border: 1px solid #ddd; font-weight: bold;">Venue</td><td style="padding: 8px; border: 1px solid #ddd;">${safe(quoteDetails.venue)}</td></tr>
-              <tr><td style="padding: 8px; border: 1px solid #ddd; font-weight: bold;">Shift</td><td style="padding: 8px; border: 1px solid #ddd;">${safe(`${quoteDetails.shiftStart} - ${quoteDetails.shiftEnd}`)}</td></tr>
-              <tr><td style="padding: 8px; border: 1px solid #ddd; font-weight: bold;">Duration</td><td style="padding: 8px; border: 1px solid #ddd;">${safe(quoteDetails.duration)}</td></tr>
-              <tr><td style="padding: 8px; border: 1px solid #ddd; font-weight: bold;">City</td><td style="padding: 8px; border: 1px solid #ddd;">${safe(quoteDetails.city)}</td></tr>
-              <tr><td style="padding: 8px; border: 1px solid #ddd; font-weight: bold;">Location</td><td style="padding: 8px; border: 1px solid #ddd;">${safe(quoteDetails.location)}</td></tr>
-              <tr><td style="padding: 8px; border: 1px solid #ddd; font-weight: bold;">Guest Count</td><td style="padding: 8px; border: 1px solid #ddd;">${safe(quoteDetails.guestCount)}</td></tr>
-              <tr><td style="padding: 8px; border: 1px solid #ddd; font-weight: bold;">Staff Needed</td><td style="padding: 8px; border: 1px solid #ddd;">${safe(quoteDetails.staffNeededLabel)}</td></tr>
-              <tr><td style="padding: 8px; border: 1px solid #ddd; font-weight: bold;">Service level</td><td style="padding: 8px; border: 1px solid #ddd;">${safe(quoteDetails.serviceLevel)}</td></tr>
-              <tr><td style="padding: 8px; border: 1px solid #ddd; font-weight: bold;">Roles</td><td style="padding: 8px; border: 1px solid #ddd;">${safe(quoteDetails.staffByRole || quoteDetails.roles)}</td></tr>
-              <tr><td style="padding: 8px; border: 1px solid #ddd; font-weight: bold;">Dress Code</td><td style="padding: 8px; border: 1px solid #ddd;">${safe(quoteDetails.dressCode)}</td></tr>
-              <tr><td style="padding: 8px; border: 1px solid #ddd; font-weight: bold;">Estimate (rate card, not shown to the client)</td><td style="padding: 8px; border: 1px solid #ddd;">${safe(quoteDetails.estimatedTotal)}</td></tr>
-              <tr><td style="padding: 8px; border: 1px solid #ddd; font-weight: bold;">Message</td><td style="padding: 8px; border: 1px solid #ddd;">${safe(quoteDetails.message)}</td></tr>
+              ${emailTable}
             </table>
             <p style="margin-top: 20px; color: #666; font-size: 12px;">Submitted: ${safe(quoteDetails.submittedAt)}</p>
           `
