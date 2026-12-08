@@ -32,7 +32,7 @@
       <div class="se-hero-inner">
         <span class="eyebrow">A VERGO New Year</span>
         <h1>New Year&rsquo;s Eve Staff</h1>
-        <p class="lede">Bar, waiting and kitchen teams to see the year out, straight or themed.</p>
+        <p class="lede">Bar, waiting and kitchen staff to see the year out, in London and Birmingham.</p>
         <div class="btn-row">
           <a href="#plan" class="btn btn-primary">Plan your night</a>
           <a href="<%~ it.t.WHATSAPP_URL %>" class="btn btn-secondary" data-whatsapp target="_blank" rel="noopener">WhatsApp us</a>
@@ -42,67 +42,19 @@
 <% const season = it.eventSeason('new-years-eve', 'New Year’s Eve') %>
     <%~ include('/partials/event-season', { season, href: '#plan', button: 'Plan your night' }) %>
 
-    <div class="se-band se-band--deep">
-      <section class="section shell" id="nights" aria-labelledby="nights-heading">
-        <h2 id="nights-heading" class="se-h2">Pick your night</h2>
-        <p class="se-caveat">Some ideas to start from.</p>
-
-        <div class="se-concept-grid">
-          <article class="se-concept se-concept--feature" style="--se-c1: #2a2350; --se-c2: #090b18">
-            <div class="se-concept-inner">
-              <div class="se-concept-media" role="presentation">
-                <h3 class="se-concept-title">The Black Tie Countdown</h3>
-              </div>
-            </div>
-          </article>
-
-          <article class="se-concept" style="--se-c1: #4a1f3a; --se-c2: #12070f">
-            <div class="se-concept-inner">
-              <div class="se-concept-media" role="presentation">
-                <h3 class="se-concept-title">The Masquerade</h3>
-              </div>
-            </div>
-          </article>
-
-          <article class="se-concept" style="--se-c1: #3d3216; --se-c2: #0f0c05">
-            <div class="se-concept-inner">
-              <div class="se-concept-media" role="presentation">
-                <h3 class="se-concept-title">The Roaring Twenties</h3>
-              </div>
-            </div>
-          </article>
-
-          <article class="se-concept" style="--se-c1: #173040; --se-c2: #060c12">
-            <div class="se-concept-inner">
-              <div class="se-concept-media" role="presentation">
-                <h3 class="se-concept-title">Champagne at Midnight</h3>
-              </div>
-            </div>
-          </article>
-        </div>
-      </section>
-    </div>
-
-    <section class="section shell" id="themed" aria-labelledby="themed-heading">
-      <h2 id="themed-heading" class="se-h2">Themed staff</h2>
-      <p class="se-caveat">Your bar and floor team, dressed for the night. Pick a look, or send us your theme.</p>
-      <div class="se-decor-grid se-decor-grid--four">
-        <div class="se-decor"><h3>Black tie</h3><p>Dinner jackets and bow ties, first drink to last.</p></div>
-        <div class="se-decor"><h3>Masquerade</h3><p>Masks for the whole team, to match your guests.</p></div>
-        <div class="se-decor"><h3>Roaring Twenties</h3><p>Braces, bow ties and a little Gatsby.</p></div>
-        <div class="se-decor"><h3>Gold and sequins</h3><p>A bit of sparkle for the countdown.</p></div>
-      </div>
-      <p class="se-caveat">Themed staff are quoted on request, costume included.</p>
-    </section>
-
+    <%/* Kept plain on purpose (Dec 2026): no theme ideas or themed staff on
+       offer. The client describes their own theme or dress code in the form. */%>
     <section class="section shell" id="team" aria-labelledby="team-heading">
-      <h2 id="team-heading" class="se-h2">The team</h2>
+      <h2 id="team-heading" class="se-h2">What New Year's Eve parties usually need</h2>
       <ul class="check-list">
         <li>Bar staff</li>
         <li>Waiting staff</li>
         <li>Hosts and front of house</li>
         <li>Kitchen porters and chefs</li>
-        <li>Themed staff, in any of the looks above</li>
+      </ul>
+      <ul class="check-list">
+        <li>Staff wear smart black unless you ask for something else.</li>
+        <li>Got a theme or a dress code? Describe it in the form and we'll brief the team on it.</li>
       </ul>
     </section>
 
@@ -137,40 +89,18 @@
           </div>
 
           <fieldset class="se-fieldset">
-            <legend>Who's coming</legend>
+            <legend>Staff you need</legend>
             <div class="se-need-grid checkbox-grid">
               <div class="checkbox-item"><input type="checkbox" id="ny-bar" name="need" value="Bar staff"><label for="ny-bar">Bar staff</label></div>
               <div class="checkbox-item"><input type="checkbox" id="ny-waiting" name="need" value="Waiting staff"><label for="ny-waiting">Waiting staff</label></div>
               <div class="checkbox-item"><input type="checkbox" id="ny-hosts" name="need" value="Hosts and front of house"><label for="ny-hosts">Hosts and front of house</label></div>
               <div class="checkbox-item"><input type="checkbox" id="ny-kitchen" name="need" value="Kitchen porters"><label for="ny-kitchen">Kitchen porters</label></div>
               <div class="checkbox-item"><input type="checkbox" id="ny-chefs" name="need" value="Chefs"><label for="ny-chefs">Chefs</label></div>
-              <div class="checkbox-item"><input type="checkbox" id="ny-themed" name="need" value="Themed staff"><label for="ny-themed">Themed staff</label></div>
               <div class="checkbox-item"><input type="checkbox" id="ny-other" name="need" value="Other" data-other-for="needOther"><label for="ny-other">Other (please specify)</label></div>
             </div>
             <div class="form-field se-theme-idea se-other-field" hidden>
               <label for="nyOther">Who else?</label>
               <input type="text" id="nyOther" name="needOther" maxlength="200" placeholder="e.g. a cloakroom team, runners">
-            </div>
-          </fieldset>
-
-          <fieldset class="se-fieldset">
-            <legend>Theme</legend>
-            <div class="se-pillset">
-              <label class="se-pill"><input type="radio" name="concept" value="The Black Tie Countdown"><span>The Black Tie Countdown</span></label>
-              <label class="se-pill"><input type="radio" name="concept" value="The Masquerade"><span>The Masquerade</span></label>
-              <label class="se-pill"><input type="radio" name="concept" value="The Roaring Twenties"><span>The Roaring Twenties</span></label>
-              <label class="se-pill"><input type="radio" name="concept" value="Champagne at Midnight"><span>Champagne at Midnight</span></label>
-              <label class="se-pill"><input type="radio" name="concept" value="Something else"><span>Something else</span></label>
-            </div>
-          </fieldset>
-
-          <fieldset class="se-fieldset">
-            <legend>Service style</legend>
-            <div class="se-pillset">
-              <label class="se-pill"><input type="radio" name="serviceStyle" value="Drinks and canapés"><span>Drinks and canapés</span></label>
-              <label class="se-pill"><input type="radio" name="serviceStyle" value="Seated dinner"><span>Seated dinner</span></label>
-              <label class="se-pill"><input type="radio" name="serviceStyle" value="Buffet"><span>Buffet</span></label>
-              <label class="se-pill"><input type="radio" name="serviceStyle" value="Bar only"><span>Bar only</span></label>
             </div>
           </fieldset>
 
@@ -225,6 +155,11 @@
             <input type="hidden" name="eventDate" value="<%= season.year %>-12-31">
 
             <div class="form-field">
+              <label for="nyTheme">Theme or dress code <span class="label-note">optional</span></label>
+              <input type="text" id="nyTheme" name="themeIdea" maxlength="200" placeholder="Describe it in your own words">
+            </div>
+
+            <div class="form-field">
               <label for="nyMessage">Notes</label>
               <textarea id="nyMessage" name="message" maxlength="2000" placeholder="Venue, timings, anything you're unsure about."></textarea>
             </div>
@@ -239,6 +174,5 @@
       </section>
     </div>
 
-    <div class="se-ornament" aria-hidden="true"><span></span></div>
 
     <%~ it.blocks["cta"]({ "heading": "Let's see the year out", "line": season.line || "", "button": "Plan your night", "href": "#plan" }) %>

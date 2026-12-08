@@ -3,6 +3,10 @@ import { z } from "zod";
 import rateLimit from "express-rate-limit";
 import { TO_EMAIL, sendQuoteNotificationEmail, sendQuoteConfirmationEmail } from "../services/email";
 import { emailSendingSuppressed } from "../services/email/suppression";
+import {
+  composeEmail, emailBody, sectionHeading, htmlParagraph, paragraph, infoBox, contentCard,
+  accentCard, cardHeading, detailTable, smallPrint, signOff, mono, type DetailRow,
+} from "../services/email/templates/components";
 import { logger, maskEmail } from "../services/logger";
 import { SITE_TERMS } from "../config/pricing";
 import { SITE } from "../site/content";
@@ -156,7 +160,7 @@ function dayLabel(value: string) {
 /** The date or dates asked for, as the emails show them. */
 function datesLabel(data: { eventDate?: string; eventEndDate?: string }) {
   if (!data.eventDate) return undefined;
-  if (!data.eventEndDate) return data.eventDate;
+  if (!data.eventEndDate) return dayLabel(data.eventDate);
   const days = daysInRange(data.eventDate, data.eventEndDate);
   return `${dayLabel(data.eventDate)} to ${dayLabel(data.eventEndDate)}${days ? ` (${days} days)` : ""}`;
 }
@@ -306,6 +310,10 @@ const BRIEF_LABELS: Record<string, "concept" | "decorTheme" | "themeIdea" | "ser
   "approx guests": null,
 };
 
+/** Each pick's cap in the schema. A legacy line was only ever clamped as a
+ *  whole, so its picks are cut to these rather than failing the request. */
+const BRIEF_LIMITS = { concept: 100, decorTheme: 100, themeIdea: 200, serviceStyle: 100 } as const;
+
 /** A page cached before Dec 2026 still sends the brief as one line,
  *  "Christmas party brief · Concept: Santa's Grotto · Service style: Buffet".
  *  Its picks are read back into their fields; the leading label is dropped (the
@@ -318,9 +326,9 @@ function briefFromRequirements(text: string) {
     if (!piece) return;
     const match = /^([^:]+):\s*(.+)$/.exec(piece);
     const key = match ? match[1].trim().toLowerCase() : "";
-    if (match && key in BRIEF_LABELS) {
+    if (match && Object.prototype.hasOwnProperty.call(BRIEF_LABELS, key)) {
       const field = BRIEF_LABELS[key];
-      if (field) picks[field] = match[2].trim();
+      if (field) picks[field] = clamp(match[2].trim(), BRIEF_LIMITS[field]);
       return;
     }
     if (index === 0 && / brief$/i.test(piece)) return;
@@ -364,7 +372,12 @@ function normaliseQuotePayload(body: unknown) {
   const intent = normaliseIntent(raw.intent);
   const legacyBrief =
     typeof raw.special_requirements === "string" ? briefFromRequirements(raw.special_requirements).picks : {};
-  const eventHours = parseNumber(raw.eventHours ?? raw.event_hours);
+  // event_hours (a page cached before Dec 2026, older integrations) was only
+  // ever a line in the message, so a value out of range is dropped, not a 400.
+  const legacyHours = parseNumber(raw.event_hours);
+  const eventHours =
+    parseNumber(raw.eventHours) ??
+    (legacyHours != null && legacyHours > 0 && legacyHours <= 24 ? legacyHours : undefined);
 
   return {
     intent,
@@ -593,12 +606,15 @@ r.post("/", quoteLimiter, async (req, res, next) => {
     // cached before Dec 2026 sends "Winter Wonderland (Christmas (Special Events))".
     const briefOf = /([^()]+) \(Special Events\)\)?$/.exec(data.eventType || "")?.[1]?.trim();
 
+    // Trimmed as Contact.details keeps it, so a blank location shows nowhere.
+    const location = data.location?.trim() || undefined;
+
     // One row per detail the form gave. A row nobody filled in is left out, so
     // a short brief reads short; name, email, phone and the date always show.
     const shiftLabel = data.shiftStart || data.shiftEnd
       ? `${data.shiftStart || "?"} - ${data.shiftEnd || "?"}${data.shiftEndsNextDay ? " (next day)" : ""}`
       : undefined;
-    const emailRows: Array<[string, string | number | null | undefined, string?]> = [
+    const emailRows: DetailRow[] = [
       ["Name", quoteDetails.name],
       ["Email", quoteDetails.email, data.email ? `<a href="mailto:${safe(data.email)}">${safe(data.email)}</a>` : undefined],
       ["Phone", quoteDetails.phone],
@@ -606,7 +622,7 @@ r.post("/", quoteLimiter, async (req, res, next) => {
       ["Occasion", data.eventType],
       ["Event date", quoteDetails.eventDate],
       ["Duration", data.eventEndDate || data.duration ? quoteDetails.duration : undefined],
-      ["Location", data.location],
+      ["Location", location],
       ["Venue", data.venue],
       ["City", data.city],
       ["Times", shiftLabel],
@@ -624,13 +640,10 @@ r.post("/", quoteLimiter, async (req, res, next) => {
       ["Estimate (rate card, not shown to the client)", data.estimatedTotal ? quoteDetails.estimatedTotal : undefined],
       ["Message", quoteDetails.message],
     ];
-    const cell = "padding: 8px; border: 1px solid #ddd; vertical-align: top;";
-    const emailTable = emailRows
-      .filter(([, value]) => value !== undefined && value !== null && value !== "")
-      .map(([label, value, html]) =>
-        `<tr><td style="${cell} font-weight: bold;">${safe(label)}</td>`
-        + `<td style="${cell}${label === "Message" ? " white-space: pre-wrap;" : ""}">${html ?? safe(value)}</td></tr>`)
-      .join("\n              ");
+    const emailTable = detailTable(emailRows, { preWrapLabel: "Message" });
+    const submittedLabel = new Date(quoteDetails.submittedAt).toLocaleString("en-GB", {
+      timeZone: "Europe/London", weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit",
+    });
     // Whether the team heard about it by email. With the save above, this decides
     // whether the visitor may be told it arrived (see the end of the handler).
     let notified = false;
@@ -649,22 +662,20 @@ r.post("/", quoteLimiter, async (req, res, next) => {
             // brief is identifiable in the inbox without opening it. Enquiries from
             // the plain quote page carry no event type and read as before.
             : briefOf
-              ? `${briefOf} brief from ${data.name || data.email || data.phone}${data.location ? ` — ${data.location}` : ""}${data.eventDate ? `, ${datesLabel(data)}` : ""}`
+              ? `${briefOf} brief from ${data.name || data.email || data.phone}${location ? ` — ${location}` : ""}${data.eventDate ? `, ${datesLabel(data)}` : ""}`
             : `Message from ${data.name || data.email || "the quote page"}${data.eventType ? ` — ${data.eventType}` : ""}${data.city ? ` (${data.city})` : ""}`,
-          html: `
-            <h2 style="margin-bottom: 4px;">${isBooking ? "Booking request" : isMessage ? "Message from the website" : isQuick ? "Quick enquiry from the website" : briefOf ? `${safe(briefOf)} brief from the website` : "Message from the quote page"}</h2>
-            ${isQuick && data.context ? `<p style="margin-top: 0;"><strong>Asked about:</strong> ${safe(data.context)}</p>` : ""}
-            <p style="margin-top: 0; padding: 10px 14px; border-radius: 6px; font-weight: bold; background: ${isBooking ? "#e6f6ea" : "#f2f0ea"}; color: #1a1410;">
-              ${isBooking
+          html: composeEmail({
+            body: emailBody(`
+              ${sectionHeading(isBooking ? "Booking request" : isMessage ? "Message from the website" : isQuick ? "Quick enquiry from the website" : briefOf ? `${briefOf} brief from the website` : "Message from the quote page")}
+              ${isQuick && data.context ? htmlParagraph(`<strong>Asked about:</strong> ${safe(data.context)}`) : ""}
+              ${infoBox(`<p style="margin: 0;"><strong>${isBooking
                 ? "They asked to book. Confirm availability and come back with a confirmation."
-                : "This is a question, not a booking. Nothing has been committed."}
-            </p>
-            ${savedQuoteId ? `<p style="color: green;"><strong>✅ Saved to database:</strong> ${safe(savedQuoteId)}</p>` : '<p style="color: orange;"><strong>⚠️ Email only</strong> (could not save to Admin &gt; Requests)</p>'}
-            <table style="border-collapse: collapse; width: 100%; max-width: 600px;">
-              ${emailTable}
-            </table>
-            <p style="margin-top: 20px; color: #666; font-size: 12px;">Submitted: ${safe(quoteDetails.submittedAt)}</p>
-          `
+                : "This is a question, not a booking. Nothing has been committed."}</strong></p>`, isBooking ? "success" : "info")}
+              ${savedQuoteId ? "" : infoBox('<p style="margin: 0;"><strong>Email only.</strong> This could not be saved to Admin &gt; Inbox, so this email is the only copy.</p>', "danger")}
+              ${contentCard(emailTable)}
+              ${smallPrint(`Submitted ${safe(submittedLabel)}${savedQuoteId ? ` &nbsp;&middot;&nbsp; In the Inbox as ${mono(savedQuoteId)}` : ""}`)}
+            `),
+          }),
         });
         // The Resend SDK never throws: a rate limit, an HTTP error and a network
         // failure all come back as { data: null, error }. Awaiting the send and
@@ -691,42 +702,40 @@ r.post("/", quoteLimiter, async (req, res, next) => {
       try {
         const sent = await sendQuoteConfirmationEmail({
           to: data.email,
-          subject: isBooking ? "Booking request received - VERGO" : "We've got your message - VERGO",
-          html: `
-            <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-              <div style="background: #D4AF37; padding: 20px; text-align: center;">
-                <h1 style="color: white; margin: 0;">VERGO</h1>
-              </div>
-              
-              <div style="padding: 30px; background: #f9f9f9;">
-                <h2 style="color: #2c3e2f; margin-top: 0;">${isBooking ? "We've got your booking request" : "We've got your message"}</h2>
-                <p>Hi ${safe(data.name || 'there')},</p>
-                ${isBooking
-                  ? `<p>You've asked us to book staff${data.eventType ? ` for your <strong>${safe(data.eventType)}</strong>` : ''}. Nothing is confirmed until we come back to you with names. ${safe(SITE_TERMS.confirmationPromise)}</p>`
-                  : `<p>Thanks for getting in touch. This was sent as a question rather than a booking, so nothing has been booked or charged. We'll reply as soon as we can.</p>`}
-                
-                ${isBooking ? `<div style="background: #fff; padding: 20px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #D4AF37;">
-                  <h3 style="margin-top: 0; color: #2c3e2f;">What you asked for</h3>
-                  <p><strong>Occasion Type:</strong> ${safe(data.eventType)}</p>
-                  <p><strong>Staff Needed:</strong> ${safe(quoteDetails.staffByRole || data.staffNeeded)}</p>
-                  ${data.eventDate ? `<p><strong>${data.eventEndDate ? 'Dates' : 'Date'}:</strong> ${safe(datesLabel(data))}</p>` : ''}
-                  ${data.city ? `<p><strong>City:</strong> ${safe(data.city)}</p>` : ''}
-                  ${data.location ? `<p><strong>Location:</strong> ${safe(data.location)}</p>` : ''}
-                  ${data.dressCode ? `<p><strong>Dress code:</strong> ${safe(data.dressCode)}</p>` : ''}
-                  ${data.shiftStart && data.shiftEnd ? `<p><strong>Times:</strong> ${safe(data.shiftStart)} - ${safe(data.shiftEnd)}${data.shiftEndsNextDay ? ' (next day)' : ''}${data.eventEndDate ? ', each day' : ''}</p>` : ''}
-                  ${savedQuoteId ? `<p style="color: #666; font-size: 12px;"><strong>Reference:</strong> ${safe(savedQuoteId)}</p>` : ''}
-                </div>` : ''}
-                
-                <p>If anything is urgent, please call us directly or reply to this email.</p>
-                
-                <p>Best regards,<br>The VERGO Team</p>
-              </div>
-              
-              <div style="padding: 20px; text-align: center; color: #666; font-size: 12px; background: #f0f0f0;">
-                <p style="margin: 0;">VERGO Ltd | London, United Kingdom</p>
-              </div>
-            </div>
-          `
+          subject: isBooking ? "Your VERGO booking request" : "Your message to VERGO",
+          html: composeEmail({
+            body: emailBody(`
+              ${sectionHeading(isBooking ? "We've got your booking request" : "We've got your message")}
+              ${htmlParagraph(`Hi ${safe(data.name || "there")},`)}
+              ${isBooking
+                ? htmlParagraph(`You've asked us to book staff${data.eventType ? ` for your <strong>${safe(data.eventType)}</strong>` : ""}. Nothing is confirmed until we come back to you with names. ${safe(SITE_TERMS.confirmationPromise)}`)
+                : paragraph("Thanks for getting in touch. This was sent as a question rather than a booking, so nothing has been booked or charged. We'll reply as soon as we can.")}
+              ${(() => {
+                // What they sent, as they would recognise it: never the rate-card
+                // estimate or the lane, which are for the team.
+                const summary = detailTable([
+                  ["Occasion", isBooking || briefOf ? (briefOf || data.eventType) : undefined],
+                  [data.eventEndDate ? "Dates" : "Date", data.eventDate ? datesLabel(data) : undefined],
+                  ["Times", data.shiftStart && data.shiftEnd ? `${data.shiftStart} – ${data.shiftEnd}${data.shiftEndsNextDay ? " (next day)" : ""}${data.eventEndDate ? ", each day" : ""}` : undefined],
+                  ["Location", location],
+                  ["City", data.city],
+                  ["Guests", data.guestCount],
+                  ["Staff", isBooking ? (quoteDetails.staffByRole || data.staffNeeded) : (data.staffNeeded || undefined)],
+                  ["Dress code", data.dressCode],
+                ]);
+                if (!summary) return savedQuoteId ? smallPrint(`Reference ${mono(savedQuoteId)}`) : "";
+                return accentCard(`
+                  ${cardHeading(isBooking ? "What you asked for" : "What you sent us")}
+                  ${summary}
+                  ${savedQuoteId ? smallPrint(`Reference ${mono(savedQuoteId)}`) : ""}
+                `);
+              })()}
+              ${htmlParagraph(SITE.phoneDisplay
+                ? `If anything is urgent, call us on <a href="tel:${safe(SITE.phoneE164)}">${safe(SITE.phoneDisplay)}</a> or reply to this email.`
+                : "If anything is urgent, reply to this email.")}
+              ${signOff()}
+            `),
+          }),
         });
         if (!sent?.success) {
           logger.error(

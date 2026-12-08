@@ -123,7 +123,7 @@ export function defaultPromos(year = 2026): PromoContent[] {
       bannerText: 'Christmas party staff: now booking',
       href: '/special-events/christmas',
       homeHeading: 'Christmas: party staff through December',
-      homeLines: ['Festive and themed staff, or a straight team at {{STANDARD_RATE}}/hr.'],
+      homeLines: ['Bar, waiting and kitchen staff at {{STANDARD_RATE}}/hr.'],
       homeCtaLabel: 'Christmas party staff',
       homeCtaHref: '/special-events/christmas',
       startsAt: londonDay(year, 9, 1),

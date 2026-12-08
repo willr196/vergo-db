@@ -2,7 +2,7 @@
 <% layout('/layouts/base', {
   meta: {
     "title": "Christmas Party Staff, London & Birmingham | VERGO Staffing",
-    "description": `Christmas party staff in London and Birmingham: bar staff, waiting staff, kitchen porters and themed staff from ${it.t.STANDARD_RATE_SHORT}/hr, ${it.t.MIN_HOURS}-hour minimum.`,
+    "description": `Christmas party staff in London and Birmingham: bar staff, waiting staff, kitchen porters and chefs from ${it.t.STANDARD_RATE_SHORT}/hr, ${it.t.MIN_HOURS}-hour minimum.`,
     "ogImage": "/images/og/christmas.jpg",
     "canonical": "/special-events/christmas"
   },
@@ -80,7 +80,7 @@
       <div class="se-hero-inner">
         <span class="eyebrow">A VERGO Christmas</span>
         <h1>Christmas Party Staff</h1>
-        <p class="lede">Bar, waiting and kitchen staff for Christmas parties in London and Birmingham, straight or themed.</p>
+        <p class="lede">Bar, waiting and kitchen staff for Christmas parties in London and Birmingham.</p>
         <div class="btn-row">
           <a href="#plan" class="btn btn-primary">Plan your party</a>
           <a href="<%~ it.t.WHATSAPP_URL %>" class="btn btn-secondary" data-whatsapp target="_blank" rel="noopener">WhatsApp us</a>
@@ -90,78 +90,21 @@
 <% const season = it.eventSeason('christmas', 'Christmas') %>
     <%~ include('/partials/event-season', { season, href: '#plan', button: 'Plan your party' }) %>
 
-    <!-- Placeholder artwork (public/images/special-events/christmas-*.svg): swap for real photos. -->
-    <section class="section-tight shell" aria-label="Christmas staff at work">
-      <div class="se-photo-pair se-photo-trio">
-        <figure>
-          <img src="/images/special-events/christmas-bar.svg" width="800" height="600" loading="lazy"
-               alt="A bartender in an elf hat pouring drinks at a festive bar">
-          <figcaption>The festive bar</figcaption>
-        </figure>
-        <figure>
-          <img src="/images/special-events/christmas-canapes.svg" width="800" height="600" loading="lazy"
-               alt="A waiter carrying a tray of Christmas canapés">
-          <figcaption>Canapés on the floor</figcaption>
-        </figure>
-        <figure>
-          <img src="/images/special-events/christmas-santa.svg" width="800" height="600" loading="lazy"
-               alt="Santa in his grotto beside a wrapped present">
-          <figcaption>Santa's grotto</figcaption>
-        </figure>
+    <%/* Kept plain on purpose (Dec 2026): no theme ideas or themed staff on
+       offer. The page says what a Christmas party usually needs, and the form
+       lets the client describe their own theme or dress code. */%>
+    <section class="section shell" id="what-you-need" aria-labelledby="need-heading">
+      <h2 id="need-heading" class="se-h2">What Christmas parties usually need</h2>
+      <div class="se-decor-grid">
+        <div class="se-decor"><h3>Bar staff</h3><p>Your drinks poured and served, and the bar set up, run and cleared.</p></div>
+        <div class="se-decor"><h3>Waiting staff</h3><p>Canapés, a buffet or a seated dinner, and clearing through the night.</p></div>
+        <div class="se-decor"><h3>Kitchen porters and chefs</h3><p>The wash-up and a clear kitchen, and chefs if the food is cooked on site.</p></div>
       </div>
-    </section>
-
-    <div class="se-band se-band--deep">
-      <section class="section shell" id="festive" aria-labelledby="festive-heading">
-        <h2 id="festive-heading" class="se-h2">Pick your Christmas</h2>
-        <p class="se-caveat">Some ideas to start from. Pick one and it goes into your brief.</p>
-
-        <div class="se-concept-grid">
-          <article class="se-concept se-concept--feature" style="--se-c1: #6b1620; --se-c2: #1a0709; --se-concept-img: url(&quot;/images/special-events/concept-santas-grotto.svg&quot;)">
-            <div class="se-concept-inner">
-              <div class="se-concept-media" role="presentation">
-                <h3 class="se-concept-title"><a class="se-concept-link" href="#plan" data-concept="Santa's Grotto">Santa's Grotto</a></h3>
-              </div>
-            </div>
-          </article>
-
-          <article class="se-concept" style="--se-c1: #1d3a2a; --se-c2: #07110c; --se-concept-img: url(&quot;/images/special-events/concept-toy-factory.svg&quot;)">
-            <div class="se-concept-inner">
-              <div class="se-concept-media" role="presentation">
-                <h3 class="se-concept-title"><a class="se-concept-link" href="#plan" data-concept="The Toy Factory">The Toy Factory</a></h3>
-              </div>
-            </div>
-          </article>
-
-          <article class="se-concept" style="--se-c1: #1c2e4a; --se-c2: #070b12; --se-concept-img: url(&quot;/images/special-events/concept-winter-wonderland.svg&quot;)">
-            <div class="se-concept-inner">
-              <div class="se-concept-media" role="presentation">
-                <h3 class="se-concept-title"><a class="se-concept-link" href="#plan" data-concept="Winter Wonderland">Winter Wonderland</a></h3>
-              </div>
-            </div>
-          </article>
-
-          <article class="se-concept" style="--se-c1: #3d2a12; --se-c2: #0f0a05; --se-concept-img: url(&quot;/images/special-events/concept-victorian-christmas.svg&quot;)">
-            <div class="se-concept-inner">
-              <div class="se-concept-media" role="presentation">
-                <h3 class="se-concept-title"><a class="se-concept-link" href="#plan" data-concept="A Victorian Christmas">A Victorian Christmas</a></h3>
-              </div>
-            </div>
-          </article>
-        </div>
-      </section>
-    </div>
-
-    <section class="section shell" id="themed" aria-labelledby="themed-heading">
-      <h2 id="themed-heading" class="se-h2">Themed staff</h2>
-      <p class="se-caveat">Your bar and floor team, dressed for the party. Pick a look, or send us your theme.</p>
-      <div class="se-decor-grid se-decor-grid--four">
-        <div class="se-decor"><h3>Christmas jumpers</h3><p>Relaxed and festive, for the office party.</p></div>
-        <div class="se-decor"><h3>Black tie, red accents</h3><p>Red bow ties and pocket squares for a smarter night.</p></div>
-        <div class="se-decor"><h3>Victorian</h3><p>Waistcoats, bow ties and pocket watches.</p></div>
-        <div class="se-decor"><h3>Winter whites</h3><p>White and silver, for a Winter Wonderland.</p></div>
-      </div>
-      <p class="se-caveat">Themed staff are <%~ it.t.THEMED_RATE %>/hr, costume included.</p>
+      <ul class="check-list">
+        <li>Most parties book bar and waiting staff. Add kitchen help if the food is prepared at the venue.</li>
+        <li>Staff wear smart black unless you ask for something else.</li>
+        <li>Got a theme or a dress code? Describe it in the form and we'll brief the team on it.</li>
+      </ul>
     </section>
 
     <section class="section shell" id="prices" aria-labelledby="prices-heading">
@@ -170,7 +113,6 @@
         <li>Bar and waiting staff: <%~ it.t.STANDARD_RATE_SHORT %>/hr</li>
         <li>Kitchen porters: <%~ it.t.STANDARD_RATE_SHORT %>/hr</li>
         <li>Chefs: from <%~ it.t.CHEF_FROM_RATE %>/hr</li>
-        <li>Themed staff: <%~ it.t.THEMED_RATE %>/hr, costume included</li>
       </ul>
       <p class="se-caveat">Per person, per hour. <%~ it.t.MIN_HOURS_WORD.charAt(0).toUpperCase() + it.t.MIN_HOURS_WORD.slice(1) %>-hour minimum. London and Birmingham only.</p>
     </section>
@@ -206,39 +148,17 @@
           </div>
 
           <fieldset class="se-fieldset">
-            <legend>Who's coming</legend>
+            <legend>Staff you need</legend>
             <div class="se-need-grid checkbox-grid">
               <div class="checkbox-item"><input type="checkbox" id="xm-bar" name="need" value="Bar staff"><label for="xm-bar">Bar staff</label></div>
               <div class="checkbox-item"><input type="checkbox" id="xm-waiting" name="need" value="Waiting staff"><label for="xm-waiting">Waiting staff</label></div>
               <div class="checkbox-item"><input type="checkbox" id="xm-kitchen" name="need" value="Kitchen porters"><label for="xm-kitchen">Kitchen porters</label></div>
               <div class="checkbox-item"><input type="checkbox" id="xm-chefs" name="need" value="Chefs"><label for="xm-chefs">Chefs</label></div>
-              <div class="checkbox-item"><input type="checkbox" id="xm-themed" name="need" value="Themed staff"><label for="xm-themed">Themed staff</label></div>
               <div class="checkbox-item"><input type="checkbox" id="xm-other" name="need" value="Other" data-other-for="needOther"><label for="xm-other">Other (please specify)</label></div>
             </div>
             <div class="form-field se-theme-idea se-other-field" hidden>
               <label for="xmOther">Who else?</label>
               <input type="text" id="xmOther" name="needOther" maxlength="200" placeholder="e.g. runners, a cloakroom team">
-            </div>
-          </fieldset>
-
-          <fieldset class="se-fieldset">
-            <legend>Theme</legend>
-            <div class="se-pillset">
-              <label class="se-pill"><input type="radio" name="concept" value="Santa's Grotto"><span>Santa's Grotto</span></label>
-              <label class="se-pill"><input type="radio" name="concept" value="The Toy Factory"><span>The Toy Factory</span></label>
-              <label class="se-pill"><input type="radio" name="concept" value="Winter Wonderland"><span>Winter Wonderland</span></label>
-              <label class="se-pill"><input type="radio" name="concept" value="A Victorian Christmas"><span>A Victorian Christmas</span></label>
-              <label class="se-pill"><input type="radio" name="concept" value="Something else"><span>Something else</span></label>
-            </div>
-          </fieldset>
-
-          <fieldset class="se-fieldset">
-            <legend>Service style</legend>
-            <div class="se-pillset">
-              <label class="se-pill"><input type="radio" name="serviceStyle" value="Drinks and canapés"><span>Drinks and canapés</span></label>
-              <label class="se-pill"><input type="radio" name="serviceStyle" value="Buffet"><span>Buffet</span></label>
-              <label class="se-pill"><input type="radio" name="serviceStyle" value="Seated dinner"><span>Seated dinner</span></label>
-              <label class="se-pill"><input type="radio" name="serviceStyle" value="Bar only"><span>Bar only</span></label>
             </div>
           </fieldset>
 
@@ -296,8 +216,13 @@
             </div>
 
             <div class="form-field">
+              <label for="xmTheme">Theme or dress code <span class="label-note">optional</span></label>
+              <input type="text" id="xmTheme" name="themeIdea" maxlength="200" placeholder="Describe it in your own words">
+            </div>
+
+            <div class="form-field">
               <label for="xmMessage">Notes</label>
-              <textarea id="xmMessage" name="message" maxlength="2000" placeholder="The venue, the dress code, anything you're not sure about yet."></textarea>
+              <textarea id="xmMessage" name="message" maxlength="2000" placeholder="The venue, the food, anything you're not sure about yet."></textarea>
             </div>
           </fieldset>
 
@@ -310,6 +235,5 @@
       </section>
     </div>
 
-    <div class="se-ornament" aria-hidden="true"><span></span></div>
 
     <%~ it.blocks["cta"]({ "heading": "Let's make it Christmas", "line": season.line || "", "button": "Plan your party", "href": "#plan" }) %>

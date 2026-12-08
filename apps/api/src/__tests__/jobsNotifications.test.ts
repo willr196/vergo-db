@@ -208,7 +208,7 @@ test('public job submissions create pending-review jobs, normalize email applica
     assert.equal(sentEmails.length, 1);
     assert.deepEqual(sentEmails[0].to, ['booking@vergoltd.com', 'vergo6633@gmail.com']);
     assert.equal(sentEmails[0].replyTo, 'hiring@acme.test');
-    assert.equal(sentEmails[0].subject, '📋 New Job Listing Submitted - Acme Events');
+    assert.equal(sentEmails[0].subject, 'New job listing submitted: Acme Events');
     assert.equal(sentEmails[0].emailType, 'job-submission-notification');
   } finally {
     prismaAny.role.findUnique = originalFindRole;

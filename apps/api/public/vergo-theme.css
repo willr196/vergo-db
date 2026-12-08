@@ -21,13 +21,23 @@
  */
 
 /* Fonts: self-hosted (the CSP allows no font host), latin subset, SIL OFL.
-   Unbounded and Inter are variable files covering every weight used. */
+   Instrument Serif carries the headlines, Inter everything else.
+   Instrument Serif has one weight. Its face is declared for the whole weight
+   range so a heading set at 600 or 800 draws the real letters, never a
+   browser's smeared fake bold: every headline renders at its one weight. */
 @font-face {
-  font-family: 'Unbounded';
+  font-family: 'Instrument Serif';
   font-style: normal;
-  font-weight: 200 900;
+  font-weight: 100 900;
   font-display: swap;
-  src: url('/fonts/unbounded-latin.woff2') format('woff2');
+  src: url('/fonts/instrument-serif-latin.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Instrument Serif';
+  font-style: italic;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/fonts/instrument-serif-italic-latin.woff2') format('woff2');
 }
 @font-face {
   font-family: 'Inter';
@@ -73,8 +83,11 @@
   /* Staff area only: a pending shift dot, a fair password. */
   --vg-amber: #D9A441;
 
-  --vg-font-display: 'Unbounded', 'Arial Black', system-ui, sans-serif;
+  /* Headlines: a high-contrast serif, the voice of a hospitality firm. */
+  --vg-font-display: 'Instrument Serif', 'Iowan Old Style', Georgia, 'Times New Roman', serif;
   --vg-font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  /* Small capitals labels, prices, phone numbers: Inter, not a typewriter face. */
+  --vg-font-label: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --vg-font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
 
   /* The type scale. Tune sizes here, not in components. */
@@ -93,6 +106,8 @@
   --vg-step-wordmark: clamp(3.5rem, 17vw, 13.5rem);
 
   --vg-radius: 4px;
+  /* Buttons and chips: softly squared, not pills. */
+  --vg-radius-control: 6px;
   --vg-radius-lg: 14px;
   --vg-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
 }

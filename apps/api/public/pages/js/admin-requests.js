@@ -10,7 +10,8 @@
   var toast = function (m, t) { AdminCore.toast(m, t || 'info'); };
 
   var requests = [];
-  var filters = { type: '', status: '', search: '' };
+  // board: 'todo' (not on the board yet, the default), 'board' (added), '' (all).
+  var filters = { type: '', status: '', search: '', board: 'todo' };
 
   var STATUS_LABEL = { NEW: 'New', CONTACTED: 'Contacted', QUOTED: 'Quoted', BOOKED: 'Booked', LOST: 'Lost' };
   var TYPE_LABEL = { STAFF_REQUEST: 'Booking request', GENERAL: 'Question' };
@@ -157,7 +158,12 @@
   }
 
   function updateStats() {
-    var pool = requests.filter(function (r) { return !filters.type || r.type === filters.type; });
+    var typed = requests.filter(function (r) { return !filters.type || r.type === filters.type; });
+    document.getElementById('tab-todo').textContent = typed.filter(function (r) { return !onBoard(r); }).length;
+    document.getElementById('tab-board').textContent = typed.filter(onBoard).length;
+    document.getElementById('tab-all').textContent = typed.length;
+    // The cards count the tab you are on.
+    var pool = typed.filter(boardMatch);
     function count(status) { return pool.filter(function (r) { return r.status === status; }).length; }
     document.getElementById('stat-total').textContent = pool.length;
     ['NEW', 'CONTACTED', 'QUOTED', 'BOOKED', 'LOST'].forEach(function (s) {
@@ -169,6 +175,7 @@
     var q = filters.search.trim().toLowerCase();
     return requests.filter(function (r) {
       if (filters.type && r.type !== filters.type) return false;
+      if (!boardMatch(r)) return false;
       if (filters.status && r.status !== filters.status) return false;
       if (!q) return true;
       var d = readRequest(r).d;
@@ -184,7 +191,11 @@
     document.getElementById('request-count').textContent = rows.length + (rows.length === 1 ? ' request' : ' requests');
 
     if (!rows.length) {
-      tbody.innerHTML = AdminCore.renderEmptyState(6, requests.length ? 'No requests match these filters' : 'No requests yet. New ones from the website appear here.');
+      var plain = !filters.status && !filters.search && !filters.type;
+      tbody.innerHTML = AdminCore.renderEmptyState(6, !requests.length ? 'No requests yet. New ones from the website appear here.'
+        : plain && filters.board === 'todo' ? 'Nothing to do. Every request is on the board.'
+        : plain && filters.board === 'board' ? 'Nothing on the board yet. Use Add to board on a request.'
+        : 'No requests match these filters');
       return;
     }
 
@@ -203,7 +214,7 @@
           + '<span class="text-muted fs-sm">' + esc(summary(r)) + '</span>'
         + '</div></td>'
         + '<td class="fs-sm">' + (r.eventDate ? esc(eventDates(r)) : '<span class="text-muted">-</span>') + '</td>'
-        + '<td>' + statusBadge(r.status) + '</td>'
+        + '<td>' + statusBadge(r.status) + boardBadge(r) + '</td>'
         + '<td class="text-muted fs-sm">' + esc(fmtDate(r.createdAt)) + '</td>'
         + '<td><div class="as-row-actions">'
           + '<button type="button" class="btn btn-ghost btn-sm" data-action="open-detail" data-id="' + id + '">View</button>'
@@ -353,6 +364,21 @@
     return (r.adminNotes || '').match(/Added to the board as VJ-\d+[^\n]*/g) || [];
   }
 
+  /** On the board: added at least once (the stamp addToBoard writes in its notes). */
+  function onBoard(r) { return boardRefs(r).length > 0; }
+
+  function boardMatch(r) {
+    if (filters.board === 'todo') return !onBoard(r);
+    if (filters.board === 'board') return onBoard(r);
+    return true;
+  }
+
+  /** The job reference(s) under the status, so you can find it on the board. */
+  function boardBadge(r) {
+    var refs = boardRefs(r).map(function (line) { return line.match(/VJ-\d+/)[0]; });
+    return refs.length ? '<span class="board-ref text-muted fs-sm">' + esc(refs.join(', ')) + '</span>' : '';
+  }
+
   function field(id, label, input, wide) {
     return '<div class="form-group' + (wide ? ' full-width' : '') + '">'
       + '<label class="as-label" for="' + id + '">' + esc(label) + '</label>' + input + '</div>';
@@ -472,9 +498,11 @@
     var shift = shiftTimes(r);
     var read = readRequest(r);
     var venue = [read.d.venue, read.d.location, read.d.city].filter(Boolean).join(', ');
-    // The details the board has no field for go in the job's notes.
+    // The details the board has no field for go in the job's notes. A date
+    // sent in a shape the server couldn't read ("Date as sent") stays, since
+    // the board's date field is blank for it.
     var extras = detailRows(r).filter(function (pair) {
-      return ['Location', 'Venue', 'City', 'Times', 'Date as sent', 'Days'].indexOf(pair[0]) === -1;
+      return ['Location', 'Venue', 'City', 'Times', 'Days'].indexOf(pair[0]) === -1;
     }).map(function (pair) { return pair[0] + ': ' + pair[1]; });
     var title = r.eventType ? r.eventType + (r.company ? ' - ' + r.company : '') : clientName;
     var rate = match && match.defaultChargeRate ? String(match.defaultChargeRate) : '';
@@ -662,6 +690,9 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ notes: newNotes })
       }).then(function () { r.adminNotes = newNotes; }).catch(function () {});
+      // It is on the board now: it leaves To do.
+      updateStats();
+      render();
       // The job exists now, so a crew problem is reported, not a reason to stop.
       var crew = await addCrew(run && run.jobIds ? run.jobIds : [job.id]);
       if (val('bj-status') === 'CONFIRMED' && r.status !== 'BOOKED') await setStatus(id, 'BOOKED');
@@ -764,6 +795,19 @@
 
   document.addEventListener('change', function (e) {
     if (e.target.id === 'req-status') setStatus(e.target.dataset.id, e.target.value);
+  });
+
+  document.querySelectorAll('#board-tabs .as-tab').forEach(function (tab) {
+    tab.addEventListener('click', function () {
+      filters.board = tab.dataset.board;
+      document.querySelectorAll('#board-tabs .as-tab').forEach(function (t) {
+        var on = t === tab;
+        t.classList.toggle('active', on);
+        t.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+      updateStats();
+      render();
+    });
   });
 
   document.getElementById('filter-type').addEventListener('change', function (e) {

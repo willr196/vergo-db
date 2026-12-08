@@ -7,6 +7,7 @@ import { requireUserJwtOrSession } from '../middleware/jwtAuth';
 import { sendPushToClient } from '../services/notifications';
 import { PRICING, splitAllInPay } from '../config/pricing';
 import { sendStaffShiftAlertEmail } from '../services/email';
+import { composeEmail, emailBody, sectionHeading, htmlParagraph, smallPrint } from '../services/email/templates/components';
 import { writeAudit, writeAuditBestEffort, workerAppActor, workerChannel } from '../ops/audit';
 import { syncStaffingStatus } from './ops/bookings';
 import { syncOpsAppJobs } from '../ops/appJobs';
@@ -662,11 +663,13 @@ async function alertOffice(userId: string, b: AlertShift, headline: string, deta
   const sent = await sendStaffShiftAlertEmail({
     subject: `${headline}: ${name}, ${when}${where ? ` at ${where}` : ''}`,
     replyTo: user?.email,
-    html: `<h2 style="margin-bottom:4px">${escHtml(headline)}</h2>
-      <p><strong>${escHtml(name)}</strong>${user?.phone ? ` · <a href="tel:${escHtml(user.phone.replace(/\s+/g, ''))}">${escHtml(user.phone)}</a>` : ''}</p>
-      <p>${escHtml(b.role || b.eventName || 'Shift')}, ${escHtml(when)}${where ? `, ${escHtml(where)}` : ''}</p>
-      <p>${escHtml(detail)}</p>
-      <p style="color:#666;font-size:12px">Sent from the staff pages. Shift ${escHtml(b.id)}.</p>`,
+    html: composeEmail({
+      body: emailBody(`${sectionHeading(headline)}
+      ${htmlParagraph(`<strong>${escHtml(name)}</strong>${user?.phone ? ` · <a href="tel:${escHtml(user.phone.replace(/\s+/g, ''))}">${escHtml(user.phone)}</a>` : ''}`)}
+      ${htmlParagraph(`${escHtml(b.role || b.eventName || 'Shift')}, ${escHtml(when)}${where ? `, ${escHtml(where)}` : ''}`)}
+      ${htmlParagraph(escHtml(detail))}
+      ${smallPrint(`Sent from the staff pages. Shift ${escHtml(b.id)}.`)}`),
+    }),
   });
   return Boolean(sent?.success);
 }
@@ -790,12 +793,12 @@ r.post('/early-pay', async (req, res, next) => {
     const emailed = await sendStaffShiftAlertEmail({
       subject: `Early pay request: ${name}, about £${(total / 100).toFixed(2)}`,
       replyTo: user?.email,
-      html: `<h2 style="margin-bottom:4px">Early pay request</h2>
+      html: composeEmail({ body: emailBody(`${sectionHeading('Early pay request')}
         <p><strong>${escHtml(name)}</strong>${user?.phone ? ` · ${escHtml(user.phone)}` : ''} asks to be paid early for shifts worked${payDays ? ` since the last pay day (${escHtml(payDays.last)})` : ''}.</p>
         <ul>${lines.map((l) => `<li>${escHtml(l)}</li>`).join('')}</ul>
         <p><strong>Estimated total: £${(total / 100).toFixed(2)}</strong> (all-in rates, holiday included, before tax and NI). Payroll decides the actual figure.</p>
         ${body.note ? `<p>They say: "${escHtml(body.note)}"</p>` : ''}
-        <p style="color:#666;font-size:12px">Nothing has been paid or changed. Reply to them to agree or decline.</p>`,
+        ${smallPrint('Nothing has been paid or changed. Reply to them to agree or decline.')}`) }),
     }).then((r) => Boolean(r?.success));
     res.json({ ok: true, data: { emailed, shifts: rows.length, estimatePence: total } });
   } catch (error) {

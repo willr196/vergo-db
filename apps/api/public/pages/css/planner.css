@@ -60,7 +60,7 @@
   align-items: center;
   gap: 14px;
   margin: 0;
-  font-family: var(--vg-font-mono);
+  font-family: var(--vg-font-label);
   font-size: var(--vg-step--1);
   font-weight: 500;
   line-height: 1.5;
@@ -79,7 +79,7 @@
   font-weight: 600;
   font-size: var(--vg-step-hero);
   line-height: 1.2;
-  letter-spacing: -0.025em;
+  letter-spacing: 0;
   color: var(--vg-paper);
   text-wrap: pretty;
   overflow-wrap: anywhere;
@@ -171,7 +171,7 @@
   padding: 6px 12px 6px 8px;
   border: 1px solid rgba(var(--vg-accent-rgb), 0.35);
   border-radius: var(--radius-pill);
-  font-family: var(--vg-font-mono);
+  font-family: var(--vg-font-label);
   font-size: 12px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -206,11 +206,11 @@
   min-height: 64px;
   min-width: 260px;
   padding: 16px 36px;
-  font-family: var(--vg-font-display);
-  font-weight: 700;
-  font-size: var(--vg-step-2);
-  letter-spacing: -0.01em;
-  box-shadow: 0 14px 40px -14px rgba(var(--vg-accent-rgb), 0.55);
+  font-family: var(--vg-font-body);
+  font-weight: 600;
+  font-size: var(--vg-step-1);
+  letter-spacing: normal;
+  box-shadow: none;
 }
 .planner-go span { transition: transform 0.2s var(--vg-ease); }
 .planner-go:hover span { transform: translateX(4px); }
@@ -223,7 +223,7 @@
   padding: 18px 0 0;
   list-style: none;
   border-top: 1px solid var(--vg-line-on-green);
-  font-family: var(--vg-font-mono);
+  font-family: var(--vg-font-label);
   font-size: 12px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -247,7 +247,7 @@
     border-radius: var(--vg-radius-lg);
     box-shadow: 0 30px 60px -30px var(--vg-shadow);
     transform: rotate(2.2deg);
-    font-family: var(--vg-font-mono);
+    font-family: var(--vg-font-label);
     color: var(--vg-paper);
   }
   .planner-ticket::before, .planner-ticket::after {
@@ -261,8 +261,8 @@
   .planner-ticket::after { top: auto; bottom: 50px; }
   .ticket-label { margin: 0 0 16px; font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--vg-sage); }
   .ticket-call { margin: 0; display: flex; align-items: baseline; gap: 12px; font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--vg-sage); }
-  .ticket-call b { font-family: var(--vg-font-display); font-size: 34px; letter-spacing: -0.02em; color: var(--vg-paper); }
-  .ticket-call b.is-empty { font-family: var(--vg-font-mono); font-size: 26px; color: var(--vg-sage); }
+  .ticket-call b { font-family: var(--vg-font-display); font-size: 34px; letter-spacing: -0.01em; color: var(--vg-paper); }
+  .ticket-call b.is-empty { font-family: var(--vg-font-label); font-size: 26px; color: var(--vg-sage); }
   .ticket-rule { height: 3px; margin: 10px 0 26px; background: var(--vg-accent); }
   .ticket-lines { list-style: none; margin: 0; padding: 0; font-size: 13px; line-height: 1.5; }
   .ticket-lines li { padding: 7px 0; border-bottom: 1px solid var(--vg-line-on-green); }
@@ -284,7 +284,7 @@
   box-shadow: 0 24px 60px -20px var(--vg-shadow);
 }
 .blank-pop[hidden] { display: none; }
-.pop-title { margin: 0 40px 14px 0; font-family: var(--vg-font-mono); font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--vg-sage); }
+.pop-title { margin: 0 40px 14px 0; font-family: var(--vg-font-label); font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--vg-sage); }
 .pop-close {
   position: absolute; top: 8px; right: 8px;
   width: 44px; height: 44px;
@@ -354,7 +354,7 @@
 }
 .step-btn:hover:not([disabled]) { color: var(--vg-accent); }
 .step-btn[disabled] { opacity: 0.35; cursor: default; }
-.step-count { min-width: 2ch; text-align: center; font-family: var(--vg-font-mono); font-size: 16px; }
+.step-count { min-width: 2ch; text-align: center; font-family: var(--vg-font-label); font-size: 16px; }
 
 /* ------------------------------------------------------------ the curtain */
 
@@ -409,15 +409,15 @@
   font-family: var(--vg-font-display);
   font-size: var(--vg-step-4);
   font-weight: 800;
-  letter-spacing: -0.035em;
+  letter-spacing: -0.01em;
   line-height: 1;
 }
 .sheet-title:focus { outline: none; }
 .sheet-title:focus-visible { outline: 3px solid var(--vg-focus); outline-offset: 6px; }
 em { font-style: normal; color: var(--vg-accent); }
 .on-paper em { color: var(--vg-link-on-paper); }
-.sheet-strip { margin: 0; font-family: var(--vg-font-mono); font-size: 14px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--vg-paper); }
-.sheet-custom-badge { display: inline-block; margin: 14px 0 0; padding: 6px 12px; border: 1px dashed var(--vg-accent); border-radius: var(--radius-pill); font-family: var(--vg-font-mono); font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--vg-accent); }
+.sheet-strip { margin: 0; font-family: var(--vg-font-label); font-size: 14px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--vg-paper); }
+.sheet-custom-badge { display: inline-block; margin: 14px 0 0; padding: 6px 12px; border: 1px dashed var(--vg-accent); border-radius: var(--radius-pill); font-family: var(--vg-font-label); font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--vg-accent); }
 .sheet-note { margin: 12px 0 0; font-size: 14px; color: var(--vg-sage); }
 .sheet-head-actions { margin-top: 12px; }
 .sheet-head-actions .btn-ghost { padding-left: 0; }
@@ -428,7 +428,7 @@ em { font-style: normal; color: var(--vg-accent); }
 .sum-item { margin: 0; min-width: 0; max-width: 100%; }
 .sum-item dt { margin-bottom: 6px; }
 .sum-item dd { margin: 0; font-family: var(--vg-font-display); font-weight: 700; font-size: var(--vg-step-2); line-height: 1.15; letter-spacing: -0.015em; }
-.sum-item.is-big dd { font-size: var(--vg-step-4); font-weight: 800; line-height: 1; letter-spacing: -0.035em; }
+.sum-item.is-big dd { font-size: var(--vg-step-4); font-weight: 800; line-height: 1; letter-spacing: -0.01em; }
 /* A band ("51–100") is one value: never broken across lines. */
 .sum-item--guests dd { white-space: nowrap; }
 /* The occasion and who they need lead their own lines. */
@@ -447,16 +447,16 @@ em { font-style: normal; color: var(--vg-accent); }
   background: var(--vg-green-deep);
   color: var(--vg-paper);
   font: 700 clamp(26px, 5vw, 36px) var(--vg-font-display);
-  letter-spacing: -0.02em;
+  letter-spacing: -0.01em;
   color-scheme: dark;
 }
-.cs-time.is-empty { font: 500 22px var(--vg-font-mono); color: var(--vg-sage); }
+.cs-time.is-empty { font: 500 22px var(--vg-font-label); color: var(--vg-sage); }
 .cs-arrow { padding-bottom: 12px; font-size: 24px; color: var(--vg-sage); }
-.cs-nextday { margin: 0 0 14px; font-family: var(--vg-font-mono); font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--vg-sage); }
+.cs-nextday { margin: 0 0 14px; font-family: var(--vg-font-label); font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--vg-sage); }
 .cs-rule { flex-basis: 100%; height: 3px; margin-top: 10px; background: var(--vg-accent); }
 
 /* The team. */
-.cs-section-title { margin: 0 0 14px; font-family: var(--vg-font-mono); font-size: var(--vg-step--1); font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: var(--vg-sage); }
+.cs-section-title { margin: 0 0 14px; font-family: var(--vg-font-label); font-size: var(--vg-step--1); font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: var(--vg-sage); }
 .cs-team { list-style: none; margin: 0; padding: 0; }
 .cs-row {
   display: grid;
@@ -466,19 +466,19 @@ em { font-style: normal; color: var(--vg-accent); }
   padding: 14px 0;
   border-bottom: 1px solid var(--vg-line-on-green);
 }
-.cs-count { font-family: var(--vg-font-display); font-weight: 800; font-size: 40px; line-height: 1; letter-spacing: -0.04em; }
+.cs-count { font-family: var(--vg-font-display); font-weight: 800; font-size: 40px; line-height: 1; letter-spacing: -0.01em; }
 .cs-count--q { color: var(--vg-sage); }
 .cs-role { display: flex; flex-direction: column; gap: 6px; font-weight: 600; font-size: 18px; }
 .cs-row-note { font-weight: 400; font-size: 15px; color: var(--vg-sage); }
 .cs-controls { display: flex; align-items: center; gap: 8px; }
 .cs-remove { min-height: 44px; padding: 0 10px; border: 0; background: none; color: var(--vg-sage); font: 500 14px var(--vg-font-body); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .cs-remove:hover { color: var(--vg-paper); }
-.cs-price { justify-self: end; text-align: right; font-family: var(--vg-font-mono); font-size: 17px; }
+.cs-price { justify-self: end; text-align: right; font-family: var(--vg-font-label); font-size: 17px; }
 .cs-price--quiet { font-size: 13px; color: var(--vg-sage); }
 
 /* Type and source on every line. */
 .cs-tags { display: flex; flex-wrap: wrap; gap: 6px; }
-.cs-tag { padding: 3px 8px; border: 1px solid var(--vg-line-on-green-strong); border-radius: var(--radius-pill); font: 500 10.5px var(--vg-font-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--vg-sage); white-space: nowrap; }
+.cs-tag { padding: 3px 8px; border: 1px solid var(--vg-line-on-green-strong); border-radius: var(--radius-pill); font: 500 10.5px var(--vg-font-label); letter-spacing: 0.1em; text-transform: uppercase; color: var(--vg-sage); white-space: nowrap; }
 .cs-tag--you_asked { color: var(--vg-accent); border-color: rgba(var(--vg-accent-rgb), 0.5); }
 .cs-tag--we_suggest { color: var(--vg-paper); }
 .cs-tag--vergo_to_confirm { border-style: dashed; }
@@ -520,10 +520,10 @@ em { font-style: normal; color: var(--vg-accent); }
 .cs-level-btn { min-height: 44px; padding: 0 18px; border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--vg-paper); font: 600 15px var(--vg-font-body); cursor: pointer; }
 .cs-level-btn[aria-pressed="true"] { background: var(--vg-paper); color: var(--vg-ink); }
 /* The price comes third: clear, but smaller than what they told us. */
-.cs-figure { margin: 0; font-family: var(--vg-font-display); font-weight: 800; font-size: var(--vg-step-4); line-height: 1; letter-spacing: -0.04em; }
-.cs-figure--words { font-size: var(--vg-step-2); font-weight: 600; letter-spacing: -0.02em; }
+.cs-figure { margin: 0; font-family: var(--vg-font-display); font-weight: 800; font-size: var(--vg-step-4); line-height: 1; letter-spacing: -0.01em; }
+.cs-figure--words { font-size: var(--vg-step-2); font-weight: 600; letter-spacing: -0.01em; }
 .cs-covers { margin: 8px 0 0; color: var(--vg-sage); font-size: 15px; max-width: 62ch; }
-.cs-confirmed { margin: 10px 0 0; font-family: var(--vg-font-mono); font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--vg-accent); }
+.cs-confirmed { margin: 10px 0 0; font-family: var(--vg-font-label); font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--vg-accent); }
 .sheet-disclaimer p { margin: 0; max-width: 70ch; font-size: 15px; color: var(--vg-sage); }
 
 .sheet-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 6px; }
@@ -553,7 +553,7 @@ em { font-style: normal; color: var(--vg-accent); }
   text-transform: uppercase;
   transform: rotate(-4deg);
 }
-.sent-thanks { margin: 0; font-family: var(--vg-font-display); font-weight: 600; font-size: var(--vg-step-2); letter-spacing: -0.02em; line-height: 1.25; max-width: 30ch; }
+.sent-thanks { margin: 0; font-family: var(--vg-font-display); font-weight: 600; font-size: var(--vg-step-2); letter-spacing: -0.01em; line-height: 1.25; max-width: 30ch; }
 .sent-when { margin: 10px 0 0; color: var(--vg-sage); }
 @keyframes cs-stamp { from { opacity: 0; transform: rotate(-4deg) scale(1.6); } to { opacity: 1; transform: rotate(-4deg) scale(1); } }
 .sheet.is-sent .sent-stamp { animation: cs-stamp 0.35s var(--vg-ease) both; }
@@ -561,13 +561,13 @@ em { font-style: normal; color: var(--vg-accent); }
 /* ---------------------------------------------- the homepage, below it */
 
 .gr-section { padding-block: clamp(64px, 9vw, 128px); }
-.gr-h2 { margin: 0 0 clamp(28px, 4vw, 48px); font-size: var(--vg-step-4); font-weight: 800; letter-spacing: -0.035em; line-height: 1.02; max-width: 16ch; }
+.gr-h2 { margin: 0 0 clamp(28px, 4vw, 48px); font-size: var(--vg-step-4); font-weight: 800; letter-spacing: -0.01em; line-height: 1.02; max-width: 16ch; }
 
 /* How it works: a sequence along a rule. */
 .gr-steps-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 36px; counter-reset: none; }
 .gr-steps-list li { position: relative; padding-top: 22px; border-top: 2px solid var(--vg-ink); }
-.gr-step-no { display: block; margin-bottom: 18px; font-family: var(--vg-font-mono); font-size: 14px; letter-spacing: 0.14em; color: var(--vg-link-on-paper); }
-.gr-step-title { margin: 0 0 12px; font-size: var(--vg-step-2); font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; }
+.gr-step-no { display: block; margin-bottom: 18px; font-family: var(--vg-font-label); font-size: 14px; letter-spacing: 0.14em; color: var(--vg-link-on-paper); }
+.gr-step-title { margin: 0 0 12px; font-size: var(--vg-step-2); font-weight: 800; letter-spacing: -0.01em; line-height: 1.1; }
 .gr-steps-list p { margin: 0; max-width: 34ch; font-size: var(--vg-step-1); line-height: 1.45; color: var(--vg-ink); }
 @media (min-width: 860px) {
   .gr-steps-list { grid-template-columns: repeat(3, 1fr); gap: 40px; }
@@ -586,7 +586,7 @@ em { font-style: normal; color: var(--vg-accent); }
   border-top: 1px solid var(--vg-line-on-green);
   color: var(--vg-paper);
 }
-.gr-service-word { min-width: 0; font-family: var(--vg-font-display); font-weight: 800; font-size: clamp(38px, 7.4vw, 76px); line-height: 0.95; letter-spacing: -0.045em; transition: color 0.2s ease; }
+.gr-service-word { min-width: 0; font-family: var(--vg-font-display); font-weight: 800; font-size: clamp(38px, 7.4vw, 76px); line-height: 0.95; letter-spacing: -0.01em; transition: color 0.2s ease; }
 .gr-dot { color: var(--vg-accent); }
 .gr-service-line { grid-column: 1; max-width: 46ch; font-size: var(--vg-step-1); line-height: 1.45; color: var(--vg-sage); }
 .gr-service-lead { display: block; margin-bottom: 2px; font-weight: 600; color: var(--vg-paper); }
@@ -610,8 +610,8 @@ em { font-style: normal; color: var(--vg-accent); }
 .gr-founder-photo { margin: 0; max-width: 380px; aspect-ratio: 4 / 5; overflow: hidden; border-radius: var(--vg-radius); }
 .gr-founder-photo img { width: 100%; height: 100%; object-fit: cover; }
 .gr-founder-quote { margin: 0; }
-.gr-founder-quote p { margin: 0; font-family: var(--vg-font-display); font-weight: 600; font-size: var(--vg-step-3); line-height: 1.15; letter-spacing: -0.03em; color: var(--vg-ink); }
-.gr-founder-sign { margin: 24px 0 0; font-family: var(--vg-font-mono); font-size: 13px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.gr-founder-quote p { margin: 0; font-family: var(--vg-font-display); font-weight: 600; font-size: var(--vg-step-3); line-height: 1.15; letter-spacing: -0.01em; color: var(--vg-ink); }
+.gr-founder-sign { margin: 24px 0 0; font-family: var(--vg-font-label); font-size: 13px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
 @media (min-width: 900px) { .gr-founder-grid { grid-template-columns: minmax(260px, 380px) minmax(0, 1fr); gap: 72px; } }
 
 /* Reviews. */
@@ -630,7 +630,7 @@ em { font-style: normal; color: var(--vg-accent); }
 
 /* The closing call. */
 .gr-closing { background: var(--vg-green-deep); text-align: left; }
-.gr-closing-title { margin: 0 0 32px; font-size: clamp(44px, 9vw, 128px); font-weight: 800; letter-spacing: -0.05em; line-height: 0.95; max-width: 12ch; }
+.gr-closing-title { margin: 0 0 32px; font-size: clamp(44px, 9vw, 128px); font-weight: 800; letter-spacing: -0.01em; line-height: 0.95; max-width: 12ch; }
 .gr-closing-actions { display: flex; flex-wrap: wrap; gap: 12px; }
 .gr-closing-contact { margin: 24px 0 0; font-size: 17px; }
 .gr-closing-small { margin: 10px 0 0; font-size: 15px; color: var(--vg-sage); }
@@ -790,5 +790,5 @@ em { font-style: normal; color: var(--vg-accent); }
   .cs-idea:placeholder-shown { display: none; }
   .sheet-title { font-size: 34px; }
   .cs-figure { font-size: 40px; }
-  .sheet::after { content: "vergoltd.com · Wherever you go, VERGO."; display: block; margin-top: 16px; font-family: var(--vg-font-mono); font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; }
+  .sheet::after { content: "vergoltd.com · Wherever you go, VERGO."; display: block; margin-top: 16px; font-family: var(--vg-font-label); font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; }
 }

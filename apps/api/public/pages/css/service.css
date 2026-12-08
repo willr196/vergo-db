@@ -13,7 +13,7 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  font-family: var(--vg-font-mono);
+  font-family: var(--vg-font-label);
   font-size: var(--vg-step--1);
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -37,7 +37,7 @@
   font-weight: 800;
   font-size: var(--vg-step-hero);
   line-height: 1.02;
-  letter-spacing: -0.035em;
+  letter-spacing: -0.01em;
   max-width: 15ch;
   text-wrap: balance;
 }
@@ -74,12 +74,12 @@
   padding: 18px 0;
   border-top: 1px solid var(--hairline-soft);
 }
-.svc-role-name { font-family: var(--vg-font-display); font-weight: 700; font-size: var(--vg-step-1); letter-spacing: -0.01em; }
+.svc-role-name { font-family: var(--vg-font-display); font-weight: 400; font-size: var(--vg-step-2); letter-spacing: 0; }
 .svc-role-price {
   grid-column: 2;
   grid-row: 1;
   align-self: baseline;
-  font-family: var(--vg-font-mono);
+  font-family: var(--vg-font-label);
   font-weight: 500;
   color: var(--accent);
   white-space: nowrap;
@@ -98,7 +98,7 @@
   margin: 18px 0 0;
   padding: 0;
   list-style: none;
-  font-family: var(--vg-font-mono);
+  font-family: var(--vg-font-label);
   font-size: var(--vg-step--1);
   color: var(--text-muted);
 }
@@ -114,7 +114,7 @@
   font-weight: 800;
   font-size: var(--vg-step-3);
   line-height: 1.08;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.01em;
 }
 .svc-read p a,
 .svc-intro a {

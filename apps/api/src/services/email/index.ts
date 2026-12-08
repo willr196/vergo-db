@@ -130,7 +130,7 @@ export async function sendClientApprovalEmail(data: {
 
   return sendEmailOrThrow({
     to: data.to,
-    subject: 'Your VERGO business account has been approved!',
+    subject: 'Your VERGO business account is approved',
     html,
     emailType: 'client-approval',
     clientId: data.clientId,
@@ -156,7 +156,7 @@ export async function sendClientRejectionEmail(data: {
 
   return sendEmailOrThrow({
     to: data.to,
-    subject: 'VERGO - Account Registration Update',
+    subject: 'Your VERGO registration',
     html,
     emailType: 'client-rejection',
     clientId: data.clientId,
@@ -217,7 +217,7 @@ export async function sendJobSubmissionNotification(data: {
   return sendEmailOrThrow({
     to: TO_EMAIL,
     replyTo: data.posterEmail,
-    subject: `📋 New Job Listing Submitted - ${data.companyName}`,
+    subject: `New job listing submitted: ${data.companyName}`,
     html,
     emailType: 'job-submission-notification',
     tags: [
@@ -294,7 +294,7 @@ export async function sendApplicationNotificationEmail(data: {
 
   return sendEmailOrThrow({
     to: TO_EMAIL,
-    subject: `New Job Application - ${data.applicantName}`,
+    subject: `New job application: ${data.applicantName}`,
     html,
     emailType: 'application-notification',
     tags: [
@@ -319,7 +319,7 @@ export async function sendApplicationConfirmationToApplicant(data: {
   // Use silent send - don't fail the application if confirmation fails
   return sendEmailSilent({
     to: data.to,
-    subject: 'Application Received - VERGO',
+    subject: 'Your VERGO application',
     html,
     emailType: 'application-confirmation',
     tags: [
@@ -343,7 +343,7 @@ export async function sendJobApplicationNotification(data: {
 
   return sendEmail({
     to: TO_EMAIL,
-    subject: `New Job Application - ${data.jobTitle}`,
+    subject: `New job application: ${data.jobTitle}`,
     html,
     emailType: 'job-application-notification',
     tags: [
@@ -370,7 +370,7 @@ export async function sendJobApplicationConfirmation(data: {
 
   return sendEmail({
     to: data.to,
-    subject: `Application Received - ${data.jobTitle}`,
+    subject: `Application received: ${data.jobTitle}`,
     html,
     emailType: 'job-application-confirmation',
     userId: data.userId,
@@ -413,7 +413,7 @@ export async function sendShiftConfirmedEmail(data: {
 
   return sendEmailSilent({
     to: data.to,
-    subject: `✅ You're confirmed: ${data.jobTitle}`,
+    subject: `You're confirmed: ${data.jobTitle}`,
     html,
     emailType: 'shift-confirmed',
     tags: [
@@ -515,7 +515,7 @@ export async function sendRosterApprovalEmail(data: {
 
   return sendEmailSilent({
     to: data.to,
-    subject: '\u{1F389} Welcome to the VERGO Roster!',
+    subject: 'Welcome to the VERGO roster',
     html,
     emailType: 'roster-approval',
     tags: [
@@ -640,7 +640,7 @@ export async function sendStaffRequestEmail(data: {
   return sendEmailOrThrow({
     to: TO_EMAIL,
     replyTo: data.email,
-    subject: `New Staff Request - ${data.company}`,
+    subject: `New staff request: ${data.company}`,
     html,
     emailType: 'staff-request',
     tags: [

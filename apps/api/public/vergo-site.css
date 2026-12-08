@@ -47,11 +47,11 @@
      the seasonal stylesheets and the older pages need no change). */
   --font-serif: var(--vg-font-display);
   --font-sans: var(--vg-font-body);
-  --font-mono: var(--vg-font-mono);
+  --font-mono: var(--vg-font-label);
   --max-width: 1240px;
   --form-width: 720px;
   --radius: var(--vg-radius);
-  --radius-pill: 999px;
+  --radius-pill: var(--vg-radius-control);
   --focus: 3px solid var(--vg-focus);
 }
 
@@ -135,9 +135,9 @@ h1, h2, h3, h4 {
   margin: 0 0 0.5em;
 }
 
-/* Unbounded is wide: headlines run big and short, at a heavy weight. */
-h1 { font-size: var(--vg-step-4); font-weight: 700; line-height: 1.02; letter-spacing: -0.03em; }
-h2 { font-size: var(--vg-step-3); font-weight: 700; letter-spacing: -0.025em; }
+/* Instrument Serif: one weight, so size and space make the hierarchy. */
+h1 { font-size: var(--vg-step-4); font-weight: 700; line-height: 1.02; letter-spacing: -0.01em; }
+h2 { font-size: var(--vg-step-3); font-weight: 700; letter-spacing: -0.01em; }
 h3 { font-family: var(--font-sans); font-size: 20px; font-weight: 600; letter-spacing: normal; }
 
 p { margin: 0 0 1em; }
@@ -1473,7 +1473,7 @@ fieldset { border: none; padding: 0; margin: 0 0 18px; }
 .season-feature[hidden] { display: none; }
 .season-feature-row { display: flex; gap: 20px; align-items: center; max-width: 760px; margin-inline: auto; padding: 16px; border: 1px solid var(--hairline-soft); border-radius: var(--radius); background: var(--surface); }
 .season-feature-row img { flex: none; width: 128px; height: 96px; object-fit: cover; border-radius: calc(var(--radius) / 2); }
-.season-feature h2 { font-size: 20px; margin: 0 0 6px; }
+.season-feature h2 { font-size: 26px; margin: 0 0 6px; }
 .season-prices { list-style: none; margin: 0 0 6px; padding: 0; display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 14px; color: var(--text-muted); }
 .season-prices strong { color: var(--text); white-space: nowrap; font-weight: 600; }
 .season-link { font-size: 14px; font-weight: 600; }
@@ -1743,12 +1743,12 @@ fieldset { border: none; padding: 0; margin: 0 0 18px; }
  * the planner add pages/css/planner.css.
  * ===================================================================== */
 
-/* The wordmark: Unbounded at its heaviest, slightly tracked. */
+/* The wordmark: the serif in capitals, widely tracked. */
 .brand {
   font-family: var(--vg-font-display);
-  font-weight: 900;
-  font-size: 19px;
-  letter-spacing: 0.08em;
+  font-weight: 400;
+  font-size: 24px;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
 }
 .site-header { border-bottom-color: var(--vg-line-on-green); }
@@ -1819,14 +1819,14 @@ fieldset { border: none; padding: 0; margin: 0 0 18px; }
 /* A mono label: section eyebrows, Call Sheet field names. */
 .cs-label {
   margin: 0 0 10px;
-  font-family: var(--vg-font-mono);
+  font-family: var(--vg-font-label);
   font-size: var(--vg-step--1);
   font-weight: 500;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--text-muted);
 }
-.section-label { font-family: var(--vg-font-mono); font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; font-size: var(--vg-step--1); color: var(--text-muted); }
+.section-label { font-family: var(--vg-font-label); font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; font-size: var(--vg-step--1); color: var(--text-muted); }
 
 /* The Call Sheet strip: the signature. A mono line of event data on green
    with one accent rule. Used for recent work, and ready for quotes,
@@ -1839,10 +1839,10 @@ fieldset { border: none; padding: 0; margin: 0 0 18px; }
   padding: 22px 0 24px;
   border-top: 1px solid var(--hairline-soft);
 }
-.cs-strip-ref { grid-row: 1 / span 2; margin: 0; font-family: var(--vg-font-mono); font-size: var(--vg-step--1); color: var(--accent); padding-top: 4px; }
+.cs-strip-ref { grid-row: 1 / span 2; margin: 0; font-family: var(--vg-font-label); font-size: var(--vg-step--1); color: var(--accent); padding-top: 4px; }
 .cs-strip-head {
   margin: 0;
-  font-family: var(--vg-font-mono);
+  font-family: var(--vg-font-label);
   font-size: var(--vg-step--1);
   font-weight: 500;
   letter-spacing: 0.14em;
@@ -1867,7 +1867,7 @@ fieldset { border: none; padding: 0; margin: 0 0 18px; }
   white-space: nowrap;
   user-select: none;
 }
-.footer-slogan { margin: 18px 0 0; text-align: center; font-family: var(--vg-font-mono); font-size: var(--vg-step--1); letter-spacing: 0.16em; text-transform: uppercase; color: var(--vg-sage); }
+.footer-slogan { margin: 18px 0 0; text-align: center; font-family: var(--vg-font-label); font-size: var(--vg-step--1); letter-spacing: 0.16em; text-transform: uppercase; color: var(--vg-sage); }
 .footer-slogan::before { content: ""; display: block; width: 56px; height: 2px; margin: 0 auto 14px; background: var(--accent); }
 @media (max-width: 640px) { .footer-signoff { padding: 0 12px 32px; } }
 

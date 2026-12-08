@@ -79,9 +79,9 @@
 
 .post-index-grid .blog-card h2 {
   max-width: none;
-  font-size: 1.45rem;
-  line-height: 1.25;
-  letter-spacing: -0.01em;
+  font-size: 1.85rem;
+  line-height: 1.15;
+  letter-spacing: 0;
 }
 
 .post-index-grid .blog-card h2 a:hover,

@@ -14,10 +14,16 @@ import {
   infoBox,
   listItems,
   orderedList,
-  detailRow,
   emailLink,
   linkDisplay,
   paragraph,
+  htmlParagraph,
+  detailTable,
+  cardHeading,
+  signOff,
+  smallPrint,
+  mono,
+  COLORS,
 } from './components';
 
 /*
@@ -27,7 +33,19 @@ import {
  * There is no web portal, so these emails now say we will be in contact and ask
  * people to reply — which is how the work is actually arranged. Admin-facing
  * emails still link into the admin panel, which does exist.
+ *
+ * Tone: sentence-case headings, no emoji, no exclamation marks. Text with
+ * markup goes through htmlParagraph (values inside it through safe());
+ * paragraph() escapes everything, so markup passed to it shows as raw tags.
  */
+
+const greeting = (name?: string | null): string => htmlParagraph(`Hi ${safe(name || 'there')},`);
+
+/** The title and role line at the top of a shift card. */
+const shiftTitle = (title?: string | null, role?: string | null): string => `
+  <p style="margin: 0 0 2px; font-size: 17px; font-weight: 600;">${safe(title)}</p>
+  ${role ? `<p style="margin: 0 0 12px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: ${COLORS.muted};">${safe(role)}</p>` : ''}
+`;
 
 // ============================================
 // USER EMAILS
@@ -38,11 +56,11 @@ export const userVerificationEmail = (data: EmailTemplateData): string => {
 
   return composeEmail({
     body: emailBody(`
-      ${sectionHeading(`Welcome, ${data.recipientName}!`)}
+      ${sectionHeading(`Welcome, ${data.recipientName}`)}
       ${paragraph('Thanks for creating an account with VERGO. Please verify your email address to get started.')}
-      ${primaryButton('Verify Email Address', verifyUrl)}
+      ${primaryButton('Verify email address', verifyUrl)}
       ${linkDisplay(verifyUrl, 'Or copy this link into your browser:')}
-      ${infoBox('<p style="margin: 0; font-size: 14px;">This link will expire in 24 hours. If you didn\'t create an account, you can ignore this email.</p>', 'warning')}
+      ${infoBox('<p style="margin: 0;">This link expires in 24 hours. If you didn\'t create an account, you can ignore this email.</p>', 'warning')}
     `),
   });
 };
@@ -52,14 +70,14 @@ export const userPasswordResetEmail = (data: EmailTemplateData): string => {
 
   return composeEmail({
     body: emailBody(`
-      ${sectionHeading('Password Reset Request')}
-      <p>Hi ${safe(data.recipientName)},</p>
-      ${paragraph('We received a request to reset your password. Click the button below to create a new password:')}
-      ${primaryButton('Reset Password', resetUrl)}
+      ${sectionHeading('Reset your password')}
+      ${greeting(data.recipientName)}
+      ${paragraph('We received a request to reset your password. Use the button below to choose a new one.')}
+      ${primaryButton('Reset password', resetUrl)}
       ${linkDisplay(resetUrl, 'Or copy this link into your browser:')}
       ${infoBox(`
-        <p style="margin: 0; font-size: 14px;"><strong>This link expires in 1 hour.</strong></p>
-        <p style="margin: 10px 0 0 0; font-size: 14px;">If you didn't request this reset, please ignore this email or contact us if you're concerned about your account security.</p>
+        <p style="margin: 0;"><strong>This link expires in 1 hour.</strong></p>
+        <p style="margin: 8px 0 0;">If you didn't ask for this, you can ignore this email. Contact us if you're concerned about your account.</p>
       `, 'danger')}
     `),
   });
@@ -74,23 +92,23 @@ export const clientVerificationEmail = (data: EmailTemplateData): string => {
 
   return composeEmail({
     body: emailBody(`
-      ${sectionHeading(`Welcome, ${data.recipientName}!`)}
-      <p>Thanks for registering <strong>${safe(data.companyName)}</strong> with VERGO.</p>
+      ${sectionHeading(`Welcome, ${data.recipientName}`)}
+      ${htmlParagraph(`Thanks for registering <strong>${safe(data.companyName)}</strong> with VERGO.`)}
       ${paragraph('Please verify your email address to continue with your registration.')}
-      ${primaryButton('Verify Email Address', verifyUrl)}
+      ${primaryButton('Verify email address', verifyUrl)}
       ${linkDisplay(verifyUrl, 'Or copy this link into your browser:')}
-      ${infoBox(`
-        <h4 style="margin: 0 0 10px 0; color: #0066cc;">What happens next?</h4>
+      ${contentCard(`
+        ${cardHeading('What happens next')}
         ${orderedList([
-          'Click the button above to verify your email',
-          'Our team will review your registration',
-          'Once approved, you\'ll receive an email confirmation',
-          'Log in and start requesting staffing quotes!',
+          'Verify your email with the button above',
+          'Our team reviews your registration',
+          'We email you once it is approved',
+          'Send us your dates and we come back with a price',
         ])}
-      `, 'info')}
+      `)}
       ${infoBox(`
-        <p style="margin: 0; font-size: 14px;"><strong>This link expires in 24 hours.</strong></p>
-        <p style="margin: 10px 0 0 0; font-size: 14px;">If you didn't register for a business account, you can safely ignore this email.</p>
+        <p style="margin: 0;"><strong>This link expires in 24 hours.</strong></p>
+        <p style="margin: 8px 0 0;">If you didn't register a business account, you can ignore this email.</p>
       `, 'warning')}
     `),
   });
@@ -101,15 +119,14 @@ export const clientPasswordResetEmail = (data: EmailTemplateData): string => {
 
   return composeEmail({
     body: emailBody(`
-      ${sectionHeading('Password Reset Request')}
-      <p>Hi ${safe(data.recipientName)},</p>
-      <p>We received a request to reset the password for your <strong>${safe(data.companyName)}</strong> business account.</p>
-      ${paragraph('Click the button below to create a new password:')}
-      ${primaryButton('Reset Password', resetUrl)}
+      ${sectionHeading('Reset your password')}
+      ${greeting(data.recipientName)}
+      ${htmlParagraph(`We received a request to reset the password for your <strong>${safe(data.companyName)}</strong> business account. Use the button below to choose a new one.`)}
+      ${primaryButton('Reset password', resetUrl)}
       ${linkDisplay(resetUrl, 'Or copy this link into your browser:')}
       ${infoBox(`
-        <p style="margin: 0; font-size: 14px;"><strong>This link expires in 1 hour.</strong></p>
-        <p style="margin: 10px 0 0 0; font-size: 14px;">If you didn't request this reset, please ignore this email or contact us if you're concerned about your account security.</p>
+        <p style="margin: 0;"><strong>This link expires in 1 hour.</strong></p>
+        <p style="margin: 8px 0 0;">If you didn't ask for this, you can ignore this email. Contact us if you're concerned about your account.</p>
       `, 'danger')}
     `),
   });
@@ -118,20 +135,20 @@ export const clientPasswordResetEmail = (data: EmailTemplateData): string => {
 export const clientApprovalEmail = (data: EmailTemplateData): string => {
   return composeEmail({
     body: emailBody(`
-      ${sectionHeading('Welcome to VERGO!', '🎉')}
-      <p>Hi ${safe(data.recipientName)},</p>
-      <p>Great news! Your business account for <strong>${safe(data.companyName)}</strong> has been approved.</p>
-      ${paragraph('We will be in touch directly about staffing for your events. To request a quote, just reply to this email or send us your dates and we will come back to you with a price.')}
+      ${sectionHeading('Your account is approved')}
+      ${greeting(data.recipientName)}
+      ${htmlParagraph(`Your business account for <strong>${safe(data.companyName)}</strong> has been approved.`)}
+      ${paragraph('We will be in touch directly about staffing for your events. To request a quote, reply to this email with your dates and we will come back to you with a price.')}
       ${contentCard(`
-        <h4 style="margin: 0 0 15px 0; color: #2c3e2f;">What happens next:</h4>
+        ${cardHeading('How it works')}
         ${listItems([
           'Tell us your event dates, venue and the roles you need',
           'We confirm availability and send you a price',
           'We staff and brief the team, and stay in contact through the event',
         ])}
       `)}
-      ${paragraph('If you have any questions, feel free to reply to this email or contact us directly.')}
-      <p>Best regards,<br><strong>The VERGO Team</strong></p>
+      ${paragraph('If you have any questions, reply to this email or contact us directly.')}
+      ${signOff()}
     `),
   });
 };
@@ -139,13 +156,13 @@ export const clientApprovalEmail = (data: EmailTemplateData): string => {
 export const clientRejectionEmail = (data: EmailTemplateData): string => {
   return composeEmail({
     body: emailBody(`
-      ${sectionHeading('Account Registration Update')}
-      <p>Hi ${safe(data.recipientName)},</p>
-      <p>Thank you for your interest in registering <strong>${safe(data.companyName)}</strong> with VERGO.</p>
+      ${sectionHeading('Your registration')}
+      ${greeting(data.recipientName)}
+      ${htmlParagraph(`Thank you for your interest in registering <strong>${safe(data.companyName)}</strong> with VERGO.`)}
       ${paragraph('After reviewing your application, we\'re unable to approve your business account at this time.')}
-      ${data.reason ? infoBox(`<p style="margin: 0; color: #333;"><strong>Reason:</strong> ${safe(data.reason)}</p>`, 'info') : ''}
-      ${paragraph(`If you believe this was a mistake or would like more information, please contact ${emailLink(SITE.publicEmail)} and we\'ll be happy to discuss further.`)}
-      <p>Best regards,<br><strong>The VERGO Team</strong></p>
+      ${data.reason ? infoBox(`<p style="margin: 0;"><strong>Reason:</strong> ${safe(data.reason)}</p>`, 'info') : ''}
+      ${htmlParagraph(`If you believe this was a mistake or would like more information, contact ${emailLink(SITE.publicEmail)} and we'll be happy to discuss it.`)}
+      ${signOff()}
     `),
   });
 };
@@ -155,15 +172,15 @@ export const clientRegistrationNotificationEmail = (data: EmailTemplateData): st
 
   return composeEmail({
     body: emailBody(`
-      ${sectionHeading('New Client Registration')}
-      ${contentCard(`
-        ${detailRow('Company', data.companyName)}
-        ${detailRow('Contact', data.contactName)}
-        <p><strong>Email:</strong> ${emailLink(data.email || '')}</p>
-        ${data.industry ? detailRow('Industry', data.industry) : ''}
-      `)}
+      ${sectionHeading('New client registration')}
+      ${contentCard(detailTable([
+        ['Company', data.companyName],
+        ['Contact', data.contactName],
+        ['Email', data.email, data.email ? emailLink(data.email) : undefined],
+        ['Industry', data.industry],
+      ]))}
       ${infoBox('<p style="margin: 0;">The client must still verify their email before approval.</p>', 'warning')}
-      ${primaryButton('View in Admin', adminUrl)}
+      ${primaryButton('View in admin', adminUrl)}
     `),
   });
 };
@@ -173,17 +190,17 @@ export const jobSubmissionNotificationEmail = (data: EmailTemplateData): string 
 
   return composeEmail({
     body: emailBody(`
-      ${sectionHeading('New Job Listing Submitted')}
-      ${contentCard(`
-        ${detailRow('Company', data.companyName)}
-        <p><strong>Poster Email:</strong> ${emailLink(data.email || '')}</p>
-        ${detailRow('Job Title', data.jobTitle)}
-        ${detailRow('Role', data.roleName)}
-        ${detailRow('Location', data.jobLocation)}
-        ${data.payRate ? detailRow('Pay Rate', `£${data.payRate}/hr`) : ''}
-        ${data.externalUrl ? `<p><strong>Apply URL:</strong> <a href="${safe(data.externalUrl)}" style="color:#D4AF37;">${safe(data.externalUrl)}</a></p>` : ''}
-      `)}
-      ${primaryButton('Review in Admin Panel', adminUrl)}
+      ${sectionHeading('New job listing submitted')}
+      ${contentCard(detailTable([
+        ['Company', data.companyName],
+        ['Poster email', data.email, data.email ? emailLink(data.email) : undefined],
+        ['Job title', data.jobTitle],
+        ['Role', data.roleName],
+        ['Location', data.jobLocation],
+        ['Pay rate', data.payRate ? `£${data.payRate}/hr` : undefined],
+        ['Apply URL', data.externalUrl, data.externalUrl ? `<a href="${safe(data.externalUrl)}">${safe(data.externalUrl)}</a>` : undefined],
+      ]))}
+      ${primaryButton('Review in admin', adminUrl)}
     `),
   });
 };
@@ -194,12 +211,12 @@ export const jobApprovalEmail = (data: EmailTemplateData): string => {
   return composeEmail({
     body: emailBody(`
       ${sectionHeading('Your job listing is now live')}
-      <p>Hi,</p>
-      ${paragraph(`Your job listing for <strong>${safe(data.jobTitle)}</strong> is now live on VERGO.`)}
-      ${primaryButton('View Live Listing', jobUrl)}
+      ${greeting()}
+      ${htmlParagraph(`Your job listing for <strong>${safe(data.jobTitle)}</strong> is now live on VERGO.`)}
+      ${primaryButton('View the listing', jobUrl)}
       ${linkDisplay(jobUrl, 'Direct link:')}
       ${paragraph('Applicants can now view the role and apply through the job board.')}
-      <p>Best regards,<br><strong>The VERGO Team</strong></p>
+      ${signOff()}
     `),
   });
 };
@@ -207,13 +224,13 @@ export const jobApprovalEmail = (data: EmailTemplateData): string => {
 export const jobRejectionEmail = (data: EmailTemplateData): string => {
   return composeEmail({
     body: emailBody(`
-      ${sectionHeading('Update on your VERGO job listing')}
-      <p>Hi,</p>
-      ${paragraph(`Thank you for submitting <strong>${safe(data.jobTitle)}</strong> to VERGO.`)}
+      ${sectionHeading('Your VERGO job listing')}
+      ${greeting()}
+      ${htmlParagraph(`Thank you for submitting <strong>${safe(data.jobTitle)}</strong> to VERGO.`)}
       ${paragraph('We are unable to publish this listing in its current form.')}
-      ${data.reason ? infoBox(`<p style="margin: 0; color: #333;"><strong>Reason:</strong> ${safe(data.reason)}</p>`, 'info') : ''}
-      ${paragraph(`You are welcome to revise and resubmit the listing, or contact ${emailLink(SITE.publicEmail)} if you would like to discuss it.`)}
-      <p>Best regards,<br><strong>The VERGO Team</strong></p>
+      ${data.reason ? infoBox(`<p style="margin: 0;"><strong>Reason:</strong> ${safe(data.reason)}</p>`, 'info') : ''}
+      ${htmlParagraph(`You are welcome to revise and resubmit the listing, or contact ${emailLink(SITE.publicEmail)} if you would like to discuss it.`)}
+      ${signOff()}
     `),
   });
 };
@@ -233,19 +250,16 @@ export const applicationNotificationEmail = (data: EmailTemplateData): string =>
 
   return composeEmail({
     body: emailBody(`
-      ${sectionHeading('New Job Application', '📋')}
-      ${contentCard(`
-        ${detailRow('Applicant', data.applicantName)}
-        ${detailRow('Email', data.email)}
-        ${data.phone ? detailRow('Phone', data.phone) : ''}
-      `)}
-      ${data.roles?.length ? contentCard(`
-        <h3 style="margin-top: 0; color: #2c3e2f;">Roles Applied For:</h3>
-        ${listItems(data.roles)}
-      `) : ''}
-      ${data.cvFileName ? contentCard(`<p style="margin: 0;"><strong>CV:</strong> ${safe(data.cvFileName)}</p>`) : ''}
-      ${primaryButton('📄 View in Admin Panel', adminUrl)}
-      ${infoBox(`<p style="margin: 0; font-size: 12px; color: #333;"><strong>Application ID:</strong> ${safe(data.applicationId)}</p>`, 'info')}
+      ${sectionHeading('New job application')}
+      ${contentCard(detailTable([
+        ['Applicant', data.applicantName],
+        ['Email', data.email, data.email ? emailLink(data.email) : undefined],
+        ['Phone', data.phone],
+        ['Roles', data.roles?.length ? data.roles.join(', ') : undefined],
+        ['CV', data.cvFileName],
+      ]))}
+      ${primaryButton('View in admin', adminUrl)}
+      ${data.applicationId ? smallPrint(`Application ${mono(data.applicationId)}`) : ''}
     `),
   });
 };
@@ -253,24 +267,24 @@ export const applicationNotificationEmail = (data: EmailTemplateData): string =>
 export const applicationConfirmationEmail = (data: EmailTemplateData): string => {
   return composeEmail({
     body: emailBody(`
-      ${sectionHeading('Application Received', '✅')}
-      <p>Hi ${safe(data.recipientName)},</p>
-      ${paragraph('Thank you for applying to join our team at VERGO!')}
+      ${sectionHeading('Application received')}
+      ${greeting(data.recipientName)}
+      ${paragraph('Thank you for applying to join the team at VERGO.')}
       ${contentCard(`
-        <p style="margin-top: 0;"><strong>You applied for:</strong></p>
+        ${cardHeading('You applied for')}
         ${listItems(data.roles || [])}
-        <p style="margin-bottom: 0; font-size: 12px; color: #666;">Reference: ${safe(data.applicationId)}</p>
+        ${data.applicationId ? `<p style="margin: 0; font-size: 12px; color: ${COLORS.muted};">Reference ${mono(data.applicationId)}</p>` : ''}
       `)}
       ${infoBox(`
-        <h3 style="margin-top: 0; color: #155724;">What happens next?</h3>
+        ${cardHeading('What happens next')}
         ${listItems([
-          'We\'ll review your application within 48 hours',
-          'If shortlisted, we\'ll contact you within 2 weeks',
-          'Successful candidates will be invited for an interview',
+          'We review your application within 48 hours',
+          'If you are shortlisted, we contact you within 2 weeks',
+          'Successful candidates are invited to an interview',
         ])}
       `, 'success')}
-      ${paragraph('We appreciate your interest in VERGO. If you have any questions, feel free to reply to this email.')}
-      <p style="margin-bottom: 0;">Best regards,<br><strong>The VERGO Team</strong></p>
+      ${paragraph('If you have any questions, reply to this email.')}
+      ${signOff()}
     `),
   });
 };
@@ -280,13 +294,13 @@ export const jobApplicationNotificationEmail = (data: EmailTemplateData): string
 
   return composeEmail({
     body: emailBody(`
-      ${sectionHeading('New Job Application', '📋')}
-      ${contentCard(`
-        ${detailRow('Job', data.jobTitle)}
-        ${detailRow('Applicant', data.applicantName)}
-        ${detailRow('Email', data.email)}
-      `)}
-      ${primaryButton('View in Admin', adminUrl)}
+      ${sectionHeading('New job application')}
+      ${contentCard(detailTable([
+        ['Job', data.jobTitle],
+        ['Applicant', data.applicantName],
+        ['Email', data.email, data.email ? emailLink(data.email) : undefined],
+      ]))}
+      ${primaryButton('View in admin', adminUrl)}
     `),
   });
 };
@@ -298,12 +312,15 @@ export const jobApplicationConfirmationEmail = (data: EmailTemplateData): string
 
   return composeEmail({
     body: emailBody(`
-      ${sectionHeading('Application Received!')}
-      <p>Hi ${safe(data.recipientName)},</p>
+      ${sectionHeading('Application received')}
+      ${greeting(data.recipientName)}
       ${paragraph('We\'ve received your application for:')}
       ${accentCard(`
-        <p style="margin: 0;"><strong>${safe(data.jobTitle)}</strong></p>
-        <p style="margin: 5px 0 0; color: #666;">📍 ${safe(data.jobLocation)} • 📅 ${safe(dateStr)}</p>
+        ${shiftTitle(data.jobTitle)}
+        ${detailTable([
+          ['Where', data.jobLocation],
+          ['Date', dateStr],
+        ])}
       `)}
       ${paragraph('We\'ll be in touch within 48 hours if you\'re selected.')}
     `),
@@ -330,11 +347,11 @@ export const userLoginLinkEmail = (data: { recipientName?: string; token: string
   return composeEmail({
     body: emailBody(`
       ${sectionHeading('Your login link')}
-      <p>Hi ${safe(data.recipientName || 'there')},</p>
-      ${paragraph(`Tap the button to log in to your VERGO account. It works once, for ${data.minutes} minutes.`)}
+      ${greeting(data.recipientName)}
+      ${paragraph(`Use the button to log in to your VERGO account. It works once, for ${data.minutes} minutes.`)}
       ${primaryButton('Log me in', url)}
       ${paragraph("Didn't ask for this? You can ignore it. Nobody can log in without this email.")}
-      <p>The VERGO Team</p>
+      ${signOff('Thanks,')}
     `),
   });
 };
@@ -345,20 +362,21 @@ export const shiftConfirmedEmail = (data: EmailTemplateData): string => {
 
   return composeEmail({
     body: emailBody(`
-      ${sectionHeading("You're confirmed for this shift", '✅')}
-      <p>Hi ${safe(data.recipientName)},</p>
-      ${paragraph("Good news — you've been confirmed for the following shift. Please add it to your calendar now.")}
+      ${sectionHeading("You're confirmed for this shift")}
+      ${greeting(data.recipientName)}
+      ${paragraph("You've been confirmed for the following shift. Please add it to your calendar now.")}
       ${accentCard(`
-        <p style="margin: 0 0 6px; font-size: 17px; font-weight: 700;">${safe(data.jobTitle)}</p>
-        <p style="margin: 0 0 4px; color: #888; font-size: 13px; text-transform: uppercase; letter-spacing: 0.5px;">${safe(data.roleName)}</p>
-        <p style="margin: 10px 0 4px;">📅 ${safe(formatShiftDate(data.eventDate))}</p>
-        <p style="margin: 0 0 4px;">⏰ ${safe(shiftStr)}</p>
-        <p style="margin: 0 0 4px;">📍 ${safe(data.venue || data.jobLocation)}</p>
-        ${pay ? `<p style="margin: 0;">💷 ${safe(pay)}</p>` : ''}
+        ${shiftTitle(data.jobTitle, data.roleName)}
+        ${detailTable([
+          ['Date', formatShiftDate(data.eventDate)],
+          ['Time', shiftStr],
+          ['Where', data.venue || data.jobLocation],
+          ['Pay', pay || undefined],
+        ])}
       `)}
-      ${infoBox('<p style="margin: 0;"><strong>Can no longer make it?</strong> Let us know as soon as possible so we can find cover — reply to this email or message us on WhatsApp.</p>', 'warning')}
-      ${paragraph('We will be in contact before the day with anything else you need — uniform, exact meeting point and who to ask for on arrival.')}
-      <p>See you there,<br><strong>The VERGO Team</strong></p>
+      ${infoBox('<p style="margin: 0;"><strong>Can no longer make it?</strong> Let us know as soon as possible so we can find cover. Reply to this email or message us on WhatsApp.</p>', 'warning')}
+      ${paragraph('We will be in contact before the day with anything else you need: uniform, the exact meeting point and who to ask for on arrival.')}
+      ${signOff('See you there,')}
     `),
   });
 };
@@ -367,10 +385,10 @@ export const shiftNotSelectedEmail = (data: EmailTemplateData): string => {
   return composeEmail({
     body: emailBody(`
       ${sectionHeading('Update on your application')}
-      <p>Hi ${safe(data.recipientName)},</p>
-      ${paragraph(`Thank you for applying for <strong>${safe(data.jobTitle)}</strong>. On this occasion you haven't been selected for the shift.`)}
-      ${paragraph("This isn't a reflection on your application — shifts often come down to availability and the specific mix of roles a client needs on the day. You remain on the VERGO roster and we will be in contact as other shifts come up that suit you.")}
-      <p>Best regards,<br><strong>The VERGO Team</strong></p>
+      ${greeting(data.recipientName)}
+      ${htmlParagraph(`Thank you for applying for <strong>${safe(data.jobTitle)}</strong>. On this occasion you haven't been selected for the shift.`)}
+      ${paragraph("This isn't a reflection on your application. Shifts often come down to availability and the mix of roles a client needs on the day. You remain on the VERGO roster and we will be in contact as other shifts come up that suit you.")}
+      ${signOff()}
     `),
   });
 };
@@ -386,10 +404,10 @@ export const shiftNotSelectedEmail = (data: EmailTemplateData): string => {
 export const rightToWorkRequestEmail = (data: EmailTemplateData): string => {
   return composeEmail({
     body: emailBody(`
-      ${sectionHeading('One last step before your first shift', '📄')}
-      <p>Hi ${safe(data.recipientName)},</p>
-      ${paragraph("Great news — we'd like to welcome you onto the VERGO roster. Before we can book you onto a shift, we're required by law to check that you're allowed to work in the UK. We do this for everyone we take on, without exception.")}
-      ${paragraph('There are two ways to complete it. Please use whichever applies to you — in both cases, <strong>simply reply to this email</strong>:')}
+      ${sectionHeading('One last step before your first shift')}
+      ${greeting(data.recipientName)}
+      ${paragraph("We'd like to welcome you onto the VERGO roster. Before we can book you onto a shift, we're required by law to check that you're allowed to work in the UK. We do this for everyone we take on, without exception.")}
+      ${htmlParagraph('There are two ways to complete it. Please use whichever applies to you. In both cases, <strong>reply to this email</strong>:')}
       ${accentCard(`
         <p style="margin: 0 0 6px; font-weight: 600;">If you hold a British or Irish passport</p>
         <p style="margin: 0 0 6px;">We need to see the original document in person before your first shift. An expired passport is still acceptable for this.</p>
@@ -398,12 +416,12 @@ export const rightToWorkRequestEmail = (data: EmailTemplateData): string => {
       ${accentCard(`
         <p style="margin: 0 0 6px; font-weight: 600;">If you have any other status</p>
         <p style="margin: 0 0 6px;">This includes settled or pre-settled status, a visa, or a BRP. You can generate a share code in a few minutes at <strong>gov.uk/prove-right-to-work</strong>.</p>
-        <p style="margin: 0;"><strong>Reply to this email</strong> with your <strong>share code</strong> and your <strong>date of birth</strong>, and we'll verify it remotely — no appointment needed.</p>
+        <p style="margin: 0;"><strong>Reply to this email</strong> with your <strong>share code</strong> and your <strong>date of birth</strong>, and we'll verify it remotely. No appointment needed.</p>
       `)}
       ${paragraph("Not sure which applies to you? Reply to this email and we'll help you work it out.")}
-      ${infoBox('<p style="margin: 0; font-size: 14px;">We can\'t confirm you for a shift until this is complete, so getting it done early means you won\'t miss out on work.</p>', 'warning')}
+      ${infoBox('<p style="margin: 0;">We can\'t confirm you for a shift until this is complete, so getting it done early means you won\'t miss out on work.</p>', 'warning')}
       ${paragraph('We keep a copy of your document for as long as the law requires. It is stored securely and used only for this check.')}
-      <p>Looking forward to working with you,<br><strong>The VERGO Team</strong></p>
+      ${signOff('Looking forward to working with you,')}
     `),
   });
 };
@@ -421,7 +439,7 @@ export const applicantMessageEmail = (data: EmailTemplateData): string => {
     .split(/\n{2,}/)
     .map((block) => block.trim())
     .filter(Boolean)
-    .map((block) => `<p>${block.split('\n').map((line) => safe(line)).join('<br>')}</p>`)
+    .map((block) => htmlParagraph(block.split('\n').map((line) => safe(line)).join('<br>')))
     .join('\n');
 
   return composeEmail({
@@ -436,24 +454,18 @@ export const applicantMessageEmail = (data: EmailTemplateData): string => {
 export const staffRequestEmail = (data: EmailTemplateData): string => {
   return composeEmail({
     body: emailBody(`
-      ${sectionHeading('New Staff Request', '👥')}
-      ${contentCard(`
-        ${detailRow('From', data.name)}
-        <p><strong>Email:</strong> ${emailLink(data.email || '')}</p>
-        ${data.phone ? detailRow('Phone', data.phone) : ''}
-        ${detailRow('Company', data.company)}
-        ${data.date ? detailRow('Event Date', data.date) : '<p><strong>Event Date:</strong> TBC / Flexible</p>'}
-        ${detailRow('Staff Needed', data.staffCount)}
-      `)}
-      ${data.roles?.length ? contentCard(`
-        <h3 style="margin-top: 0; color: #2c3e2f;">Roles Required:</h3>
-        ${listItems(data.roles)}
-      `) : ''}
-      ${contentCard(`
-        <h3 style="margin-top: 0; color: #2c3e2f;">Additional Details:</h3>
-        <p style="white-space: pre-wrap;">${safe(data.message)}</p>
-      `)}
-      ${infoBox('<p style="margin: 0;"><strong>⏰ Action Required:</strong> Send quote within 24 hours</p>', 'warning')}
+      ${sectionHeading('New staff request')}
+      ${contentCard(detailTable([
+        ['From', data.name],
+        ['Email', data.email, data.email ? emailLink(data.email) : undefined],
+        ['Phone', data.phone],
+        ['Company', data.company],
+        ['Event date', data.date || 'TBC / flexible'],
+        ['Staff needed', data.staffCount],
+        ['Roles', data.roles?.length ? data.roles.join(', ') : undefined],
+      ]))}
+      ${data.message ? contentCard(`<p style="margin: 0; white-space: pre-wrap;">${safe(data.message)}</p>`, 'Details') : ''}
+      ${infoBox('<p style="margin: 0;"><strong>Action:</strong> send a quote within 24 hours.</p>', 'warning')}
     `),
   });
 };
@@ -461,23 +473,16 @@ export const staffRequestEmail = (data: EmailTemplateData): string => {
 export const generalEnquiryEmail = (data: EmailTemplateData): string => {
   return composeEmail({
     body: emailBody(`
-      ${sectionHeading('New General Enquiry', '💬')}
-      ${contentCard(`
-        ${detailRow('From', data.name)}
-        <p><strong>Email:</strong> ${emailLink(data.email || '')}</p>
-        ${detailRow('Subject', data.subject)}
-      `)}
-      ${contentCard(`
-        <h3 style="margin-top: 0; color: #2c3e2f;">Message:</h3>
-        <p style="white-space: pre-wrap;">${safe(data.message)}</p>
-      `)}
+      ${sectionHeading('New enquiry')}
+      ${contentCard(detailTable([
+        ['From', data.name],
+        ['Email', data.email, data.email ? emailLink(data.email) : undefined],
+        ['Subject', data.subject],
+      ]))}
+      ${contentCard(`<p style="margin: 0; white-space: pre-wrap;">${safe(data.message)}</p>`, 'Message')}
     `),
   });
 };
-
-// ============================================
-// ROSTER APPROVAL EMAIL
-// ============================================
 
 // ============================================
 // JOB INVITE EMAIL (worker receives from admin)
@@ -491,19 +496,20 @@ export const jobInviteEmail = (data: EmailTemplateData): string => {
 
   return composeEmail({
     body: emailBody(`
-      ${sectionHeading("You've been invited to a shift", '📋')}
-      <p>Hi ${safe(data.recipientName)},</p>
-      ${paragraph('VERGO has personally selected you for the following opportunity. Reply to this email to accept or decline.')}
+      ${sectionHeading("You've been invited to a shift")}
+      ${greeting(data.recipientName)}
+      ${paragraph('We have picked you for the following shift. Reply to this email to accept or decline.')}
       ${accentCard(`
-        <p style="margin: 0 0 6px; font-size: 17px; font-weight: 700;">${safe(data.jobTitle)}</p>
-        <p style="margin: 0 0 4px; color: #888; font-size: 13px; text-transform: uppercase; letter-spacing: 0.5px;">${safe(data.roleName)}</p>
-        <p style="margin: 10px 0 4px;">📅 ${safe(dateStr)}</p>
-        <p style="margin: 0 0 4px;">⏰ ${safe(shiftStr)}</p>
-        <p style="margin: 0;">📍 ${safe(data.jobLocation)}</p>
+        ${shiftTitle(data.jobTitle, data.roleName)}
+        ${detailTable([
+          ['Date', dateStr],
+          ['Time', shiftStr],
+          ['Where', data.jobLocation],
+        ])}
       `)}
       ${data.adminNote ? infoBox(`<p style="margin: 0;"><strong>Note from VERGO:</strong> ${safe(data.adminNote)}</p>`, 'info') : ''}
-      ${paragraph('Please reply as soon as you can to let us know either way — spots are limited, and we will be in contact to confirm once you have.')}
-      <p>Best regards,<br><strong>The VERGO Team</strong></p>
+      ${paragraph('Please reply as soon as you can to let us know either way. Places are limited, and we will be in contact to confirm once you have.')}
+      ${signOff()}
     `),
   });
 };
@@ -520,34 +526,40 @@ export const bookingReviewRequestEmail = (data: EmailTemplateData): string => {
 
   return composeEmail({
     body: emailBody(`
-      <p>Hi ${safe(data.recipientName)},</p>
-      ${paragraph(`Thank you for booking VERGO for ${safe(dateStr)}. If the team did a good job, a Google review helps us more than anything.`)}
-      <p><a href="${safe(data.reviewUrl)}">Leave a Google review</a></p>
-      <p>Will<br><strong>VERGO Staffing</strong></p>
+      ${greeting(data.recipientName)}
+      ${paragraph(`Thank you for booking VERGO for ${dateStr}. If the team did a good job, a Google review helps us more than anything.`)}
+      ${htmlParagraph(`<a href="${safe(data.reviewUrl)}">Leave a Google review</a>`)}
+      ${signOff('Thanks,', 'Will, VERGO Staffing')}
     `),
   });
 };
 
+// ============================================
+// ROSTER APPROVAL EMAIL
+// ============================================
+
 export const rosterApprovalEmail = (data: EmailTemplateData): string => {
   return composeEmail({
     body: emailBody(`
-      ${sectionHeading('Welcome to the VERGO Roster!', '🎉')}
-      <p>Hi ${safe(data.recipientName)},</p>
-      ${paragraph("Great news — you've been approved to join the VERGO roster. You're on the books and we'll be in contact as shifts come up that suit you.")}
-      ${paragraph('What happens from here:')}
-      ${listItems([
-        'We email you when a shift matches your roles and availability',
-        'Reply to accept, and we confirm you on it',
-        'We send the venue, timings and uniform before the day',
-      ])}
+      ${sectionHeading('Welcome to the VERGO roster')}
+      ${greeting(data.recipientName)}
+      ${paragraph("You've been approved to join the VERGO roster. You're on the books and we'll be in contact as shifts come up that suit you.")}
+      ${contentCard(`
+        ${cardHeading('What happens from here')}
+        ${listItems([
+          'We email you when a shift matches your roles and availability',
+          'Reply to accept, and we confirm you on it',
+          'We send the venue, timings and uniform before the day',
+        ])}
+      `)}
       ${data.resetUrl ? `
         ${paragraph('You also have a staff login on our website, where you keep your details up to date. Choose your password to get in:')}
         ${primaryButton('Set my password', data.resetUrl)}
         ${linkDisplay(data.resetUrl, 'Or copy this link into your browser:')}
-        ${infoBox(`<p style="margin: 0; font-size: 14px;">Sign in with ${safe(data.email || 'this email address')}. The link works for 7 days and only once; after that, use "Forgot password" on the login page.</p>`, 'info')}
+        ${infoBox(`<p style="margin: 0;">Sign in with ${safe(data.email || 'this email address')}. The link works for 7 days and only once; after that, use "Forgot password" on the login page.</p>`, 'info')}
       ` : ''}
-      ${paragraph('If your availability changes, or there are venues or types of work you would rather we put you forward for, just reply to this email and let us know.')}
-      <p>Welcome aboard!<br><strong>The VERGO Team</strong></p>
+      ${paragraph('If your availability changes, or there are venues or types of work you would rather we put you forward for, reply to this email and let us know.')}
+      ${signOff('Welcome aboard,')}
     `),
   });
 };
@@ -557,14 +569,14 @@ export const staffLoginInviteEmail = (data: { recipientName: string; email: stri
   return composeEmail({
     body: emailBody(`
       ${sectionHeading('Your VERGO staff login')}
-      <p>Hi ${safe(data.recipientName)},</p>
+      ${greeting(data.recipientName)}
       ${paragraph(data.hasPassword
         ? 'Here is a link to your staff profile on the VERGO website. It signs you in, and you can choose a new password on the way or keep the one you have. Then check your details are up to date: your phone number, the work you want, and who to call in an emergency.'
         : 'We have set up a staff login for you on the VERGO website. Choose a password and you are signed in to your profile, where you can keep your details up to date: your phone number, the work you want, and who to call in an emergency.')}
       ${primaryButton(data.hasPassword ? 'Open my profile' : 'Set my password', data.url)}
       ${linkDisplay(data.url, 'Or copy this link into your browser:')}
-      ${infoBox(`<p style="margin: 0; font-size: 14px;">You sign in with ${safe(data.email)}. This link is personal to you and works once, until ${safe(data.expiresOn)}. After that, use "Forgot password" on the login page, or reply and we will send a new one.</p>`, 'info')}
-      <p>Thanks,<br><strong>The VERGO Team</strong></p>
+      ${infoBox(`<p style="margin: 0;">You sign in with ${safe(data.email)}. This link is personal to you and works once, until ${safe(data.expiresOn)}. After that, use "Forgot password" on the login page, or reply and we will send a new one.</p>`, 'info')}
+      ${signOff('Thanks,')}
     `),
   });
 };
@@ -579,14 +591,14 @@ export const documentLinkEmail = (data: { recipientName: string; kind: 'worker' 
   return composeEmail({
     body: emailBody(`
       ${sectionHeading(worker ? 'Your VERGO employment documents' : 'VERGO Staffing Terms of Business')}
-      <p>Hi ${safe(data.recipientName)},</p>
+      ${greeting(data.recipientName)}
       ${paragraph(worker
         ? 'Before your first shift we need you to read your Key Information Document and then read and agree your VERGO Zero-Hours Employment Agreement. It takes a few minutes, and you can download or print both.'
         : 'Please read our Terms of Business for Temporary Staff Supply and, if you are authorised to, accept them on behalf of your business. We need them accepted before staff are supplied.')}
       ${primaryButton(worker ? 'Open my documents' : 'Open the Terms of Business', data.url)}
-      ${infoBox(`<p style="margin: 0; font-size: 14px;">This link is personal to ${worker ? 'you' : 'your business'}. Please do not forward it. It works until ${safe(data.expiresOn)}; after that, reply and we will send a new one.</p>`, 'info')}
-      ${paragraph('Any questions, just reply to this email.')}
-      <p>Thanks,<br><strong>The VERGO Team</strong></p>
+      ${infoBox(`<p style="margin: 0;">This link is personal to ${worker ? 'you' : 'your business'}. Please do not forward it. It works until ${safe(data.expiresOn)}; after that, reply and we will send a new one.</p>`, 'info')}
+      ${paragraph('Any questions, reply to this email.')}
+      ${signOff('Thanks,')}
     `),
   });
 };

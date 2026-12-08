@@ -11,7 +11,7 @@
 import { prisma } from '../prisma';
 import { env } from '../env';
 import { sendEmailSilent } from '../services/email/sender';
-import { composeEmail, emailBody, sectionHeading, accentCard, infoBox, paragraph, primaryButton, safe } from '../services/email/templates/components';
+import { composeEmail, emailBody, sectionHeading, accentCard, infoBox, paragraph, htmlParagraph, primaryButton, detailTable, signOff, safe } from '../services/email/templates/components';
 import { londonDateKey, londonClock } from './time';
 
 /** London hour from which tomorrow's reminders go out. */
@@ -30,27 +30,29 @@ export interface ReminderShift {
 }
 
 export function reminderEmail(s: ReminderShift, siteUrl: string): string {
-  const row = (icon: string, text: string | null) => (text ? `<p style="margin: 0 0 4px;">${icon} ${safe(text)}</p>` : '');
   const mapUrl = s.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(s.address)}` : null;
+  const address = s.address && s.address !== s.where ? s.address : null;
   return composeEmail({
     body: emailBody(`
-      ${sectionHeading('Your shift is tomorrow', '⏰')}
-      <p>Hi ${safe(s.firstName)},</p>
+      ${sectionHeading('Your shift is tomorrow')}
+      ${htmlParagraph(`Hi ${safe(s.firstName)},`)}
       ${paragraph('A quick reminder of tomorrow. Plan your journey so you arrive with time to spare.')}
       ${accentCard(`
-        <p style="margin: 0 0 8px; font-size: 17px; font-weight: 700;">${safe(s.role)}</p>
-        ${row('📅', s.dateLabel)}
-        ${row('🕒', s.times)}
-        ${row('📍', s.where)}
-        ${s.address && s.address !== s.where ? row('🏠', s.address) : ''}
-        ${mapUrl ? `<p style="margin: 0 0 4px;"><a href="${safe(mapUrl)}">Open in Maps</a></p>` : ''}
-        ${row('👔', s.dressCode ? `Dress code: ${s.dressCode}` : null)}
-        ${row('🎒', s.bring ? `Bring: ${s.bring}` : null)}
-        ${row('🙋', s.contact ? `On the day, ask for: ${s.contact}` : null)}
+        <p style="margin: 0 0 12px; font-size: 17px; font-weight: 600;">${safe(s.role)}</p>
+        ${detailTable([
+          ['Date', s.dateLabel],
+          ['Time', s.times],
+          ['Where', s.where],
+          ['Address', address, address && mapUrl ? `${safe(address)}<br><a href="${safe(mapUrl)}">Open in Maps</a>` : undefined],
+          ['Map', !address && mapUrl ? 'Open in Maps' : undefined, !address && mapUrl ? `<a href="${safe(mapUrl)}">Open in Maps</a>` : undefined],
+          ['Dress code', s.dressCode],
+          ['Bring', s.bring],
+          ['Ask for', s.contact],
+        ])}
       `)}
       ${primaryButton('See the full briefing', `${siteUrl}/staff/shifts`)}
       ${infoBox('<p style="margin: 0;"><strong>Running late?</strong> Use the button on the shift in your account. <strong>Can&#39;t make it?</strong> Text or call us straight away.</p>', 'warning')}
-      <p>See you there,<br><strong>The VERGO Team</strong></p>
+      ${signOff('See you there,')}
     `),
   });
 }

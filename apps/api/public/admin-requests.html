@@ -21,6 +21,9 @@
       padding: 8px 10px; border: 1px solid var(--as-border); border-radius: 6px; }
     .bj-crew-list input:disabled + span { opacity: 0.55; }
     .bj-new-person { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+    /* To do / On the board / All, above the cards. */
+    .as-tab-count { margin-left: 6px; opacity: 0.7; font-variant-numeric: tabular-nums; }
+    .board-ref { display: block; margin-top: 4px; }
   </style>
 </head>
 <body class="as-panel">
@@ -33,7 +36,13 @@
     </header>
 
     <div class="as-content" id="as-content">
-      <!-- Everything sent from the website's hire and quote forms. Click a card to filter. -->
+      <!-- Everything sent from the website's hire and quote forms. A request added to the
+           board moves from To do to On the board. Click a card to filter. -->
+      <div class="as-tabs" id="board-tabs" role="tablist" aria-label="Board">
+        <button type="button" class="as-tab active" role="tab" aria-selected="true" data-board="todo">To do<span class="as-tab-count" id="tab-todo">-</span></button>
+        <button type="button" class="as-tab" role="tab" aria-selected="false" data-board="board">On the board<span class="as-tab-count" id="tab-board">-</span></button>
+        <button type="button" class="as-tab" role="tab" aria-selected="false" data-board="">All<span class="as-tab-count" id="tab-all">-</span></button>
+      </div>
       <div class="kpi-grid" id="stats-row">
         <div class="kpi-card" data-filter="all"><div class="kpi-label">Total</div><div class="kpi-value" id="stat-total">-</div></div>
         <div class="kpi-card kpi-info" data-filter="NEW"><div class="kpi-label">New</div><div class="kpi-value" id="stat-new">-</div><div class="kpi-sub">Not yet answered</div></div>

@@ -6,6 +6,7 @@ import { requireClientJwt } from '../middleware/jwtAuth';
 import { sendPushToUser } from '../services/notifications';
 import { TO_EMAIL, sendQuoteNotificationEmail, sendQuoteConfirmationEmail } from '../services/email';
 import { emailSendingSuppressed } from '../services/email/suppression';
+import { composeEmail, emailBody, sectionHeading, htmlParagraph, paragraph, contentCard, detailTable, smallPrint, signOff, mono } from '../services/email/templates/components';
 import { logger } from '../services/logger';
 import { PRICING, SITE_TERMS, headlineRateText } from '../config/pricing';
 import { SITE } from '../site/content';
@@ -94,30 +95,32 @@ async function emailQuoteFromApp(quote: {
       ['Notes', quote.description || 'None'],
       ['Reference', quote.id],
     ];
-    const cell = 'padding: 8px; border: 1px solid #ddd;';
     const sent = await sendQuoteNotificationEmail({
       subject: `APP QUOTE${quote.city ? ` (${quote.city})` : ''}: ${quote.eventType} - ${quote.staffCount} staff${quote.eventDate ? ` on ${date}` : ''} (${client.companyName})`,
-      html: `
-        <h2 style="margin-bottom: 4px;">Quote request from the app</h2>
-        <p style="margin-top: 0;">From a signed-in client account. It is in Admin &gt; Quotes as NEW.</p>
-        <table style="border-collapse: collapse; width: 100%; max-width: 600px;">
-          ${rows.map(([k, v]) => `<tr><td style="${cell} font-weight: bold;">${escapeHtml(k)}</td><td style="${cell}">${escapeHtml(v)}</td></tr>`).join('')}
-        </table>`,
+      html: composeEmail({
+        body: emailBody(`
+          ${sectionHeading('Quote request from the app')}
+          ${paragraph('From a signed-in client account. It is in Admin > Quotes as NEW.')}
+          ${contentCard(detailTable(rows.map(([k, v]) => [k, v == null ? '' : String(v)]), { preWrapLabel: 'Notes' }))}
+        `),
+      }),
     });
     if (!sent?.success) {
       logger.error({ event: 'app_quote_notification_failed', to: TO_EMAIL, quoteId: quote.id, emailError: sent?.error }, 'App quote notification was not sent');
     }
     await sendQuoteConfirmationEmail({
       to: client.email,
-      subject: 'Quote request received - VERGO',
-      html: `
-        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-          <p>Hi ${escapeHtml(client.contactName)},</p>
-          <p>We've got your request for ${escapeHtml(quote.staffCount)} staff (${escapeHtml(quote.roles)}) for your ${escapeHtml(quote.eventType)}, ${escapeHtml(date)}. Nothing is confirmed until we come back to you with names.${quote.city === 'Birmingham' ? '' : ` ${escapeHtml(SITE_TERMS.confirmationPromise)}`}</p>
-          <p>You can follow it in the VERGO app under Quotes. If anything is urgent, reply to this email.</p>
-          <p>The VERGO team</p>
-          <p style="color: #666; font-size: 12px;">Reference: ${escapeHtml(quote.id)}</p>
-        </div>`,
+      subject: 'Your VERGO quote request',
+      html: composeEmail({
+        body: emailBody(`
+          ${sectionHeading("We've got your quote request")}
+          ${htmlParagraph(`Hi ${escapeHtml(client.contactName)},`)}
+          ${htmlParagraph(`We've got your request for ${escapeHtml(quote.staffCount)} staff (${escapeHtml(quote.roles)}) for your ${escapeHtml(quote.eventType)}, ${escapeHtml(date)}. Nothing is confirmed until we come back to you with names.${quote.city === 'Birmingham' ? '' : ` ${escapeHtml(SITE_TERMS.confirmationPromise)}`}`)}
+          ${paragraph('You can follow it in the VERGO app under Quotes. If anything is urgent, reply to this email.')}
+          ${signOff()}
+          ${smallPrint(`Reference ${mono(quote.id)}`)}
+        `),
+      }),
     });
   } catch (err) {
     logger.error({ event: 'app_quote_email_error', quoteId: quote.id, err }, 'App quote emails failed');

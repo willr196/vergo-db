@@ -5,6 +5,7 @@ import { adminAuth } from "../middleware/adminAuth";
 import { Resend } from "resend";
 import { FROM_EMAIL } from "../services/email";
 import { emailSendingSuppressed } from "../services/email/suppression";
+import { composeEmail, emailBody, htmlParagraph } from "../services/email/templates/components";
 import { logger } from "../services/logger";
 
 function escapeHtml(str: string): string {
@@ -200,7 +201,11 @@ r.post("/email", async (req, res, next) => {
           from: FROM_EMAIL,
           to: email,
           subject,
-          html: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;padding:20px">${escapeHtml(body).replace(/\n/g, "<br>")}</div>`,
+          // As typed: a blank line starts a paragraph, a single break stays a break.
+          html: composeEmail({
+            body: emailBody(body.replace(/\r\n/g, "\n").split(/\n{2,}/).map((p) => p.trim()).filter(Boolean)
+              .map((p) => htmlParagraph(escapeHtml(p).replace(/\n/g, "<br>"))).join("\n")),
+          }),
         });
         sent++;
       } catch (e: any) {

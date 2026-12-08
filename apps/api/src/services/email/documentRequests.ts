@@ -62,7 +62,7 @@ export async function sendDocumentsReceivedAlert(data: {
   const profileUrl = `${env.webOrigin.replace(/\/+$/, '')}/admin-staff-profile?id=${encodeURIComponent(data.userId)}`;
   const html = composeEmail({
     body: emailBody(`
-      ${sectionHeading(`${safe(data.workerName)} sent documents`)}
+      ${sectionHeading(`${data.workerName} sent documents`)}
       ${listItems(data.items.map((i) => `${i.label}: ${i.files ? `${i.files} file${i.files === 1 ? '' : 's'}` : 'no file'}${i.note ? ` (note: ${i.note})` : ''}`))}
       ${paragraph('Open their profile to look at them, then mark each one received. Right to work still needs the check recording in Ops.')}
       ${primaryButton('Open their profile', profileUrl)}

@@ -88,6 +88,9 @@ r.post('/staff-request', contactLimiter, async (req, res, next) => {
         staffCount: data.staffCount,
         roles: JSON.stringify(data.roles),
         message: data.message,
+        // An object, so Inbox > Requests shows the message as typed rather
+        // than reading "Label: value" lines out of it (admin-requests.js).
+        details: {},
         status: 'NEW'
       }
     });
@@ -154,6 +157,9 @@ r.post('/general', contactLimiter, async (req, res, next) => {
         type: 'GENERAL',
         subject: data.subject,
         message: data.message,
+        // An object, so Inbox > Requests shows the message as typed rather
+        // than reading "Label: value" lines out of it (admin-requests.js).
+        details: {},
         status: 'NEW'
       }
     });
