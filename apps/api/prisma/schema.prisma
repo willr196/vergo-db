@@ -603,6 +603,10 @@ model Job {
   /// and crew follow the Scheduling jobs that point at it (SchedJob.appJobId).
   schedSynced    Boolean          @default(false)
   schedJobs      SchedJob[]
+  /// Follows Ops: its days, times, venue, headcount and crew come from the
+  /// Ops requirements that point at it (src/ops/appJobs.ts).
+  opsSynced      Boolean          @default(false)
+  opsRequirements OpsRequirement[]
 
   @@index([status, type])
   @@index([clientId])
@@ -1439,8 +1443,12 @@ model OpsRequirement {
   otherCharges            String?    @db.VarChar(500)
   opsBooking              OpsBooking @relation(fields: [opsBookingId], references: [id], onDelete: Restrict)
   assignments             Booking[]
+  /// The listing in the app (Admin > Jobs) this role on this day is posted as.
+  appJobId                String?
+  appJob                  Job?       @relation(fields: [appJobId], references: [id], onDelete: SetNull)
 
   @@index([opsBookingId])
+  @@index([appJobId])
 }
 
 model OpsBookingCost {
@@ -1816,7 +1824,6 @@ model SchedJob {
   @@index([status, date])
   @@index([invoiceStatus, status, date])
   @@index([seriesId, date])
-  @@index([appJobId])
   @@map("sched_job")
 }
 

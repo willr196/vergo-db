@@ -14,9 +14,23 @@ import documents from './documents';
 import series from './series';
 import pay from './pay';
 import sheets from './sheets';
+import appJobs from './appJobs';
+import { syncOpsAppJobs } from '../../ops/appJobs';
 
 const r = Router();
 r.use(adminAuth);
+
+// Listings posted to the app follow their Ops bookings (ops/appJobs.ts). Any
+// change that went through brings them back into line, after the answer.
+r.use((req, res, next) => {
+  if (req.method !== 'GET') {
+    res.on('finish', () => {
+      if (res.statusCode < 400) syncOpsAppJobs().catch((error) => console.error('[OPS APP SYNC]', error));
+    });
+  }
+  next();
+});
+
 r.use(workers);
 r.use(bookings);
 r.use(admin);
@@ -25,5 +39,6 @@ r.use(documents);
 r.use(series);
 r.use(pay);
 r.use(sheets);
+r.use(appJobs);
 
 export default r;

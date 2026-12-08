@@ -84,6 +84,7 @@ let jobs = [];
       'to-add': (job) => job.status === 'DRAFT',
       'sched': (job) => Boolean(job.schedSynced),
       'not-sched': (job) => !job.schedSynced,
+      'ops': (job) => Boolean(job.opsSynced),
     };
 
     const STATUS_ORDER = { PENDING: 0, DRAFT: 1, OPEN: 2, FILLED: 3, CLOSED: 4 };
@@ -190,9 +191,10 @@ let jobs = [];
             <button type="button" class="btn btn-small btn-reject" data-action="reject-job" data-job-id="${job.id}">✗ Reject</button>
             <button type="button" class="btn btn-small btn-edit" data-action="edit-job" data-job-id="${job.id}">Edit</button>
           `;
-        } else if (job.schedSynced) {
-          // A VERGO Scheduling job: the board owns its days and crew, so it is
-          // published or closed here, never deleted (it would only come back).
+        } else if (job.schedSynced || job.opsSynced) {
+          // A VERGO Scheduling job, or one posted from an Ops booking: the board
+          // or Ops owns its days and crew, so it is published or closed here,
+          // never deleted.
           const live = job.status === 'OPEN' || job.status === 'FILLED';
           actionButtons = `
             <button type="button" class="btn btn-small btn-primary" data-action="open-staffing" data-job-id="${job.id}">Staffing</button>
@@ -211,8 +213,11 @@ let jobs = [];
         }
 
         const sched = job.scheduling;
+        const ops = job.ops;
         const schedTag = sched
           ? `<a class="sched-tag" href="/scheduling/#/jobs/${encodeURIComponent(sched.schedJobId || '')}" title="Open on VERGO Scheduling">🗓️ ${escapeHtml(sched.reference || 'Scheduling')}${sched.days > 1 ? ` · ${sched.days} days` : ''}</a>`
+          : ops
+          ? `<a class="sched-tag" href="/ops#/booking/${encodeURIComponent(ops.bookingId || '')}" title="Open the Ops booking">Ops ${escapeHtml(ops.reference || 'booking')}${ops.days > 1 ? ` · ${ops.days} days` : ''}</a>`
           : '';
         const statusLabel = { DRAFT: 'Draft · not in app', OPEN: 'Published', FILLED: 'Filled', CLOSED: 'Closed', PENDING: 'Pending' }[job.status] || job.status;
 
@@ -241,18 +246,30 @@ let jobs = [];
     
     // On a VERGO Scheduling job, dates, times, venue, client and headcount are
     // changed on the board. Here they show, greyed, with the way there.
+    // On a listing posted from an Ops booking, the same apart from the title,
+    // plus the pay: the role's pay rate in Ops.
     const SCHEDULING_FIELDS = ['title', 'type', 'companyName', 'venue', 'eventDate', 'eventEndDate', 'shiftStart', 'shiftEnd', 'staffNeeded'];
+    const OPS_FIELDS = ['type', 'companyName', 'venue', 'eventDate', 'eventEndDate', 'shiftStart', 'shiftEnd', 'staffNeeded', 'payRate', 'payType'];
     function lockSchedulingFields(job) {
       const form = document.getElementById('job-form');
-      const locked = Boolean(job && job.schedSynced);
-      SCHEDULING_FIELDS.forEach((name) => {
+      const fromOps = Boolean(job && job.opsSynced);
+      const locked = Boolean(job && (job.schedSynced || fromOps));
+      const lockList = fromOps ? OPS_FIELDS : SCHEDULING_FIELDS;
+      SCHEDULING_FIELDS.concat(OPS_FIELDS).forEach((name) => {
         const field = form.elements[name];
-        if (field) field.disabled = locked;
+        if (field) field.disabled = locked && lockList.includes(name);
       });
       document.querySelectorAll('#day-plan input').forEach((input) => { input.disabled = locked; });
       const note = document.getElementById('sched-note');
       if (!note) return;
-      if (locked) {
+      if (fromOps) {
+        const ops = job.ops || {};
+        note.innerHTML = 'This job is posted from the Ops booking ' + escapeHtml(ops.reference || '') + '. '
+          + 'Change its dates, times, venue, headcount and pay there: '
+          + '<a href="/ops#/booking/' + encodeURIComponent(ops.bookingId || '') + '">open in Ops</a>. '
+          + 'Here you set what workers see in the app: title, description, requirements, who sees it and whether it is published.';
+        note.classList.remove('d-none');
+      } else if (locked) {
         const sched = job.scheduling || {};
         note.innerHTML = 'This job is on VERGO Scheduling (' + escapeHtml(sched.reference || 'board') + '). '
           + 'Change its dates, times, venue, client and headcount there: '

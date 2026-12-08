@@ -73,6 +73,10 @@ Monorepo with three apps:
   ?v= stamps (versionAssetUrls in src/index.ts).
 - The Scheduling board (/scheduling/) is still a separate data set; Ops >
   Import brings it across (src/ops/boardImport.ts). See docs/VERGO-SCHEDULING.md.
+- Admin > Jobs listings come from the board (Job.schedSynced) or from an Ops
+  booking's role, "Post in the app" (Job.opsSynced, src/ops/appJobs.ts): Ops
+  owns dates, times, venue, headcount, pay and crew; people put on from the
+  listing go through Ops' createAssignment checks.
 - Backend routes: apps/api/src/routes/admin*.ts, jobs.ts, jobApplications.ts, contacts.ts
 - Auth: session-based (web), same as the rest of the web platform
 - Stack: vanilla HTML/CSS/JS (no framework), dark theme (#0a0a0a bg, #D4AF37 gold accent).

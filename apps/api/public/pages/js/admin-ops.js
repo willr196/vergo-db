@@ -1241,7 +1241,11 @@
         return '<div style="border-top:1px solid var(--as-border);padding-top:12px;margin-top:12px">' +
           '<div class="ops-head"><div><strong>' + esc(r.role) + '</strong> × ' + r.quantity + ' ' + chip(filled + '/' + r.quantity + ' filled', filled >= r.quantity ? 'ok' : 'warn') +
           '<div class="text-muted fs-sm">Charge ' + rate(r.clientChargeRate) + ' · pay ' + rate(r.workerPayRate) + ' · min ' + (r.minimumHours != null ? r.minimumHours + 'h' : 'standard') + ' · after midnight ×' + (r.afterMidnightMultiplier || '—') + (r.requiredQualifications.length ? ' · needs ' + esc(r.requiredQualifications.join(', ')) : '') + '</div></div>' +
-          '<div class="ops-actions"><button class="btn btn-sm btn-primary" data-assign="' + esc(r.id) + '">Assign worker</button><button class="btn btn-sm btn-ghost" data-edit-req="' + esc(r.id) + '">Edit</button>' + (assigned.length ? '' : '<button class="btn btn-sm btn-danger-quiet" data-del-req="' + esc(r.id) + '">Remove</button>') + '</div></div>' +
+          '<div class="ops-actions"><button class="btn btn-sm btn-primary" data-assign="' + esc(r.id) + '">Assign worker</button>' +
+            (r.appJobId
+              ? '<a class="btn btn-sm btn-ghost" href="/admin-jobs?job=' + encodeURIComponent(r.appJobId) + '" title="The listing workers see in the app; it follows this booking">In the app ↗</a>'
+              : (['CANCELLED', 'INVOICED', 'PAID'].indexOf(b.status) === -1 ? '<button class="btn btn-sm btn-ghost" data-post-req="' + esc(r.id) + '" title="List this role in the app as a draft, for workers to apply once you publish it">Post in the app</button>' : '')) +
+            '<button class="btn btn-sm btn-ghost" data-edit-req="' + esc(r.id) + '">Edit</button>' + (assigned.length ? '' : '<button class="btn btn-sm btn-danger-quiet" data-del-req="' + esc(r.id) + '">Remove</button>') + '</div></div>' +
           table(['Worker', 'Time', 'Status', '>Pay', '>Charge', 'Timesheet', ''], assigned.map(function (a) {
             var ts = a.timesheet.disputedAt ? chip('Disputed', 'bad') : a.timesheet.adminApprovedAt ? chip('Approved', 'ok') : a.actualFinish ? chip('Checked out', 'warn') : a.actualStart ? chip('Checked in', 'info') : '—';
             return '<tr><td><a class="detail-link" href="#/worker/' + esc(a.worker.id) + '">' + esc(a.worker.name) + '</a>' + (a.warningOverrideReason ? '<div class="text-muted fs-sm">Override: ' + esc(a.warningOverrideReason) + '</div>' : '') + '</td><td>' + esc(a.plannedStart + '–' + a.plannedFinish) + '</td><td>' + chip(ASSIGNMENT_WORDS[a.status] || a.status, CHIPS.assignment[a.status]) + '</td><td class="num">' + rate(a.payRate) + '</td><td class="num">' + rate(a.clientChargeRate) + '</td><td>' + ts + '</td><td class="ops-actions">' +
@@ -1297,6 +1301,16 @@
       try { await api('/requirements/' + el.dataset.delReq, { method: 'DELETE' }); reload(); } catch (err) { fail(err); }
     });
     on(main, '[data-assign]', 'click', function (_e, el) { assignModal(b, reqById[el.dataset.assign], reload); });
+    on(main, '[data-post-req]', 'click', async function (_e, el) {
+      var role = reqById[el.dataset.postReq];
+      var run = b.series ? ' It covers this role on every day still to come of the run, and days added later.' : '';
+      if (!(await confirmDialog('Post ' + role.role + ' in the app as a draft listing? Its dates, times, venue, headcount, pay and crew follow this booking; you write the description and publish it in Admin > Jobs.' + run, 'Post as draft'))) return;
+      try {
+        var out = await AdminCore.withLoading(el, function () { return api('/requirements/' + el.dataset.postReq + '/post-to-app', { method: 'POST', body: {} }); });
+        toast('Posted as a draft' + (out.days > 1 ? ' (' + out.days + ' days)' : '') + '. Publish it in Admin > Jobs.');
+        reload();
+      } catch (err) { fail(err); }
+    });
     on(main, '[data-a-status]', 'click', async function (_e, el) {
       var status = el.dataset.aStatus;
       if ((status === 'CANCELLED' || status === 'NO_SHOW') && !(await confirmDialog(status === 'CANCELLED' ? 'Cancel this assignment?' : 'Record a no-show? The shift will not be charged or paid.', 'Yes', true))) return;
@@ -2097,7 +2111,7 @@
       }), 'Nothing imported yet.') + '</div></div>' +
       '<div class="ops-card"><h3 style="margin-top:0">Or bring across the Scheduling board</h3>' +
         '<p class="fs-sm">The Scheduling board (<a href="/scheduling/" style="color:var(--as-gold)">/scheduling/</a>) keeps its own clients, people and jobs. This copies them into Ops the same way: preview first, nothing on the board changes, and anything already brought across (or imported from a desktop backup it was restored from) is skipped, so it is safe to run again after more is added there.</p>' +
-        '<div class="ops-actions"><button class="btn btn-primary" id="board-preview">Preview the board</button></div></div>' +
+        '<div class="ops-actions"><button class="btn btn-primary" id="board-preview">Preview the board</button><button class="btn btn-ghost" id="board-listings" title="App listings that follow the board, moved to follow the Ops bookings it was brought across as">Move app listings to Ops</button></div></div>' +
       '<div id="import-result"></div>';
 
     var input = main.querySelector('#import-file');
@@ -2164,6 +2178,17 @@
       try {
         var res = await AdminCore.withLoading(previewBtn, function () { return post(false); });
         render(res);
+      } catch (err) { fail(err); }
+    });
+    main.querySelector('#board-listings').addEventListener('click', async function () {
+      var btn = this;
+      try {
+        var plan = await AdminCore.withLoading(btn, function () { return api('/legacy-import/board/listings', { method: 'POST', body: { commit: false } }); });
+        var waiting = plan.waiting.length ? ' ' + plan.waiting.length + ' wait for their board days to be brought across first (' + plan.waiting.map(function (w) { return w.title; }).slice(0, 5).join(', ') + (plan.waiting.length > 5 ? '…' : '') + ').' : '';
+        if (!plan.ready.length) { toast('No app listings are ready to move.' + waiting, plan.waiting.length ? 'error' : undefined); return; }
+        if (!(await confirmDialog(plan.ready.length + ' app listing(s) follow the board and can follow Ops instead: ' + plan.ready.map(function (l) { return l.title; }).slice(0, 8).join(', ') + (plan.ready.length > 8 ? '…' : '') + '.' + waiting + ' From then on their dates, headcount, pay and crew come from Ops, and changes on the board no longer reach them.', 'Move them'))) return;
+        var done = await AdminCore.withLoading(btn, function () { return api('/legacy-import/board/listings', { method: 'POST', body: { commit: true } }); });
+        toast(done.ready.length + ' listing(s) now follow Ops');
       } catch (err) { fail(err); }
     });
     var boardBtn = main.querySelector('#board-preview');

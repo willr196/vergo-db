@@ -704,9 +704,11 @@ export type AssignInput = z.infer<typeof assignBody>;
  * booking's staffing status and the worker's email or push. Shared by this
  * route and POST /shifts (staff pay), so both enforce the same rules.
  * `hours` replaces the hours worked out from the times, e.g. a shift entered
- * after the event with the hours actually agreed.
+ * after the event with the hours actually agreed. `quiet` sends the worker
+ * nothing, for a caller that has told them already (an application confirmed
+ * in Admin > Jobs).
  */
-export async function createAssignment(bookingId: string, body: AssignInput, actor: string, opts: { hours?: number } = {}) {
+export async function createAssignment(bookingId: string, body: AssignInput, actor: string, opts: { hours?: number; quiet?: boolean } = {}) {
   const booking = await getOpsBooking(bookingId);
   if (['CANCELLED', 'INVOICED', 'PAID'].includes(booking.status)) fail(409, `Booking is ${booking.status.toLowerCase()}.`);
   const requirement = booking.requirements.find((x) => x.id === body.requirementId);
@@ -771,7 +773,7 @@ export async function createAssignment(bookingId: string, body: AssignInput, act
     return row;
   });
   await syncStaffingStatus(booking.id, actor);
-  const notified = (await notifyShifts(body.status === 'CONFIRMED' ? 'booked' : 'offered', [created.id])).get(created.id);
+  const notified = opts.quiet ? null : (await notifyShifts(body.status === 'CONFIRMED' ? 'booked' : 'offered', [created.id])).get(created.id);
   return { created, warnings, notified: notified ?? null };
 }
 

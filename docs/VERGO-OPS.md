@@ -251,13 +251,37 @@ Taken over from the desktop VERGO Ops tool (`Documents/vergo_admin`):
 - **Book onto a shift** on a worker's page lists upcoming places still to fill.
   It uses the same assignment checks as assigning from the booking.
 
+## In the app: Ops bookings posted to Admin > Jobs
+
+**Post in the app** on a role of a booking (Requirements and assignments) makes
+one draft listing in Admin > Jobs for that role, on that day and on every day
+still to come of its run; days added to the run later join it
+(`OpsRequirement.appJobId`, `Job.opsSynced`; `src/ops/appJobs.ts`, route in
+`src/routes/ops/appJobs.ts`). Ops owns the work, the listing what workers read:
+
+- From Ops, one way: dates, times, venue, client, headcount per day, the pay
+  rate (the role's worker pay, so the app never promises another), and the crew
+  (whoever has accepted or worked a shift; someone only offered one shows on
+  the staffing screen as offered, not as booked). A cancelled booking day
+  drops off; with none left the listing closes. Admin > Jobs locks those fields.
+- In Admin > Jobs: title, description, requirements, who sees it, publish.
+- Putting someone on from the listing's staffing screen, or confirming an
+  applicant, goes through `createAssignment` as an accepted shift, so every
+  Ops check applies. A refusal is the error (staffing screen) or the
+  confirmation's `crewWarning` (the confirmation stands; sort it in Ops). Taking
+  someone off cancels their shift. "Needed" on a day sets the role's quantity.
+- Kept in line after every Ops write (router middleware), a worker's answer in
+  the app (`mobileShifts.ts`), and every Admin > Jobs read.
+
 ## Importing from the desktop tool (and the Scheduling board)
 
 **Bring across the Scheduling board**, on the same screen, runs the same
 importer over the board's `sched_*` tables instead of a file (they are the
 desktop tool's tables; `src/ops/boardImport.ts`, `POST /legacy-import/board`).
 Ids already brought across, from the board or a backup it was restored from,
-are skipped.
+are skipped. **Move app listings to Ops** then switches Admin > Jobs listings
+that follow the board to follow those Ops bookings instead (only once every day
+they have to come is in Ops; `POST /legacy-import/board/listings`).
 
 The desktop tool stays in use for offline bookings. **Ops > Import** takes one
 of its daily backups (`vergo_admin/backups/vergo-ops-*.sql`, written by

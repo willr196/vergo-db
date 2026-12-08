@@ -189,7 +189,7 @@
       return '<div class="staffing-day">'
         + '<div class="staffing-day-head">'
         + '<span class="staffing-day-date">' + esc(formatDay(day.date))
-        + (day.reference ? ' <a class="sched-tag" href="/scheduling/#/jobs/' + encodeURIComponent(day.schedJobId) + '">' + esc(day.reference) + '</a>' : '')
+        + (day.reference ? ' <a class="sched-tag" href="' + (day.opsBookingId ? '/ops#/booking/' + encodeURIComponent(day.opsBookingId) : '/scheduling/#/jobs/' + encodeURIComponent(day.schedJobId)) + '">' + esc(day.reference) + '</a>' : '')
         + '</span>'
         + '<span class="staffing-day-count">'
         + '<span class="badge badge-' + (full ? 'success' : 'warning') + '">'

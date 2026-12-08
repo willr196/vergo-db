@@ -17,10 +17,15 @@ quick booking board you already know. Its jobs are Admin > Jobs, though (below).
 **Bringing it into Ops (Dec 2026).** The aim is one place for bookings, workers
 and clients: Ops. **Ops > Import > Bring across the Scheduling board** copies
 the board into Ops with the desktop importer (`src/ops/boardImport.ts`):
-preview, then import; re-runnable; nothing on the board changes. The board
-stays until the one thing only it does, feeding Admin > Jobs ("Jobs in the
-app", `appJobs.ts` below), is rebuilt on Ops bookings; then the board and its
-`sched_*` tables can go.
+preview, then import; re-runnable; nothing on the board changes.
+
+Ops bookings now feed Admin > Jobs too ("Post in the app" on a role, see
+docs/VERGO-OPS.md), and **Move app listings to Ops** on the same screen moves
+listings that follow the board onto the Ops bookings it was brought across as.
+What still goes through the board: a dated job made in Admin > Jobs itself is
+put on the board (`pushAdminJobsToScheduling` below). Retiring the board means
+stopping that (such jobs keep their own days and crew, as undated ones do),
+then removing the board and, last, its `sched_*` tables.
 
 ## Scheduling and Admin > Jobs
 

@@ -9,6 +9,7 @@ import { PRICING, splitAllInPay } from '../config/pricing';
 import { sendStaffShiftAlertEmail } from '../services/email';
 import { writeAudit, writeAuditBestEffort, workerAppActor, workerChannel } from '../ops/audit';
 import { syncStaffingStatus } from './ops/bookings';
+import { syncOpsAppJobs } from '../ops/appJobs';
 import { loadOpsSettings, payDaysAround } from '../ops/settings';
 import { londonDateKey } from '../ops/time';
 
@@ -204,6 +205,7 @@ async function tellOps(shift: { id: string; opsBookingId: string | null }, userI
       : reason ? `Declined by the worker ${where}: ${reason}` : `Declined by the worker ${where}`,
   });
   await syncStaffingStatus(shift.opsBookingId, actor);
+  syncOpsAppJobs().catch((error) => console.error('[OPS APP SYNC]', error));
 }
 
 // The app sends a bearer token; the website's /staff/shifts page sends its session.

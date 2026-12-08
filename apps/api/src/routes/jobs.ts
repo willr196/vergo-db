@@ -31,6 +31,14 @@ import {
   setAppJobHeadcounts,
   syncAppJobsQuietly,
 } from "../scheduling/appJobs";
+import {
+  OpsAppJobError,
+  addWorkerToOpsJob,
+  getOpsCrewDays,
+  removeWorkerFromOpsJob,
+  setOpsJobHeadcounts,
+  syncOpsAppJobsQuietly,
+} from "../ops/appJobs";
 
 const r = Router();
 
@@ -39,6 +47,14 @@ const r = Router();
 const SCHEDULING_FIELDS = [
   "title", "venue", "companyName", "eventDate", "eventEndDate",
   "shiftStart", "shiftEnd", "staffNeeded", "days",
+] as const;
+
+/// What Ops owns on a listing posted from an Ops booking (ops/appJobs.ts):
+/// the same, bar the title (written here), plus the pay, which is the role's
+/// pay rate in Ops so the app never promises a different one.
+const OPS_FIELDS = [
+  "venue", "companyName", "eventDate", "eventEndDate",
+  "shiftStart", "shiftEnd", "staffNeeded", "days", "payRate", "payType", "type",
 ] as const;
 
 const submitLimiter = rateLimit({
@@ -315,6 +331,7 @@ async function listAdminJobs(req: Request, res: Response, next: NextFunction) {
     const query = listJobsQuerySchema.parse(req.query);
     const skip = (query.page - 1) * query.limit;
     await syncAppJobsQuietly();
+    await syncOpsAppJobsQuietly();
     
     const where: any = {};
     if (query.status) where.status = query.status;
@@ -362,6 +379,11 @@ async function listAdminJobs(req: Request, res: Response, next: NextFunction) {
             where: { status: { not: "CANCELLED" } },
             select: { id: true, reference: true, date: true, _count: { select: { assignments: true } } },
             orderBy: { date: "asc" }
+          },
+          opsRequirements: {
+            where: { opsBooking: { status: { not: "CANCELLED" } } },
+            select: { opsBooking: { select: { id: true, reference: true, eventDate: true } } },
+            orderBy: { opsBooking: { eventDate: "asc" } }
           }
         }
       }),
@@ -373,7 +395,7 @@ async function listAdminJobs(req: Request, res: Response, next: NextFunction) {
     // many day-slots exist and how many are filled, so the table can show
     // "11/14 staffed" without a request per job.
     const today = toDayKey(new Date());
-    const shapedJobs = jobs.map(({ days, schedJobs, ...job }) => {
+    const shapedJobs = jobs.map(({ days, schedJobs, opsRequirements, ...job }) => {
       // Defensive: a job that predates per-day staffing, or a caller that
       // selected without the relation, must still shape rather than throw.
       const jobDays = days ?? [];
@@ -397,6 +419,14 @@ async function listAdminJobs(req: Request, res: Response, next: NextFunction) {
           ? (() => {
               const next = schedJobs.find((s) => toDayKey(s.date) >= today) ?? schedJobs[schedJobs.length - 1];
               return { schedJobId: next?.id ?? null, reference: next?.reference ?? null, days: schedJobs.length };
+            })()
+          : null,
+        // The Ops booking it follows: the next day to come, else the last.
+        ops: job.opsSynced
+          ? (() => {
+              const linked = (opsRequirements ?? []).map((r) => r.opsBooking);
+              const next = linked.find((b) => toDayKey(b.eventDate) >= today) ?? linked[linked.length - 1];
+              return { bookingId: next?.id ?? null, reference: next?.reference ?? null, days: linked.length };
             })()
           : null
       };
@@ -492,6 +522,7 @@ async function findAdminJob(id: string) {
       shiftStart: true,
       shiftEnd: true,
       schedSynced: true,
+      opsSynced: true,
       payRate: true,
       payType: true,
     },
@@ -499,7 +530,7 @@ async function findAdminJob(id: string) {
 }
 
 function handleStaffingError(error: unknown, res: Response, next: NextFunction) {
-  if (error instanceof JobStaffingError || error instanceof AppJobError) {
+  if (error instanceof JobStaffingError || error instanceof AppJobError || error instanceof OpsAppJobError) {
     return res.status(error.status).json({ error: error.message });
   }
   if (error instanceof z.ZodError) {
@@ -512,12 +543,16 @@ function handleStaffingError(error: unknown, res: Response, next: NextFunction) 
 r.get("/admin/:id/days", adminAuth, async (req, res, next) => {
   try {
     await syncAppJobsQuietly();
+    await syncOpsAppJobsQuietly();
     const job = await findAdminJob(req.params.id);
     if (!job) return res.status(404).json({ error: "Job not found" });
 
-    // A Scheduling job's crew is whoever is on its days there, account or not.
+    // A Scheduling job's crew is whoever is on its days there, account or not;
+    // an Ops listing's is whoever holds a shift on its Ops booking.
     // Jobs created before per-day staffing have no days; seed them on first view.
-    const days = job.schedSynced ? await getLinkedCrewDays(job.id) : await ensureJobDays(job.id);
+    const days = job.schedSynced ? await getLinkedCrewDays(job.id)
+      : job.opsSynced ? await getOpsCrewDays(job.id)
+      : await ensureJobDays(job.id);
     const candidates = await getJobCandidates(job.id);
 
     const payload = { job, days, candidates };
@@ -538,6 +573,9 @@ r.put("/admin/:id/days", adminAuth, async (req, res, next) => {
     if (job.schedSynced) {
       await setAppJobHeadcounts(job.id, body.days);
       days = await getLinkedCrewDays(job.id);
+    } else if (job.opsSynced) {
+      await setOpsJobHeadcounts(job.id, body.days, req.session.username || "admin");
+      days = await getOpsCrewDays(job.id);
     } else {
       days = await replaceJobDays(job.id, body.days);
     }
@@ -568,6 +606,10 @@ r.post("/admin/:id/days/:dayId/assignments", adminAuth, async (req, res, next) =
     if (job.schedSynced) {
       await addPersonToAppJob(job.id, { userId: body.userId }, [await dayKeyOf(job.id, req.params.dayId)]);
       days = await getLinkedCrewDays(job.id);
+    } else if (job.opsSynced) {
+      // Onto the Ops booking, through every Ops check; refused, it says why.
+      await addWorkerToOpsJob(job.id, body.userId, req.session.username || "admin", { dates: [await dayKeyOf(job.id, req.params.dayId)] });
+      days = await getOpsCrewDays(job.id);
     } else {
       days = await assignStaffToDay(req.params.id, req.params.dayId, body.userId);
     }
@@ -590,6 +632,9 @@ r.delete("/admin/:id/days/:dayId/assignments/:userId", adminAuth, async (req, re
     if (job.schedSynced) {
       await removePersonFromAppJob(job.id, { userId: req.params.userId }, [await dayKeyOf(job.id, req.params.dayId)]);
       days = await getLinkedCrewDays(job.id);
+    } else if (job.opsSynced) {
+      await removeWorkerFromOpsJob(job.id, req.params.userId, req.session.username || "admin", { dates: [await dayKeyOf(job.id, req.params.dayId)] });
+      days = await getOpsCrewDays(job.id);
     } else {
       days = await unassignStaffFromDay(req.params.id, req.params.dayId, req.params.userId);
     }
@@ -862,6 +907,10 @@ r.patch("/:id", adminAuth, async (req, res, next) => {
       for (const field of SCHEDULING_FIELDS) delete (data as Record<string, unknown>)[field];
       delete (data as Record<string, unknown>).type;
     }
+    // Likewise what Ops owns on a listing posted from an Ops booking.
+    if (existing.opsSynced) {
+      for (const field of OPS_FIELDS) delete (data as Record<string, unknown>)[field];
+    }
     
     // If role is being changed, verify it exists
     if (data.roleId) {
@@ -918,6 +967,8 @@ r.patch("/:id", adminAuth, async (req, res, next) => {
     let days;
     if (job.schedSynced) {
       days = await getLinkedCrewDays(job.id);
+    } else if (job.opsSynced) {
+      days = await getOpsCrewDays(job.id);
     } else if (data.days) {
       days = await replaceJobDays(job.id, data.days);
     } else if (datesChanged) {
@@ -925,7 +976,7 @@ r.patch("/:id", adminAuth, async (req, res, next) => {
     } else {
       days = await ensureJobDays(job.id);
     }
-    if (!job.schedSynced && job.type === "INTERNAL" && days.length > 0) await syncAppJobsQuietly();
+    if (!job.schedSynced && !job.opsSynced && job.type === "INTERNAL" && days.length > 0) await syncAppJobsQuietly();
     const audience = data.audience ? await setJobAudience(job.id, data.audience, req.session.username || 'admin') : null;
 
     // AUDIT LOG

@@ -13,6 +13,7 @@ import {
 import { sendPushToUser } from "../services/notifications";
 import { summariseChecks } from "../services/rightToWork";
 import { addPersonToAppJob, removePersonFromAppJob } from "../scheduling/appJobs";
+import { addWorkerToOpsJob, removeWorkerFromOpsJob } from "../ops/appJobs";
 import { PHOTO_REQUIRED, hasStaffPhoto } from "../services/staffPhoto";
 
 const r = Router();
@@ -426,6 +427,24 @@ r.patch("/:id/status", adminAuth, async (req, res, next) => {
         console.warn(`[SCHEDULING SYNC] Crew not updated for application ${req.params.id}: ${crewWarning}`);
       }
     }
+    // A listing posted from an Ops booking: confirming puts them on its days
+    // to come there, accepted, through every Ops check (right to work,
+    // overlaps, rates). The status change stands; what Ops refuses is said.
+    // Quiet, because the applicant is told about the confirmation below.
+    if (application.job.opsSynced && previousStatus !== status && (status === "CONFIRMED" || previousStatus === "CONFIRMED")) {
+      const actor = req.session.username || "admin";
+      try {
+        if (status === "CONFIRMED") {
+          const { refused } = await addWorkerToOpsJob(application.jobId, application.user.id, actor, { quiet: true });
+          if (refused.length) crewWarning = `Not put on ${refused.map((r) => `${r.reference} (${r.date})`).join(", ")} in Ops: ${refused[0].reason}`;
+        } else {
+          await removeWorkerFromOpsJob(application.jobId, application.user.id, actor, { quiet: true });
+        }
+      } catch (err) {
+        crewWarning = err instanceof Error ? err.message : "Could not update the Ops booking";
+        console.warn(`[OPS APP SYNC] Crew not updated for application ${req.params.id}: ${crewWarning}`);
+      }
+    }
 
     // AUDIT LOG
     console.log(`[AUDIT] Application status changed | applicationId=${req.params.id} userId=${application.user.id} jobId=${application.jobId} from=${previousStatus} to=${status} notified=${notifyApplicant} admin=${req.session.username}`);
@@ -464,7 +483,7 @@ r.delete("/:id", adminAuth, async (req, res, next) => {
   try {
     const application = await prisma.jobApplication.findUnique({
       where: { id: req.params.id },
-      select: { id: true, status: true, jobId: true, userId: true, job: { select: { schedSynced: true } } }
+      select: { id: true, status: true, jobId: true, userId: true, job: { select: { schedSynced: true, opsSynced: true } } }
     });
     if (!application) return res.status(404).json({ error: "Not found" });
 
@@ -487,6 +506,10 @@ r.delete("/:id", adminAuth, async (req, res, next) => {
     if (application.status === "CONFIRMED" && application.job.schedSynced) {
       await removePersonFromAppJob(application.jobId, { userId: application.userId }).catch((err) =>
         console.warn("[SCHEDULING SYNC] Crew not updated after deleting application", application.id, err));
+    }
+    if (application.status === "CONFIRMED" && application.job.opsSynced) {
+      await removeWorkerFromOpsJob(application.jobId, application.userId, req.session.username || "admin").catch((err) =>
+        console.warn("[OPS APP SYNC] Crew not updated after deleting application", application.id, err));
     }
 
     console.log(`[AUDIT] Job application deleted | ID: ${application.id} | Status: ${application.status} | Admin: ${req.session.username}`);

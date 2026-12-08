@@ -113,6 +113,8 @@ async function pushAdminJobsToScheduling() {
   const jobs = await prisma.job.findMany({
     where: {
       schedSynced: false,
+      // A listing that follows Ops is never put on the board.
+      opsSynced: false,
       type: 'INTERNAL',
       status: { not: 'PENDING' },
       days: { some: { date: { gte: todayUtc() } } },
