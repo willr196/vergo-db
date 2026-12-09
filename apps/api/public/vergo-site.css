@@ -1852,6 +1852,13 @@ fieldset { border: none; padding: 0; margin: 0 0 18px; }
 .cs-strip-head::after { content: ""; display: block; width: 72px; height: 2px; margin-top: 12px; background: var(--accent); }
 .cs-strip-line { margin: 10px 0 0; max-width: 62ch; color: var(--text-secondary); }
 
+/* A photo of our work (partials/work-photo.eta): a 4:3 frame, cropped to fit,
+   sized before it loads so nothing moves. */
+.work-photo { margin: 0; aspect-ratio: 4 / 3; overflow: hidden; border-radius: var(--vg-radius); background: var(--vg-wash-on-green); }
+.work-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* On /work, under the hero's button. */
+.work-photo--hero { max-width: 640px; margin-bottom: 8px; }
+
 /* Footer: deep green, the links, then the giant wordmark as the sign-off. */
 .site-footer { background: var(--vg-green-deep); border-top: 0; overflow: hidden; }
 .footer-signoff { max-width: var(--max-width); margin: 0 auto; padding: 0 40px 40px; }

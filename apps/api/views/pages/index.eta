@@ -119,13 +119,22 @@
       <div class="shell">
         <p class="cs-label">Our work</p>
         <h2 id="recent-heading" class="gr-h2">Recently on the <em>Call Sheet</em></h2>
+<% if (work.length > 1) { %>
+        <p class="cs-label gr-recent-hint" aria-hidden="true">Swipe for more →</p>
+<% } %>
+        <%/* On a phone the cards scroll sideways, like the reviews, so it's a labelled region you can reach with the keyboard.
+             An entry with a photo (Admin > Site content > Recent work, site/workPhotos.ts) leads with it; one without is text only. */%>
+        <div class="gr-recent-scroll" role="region" aria-label="Recent work" tabindex="0">
         <ol class="gr-recent-list">
 <% work.forEach(function (w, i) {
      const cut = w.title.lastIndexOf(',');
      const service = cut > 0 ? w.title.slice(0, cut) : w.title;
      const area = cut > 0 ? w.title.slice(cut + 1).trim() : '';
      const link = it.serviceLinkForWork(w.title); %>
-          <li class="callsheet-strip">
+          <li class="callsheet-strip<%= w.image && it.workPhoto(w.image.src) ? ' callsheet-strip--photo' : '' %>">
+<% if (w.image) { %>
+            <%~ include('/partials/work-photo', { workPhoto: it.workPhoto, name: w.image.src, alt: w.image.alt, position: w.image.position, sizes: '(min-width: 900px) 360px, (min-width: 641px) 45vw, 80vw', cls: 'cs-strip-photo' }) %>
+<% } %>
             <p class="cs-strip-ref" aria-hidden="true"><%= String(i + 1).padStart(2, '0') %></p>
             <h3 class="cs-strip-head"><% if (link) { %><a class="cs-strip-link" href="<%= link %>"><% } %><%= service %><% if (area) { %> <span aria-hidden="true">·</span> <%= area %><% } %><% if (link) { %></a><% } %></h3>
             <p class="cs-strip-line"><%= w.detail %></p>
@@ -135,6 +144,7 @@
           </li>
 <% }) %>
         </ol>
+        </div>
       </div>
     </section>
 <% } %>

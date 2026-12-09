@@ -7,6 +7,7 @@ import { SITE, depositLine, overrunLine, paymentLine, seniorRolesLine, siteToken
 import { siteContent } from './store';
 import type { PhotoContent, PromoContent } from './defaults';
 import { londonToday, plannerConfig, plannerExamples } from '../config/planner-rules';
+import { workPhoto } from './workPhotos';
 import { SERVICE_PAGES, SERVICE_ROLES, SERVICE_EVIDENCE, servicePageFor, servicePath, serviceLinkForWork } from './servicePages';
 
 /**
@@ -337,6 +338,8 @@ export function pageData(ctx: PageContext) {
         pay: `${formatRate(s.payRate)}${s.payType === 'HOURLY' ? '/hr' : s.payType === 'DAILY' ? ' a day' : ' for the shift'}`,
       })),
     photoSources,
+    /** A photo of our work by name (site/workPhotos.ts), for partials/work-photo.eta. */
+    workPhoto,
     esc,
     jsonLdString,
     breadcrumbJsonLd,

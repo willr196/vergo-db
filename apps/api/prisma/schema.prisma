@@ -976,6 +976,11 @@ model RecentWork {
   detail    String   @db.VarChar(500)
   /// One short line under the detail, only when set: "Recurring: 100+ staff hours a week"
   scale     String?  @db.VarChar(120)
+  /// A photo from public/images/work (site/workPhotos.ts), by name: "trade-show-team"
+  imageSrc      String? @db.VarChar(80)
+  imageAlt      String? @db.VarChar(300)
+  /// object-position for the photo's 4:3 frame: "center 45%"
+  imagePosition String? @db.VarChar(40)
   order     Int      @default(0)
   published Boolean  @default(true)
   createdAt DateTime @default(now())

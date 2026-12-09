@@ -604,6 +604,11 @@ em { font-style: normal; color: var(--vg-accent); }
 .gr-recent { background: var(--vg-green-deep); }
 .gr-recent-list { list-style: none; margin: 0; padding: 0; display: grid; column-gap: 56px; }
 @media (min-width: 900px) { .gr-recent-list { grid-template-columns: 1fr 1fr; } }
+@media (min-width: 641px) and (max-width: 899px) { .gr-recent-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* An entry with a photo leads with it, across the card; one without is the plain strip. */
+.callsheet-strip--photo .cs-strip-photo { grid-column: 1 / -1; grid-row: 1; margin-bottom: 14px; }
+.callsheet-strip--photo .cs-strip-ref { grid-row: 2 / span 2; }
+.gr-recent-hint { display: none; }
 
 /* The founder. */
 .gr-founder-grid { display: grid; gap: 36px; align-items: center; }
@@ -622,7 +627,8 @@ em { font-style: normal; color: var(--vg-accent); }
 .gr-review blockquote p::before { content: "“"; display: block; margin-bottom: 6px; font: 800 48px/0.6 var(--vg-font-display); color: var(--vg-accent); }
 .gr-review figcaption { margin-top: 16px; display: grid; gap: 2px; font-weight: 600; }
 .gr-review figcaption .cs-label { margin: 0; }
-.cs-strip-scale { margin: 10px 0 0; font-family: var(--vg-font-label); font-weight: 600; color: var(--vg-accent); }
+/* In the words' column, never beside the ref number. */
+.cs-strip-scale { grid-column: -2 / -1; margin: 10px 0 0; font-family: var(--vg-font-label); font-weight: 600; color: var(--vg-accent); }
 .gr-review-stars { margin: 0 0 10px; letter-spacing: 0.12em; color: var(--vg-accent); }
 .gr-more { display: inline-block; margin-top: 40px; font-weight: 600; }
 /* A recent-work heading that links to its service page: the same as the others until hovered or focused. */
@@ -688,6 +694,29 @@ em { font-style: normal; color: var(--vg-accent); }
   .callsheet-strip { grid-template-columns: 1fr; gap: 6px; padding: 18px 0 20px; }
   .cs-strip-ref { grid-row: auto; padding: 0; }
   .cs-strip-line { margin-top: 8px; font-size: 16px; }
+  /* Swipe across, the next card peeking in, as the reviews do. */
+  .gr-recent-hint { display: block; }
+  .gr-recent-scroll {
+    margin-inline: -20px;
+    padding: 0 20px 6px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 20px;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  .gr-recent-scroll::-webkit-scrollbar { display: none; }
+  .gr-recent-list { display: flex; gap: 14px; }
+  .gr-recent-list > li {
+    flex: 0 0 84%;
+    scroll-snap-align: start;
+    padding: 18px;
+    border: 1px solid var(--vg-line-on-green-strong);
+    border-radius: var(--vg-radius-lg);
+    background: var(--vg-wash-on-green);
+  }
+  .callsheet-strip--photo .cs-strip-ref { grid-row: auto; }
+  .callsheet-strip--photo .cs-strip-photo { margin-bottom: 8px; }
 
   /* The founder: a portrait you can see his face in, then his words. */
   .gr-founder-grid { gap: 20px; }

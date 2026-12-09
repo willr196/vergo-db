@@ -198,11 +198,14 @@
     'recent-work': {
       label: 'recent work item',
       rows: function () { return state.recentWork; },
-      summary: function (w) { return '<p><strong>' + esc(w.title) + '</strong>: ' + esc(w.detail) + '</p>' + (w.scale ? '<p class="sc-meta">' + esc(w.scale) + '</p>' : ''); },
+      summary: function (w) { return '<p><strong>' + esc(w.title) + '</strong>: ' + esc(w.detail) + '</p>' + (w.scale || w.imageSrc ? '<p class="sc-meta">' + esc([w.scale, w.imageSrc ? 'Photo: ' + w.imageSrc : ''].filter(Boolean).join(' · ')) + '</p>' : ''); },
       fields: [
         { name: 'title', label: 'Title', max: 200, required: true, limit: 'recentWorkWords', countWith: 'detail' },
         { name: 'detail', label: 'Detail', max: 500, required: true, limit: 'recentWorkWords', countWith: 'title' },
         { name: 'scale', label: 'Scale (optional, one short line, e.g. "Recurring: 100+ staff hours a week")', max: 120 },
+        { name: 'imageSrc', label: 'Photo (optional): a name from /images/work, e.g. trade-show-team', max: 80 },
+        { name: 'imageAlt', label: 'Photo description (alt text, needed with a photo)', max: 300 },
+        { name: 'imagePosition', label: 'Photo focus (optional, e.g. "center 45%")', max: 40 },
         { name: 'published', label: 'Published', type: 'checkbox', default: true },
       ],
     },

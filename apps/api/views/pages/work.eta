@@ -34,6 +34,7 @@
       <div class="btn-row">
         <a href="/work/apply" class="btn btn-primary">Apply now</a>
       </div>
+      <%~ include('/partials/work-photo', { workPhoto: it.workPhoto, name: 'trade-show-crew', alt: 'VERGO event staff at a trade show', sizes: '(min-width: 700px) 640px, calc(100vw - 40px)', cls: 'work-photo--hero' }) %>
     </section>
 
     <%~ it.blocks["open-shifts"]() %>

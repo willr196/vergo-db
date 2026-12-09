@@ -15,6 +15,7 @@ import { mediaStorage, storePhoto } from '../site/media';
 import { purgeCdn } from '../site/cdn';
 import { ChangeDetail, RevertError, Table, isRevertible, orderField, revertChange, snapshot } from '../site/history';
 import { coreProblems, isCoreKey, rateBody } from '../site/rates';
+import { WORK_PHOTOS } from '../site/workPhotos';
 
 /**
  * Admin "Site content": the settings, the rate card, reviews, recent work, photos, FAQs and
@@ -280,8 +281,13 @@ const recentWorkBody = z.object({
   detail: text(500),
   // Optional, one short line: blank saves as none.
   scale: z.string().trim().max(120).optional().nullable().transform((v) => v || null),
+  // A photo in public/images/work, by name; blank for a text-only entry. A photo needs its alt text.
+  imageSrc: z.string().trim().max(80).optional().nullable().transform((v) => v || null)
+    .refine((v) => !v || v in WORK_PHOTOS, { message: `Photo must be one of: ${Object.keys(WORK_PHOTOS).join(', ')}` }),
+  imageAlt: z.string().trim().max(300).optional().nullable().transform((v) => v || null),
+  imagePosition: z.string().trim().max(40).regex(/^[a-z0-9.% ]*$/i, 'Position like "center 45%"').optional().nullable().transform((v) => v || null),
   published: z.boolean().default(true),
-});
+}).refine((w) => !w.imageSrc || w.imageAlt, { message: 'Describe the photo (alt text)', path: ['imageAlt'] });
 
 router.post(
   '/recent-work',

@@ -1,0 +1,15 @@
+<%/*
+  One photo of our work (site/workPhotos.ts) in a 4:3 frame: WebP with a JPEG
+  fallback, the 800px file or the full one as the space needs, lazy, with its
+  size given so nothing moves as it loads. it: name, alt, position (object-position),
+  sizes, cls (extra class on the frame). Renders nothing for a name with no files.
+*/%>
+<% const p = it.workPhoto(it.name); %>
+<% if (p) { %>
+<figure class="work-photo<%= it.cls ? ' ' + it.cls : '' %>">
+  <picture>
+    <source type="image/webp" srcset="<%= p.webpSrcset %>" sizes="<%= it.sizes %>">
+    <img src="<%= p.src %>" srcset="<%= p.jpgSrcset %>" sizes="<%= it.sizes %>" width="<%= p.width %>" height="<%= p.height %>" loading="lazy" decoding="async" alt="<%= it.alt %>"<% if (it.position) { %> style="object-position: <%= it.position %>"<% } %>>
+  </picture>
+</figure>
+<% } %>

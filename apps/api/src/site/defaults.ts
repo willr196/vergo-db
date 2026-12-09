@@ -27,6 +27,8 @@ export interface RecentWorkContent {
   detail: string;
   /** One short line under the detail, only when set: "Recurring: 100+ staff hours a week". */
   scale?: string | null;
+  /** A photo from public/images/work by name (site/workPhotos.ts), its alt text and object-position. */
+  image?: { src: string; alt: string; position?: string | null } | null;
 }
 
 export interface PhotoContent {
@@ -84,7 +86,12 @@ export function defaultTestimonials(): TestimonialContent[] {
 }
 
 export function defaultRecentWork(): RecentWorkContent[] {
-  return proof.recentWork.map((w: { title: string; detail: string; scale?: string }) => ({ title: w.title, detail: w.detail, scale: w.scale || null }));
+  return proof.recentWork.map((w: { title: string; detail: string; scale?: string; image?: { src: string; alt: string; position?: string } }) => ({
+    title: w.title,
+    detail: w.detail,
+    scale: w.scale || null,
+    image: w.image ? { src: w.image.src, alt: w.image.alt, position: w.image.position || null } : null,
+  }));
 }
 
 /** Photos all arrive through the admin. */
