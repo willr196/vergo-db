@@ -1,6 +1,6 @@
 /* /message: one box to our inbox. Posts to /api/v1/quotes as an ENQUIRY with
- * source MESSAGE: only the message is required. The optional reply field takes
- * an email or a phone number and is sent as whichever it looks like. */
+ * source MESSAGE: the message and a way of replying are required. The reply
+ * field takes an email or a phone number and is sent as whichever it looks like. */
 (function () {
   'use strict';
 
@@ -30,6 +30,7 @@
     else if (reply) phone = reply;
 
     var problem = message.length < 2 ? 'Write your message first.'
+      : !email && !phone ? 'Add an email or phone number so we can reply.'
       : email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? "That email address doesn't look right."
       : phone && !/^[0-9+()\-\s]{7,20}$/.test(phone) ? "That phone number doesn't look right."
       : null;
@@ -71,7 +72,7 @@
           return;
         }
         form.reset();
-        showStatus(email || phone ? 'Sent. We\'ll get back to you.' : 'Sent. Thanks.', 'success');
+        showStatus('Sent. We\'ll get back to you.', 'success');
         statusBox.setAttribute('tabindex', '-1');
         statusBox.focus();
       })

@@ -48,6 +48,11 @@ export interface PlannerOption {
   phrase: string;
   /** As a label on the sheet and in the enquiry: "Christmas party". */
   label: string;
+  /**
+   * A seasonal occasion: the key of its promo in Admin > Site content
+   * ("christmas"). Shown as the example only while that promo's banner is live.
+   */
+  season?: string;
 }
 
 export interface NeedOption extends PlannerOption {
@@ -67,10 +72,10 @@ export const PLANNER_OPTIONS = {
     { key: 'dinner_party', phrase: 'a dinner party', label: 'Dinner party' },
     { key: 'wedding', phrase: 'a wedding', label: 'Wedding' },
     { key: 'corporate', phrase: 'a corporate event', label: 'Corporate event' },
-    { key: 'christmas_party', phrase: 'a Christmas party', label: 'Christmas party' },
+    { key: 'christmas_party', phrase: 'a Christmas party', label: 'Christmas party', season: 'christmas' },
     { key: 'brand_activation', phrase: 'a brand activation', label: 'Brand activation' },
     { key: 'exhibition', phrase: 'an exhibition', label: 'Exhibition' },
-    { key: 'new_years_eve', phrase: "a New Year's Eve party", label: "New Year's Eve" },
+    { key: 'new_years_eve', phrase: "a New Year's Eve party", label: "New Year's Eve", season: 'new-years-eve' },
     { key: 'festival', phrase: 'a festival or outdoor event', label: 'Festival or outdoor event' },
   ] as PlannerOption[],
   /** Bands are never an exact count: "51–100" is shown and sent as a band. */
@@ -96,8 +101,11 @@ export const PLANNER_OPTIONS = {
     { key: 'performers', phrase: 'performers', label: 'Performers and entertainment', roles: ['themed'], adds: null },
     { key: 'mixed', phrase: 'a mixed team', label: 'A mixed team', roles: ['waiting', 'bar', 'kp'], adds: null },
   ] as NeedOption[],
-  /** The placeholders shown before anything is chosen. Never a value. */
-  examples: { event: 'a Christmas party', guests: '80', date: 'Sat 19 Dec', city: 'London', need: 'the right team' },
+  /**
+   * The placeholders shown before anything is chosen. Never a value. The
+   * occasion and the date move with the calendar: see plannerExamples().
+   */
+  examples: { event: 'a private party', guests: '80', date: '', dateIso: '', city: 'London', need: 'the right team' },
   limits: { customEvent: 120, customNeed: 300, idea: 600, exactGuestsMax: 100000, roleCountMax: 200 },
 };
 
@@ -150,10 +158,57 @@ export const PLANNER_RULES: PlannerRules = {
   notIncluded: ['Food and drink', 'Venue', 'Equipment hire'],
 };
 
-/** The browser's copy: options, roles and rules, as /vergo-site-config.js serves them. */
-export function plannerConfig() {
+/** The occasion example: the only one shown in its season. Christmas only, for now. */
+const SEASON_EXAMPLES = ['christmas'];
+
+/** "2026-12-09": today in London. */
+export function londonToday(now: Date = new Date()): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+}
+
+/**
+ * The example date: the first Saturday at least three days from today, as
+ * yyyy-mm-dd. pages/js/planner-engine.js exampleDate() is the browser's copy.
+ */
+export function exampleDate(todayIso: string): string {
+  const d = new Date(`${todayIso}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + 3);
+  d.setUTCDate(d.getUTCDate() + ((6 - d.getUTCDay() + 7) % 7));
+  return d.toISOString().slice(0, 10);
+}
+
+const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/**
+ * The examples for today: the date (a Saturday, never in the past) and the
+ * occasion, which is "a Christmas party" while the Christmas promo's banner
+ * is live and the first occasion with no season otherwise. liveSeasons is
+ * the keys of the promos live now (site/view.ts seasonState().banner).
+ */
+export function plannerExamples(todayIso: string, liveSeasons: string[]) {
+  const iso = exampleDate(todayIso);
+  const d = new Date(`${iso}T12:00:00Z`);
+  const seasonal = PLANNER_OPTIONS.events.find((e) => e.season && SEASON_EXAMPLES.includes(e.season) && liveSeasons.includes(e.season));
+  const event = seasonal || PLANNER_OPTIONS.events.find((e) => !e.season) || PLANNER_OPTIONS.events[0];
   return {
-    options: PLANNER_OPTIONS,
+    ...PLANNER_OPTIONS.examples,
+    event: event.phrase,
+    eventKey: event.key,
+    date: `${DAYS[d.getUTCDay()]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`,
+    dateIso: iso,
+  };
+}
+
+/**
+ * The browser's copy: options, roles and rules, as /vergo-site-config.js
+ * serves them. That script is cached until the content changes, so the
+ * examples it carries are only a fallback: the page says which occasion is
+ * the example (data-example-event) and the browser works out the date.
+ */
+export function plannerConfig(examples: Partial<typeof PLANNER_OPTIONS.examples> & { eventKey?: string } = {}) {
+  return {
+    options: { ...PLANNER_OPTIONS, examples: { ...PLANNER_OPTIONS.examples, ...examples } },
     roles: PLANNER_ROLES,
     rules: PLANNER_RULES,
   };

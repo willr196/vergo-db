@@ -14,20 +14,23 @@
       "name": "Lorraine",
       "context": "private party, London",
       "source": "direct",
-      "url": ""
+      "url": "",
+      "showOnHome": true
     },
     {
       "quote": "Just want to let you know Khaled did a fantastic job yesterday.",
       "name": "Jake",
       "context": "head chef",
       "source": "direct",
-      "url": ""
+      "url": "",
+      "showOnHome": false
     }
   ],
   "recentWork": [
     {
       "title": "Film and TV production catering, London",
-      "detail": "Recurring kitchen staffing for a production caterer feeding cast and crew. We supply cooks and kitchen porter support across staggered shifts, staff only, with the same faces where we can so the team knows the daily schedule."
+      "detail": "Recurring kitchen staffing for a production caterer feeding cast and crew. We supply cooks and kitchen porter support across staggered shifts, staff only, with the same faces where we can so the team knows the daily schedule.",
+      "scale": "Recurring: 100+ staff hours a week"
     },
     {
       "title": "Private event, Mayfair",

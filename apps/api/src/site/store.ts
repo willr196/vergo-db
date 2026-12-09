@@ -237,7 +237,7 @@ async function loadFromDatabase(): Promise<SiteContent | null> {
       showOnHome: t.showOnHome,
       showOnHire: t.showOnHire,
     })),
-    recentWork: recentWork.map((w) => ({ title: w.title, detail: w.detail })),
+    recentWork: recentWork.map((w) => ({ title: w.title, detail: w.detail, scale: w.scale })),
     photos: photos.map((p) => ({
       path: p.path,
       variants: p.variants,

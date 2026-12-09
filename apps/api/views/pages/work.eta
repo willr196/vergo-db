@@ -1,8 +1,8 @@
 <%/* /work: moved from public/work.html. Shared blocks, prices and contact details come from it.blocks and it.t. */%>
 <% layout('/layouts/base', {
   meta: {
-    "title": "Event & Hospitality Work in London | VERGO Staffing",
-    "description": "Properly employed hospitality and event work in London, and a team starting in Birmingham. Payslips, holiday pay, pension.",
+    "title": "Event Staff Jobs in London & Birmingham | VERGO Staffing",
+    "description": "Paid event shifts in London and Birmingham: waiting, bar, kitchen and more. Employed on PAYE with holiday pay.",
     "ogImage": "/images/og/work.jpg",
     "canonical": "/work"
   },

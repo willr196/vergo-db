@@ -1,4 +1,4 @@
-<%/* /message: the easy way to email us. One box; an email or phone only if they want a reply. Posted by pages/js/message.js to /api/v1/quotes as an ENQUIRY with source MESSAGE, which lands in Inbox > Requests and the booking inbox. Bookings go through /book. */%>
+<%/* /message: the easy way to email us. One box, and an email or phone so we can reply. Posted by pages/js/message.js to /api/v1/quotes as an ENQUIRY with source MESSAGE, which lands in Inbox > Requests and the booking inbox. Bookings go through /book. */%>
 <% layout('/layouts/base', {
   meta: {
     "title": "Message Us | VERGO Staffing",
@@ -27,8 +27,8 @@
         </div>
 
         <div class="form-field">
-          <label for="messageReply">Email or phone <span class="label-note">optional, if you'd like a reply</span></label>
-          <input type="text" id="messageReply" name="reply" maxlength="255" autocomplete="email">
+          <label for="messageReply">Email or phone</label>
+          <input type="text" id="messageReply" name="reply" maxlength="255" autocomplete="email" required>
         </div>
 
         <div class="form-actions">

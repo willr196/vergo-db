@@ -100,10 +100,16 @@
     rates.premiumRate = rateOf('premium');
     var promises = readSetting(document.querySelector('form[data-setting="promises"]'));
     var booking = readSetting(document.querySelector('form[data-setting="terms"]'));
+    var cfgRates = (window.VERGO_CONFIG && window.VERGO_CONFIG.rates) || {};
     var terms = [
-      (booking.minimumChargeHours || 0) + '-hour minimum', (booking.overrunBlockMinutes || 0) + '-min overrun blocks',
+      (booking.minimumChargeHours || 0) + '-hour minimum',
+      'Overruns: billed in ' + (booking.overrunBlockMinutes || 0) + '-minute blocks at the booked rate.',
       '+' + (rates.afterMidnightUpliftPct || 0) + '% after midnight',
-      'No booking or uniform fees', booking.seniorRolesQuoted, booking.paymentTerms, 'Cancellation: ' + booking.cancellation,
+      'No booking or uniform fees', booking.seniorRolesQuoted,
+      // The deposit is set in config/pricing.ts, not here.
+      cfgRates.depositGBP ? 'Deposit: £' + cfgRates.depositGBP + ', refundable, confirms your booking.' : '',
+      'Payment: ' + String(booking.paymentTerms || '').charAt(0).toLowerCase() + String(booking.paymentTerms || '').slice(1),
+      'Cancellation: ' + booking.cancellation,
     ];
     var html = '<h3>Rates</h3>';
     if (rates.premiumEnabled) {
@@ -184,7 +190,7 @@
         { name: 'source', label: 'Source', type: 'select', options: [['google', 'Google'], ['direct', 'Direct']] },
         { name: 'url', label: 'Link to the review (optional)', type: 'url', max: 500 },
         { name: 'stars', label: 'Stars (optional, only if the review shows them)', type: 'number', min: 1, max: 5 },
-        { name: 'showOnHome', label: 'Show on the homepage (the first one ticked is used)', type: 'checkbox' },
+        { name: 'showOnHome', label: 'Show on the homepage (up to three; the first also on the Christmas and New Year’s Eve pages)', type: 'checkbox' },
         { name: 'showOnHire', label: 'Show on /hire', type: 'checkbox', default: true },
         { name: 'published', label: 'Published', type: 'checkbox', default: true },
       ],
@@ -192,10 +198,11 @@
     'recent-work': {
       label: 'recent work item',
       rows: function () { return state.recentWork; },
-      summary: function (w) { return '<p><strong>' + esc(w.title) + '</strong>: ' + esc(w.detail) + '</p>'; },
+      summary: function (w) { return '<p><strong>' + esc(w.title) + '</strong>: ' + esc(w.detail) + '</p>' + (w.scale ? '<p class="sc-meta">' + esc(w.scale) + '</p>' : ''); },
       fields: [
         { name: 'title', label: 'Title', max: 200, required: true, limit: 'recentWorkWords', countWith: 'detail' },
         { name: 'detail', label: 'Detail', max: 500, required: true, limit: 'recentWorkWords', countWith: 'title' },
+        { name: 'scale', label: 'Scale (optional, one short line, e.g. "Recurring: 100+ staff hours a week")', max: 120 },
         { name: 'published', label: 'Published', type: 'checkbox', default: true },
       ],
     },

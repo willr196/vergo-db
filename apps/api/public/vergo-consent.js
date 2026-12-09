@@ -90,11 +90,10 @@
       '.vergo-consent-actions{display:flex;gap:10px;flex-wrap:wrap}',
       '.vergo-consent-btn{font:inherit;font-size:0.875rem;font-weight:600;cursor:pointer;',
       'padding:10px 18px;border-radius:999px;border:1px solid transparent;white-space:nowrap}',
-      '.vergo-consent-accept{background:var(--accent,#6FC29B);color:var(--accent-ink,#0F1D17)}',
-      '.vergo-consent-accept:hover{background:var(--accent-hover,#8ED3B2)}',
-      '.vergo-consent-decline{background:transparent;color:var(--text,#F3F1EC);',
+      // Accept and Reject carry equal weight: the same style, side by side.
+      '.vergo-consent-accept,.vergo-consent-decline{background:transparent;color:var(--text,#F3F1EC);',
       'border-color:var(--hairline-strong,#454B51)}',
-      '.vergo-consent-decline:hover{border-color:var(--accent,#6FC29B);color:var(--accent,#6FC29B)}',
+      '.vergo-consent-accept:hover,.vergo-consent-decline:hover{border-color:var(--accent,#6FC29B);color:var(--accent,#6FC29B)}',
       '.vergo-consent-btn:focus-visible{outline:2px solid var(--accent,#6FC29B);outline-offset:2px}',
       // Phones: a slimmer bar, so less of the first screen is covered.
       '@media (max-width:560px){.vergo-consent{padding:12px 16px;padding-bottom:calc(12px + env(safe-area-inset-bottom))}',
@@ -111,7 +110,8 @@
     if (el && el.parentNode) el.parentNode.removeChild(el);
   }
 
-  function showBanner() {
+  /** focus: move the keyboard into the banner, when the visitor asked for it (Cookie settings). */
+  function showBanner(focus) {
     if (document.getElementById('vergo-consent')) return;
     injectStyles();
 
@@ -141,7 +141,7 @@
     var decline = document.createElement('button');
     decline.type = 'button';
     decline.className = 'vergo-consent-btn vergo-consent-decline';
-    decline.textContent = 'Decline';
+    decline.textContent = 'Reject';
     decline.addEventListener('click', function () {
       write('denied');
       clearAnalyticsCookies();
@@ -164,7 +164,9 @@
     inner.appendChild(actions);
     banner.appendChild(inner);
     document.body.appendChild(banner);
-    accept.focus();
+    // Never Accept first: that would nudge. Opened from Cookie settings, focus
+    // goes to the first choice; on arrival, focus stays where it is.
+    if (focus === true) decline.focus();
   }
 
   /**
@@ -181,24 +183,32 @@
       if (!links) return;
       a = document.createElement('a');
       a.id = 'vergo-consent-link';
-      a.href = '#cookie-settings';
+      a.href = '/privacy#cookies';
       a.textContent = 'Cookie settings';
       links.appendChild(a);
     }
+    // Without JavaScript the link goes to the cookies paragraph of the privacy policy.
     a.addEventListener('click', function (e) {
       e.preventDefault();
-      showBanner();
+      showBanner(true);
     });
+  }
+
+  /** #cookie-settings in a link opens the choice too, from any page. */
+  function openFromHash() {
+    if (window.location.hash === '#cookie-settings') showBanner(true);
   }
 
   function init() {
     addFooterLink();
+    window.addEventListener('hashchange', openFromHash);
     var stored = read();
     if (stored && stored.status === 'granted') {
       loadAnalytics();
     } else if (!stored) {
       showBanner();
     }
+    openFromHash();
   }
 
   // Call and WhatsApp taps, counted only once analytics consent has loaded gtag.

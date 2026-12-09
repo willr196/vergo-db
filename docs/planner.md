@@ -8,13 +8,19 @@ it lands in Admin > Inbox > Requests and the booking inbox like any other
 enquiry, with the subject "Call sheet from the website".
 
 The words in brackets are examples, never values: dimmer, with a dashed
-outline, until chosen. Pressing See my plan with nothing chosen opens the first
+outline, until chosen. Two follow the calendar (`plannerExamples` in
+config/planner-rules.ts, `exampleDate` in the engine): the date is the first
+Saturday at least three days from today in London, worked out again in the
+browser so a cached page never shows a past one, and the occasion is "a
+Christmas party" only while the Christmas promo's banner is live (otherwise
+the first occasion with no season). Pressing See my plan with nothing chosen opens the first
 picker ("Choose what you're planning") instead of an empty sheet
 (`blankToOpen` in the engine). The header's **Book staff** goes straight to
 /book for visitors who already know who they need.
 
 The payment line on the sheet is `SITE_TERMS.paymentTerms` (Admin > Site
-content > Terms), the same value that /hire's rate block and /book show.
+content > Terms), the same value that /hire's rate block and /book show as
+"Payment: ...". The rate block's deposit line comes from `PRICING.depositGBP`.
 
 A Call Sheet is a plan, not a booking. Nothing is reserved, charged or promised
 until VERGO confirms it in writing.

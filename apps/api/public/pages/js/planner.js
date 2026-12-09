@@ -22,6 +22,21 @@
   var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var isPlanPage = root.hasAttribute('data-plan-page');
   var form = root.querySelector('[data-planner-form]');
+  // Today's examples. The page names the occasion (it knows the season); the
+  // date is worked out here, so a copy cached over midnight never shows a past one.
+  (function () {
+    var ex = {};
+    for (var k in O.examples) if (Object.prototype.hasOwnProperty.call(O.examples, k)) ex[k] = O.examples[k];
+    var event = form && find(O.events, form.getAttribute('data-example-event'));
+    if (event) ex.event = event.phrase;
+    var now = E.londonToday();
+    ex.dateIso = E.exampleDate(now);
+    ex.date = E.dateLabel(ex.dateIso, now);
+    var options = {};
+    for (var o in O) if (Object.prototype.hasOwnProperty.call(O, o)) options[o] = O[o];
+    options.examples = ex;
+    O = options;
+  })();
   var hero = root.querySelector('[data-planner-hero]');
   var stage = root.querySelector('[data-sheet]');
   var live = root.querySelector('[data-planner-live]');
@@ -825,7 +840,7 @@
       var emailOk = !email || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
       var phoneOk = !phone || /^[0-9+()\-\s]{7,20}$/.test(phone);
       if (!nameOk) problem = 'Tell us your name.';
-      else if (!email && !phone) problem = 'Add an email address or a phone number so we can reply.';
+      else if (!email && !phone) problem = 'Add an email or phone number so we can reply.';
       else if (!emailOk) problem = 'That email address doesn\'t look right.';
       else if (!phoneOk) problem = 'That phone number doesn\'t look right.';
       if (problem) { showSendError(problem); return; }
@@ -1103,7 +1118,8 @@
   function cycleExample() {
     if (reduced || state.event || sheetOpen || !blanks.event) return;
     var btn = blanks.event.btn;
-    var list = ['wedding', 'corporate', 'private_party', 'christmas_party']
+    // Never a seasonal occasion: the example itself is the only one that can be.
+    var list = ['wedding', 'corporate', 'private_party', 'dinner_party']
       .map(function (k) { return find(O.events, k); }).filter(Boolean).map(function (e) { return e.phrase; });
     var i = 0;
     var timer = null;

@@ -17,7 +17,7 @@
   <div class="planner-glow" aria-hidden="true"></div>
   <div class="planner-hero shell" data-planner-hero>
     <h1 id="planner-title" class="planner-eyebrow">Tell us what you need. We'll make it happen.</h1>
-    <form class="planner-form" action="/plan" method="get" data-planner-form>
+    <form class="planner-form" action="/plan" method="get" data-planner-form data-example-event="<%= ex.eventKey || '' %>">
       <p class="planner-hint" data-planner-hint><span class="planner-hint-icon" aria-hidden="true"></span>Make it yours.</p>
       <p class="planner-sentence" id="planner-sentence">
         <span class="ps-word">I'm planning</span>

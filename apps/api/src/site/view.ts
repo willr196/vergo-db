@@ -3,10 +3,10 @@ import path from 'node:path';
 import { Eta } from 'eta';
 import type { Response } from 'express';
 import { PRICING, SITE_TERMS, formatRate, headlineRateText } from '../config/pricing';
-import { SITE, seniorRolesLine, siteTokens } from './content';
+import { SITE, depositLine, overrunLine, paymentLine, seniorRolesLine, siteTokens } from './content';
 import { siteContent } from './store';
 import type { PhotoContent, PromoContent } from './defaults';
-import { plannerConfig } from '../config/planner-rules';
+import { londonToday, plannerConfig, plannerExamples } from '../config/planner-rules';
 import { SERVICE_PAGES, SERVICE_ROLES, SERVICE_EVIDENCE, servicePageFor, servicePath, serviceLinkForWork } from './servicePages';
 
 /**
@@ -99,11 +99,12 @@ function bannerAllowed(pagePath: string): boolean {
 function rateTerms(): string[] {
   return [
     `${PRICING.minimumChargeHours}-hour minimum`,
-    `${PRICING.overrunBlockMinutes}-min overrun blocks`,
+    overrunLine(),
     `+${Math.round((PRICING.afterMidnightMultiplier - 1) * 100)}% after midnight`,
     'No booking or uniform fees',
     seniorRolesLine(),
-    SITE_TERMS.paymentTerms,
+    depositLine(),
+    paymentLine(),
     `Cancellation: ${SITE_TERMS.cancellation}`,
   ];
 }
@@ -322,8 +323,8 @@ export function pageData(ctx: PageContext) {
     nav: navFor(ctx.path),
     bannerAllowed: bannerAllowed(ctx.path),
     season: seasonState(),
-    /** The event planner's options and rules (config/planner-rules.ts), for the server-rendered sentence. */
-    planner: plannerConfig(),
+    /** The event planner's options and rules (config/planner-rules.ts), for the server-rendered sentence, with today's examples. */
+    planner: plannerConfig(plannerExamples(londonToday(), seasonState().banner.map((p) => p.key))),
     minRecentWork: MIN_RECENT_WORK,
     /** An event page's season: it.eventSeason('christmas', 'Christmas'). */
     eventSeason: (key: string, label: string) => eventSeason(key, label),

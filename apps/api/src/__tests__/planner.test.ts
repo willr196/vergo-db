@@ -297,10 +297,50 @@ test('payment terms are one value: the sheet, /hire and /book all read SITE_TERM
     // Admin > Site content writes here (site/settings.ts applySettings); every reader follows.
     SITE_TERMS.paymentTerms = probe;
     assert.equal(config().terms.paymentTerms, probe, 'the Call Sheet');
+    // /hire and /book carry it as their Payment line.
     for (const view of ['hire', 'book']) {
-      assert.ok(renderView(view, { path: '/' + view }).includes(probe), `/${view}`);
+      assert.ok(renderView(view, { path: '/' + view }).includes('Payment: probe terms: paid on the night.'), `/${view}`);
     }
   } finally {
     SITE_TERMS.paymentTerms = original;
   }
+});
+
+/* ------------------------------------------------- the examples (Dec 2026 audit) */
+
+test('the example date is the first Saturday at least three days away, never in the past', () => {
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const { exampleDate, plannerExamples } = require('../config/planner-rules');
+  const cases: Array<[string, string]> = [
+    ['2026-12-09', '2026-12-12'], // Wednesday: Saturday is three days on
+    ['2026-12-10', '2026-12-19'], // Thursday: Saturday is two days on, so the next one
+    ['2026-12-12', '2026-12-19'], // Saturday itself
+    ['2026-12-20', '2026-12-26'], // past "Sat 19 Dec"
+    ['2026-12-30', '2027-01-02'], // over the new year
+  ];
+  for (const [today, expected] of cases) {
+    assert.equal(exampleDate(today), expected, `server, ${today}`);
+    assert.equal(engine.exampleDate(today), expected, `browser, ${today}`);
+  }
+  // Shown as "Sat 26 Dec"; the year stays in dateIso.
+  const ex = plannerExamples('2026-12-20', []);
+  assert.equal(ex.date, 'Sat 26 Dec');
+  assert.equal(ex.dateIso, '2026-12-26');
+  assert.equal(engine.dateLabel(ex.dateIso, '2026-12-20'), ex.date);
+  // London's day, not the visitor's clock: 00:30 on 1 June in London is still 31 May in UTC.
+  assert.equal(engine.londonToday(new Date('2026-05-31T23:30:00Z')), '2026-06-01');
+});
+
+test('the example occasion is Christmas only while the Christmas banner is live', () => {
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const { plannerExamples } = require('../config/planner-rules');
+  assert.equal(plannerExamples('2026-12-09', ['christmas', 'new-years-eve']).event, 'a Christmas party');
+  assert.equal(plannerExamples('2026-12-26', ['new-years-eve']).event, 'a private party');
+  assert.equal(plannerExamples('2027-03-01', []).event, 'a private party');
+  // The page names the example, so the browser shows the same one.
+  const { seasonState } = require('../site/view');
+  const live = seasonState().banner.map((p: { key: string }) => p.key);
+  const html = renderView('index', { path: '/' });
+  const expected = plannerExamples(require('../config/planner-rules').londonToday(), live);
+  assert.match(html, new RegExp(`data-example-event="${expected.eventKey}"`));
 });

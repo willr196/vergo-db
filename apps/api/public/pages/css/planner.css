@@ -622,11 +622,14 @@ em { font-style: normal; color: var(--vg-accent); }
 .gr-review blockquote p::before { content: "“"; display: block; margin-bottom: 6px; font: 800 48px/0.6 var(--vg-font-display); color: var(--vg-accent); }
 .gr-review figcaption { margin-top: 16px; display: grid; gap: 2px; font-weight: 600; }
 .gr-review figcaption .cs-label { margin: 0; }
+.cs-strip-scale { margin: 10px 0 0; font-family: var(--vg-font-label); font-weight: 600; color: var(--vg-accent); }
+.gr-review-stars { margin: 0 0 10px; letter-spacing: 0.12em; color: var(--vg-accent); }
 .gr-more { display: inline-block; margin-top: 40px; font-weight: 600; }
 /* A recent-work heading that links to its service page: the same as the others until hovered or focused. */
 .cs-strip-link { color: inherit; }
 .cs-strip-link:hover, .cs-strip-link:focus-visible { color: inherit; text-decoration: underline; text-underline-offset: 4px; }
-@media (min-width: 900px) { .gr-reviews-list { grid-template-columns: repeat(3, 1fr); } }
+/* As many columns as reviews, up to three, so two never leave a gap. */
+@media (min-width: 900px) { .gr-reviews-list { grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); } }
 
 /* The closing call. */
 .gr-closing { background: var(--vg-green-deep); text-align: left; }

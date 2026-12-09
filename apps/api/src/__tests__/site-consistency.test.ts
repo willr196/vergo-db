@@ -12,7 +12,7 @@ import { PRICING, SITE_TERMS, formatRate } from '../config/pricing';
 import { renderPublicSource } from '../lib/publicHtml';
 import { renderView, VIEW_ROUTES } from '../site/view';
 import { loadBlog, publishedPosts, renderBlogPage } from '../site/blog';
-import { specialEventCharges } from '../site/content';
+import { depositLine, paymentLine, specialEventCharges } from '../site/content';
 import { SERVICE_PAGES, servicePath } from '../site/servicePages';
 
 function setRequiredEnv() {
@@ -350,6 +350,7 @@ test('every £ amount on a public page comes from config', () => {
     ...money(PRICING.specialEvents.santa),
     ...money(PRICING.specialEvents.facePainting),
     ...money(PRICING.chefFromRate),
+    ...money(PRICING.depositGBP),
     ...money(PRICING.specialEvents.costumeFee),
     ...(SITE_TERMS.workerPayLine.match(/£[\d.,]+/g) || []),
     // Worked from the special-events rates, so they move with them.
@@ -388,7 +389,7 @@ test('rate, guarantee and employment wording matches config exactly', () => {
     const t = text(blocks[0]).replace(/\s+/g, ' ');
     assert.ok(t.includes(`Standard, ${formatRate(PRICING.standardRate)}.`), `${url}: standard rate`);
     if (PRICING.premiumEnabled) assert.ok(t.includes(`Premium, ${formatRate(PRICING.premiumRate)}.`), `${url}: premium rate`);
-    assert.ok(t.includes(SITE_TERMS.paymentTerms) && t.includes(SITE_TERMS.cancellation), `${url}: terms small print`);
+    assert.ok(t.includes(paymentLine()) && t.includes(depositLine()) && t.includes(SITE_TERMS.cancellation), `${url}: terms small print`);
   }
 
   const problems: string[] = [];
@@ -422,7 +423,7 @@ test('every internal link resolves to a page, a file, a redirect or an anchor', 
     for (const a of all(p.root, byTag('a'))) {
       const href = a.attrs.href;
       if (!href || !href.startsWith('/') || href.startsWith('//')) {
-        if (href && href.startsWith('#') && href.length > 1 && href !== '#cookie-settings' && !idsOn(p).has(href.slice(1))) problems.push(`${p.rel}: ${href}`);
+        if (href && href.startsWith('#') && href.length > 1 && !idsOn(p).has(href.slice(1))) problems.push(`${p.rel}: ${href}`);
         continue;
       }
       const [pathPart, hash] = href.split('#');

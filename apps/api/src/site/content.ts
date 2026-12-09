@@ -67,10 +67,24 @@ function formatHour(hour: number): string {
   return `${h}${hour < 12 ? 'am' : 'pm'}`;
 }
 
-/** "Chefs from £24/hr; managers, cleaners and security quoted separately." One sentence. */
+/** "Chefs from £24/hr; managers, cleaners and security quoted per booking." One sentence. */
 export function seniorRolesLine(): string {
   const rest = SITE_TERMS.seniorRolesQuoted;
   return `Chefs from ${wholePounds(PRICING.chefFromRate)}/hr; ${rest.charAt(0).toLowerCase()}${rest.slice(1)}`;
+}
+
+/** "Payment: first booking upfront, then invoices due within 14 days.", from SITE_TERMS.paymentTerms. */
+export function paymentLine(): string {
+  const terms = SITE_TERMS.paymentTerms;
+  return `Payment: ${terms.charAt(0).toLowerCase()}${terms.slice(1)}`;
+}
+
+export function depositLine(): string {
+  return `Deposit: ${wholePounds(PRICING.depositGBP)}, refundable, confirms your booking.`;
+}
+
+export function overrunLine(): string {
+  return `Overruns: billed in ${PRICING.overrunBlockMinutes}-minute blocks at the booked rate.`;
 }
 
 /** "four", for prose; the figure past ten. */
@@ -133,6 +147,13 @@ export function siteTokens(): Record<string, string> {
     NYE_FROM: formatHour(PRICING.newYearsEveFromHour),
     SENIOR_ROLES: seniorRolesLine(),
     PAYMENT_TERMS: SITE_TERMS.paymentTerms,
+    /** "Payment: first booking upfront, then invoices due within 14 days." The rates' line, and /book's. */
+    PAYMENT_LINE: paymentLine(),
+    DEPOSIT: wholePounds(PRICING.depositGBP),
+    /** "Deposit: £50, refundable, confirms your booking." */
+    DEPOSIT_LINE: depositLine(),
+    /** "Overruns: billed in 30-minute blocks at the booked rate." */
+    OVERRUN_LINE: overrunLine(),
     CANCELLATION: SITE_TERMS.cancellation,
     CONFIRMATION_PROMISE: SITE_TERMS.confirmationPromise,
     NO_SHOW_PROMISE: SITE_TERMS.noShowPromise + SITE_TERMS.noShowExtra,

@@ -15,7 +15,7 @@
       <h1>Book staff</h1>
       <p class="lede">We confirm the team in writing before anything is booked or charged.</p>
       <%/* Payment terms: the one config value (SITE_TERMS.paymentTerms, edited in Admin > Site content), as on /hire and the Call Sheet. */%>
-      <p class="book-terms" data-payment-terms>Payment: <%= it.terms.paymentTerms %></p>
+      <p class="book-terms" data-payment-terms><%= it.t.PAYMENT_LINE %></p>
       <p class="book-plan-link">Not sure what you need? <a href="/#plan">Plan it instead <span aria-hidden="true">→</span></a></p>
     </section>
 

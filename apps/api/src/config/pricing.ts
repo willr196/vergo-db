@@ -21,6 +21,8 @@ export const PRICING = {
   minimumChargeHours: 4,
   /** Time past the booked hours is billed in blocks of this many minutes. */
   overrunBlockMinutes: 30,
+  /** The refundable deposit that confirms a booking, in whole pounds. Shown with the rates on /hire. */
+  depositGBP: 50,
   /** Applies to the hours worked after midnight, not to the whole shift. */
   afterMidnightMultiplier: 1.25,
   /**
@@ -113,8 +115,8 @@ export const ON_COSTS = {
 export const SITE_TERMS = {
   premiumDefinition: "2+ years' event experience. Silver service, cocktails, weddings, high-end corporate.",
   /** Follows "Chefs from £24/hr;" wherever it shows (site/content.ts seniorRolesLine). */
-  seniorRolesQuoted: 'Managers, cleaners and security quoted separately.',
-  paymentTerms: 'First booking paid upfront, then 14 days.',
+  seniorRolesQuoted: 'Managers, cleaners and security quoted per booking.',
+  paymentTerms: 'First booking upfront, then invoices due within 14 days.',
   cancellation: 'Free 48h+ before. 10% within 48h, 25% within 24h.',
   // No response deadline (owner's decision, November 2026): we confirm in writing, not by a clock.
   confirmationPromise: 'We check availability and confirm the team in writing before anything is booked.',

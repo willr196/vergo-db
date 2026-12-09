@@ -129,6 +129,9 @@
             <p class="cs-strip-ref" aria-hidden="true"><%= String(i + 1).padStart(2, '0') %></p>
             <h3 class="cs-strip-head"><% if (link) { %><a class="cs-strip-link" href="<%= link %>"><% } %><%= service %><% if (area) { %> <span aria-hidden="true">·</span> <%= area %><% } %><% if (link) { %></a><% } %></h3>
             <p class="cs-strip-line"><%= w.detail %></p>
+<% if (w.scale) { %>
+            <p class="cs-strip-scale"><%= w.scale %></p>
+<% } %>
           </li>
 <% }) %>
         </ol>
@@ -153,9 +156,9 @@
       </div>
     </section>
 
-<%/* Reviews: up to three, homepage picks first, each with its occasion. Hidden with none. */%>
-<% const reviews = it.proof.testimonials.filter(function (t) { return t.showOnHome; })
-     .concat(it.proof.testimonials.filter(function (t) { return !t.showOnHome && t.showOnHire; })).slice(0, 3); %>
+<%/* Reviews: up to three of those ticked "Show on the homepage" in Admin > Site content, each with its occasion.
+     Only those: a review left unticked stays off the homepage. Stars only where the review has them. Hidden with none. */%>
+<% const reviews = it.proof.testimonials.filter(function (t) { return t.showOnHome; }).slice(0, 3); %>
 <% if (reviews.length) { %>
     <section class="gr-section gr-reviews" aria-labelledby="reviews-heading">
       <div class="shell">
@@ -165,9 +168,12 @@
         <p class="cs-label gr-reviews-hint" aria-hidden="true">Swipe for more →</p>
 <% } %>
         <%/* On a phone this list scrolls sideways, so it's a labelled region you can reach with the keyboard. */%>
-        <div class="gr-reviews-list" role="region" aria-label="Client reviews" tabindex="0">
+        <div class="gr-reviews-list" role="region" aria-label="Client reviews" tabindex="0" style="--n: <%= reviews.length %>">
 <% reviews.forEach(function (t) { %>
           <figure class="gr-review">
+<% if (t.stars) { %>
+            <p class="gr-review-stars" role="img" aria-label="Rated <%= t.stars %> out of 5 stars"><%~ '&#9733;'.repeat(t.stars) %></p>
+<% } %>
             <blockquote><p><%= t.quote %></p></blockquote>
             <figcaption><span class="cs-label"><%= t.context %></span> <%= t.name %></figcaption>
           </figure>

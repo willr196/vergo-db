@@ -114,8 +114,8 @@ const baseQuoteShape = {
 
   // "QUICK" for the old short form at /enquire (now /book). It holds the request to a name and a
   // message on top of the usual email-or-phone, since that is all it asks for.
-  // "MESSAGE" for /message: a note to the inbox. Only the message is required;
-  // an email or phone is there if they want a reply.
+  // "MESSAGE" for /message: a note to the inbox. The message and a way of
+  // replying (an email or a phone number) are all it needs.
   source: z.enum(["QUICK", "MESSAGE"]).optional(),
   // What the visitor was looking at when they asked ("Bar staff", "Christmas"),
   // from the page that sent them. A label, never personal data.
@@ -138,7 +138,10 @@ const enquirySchema = z.object({
 
 // The one thing an enquiry can't leave out is a way of replying to it. Checked on
 // the union rather than inside enquirySchema so both branches stay plain objects,
-// which is what z.discriminatedUnion accepts.
+// which is what z.discriminatedUnion accepts. Every form that asks for one says
+// the same words, and so does the 400.
+export const NO_REPLY_MESSAGE = "Add an email or phone number so we can reply.";
+
 /** Days from the first to the last, counting both: 12th to 14th is 3. Null when
  *  either end is missing or not a yyyy-mm-dd date. */
 const MAX_DAYS = 30;
@@ -197,11 +200,11 @@ const quoteRequestSchema = z
         ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["phone"], message: "That phone number doesn't look right" });
       }
     }
-    if (data.intent === "ENQUIRY" && data.source !== "MESSAGE" && !data.email && !data.phone) {
+    if (data.intent === "ENQUIRY" && !data.email && !data.phone) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ["email"],
-        message: "Give us an email address or a phone number so we can reply",
+        message: NO_REPLY_MESSAGE,
       });
     }
   });
@@ -771,9 +774,11 @@ r.post("/", quoteLimiter, async (req, res, next) => {
     
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return res.status(400).json({ 
-        error: "Invalid input", 
-        details: error.issues.map(i => i.message)
+      const details = error.issues.map(i => i.message);
+      return res.status(400).json({
+        // No way of replying is the one problem a visitor fixes, so it is named.
+        error: details.includes(NO_REPLY_MESSAGE) ? NO_REPLY_MESSAGE : "Invalid input",
+        details
       });
     }
     next(error);

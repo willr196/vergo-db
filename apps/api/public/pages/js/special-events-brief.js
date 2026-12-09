@@ -221,7 +221,7 @@
 
       if (!email && !phone) {
         markInvalid('email', 'Email or phone — either will do.');
-        return 'Leave us an email address or a phone number so we can reply.';
+        return 'Add an email or phone number so we can reply.';
       }
       if (email && !looksLikeEmail(email)) {
         markInvalid('email', 'Check this email address.');

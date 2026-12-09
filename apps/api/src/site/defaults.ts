@@ -25,6 +25,8 @@ export interface TestimonialContent {
 export interface RecentWorkContent {
   title: string;
   detail: string;
+  /** One short line under the detail, only when set: "Recurring: 100+ staff hours a week". */
+  scale?: string | null;
 }
 
 export interface PhotoContent {
@@ -74,13 +76,15 @@ export function defaultTestimonials(): TestimonialContent[] {
     url: t.url || null,
     stars: t.stars || null,
     // "featured" was the one review the homepage showed; /hire showed them all.
-    showOnHome: Boolean(t.featured),
+    // A head chef's thanks for one of our staff reads as a reference, not a
+    // client's review, so it stays off the homepage until it has an attribution.
+    showOnHome: typeof t.showOnHome === 'boolean' ? t.showOnHome : Boolean(t.featured),
     showOnHire: true,
   }));
 }
 
 export function defaultRecentWork(): RecentWorkContent[] {
-  return proof.recentWork.map((w) => ({ title: w.title, detail: w.detail }));
+  return proof.recentWork.map((w: { title: string; detail: string; scale?: string }) => ({ title: w.title, detail: w.detail, scale: w.scale || null }));
 }
 
 /** Photos all arrive through the admin. */
@@ -137,7 +141,7 @@ export function defaultPromos(year = 2026): PromoContent[] {
     {
       key: 'new-years-eve',
       navLabel: 'New Year’s Eve',
-      bannerText: 'New Year’s Eve staff: now booking',
+      bannerText: 'New Year’s Eve: ask about availability',
       href: '/special-events/new-years-eve',
       homeHeading: 'New Year’s Eve: teams for the biggest night of the year',
       homeLines: [],

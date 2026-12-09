@@ -73,6 +73,27 @@
     return label;
   }
 
+  /** "2026-12-09": today in London, whatever the visitor's clock is set to. */
+  function londonToday(now) {
+    var d = now || new Date();
+    try {
+      return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+    } catch (e) {
+      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    }
+  }
+
+  /**
+   * The example date in the sentence: the first Saturday at least three days
+   * from today, yyyy-mm-dd. config/planner-rules.ts exampleDate() is the server's copy.
+   */
+  function exampleDate(today) {
+    var d = new Date(today + 'T12:00:00Z');
+    d.setUTCDate(d.getUTCDate() + 3);
+    d.setUTCDate(d.getUTCDate() + ((6 - d.getUTCDay() + 7) % 7));
+    return d.toISOString().slice(0, 10);
+  }
+
   function money(value) {
     var whole = Math.round(value * 100) % 100 === 0;
     return '£' + value.toLocaleString('en-GB', { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2 });
@@ -541,6 +562,8 @@
     summaryText: summaryText,
     whatsappText: whatsappText,
     dateLabel: dateLabel,
+    londonToday: londonToday,
+    exampleDate: exampleDate,
     money: money
   };
 });

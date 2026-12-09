@@ -157,12 +157,24 @@ test('an enquiry is accepted with nothing but a phone number', async () => {
   assert.equal(response.statusCode, 201);
 });
 
-test('an enquiry with no way of replying to it is rejected', async () => {
-  const response = await post(buildApp(), {
-    intent: 'ENQUIRY',
-    message: 'Call me',
-  });
-  assert.equal(response.statusCode, 400);
+test('an enquiry with no way of replying to it is rejected, saying so, from every form', async () => {
+  const bodies = [
+    { intent: 'ENQUIRY', message: 'Call me' },
+    // The Christmas and New Year's Eve briefs
+    { intent: 'ENQUIRY', eventType: "New Year's Eve (Special Events)", location: 'Mayfair, W1', context: "New Year's Eve" },
+    // The homepage planner's Call Sheet
+    { intent: 'ENQUIRY', name: 'Sam', context: 'Call sheet', message: 'My plan' },
+    // /message
+    { intent: 'ENQUIRY', source: 'MESSAGE', message: 'Do you cover Oxford?' },
+    // A blank email and phone are no better than none
+    { intent: 'ENQUIRY', source: 'QUICK', name: 'Sam', message: 'Do you cover Oxford?', email: '', phone: '' },
+  ];
+  for (const body of bodies) {
+    const response = await post(buildApp(), body);
+    assert.equal(response.statusCode, 400, JSON.stringify(body));
+    assert.equal(JSON.parse(response.body).error, 'Add an email or phone number so we can reply.', JSON.stringify(body));
+  }
+  assert.equal(saved.filter((row) => /Oxford|Mayfair|My plan|Call me/.test(row.message || '') && !row.email && !row.phone).length, 0, 'nothing saved');
 });
 
 test('a payload with no intent is still held to the booking rules', async () => {
@@ -439,10 +451,10 @@ test('a quick enquiry refuses a malformed email or phone', async () => {
 });
 
 // ── The message box (/message) ─────────────────────────────────────────────
-// One field to the inbox: the message is all it needs, a way to reply is optional.
+// One field to the inbox, and a way of replying to it.
 
-test('a message needs nothing but the message, and is saved as a website message', async () => {
-  const response = await post(buildApp(), { intent: 'ENQUIRY', source: 'MESSAGE', message: 'Do you cover Oxford?' });
+test('a message needs the message and an email or phone, and is saved as a website message', async () => {
+  const response = await post(buildApp(), { intent: 'ENQUIRY', source: 'MESSAGE', message: 'Do you cover Oxford?', phone: '07700 900123' });
   assert.equal(response.statusCode, 201);
   const row = saved[saved.length - 1];
   assert.equal(row.type, 'GENERAL');
@@ -451,10 +463,10 @@ test('a message needs nothing but the message, and is saved as a website message
   assert.match(row.message, /Do you cover Oxford\?/);
 });
 
-test('a message keeps an optional email or phone, and refuses an empty message or a bad phone', async () => {
+test('a message takes an email or a phone, and refuses an empty message or a bad phone', async () => {
   assert.equal((await post(buildApp(), { intent: 'ENQUIRY', source: 'MESSAGE', message: 'Hi there', email: 'alex@example.com' })).statusCode, 201);
   assert.equal((await post(buildApp(), { intent: 'ENQUIRY', source: 'MESSAGE', message: 'Hi there', phone: '07700 900123' })).statusCode, 201);
-  assert.equal((await post(buildApp(), { intent: 'ENQUIRY', source: 'MESSAGE', message: ' ' })).statusCode, 400);
+  assert.equal((await post(buildApp(), { intent: 'ENQUIRY', source: 'MESSAGE', message: ' ', email: 'alex@example.com' })).statusCode, 400);
   assert.equal((await post(buildApp(), { intent: 'ENQUIRY', source: 'MESSAGE', message: 'Hi there', phone: 'call me' })).statusCode, 400);
 });
 

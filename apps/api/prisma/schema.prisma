@@ -974,6 +974,8 @@ model RecentWork {
   id        String   @id @default(cuid())
   title     String   @db.VarChar(200)
   detail    String   @db.VarChar(500)
+  /// One short line under the detail, only when set: "Recurring: 100+ staff hours a week"
+  scale     String?  @db.VarChar(120)
   order     Int      @default(0)
   published Boolean  @default(true)
   createdAt DateTime @default(now())

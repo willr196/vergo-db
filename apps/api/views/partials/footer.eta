@@ -6,16 +6,16 @@
           <li><a href="/book">Book staff</a></li>
           <li><a href="/message">Message us</a></li>
           <li><a href="/hire">Services and prices</a></li>
+          <li><a href="/birmingham">Birmingham</a></li>
           <li><a href="/about">About</a></li>
           <li><a href="/blog">Blog</a></li>
           <li><a href="/work">Work for us</a></li>
         </ul>
       </nav>
-      <nav class="footer-col footer-col--services" aria-label="Services">
+      <nav class="footer-col footer-col--services" aria-label="Special events">
         <ul class="footer-links">
           <li><a href="/special-events/christmas">Christmas parties</a></li>
           <li><a href="/special-events/new-years-eve">New Year's Eve</a></li>
-          <li><a href="/birmingham">Birmingham</a></li>
         </ul>
       </nav>
       <nav class="footer-col footer-col--legal" aria-label="Legal">
@@ -23,7 +23,7 @@
           <li><a href="/terms">Terms of business</a></li>
           <li><a href="/privacy">Privacy</a></li>
           <li><a href="/legal">Legal</a></li>
-          <li><a href="#cookie-settings" id="vergo-consent-link">Cookie settings</a></li>
+          <li><a href="/privacy#cookies" id="vergo-consent-link">Cookie settings</a></li>
         </ul>
       </nav>
       <div class="footer-col footer-col--contact">

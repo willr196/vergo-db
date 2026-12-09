@@ -275,7 +275,13 @@ router.put(
   }),
 );
 
-const recentWorkBody = z.object({ title: text(200), detail: text(500), published: z.boolean().default(true) });
+const recentWorkBody = z.object({
+  title: text(200),
+  detail: text(500),
+  // Optional, one short line: blank saves as none.
+  scale: z.string().trim().max(120).optional().nullable().transform((v) => v || null),
+  published: z.boolean().default(true),
+});
 
 router.post(
   '/recent-work',

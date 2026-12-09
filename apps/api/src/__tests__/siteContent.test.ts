@@ -190,6 +190,8 @@ test('the season decides the banner, the header item and the homepage section', 
   assert.deepEqual(at('2026-11-01T00:00:00Z'), { banner: 'christmas+new-years-eve', header: 'christmas' });
   assert.deepEqual(at('2026-12-20T23:59:59Z'), { banner: 'christmas+new-years-eve', header: 'christmas' });
   assert.deepEqual(at('2026-12-21T00:00:00Z'), { banner: 'new-years-eve', header: 'new-years-eve' });
+  // Boxing Day: nothing Christmas in the banner, the header or the homepage section.
+  assert.deepEqual(at('2026-12-26T12:00:00Z'), { banner: 'new-years-eve', header: 'new-years-eve' });
   assert.deepEqual(at('2026-12-31T23:59:59Z'), { banner: 'new-years-eve', header: 'new-years-eve' });
   assert.deepEqual(at('2027-01-01T00:00:00Z'), { banner: '', header: '' });
 
@@ -208,6 +210,10 @@ test('the season decides the banner, the header item and the homepage section', 
     // Out of season the header has no season link at all, just the links and Book staff.
     assert.doesNotMatch(header, /href="\/special-events/);
     assert.match(header, /href="\/book">Book staff</);
+    // The event pages stay linked from the footer all year.
+    const footer = renderBlock('footer', {}, { path: '/' });
+    assert.match(footer, /href="\/special-events\/christmas"/);
+    assert.match(footer, /href="\/special-events\/new-years-eve"/);
   } finally {
     (global as any).Date = RealDate;
     Date.now = realNow;

@@ -62,6 +62,7 @@ export function siteConfigScript(): string {
       headlineRateText: headlineRateText(),
       minimumHours: PRICING.minimumChargeHours,
       overrunBlockMinutes: PRICING.overrunBlockMinutes,
+      depositGBP: PRICING.depositGBP,
       afterMidnightMultiplier: PRICING.afterMidnightMultiplier,
       afterMidnightUntilHour: PRICING.afterMidnightUntilHour,
       newYearsEveMultiplier: PRICING.newYearsEveMultiplier,

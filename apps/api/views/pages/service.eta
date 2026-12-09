@@ -14,7 +14,7 @@
      if (r.price === 'standard') return it.t.STANDARD_RATE + '/hr';
      if (r.price === 'premium') return it.t.PREMIUM_RATE + '/hr';
      if (r.price === 'chef') return 'From ' + it.t.CHEF_FROM_RATE + '/hr';
-     return 'Priced per booking';
+     return 'Quoted per booking';
    };
    const roles = s.roles.filter(function (k) { return k !== 'premium' || premiumOn; }).map(function (k) { return it.serviceRoles[k]; });
    const faqs = s.faqs.filter(function (q) { return !q.premiumOnly || premiumOn; }).map(function (q) { return { question: f(q.question), answer: f(q.answer) }; });

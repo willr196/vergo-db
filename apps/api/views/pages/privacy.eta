@@ -53,7 +53,7 @@
         <li><strong>Google Analytics:</strong> tells us how the site is used, only if you accept analytics cookies</li>
         <li><strong>WhatsApp (Meta):</strong> used for booking confirmations and messages, if you contact us or book that way</li>
       </ul>
-      <p>We do not sell personal data, and we do not use advertising cookies. Nothing is set for analytics unless you accept it, and you can change or withdraw that choice at any time using the &ldquo;Cookie settings&rdquo; link in the footer.</p>
+      <p id="cookies">We do not sell personal data, and we do not use advertising cookies. Nothing is set for analytics unless you accept it, and you can change or withdraw that choice at any time using the &ldquo;Cookie settings&rdquo; link in the footer.</p>
 
       <h2>5. How long we keep website data</h2>
       <ul class="check-list">
