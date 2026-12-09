@@ -20,6 +20,10 @@ export const WORK_PHOTOS: Record<string, WorkPhoto> = {
   'trade-show-crew': { width: 1536, height: 1152, smallWidth: 800 },
   'halloween-zombie': { width: 916, height: 1152, smallWidth: 636 },
   'private-party-waiter': { width: 709, height: 946, smallWidth: 600 },
+  'stand-host': { width: 1152, height: 1100, smallWidth: 800 },
+  'corporate-reception': { width: 1130, height: 740, smallWidth: 800 },
+  'halloween-makeup-artist': { width: 1220, height: 1152, smallWidth: 800 },
+  'trade-show-host': { width: 1000, height: 1072, smallWidth: 746 },
 };
 
 export interface WorkPhotoSources {

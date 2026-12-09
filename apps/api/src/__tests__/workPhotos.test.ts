@@ -1,7 +1,8 @@
 /**
  * The photos of our work (site/workPhotos.ts): the sizes the pages give the
  * browser are the files' own, every page that shows one gives it a frame,
- * alt text and a size, and the case studies run in their set order.
+ * alt text and a size, and the case studies run in their set order. /hire
+ * has a strip of three under its hero, /book one banner above the form.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -28,7 +29,7 @@ test('each photo has its four files, at the sizes the pages say, under 300 KB', 
       }
     }
   }
-  // Nothing in the folder that isn't listed (the Halloween makeup photo was taken out).
+  // Nothing in the folder that isn't listed.
   const listed = new Set(Object.keys(WORK_PHOTOS));
   for (const f of fs.readdirSync(DIR)) {
     assert.ok(listed.has(f.replace(/(-800)?\.(webp|jpg)$/, '')), `unlisted ${f}`);
@@ -78,9 +79,47 @@ test('/work shows the trade show crew under its hero', () => {
   assert.ok(html.indexOf('trade-show-crew') < html.indexOf('id="get-heading"'));
 });
 
-test('no Halloween makeup or reaper photo is referenced anywhere public', () => {
-  for (const view of ['index', 'work', 'hire']) {
+test('/hire shows three captioned photos between the hero and "Our staff"', () => {
+  const html = renderView('hire', { path: '/hire' });
+  const strip = html.slice(html.indexOf('class="shell hire-photos"'), html.indexOf('id="roles-heading"'));
+  assert.ok(html.indexOf('<h1>') < html.indexOf('class="shell hire-photos"'));
+  const imgs = images(strip);
+  assert.deepEqual(imgs.map((i) => [i.src, i.alt, i.style]), [
+    ['/images/work/stand-host-800.jpg', 'VERGO host welcoming a visitor to a trade show stand', 'object-position: center 35%'],
+    ['/images/work/corporate-reception-800.jpg', 'Drinks and canapés set out at a corporate reception in London', 'object-position: center 50%'],
+    ['/images/work/halloween-makeup-artist-800.jpg', 'Makeup artist adding zombie makeup to a VERGO scare actor in costume', 'object-position: center 30%'],
+  ]);
+  for (const img of imgs) {
+    assert.equal(img.loading, 'lazy');
+    assert.equal(img.decoding, 'async');
+    assert.ok(Number(img.width) > 0 && Number(img.height) > 0, 'sized');
+  }
+  const captions = [...strip.matchAll(/<figcaption>([^<]*)<\/figcaption>/g)].map((m) => m[1]);
+  assert.deepEqual(captions, ['Front of house, trade show', 'Drinks and canapés, corporate reception', 'Makeup and scare actors, Halloween']);
+  assert.equal((strip.match(/<source type="image\/webp"/g) || []).length, 3);
+});
+
+test('/book shows the trade show host above the form, loaded at once, with no caption', () => {
+  const html = renderView('book', { path: '/book' });
+  const imgs = images(html).filter((i) => (i.src || '').startsWith('/images/work/'));
+  assert.equal(imgs.length, 1);
+  const [img] = imgs;
+  assert.equal(img.src, '/images/work/trade-show-host-800.jpg');
+  assert.equal(img.alt, 'VERGO host talking with a visitor at a trade show stand');
+  assert.equal(img.style, 'object-position: center 30%');
+  assert.equal(img.loading, 'eager');
+  assert.equal(img.fetchpriority, 'high');
+  assert.equal(img.decoding, 'async');
+  const at = html.indexOf('trade-show-host');
+  assert.ok(html.indexOf('class="lede"') < at && at < html.indexOf('class="book-plan-link"'));
+  assert.ok(at < html.indexOf('id="bookForm"'));
+  assert.match(html, /class="work-photo work-photo--banner"/);
+  assert.doesNotMatch(html.slice(at, html.indexOf('</figure>', at)), /figcaption/);
+});
+
+test('the photos stay off the pages that do not show them', () => {
+  for (const view of ['index', 'work']) {
     const html = renderView(view, { path: view === 'index' ? '/' : `/${view}` });
-    assert.doesNotMatch(html, /halloween-(makeup|reaper)/);
+    assert.doesNotMatch(html, /stand-host|corporate-reception|halloween-makeup|trade-show-host|halloween-reaper/);
   }
 });

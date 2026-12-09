@@ -42,6 +42,19 @@
       </div>
     </section>
 
+<% const photos = [
+  { name: 'stand-host', caption: 'Front of house, trade show', alt: 'VERGO host welcoming a visitor to a trade show stand', position: 'center 35%' },
+  { name: 'corporate-reception', caption: 'Drinks and canapés, corporate reception', alt: 'Drinks and canapés set out at a corporate reception in London', position: 'center 50%' },
+  { name: 'halloween-makeup-artist', caption: 'Makeup and scare actors, Halloween', alt: 'Makeup artist adding zombie makeup to a VERGO scare actor in costume', position: 'center 30%' },
+]; %>
+    <div class="shell hire-photos">
+      <ul class="hire-photos-list">
+<% photos.forEach(function (ph) { %>
+        <li><%~ include('/partials/work-photo', { workPhoto: it.workPhoto, name: ph.name, alt: ph.alt, position: ph.position, caption: ph.caption, sizes: '(min-width: 1280px) 380px, (min-width: 641px) 30vw, 80vw' }) %></li>
+<% }) %>
+      </ul>
+    </div>
+
     <section class="section shell" aria-labelledby="roles-heading">
       <h2 id="roles-heading" class="section-label">Our staff</h2>
       <div class="guarantees">
