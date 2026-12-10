@@ -27,6 +27,8 @@
       // directory (groups, search near a postcode) opens from a link on it.
       { href: '/admin-staff-pay',        label: 'Staff', also: ['admin-staff-profile', 'admin-staff'] },
       { href: '/admin-pay-run',          label: 'Pay run' },
+      // Who worked, when and for how long: the board's crew and Ops shifts in one log.
+      { href: '/admin-hours',            label: 'Hours' },
     ] },
     { label: 'Ops', icon: '🧭', tabs: [
       { href: '/ops',                    label: 'VERGO Ops' },

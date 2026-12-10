@@ -52,7 +52,8 @@ Monorepo with three apps:
 - Five sections, each page a tab in one (SECTIONS in public/js/admin-nav.js):
   Inbox (admin-requests, admin-job-applications, admin-quotes, admin-clients),
   Board (/scheduling/, admin-jobs), People (admin = pipeline, admin-staff-pay =
-  the one Staff list, each row opening admin-staff-profile, admin-pay-run;
+  the one Staff list, each row opening admin-staff-profile, admin-pay-run,
+  admin-hours = who worked: board crew + Ops shifts, gaps, log hours onto the board;
   admin-staff is the old directory, off the tabs, linked from Staff),
   Ops (/ops, admin-bookings, admin-sheets = Google Sheets read in, see
   docs/VERGO-OPS.md), Settings (admin-site-content, admin-comms, admin-settings).

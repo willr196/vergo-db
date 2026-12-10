@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hours | VERGO Admin</title>
+  <meta name="theme-color" content="#0a0a0a">
+  <link rel="icon" href="data:,">
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="stylesheet" href="/pages/css/admin-fonts.css">
+  <link rel="stylesheet" href="/pages/css/admin-shared.css">
+  <link rel="stylesheet" href="/pages/css/admin-pay.css">
+</head>
+<body class="as-panel">
+  <a href="#as-content" class="as-skip-link">Skip to main content</a>
+
+  <div class="as-main">
+    <header class="as-topbar">
+      <button id="as-menu-btn" aria-label="Toggle navigation">&#9776;</button>
+      <h1 class="as-topbar-title">People</h1>
+      <div class="as-topbar-right">
+        <button class="btn btn-primary btn-sm" id="log-open">+ Log hours</button>
+      </div>
+    </header>
+
+    <div class="as-content" id="as-content">
+      <div class="pay-week">
+        <div class="form-group">
+          <label class="as-label" for="h-from">From</label>
+          <input class="as-input" type="date" id="h-from">
+        </div>
+        <div class="form-group">
+          <label class="as-label" for="h-to">To</label>
+          <input class="as-input" type="date" id="h-to">
+        </div>
+        <button class="btn btn-ghost btn-sm" data-range="this-week">This week</button>
+        <button class="btn btn-ghost btn-sm" data-range="last-week">Last week</button>
+        <button class="btn btn-ghost btn-sm" data-range="this-month">This month</button>
+        <button class="btn btn-ghost btn-sm" data-range="last-month">Last month</button>
+        <button class="btn btn-ghost btn-sm" data-range="year">This year</button>
+        <div class="form-group">
+          <label class="as-label" for="h-search">Person</label>
+          <input class="as-input" type="search" id="h-search" placeholder="Name">
+        </div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card"><div class="kpi-label">People who worked</div><div class="kpi-value" id="k-people">-</div></div>
+        <div class="kpi-card"><div class="kpi-label">Shifts</div><div class="kpi-value" id="k-shifts">-</div></div>
+        <div class="kpi-card"><div class="kpi-label">Hours</div><div class="kpi-value" id="k-hours">-</div></div>
+        <div class="kpi-card kpi-warning"><div class="kpi-label">Pay</div><div class="kpi-value" id="k-pay">-</div><div class="kpi-sub">Hours &times; each shift's rate, before tax</div></div>
+      </div>
+
+      <!-- Jobs that ran with fewer people logged than they needed -->
+      <section class="pay-section d-none" id="gaps-section" aria-labelledby="gaps-title">
+        <h3 id="gaps-title">Not logged yet</h3>
+        <p class="text-muted fs-sm" style="margin:-4px 0 10px">Board jobs in this range with fewer people on them than they needed. Add who worked, or open the job on the board if it didn't run.</p>
+        <div class="as-table-wrap"><table>
+          <thead><tr><th>Date</th><th>Job</th><th class="num">Logged</th><th></th></tr></thead>
+          <tbody id="gaps-body"></tbody>
+        </table></div>
+      </section>
+
+      <section class="pay-section" aria-labelledby="people-title">
+        <div class="as-table-toolbar" style="padding:0 0 10px">
+          <div class="as-toolbar-left"><h3 id="people-title" style="margin:0">Who worked</h3></div>
+          <div class="as-toolbar-right">
+            <button class="btn btn-ghost btn-sm" data-action="expand">Show every shift</button>
+            <button class="btn btn-ghost btn-sm" data-action="export-csv">&darr; CSV</button>
+          </div>
+        </div>
+        <div id="people-body"><div class="empty-state">Loading…</div></div>
+        <p class="text-muted fs-sm hours-note" style="margin-top:10px">From the Scheduling board (the crew on each job) and Ops shifts. Board shifts pay hours &times; the person's rate; Ops shifts follow Staff pay (minimum hours, paid dates). Mark pay in <a href="/admin-pay-run">Pay run</a>.</p>
+      </section>
+    </div>
+  </div>
+
+  <!-- Log hours: a person onto a board job, or onto a new one for work that isn't on the board -->
+  <div class="modal-backdrop d-none" id="log-modal" role="dialog" aria-modal="true" aria-labelledby="log-title">
+    <div class="modal">
+      <div class="modal-header"><h2 id="log-title">Log hours</h2><button class="modal-close" data-log-close aria-label="Close">&times;</button></div>
+      <div class="modal-body">
+        <div id="log-alert"></div>
+        <div class="pay-form">
+          <div class="form-group"><label class="as-label" for="log-date">Date</label><input class="as-input" type="date" id="log-date"></div>
+          <div class="form-group wide"><label class="as-label" for="log-job">Job</label><select class="as-input" id="log-job"></select></div>
+        </div>
+        <div class="pay-form d-none" id="log-new-job" style="margin-top:12px">
+          <div class="form-group wide"><label class="as-label" for="log-title-in">What it was</label><input class="as-input" id="log-title-in" maxlength="200" placeholder="e.g. Scare acting, Epsom"></div>
+          <div class="form-group"><label class="as-label" for="log-venue">Where</label><input class="as-input" id="log-venue" maxlength="200"></div>
+          <div class="form-group"><label class="as-label" for="log-start">Start</label><input class="as-input" type="time" id="log-start"></div>
+          <div class="form-group"><label class="as-label" for="log-finish">Finish</label><input class="as-input" type="time" id="log-finish"></div>
+          <div class="form-group"><label class="as-label" for="log-charge">Charge to client £/h</label><input class="as-input" type="number" id="log-charge" min="0" step="0.01"></div>
+        </div>
+        <div class="pay-form" style="margin-top:12px">
+          <div class="form-group wide"><label class="as-label" for="log-person">Who worked</label><select class="as-input" id="log-person"></select></div>
+          <div class="form-group"><label class="as-label" for="log-hours">Hours</label><input class="as-input" type="number" id="log-hours" min="0.25" max="24" step="0.25"></div>
+        </div>
+        <p class="text-muted fs-sm hours-note" style="margin-top:10px">Saved on the Scheduling board, the same as adding crew there. Someone new? Add them on the <a href="/scheduling/">board</a> with their rate first.</p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" data-log-close>Close</button>
+        <button class="btn btn-ghost" id="log-save-more">Save and log another</button>
+        <button class="btn btn-primary" id="log-save">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/admin-core.js"></script>
+  <script src="/js/admin-nav.js"></script>
+  <script src="/pages/js/admin-pay-common.js"></script>
+  <script src="/pages/js/admin-hours.js"></script>
+</body>
+</html>

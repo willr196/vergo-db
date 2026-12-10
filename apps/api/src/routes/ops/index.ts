@@ -15,6 +15,7 @@ import series from './series';
 import pay from './pay';
 import sheets from './sheets';
 import appJobs from './appJobs';
+import hours from './hours';
 import { syncOpsAppJobs } from '../../ops/appJobs';
 
 const r = Router();
@@ -40,5 +41,6 @@ r.use(series);
 r.use(pay);
 r.use(sheets);
 r.use(appJobs);
+r.use(hours);
 
 export default r;

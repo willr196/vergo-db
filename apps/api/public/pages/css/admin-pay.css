@@ -88,3 +88,6 @@ button.pay-kpi.is-on { outline: 2px solid var(--as-gold); outline-offset: -2px; 
 
 /* The permanent worker ID (VW-0042). */
 .staff-ref { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.8em; color: #D4AF37; white-space: nowrap; }
+
+/* People > Hours */
+.hours-note a { color: var(--as-gold); }
