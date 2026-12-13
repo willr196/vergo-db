@@ -14,3 +14,5 @@ export { EditProfileScreen } from './EditProfileScreen';
 export { ApplyToJobScreen } from './ApplyToJobScreen';
 export { MyDocumentsScreen } from './MyDocumentsScreen';
 export { WorkerDocumentScreen } from './WorkerDocumentScreen';
+export { TrainingScreen } from './TrainingScreen';
+export { TrainingCourseScreen } from './TrainingCourseScreen';

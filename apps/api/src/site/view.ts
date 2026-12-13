@@ -10,6 +10,7 @@ import { londonToday, plannerConfig, plannerExamples } from '../config/planner-r
 import { workPhoto } from './workPhotos';
 import { SERVICE_PAGES, SERVICE_ROLES, SERVICE_EVIDENCE, servicePageFor, servicePath, serviceLinkForWork } from './servicePages';
 import { OUR_WORK_PATH, THEMED_ROLE, WORK_PAGES, fallbackEvidence, workFor, workPageFor, workPageForEntry, workPagePath } from './workPages';
+import { TRAINING_INDEX, TRAINING_PATH } from '../config/training';
 
 /**
  * Server-rendered public pages (Eta). Templates live in apps/api/views/:
@@ -294,6 +295,7 @@ export function pageData(ctx: PageContext) {
   const tokens = { ...siteTokens(), ...seasonLineTokens() };
   const data: Record<string, unknown> = {
     path: ctx.path,
+    trainingCourse: TRAINING_INDEX.find((c) => c.path === ctx.path) ?? null,
     site: SITE,
     pricing: PRICING,
     terms: SITE_TERMS,
@@ -430,6 +432,9 @@ export const VIEW_ROUTES: ViewRoute[] = [
   { path: '/staff/availability', view: 'staff/availability' },
   { path: '/staff/documents', view: 'staff/documents' },
   { path: '/staff/profile', view: 'staff/profile' },
+  // Staff training: the courses, and each course (config/training.ts) in one template.
+  { path: TRAINING_PATH, view: 'staff/training' },
+  ...TRAINING_INDEX.map((c) => ({ path: c.path, view: 'staff/training-course' })),
   { path: '/staff/login', view: 'staff/login' },
   { path: '/staff/login-link', view: 'staff/login-link' },
   { path: '/staff/forgot-password', view: 'staff/forgot-password' },

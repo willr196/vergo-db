@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Training | VERGO Admin</title>
+  <meta name="theme-color" content="#0a0a0a">
+  <link rel="icon" href="data:,">
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="stylesheet" href="/pages/css/admin-fonts.css">
+  <link rel="stylesheet" href="/pages/css/admin-shared.css">
+  <link rel="stylesheet" href="/pages/css/admin-pay.css">
+  <link rel="stylesheet" href="/pages/css/admin-training.css">
+</head>
+<body class="as-panel">
+  <a href="#as-content" class="as-skip-link">Skip to main content</a>
+
+  <div class="as-main">
+    <header class="as-topbar">
+      <button id="as-menu-btn" aria-label="Toggle navigation">&#9776;</button>
+      <h1 class="as-topbar-title">People</h1>
+    </header>
+
+    <div class="as-content" id="as-content">
+      <div class="kpi-grid">
+        <div class="kpi-card"><div class="kpi-label">Staff</div><div class="kpi-value" id="k-staff">-</div><div class="kpi-sub" id="k-staff-sub"></div></div>
+        <div class="kpi-card"><div class="kpi-label">Passed the first course</div><div class="kpi-value" id="k-first">-</div><div class="kpi-sub" id="k-first-sub">Your first VERGO shift</div></div>
+        <div class="kpi-card"><div class="kpi-label">Courses passed</div><div class="kpi-value" id="k-passes">-</div><div class="kpi-sub" id="k-passes-sub"></div></div>
+        <div class="kpi-card kpi-warning"><div class="kpi-label">Every course passed</div><div class="kpi-value" id="k-all">-</div></div>
+      </div>
+
+      <section class="pay-section" aria-labelledby="courses-title">
+        <h3 id="courses-title">Courses</h3>
+        <p class="text-muted fs-sm" style="margin:-4px 0 10px">Short courses staff take in the staff area (My training) with a quiz to pass. Pick one to see who has it.</p>
+        <div class="tr-admin-courses" id="courses"></div>
+      </section>
+
+      <section class="pay-section" aria-labelledby="people-title">
+        <div class="as-table-toolbar" style="padding:0 0 10px">
+          <div class="as-toolbar-left">
+            <h3 id="people-title" style="margin:0">Who has passed what</h3>
+          </div>
+          <div class="as-toolbar-right">
+            <div class="form-group"><label class="as-label" for="t-search">Person</label><input class="as-input" type="search" id="t-search" placeholder="Name"></div>
+            <div class="form-group"><label class="as-label" for="t-course">Course</label><select class="as-input" id="t-course"><option value="">All courses</option></select></div>
+            <div class="form-group"><label class="as-label" for="t-show">Show</label><select class="as-input" id="t-show">
+              <option value="">Everyone</option>
+              <option value="passed">Passed it</option>
+              <option value="not">Not passed</option>
+            </select></div>
+            <label class="tr-admin-check"><input type="checkbox" id="t-active" checked> Active staff only</label>
+            <button class="btn btn-ghost btn-sm" data-action="export-csv">&darr; CSV</button>
+          </div>
+        </div>
+        <div class="as-table-wrap" id="people-body"><div class="empty-state">Loading…</div></div>
+        <p class="text-muted fs-sm" style="margin-top:10px">✓ passed (hover for the date and score) · ↻ passed an older version of the course · ✗ tried, not passed yet · – not started. Every attempt is kept. Courses and questions live in the code (src/config/training.ts).</p>
+      </section>
+    </div>
+  </div>
+
+  <script src="/js/admin-core.js"></script>
+  <script src="/js/admin-nav.js"></script>
+  <script src="/pages/js/admin-training.js"></script>
+</body>
+</html>

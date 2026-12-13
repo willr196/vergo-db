@@ -354,6 +354,73 @@ export interface ShiftOpsDetails {
 // Worker documents (VERGO Ops)
 // ============================================
 
+// Staff training (apps/api src/config/training.ts, routes/training.ts)
+export type TrainingStatus = 'passed' | 'outdated' | 'failed' | 'new';
+
+export interface TrainingCourseSummary {
+  key: string;
+  title: string;
+  summary: string;
+  minutes: number;
+  forWho: string;
+  startHere: boolean;
+  version: number;
+  lessons: number;
+  questions: number;
+  status: TrainingStatus;
+  passedAt: string | null;
+  passedScore: number | null;
+  attempts: number;
+  lastScore: number | null;
+}
+
+export interface TrainingSummary {
+  courses: TrainingCourseSummary[];
+  passed: number;
+  total: number;
+  next: string | null;
+  passMark: number;
+}
+
+export interface TrainingLesson {
+  title: string;
+  body: string[];
+  points?: string[];
+}
+
+export interface TrainingCourseDetail {
+  course: {
+    key: string;
+    title: string;
+    summary: string;
+    minutes: number;
+    forWho: string;
+    passMark: number;
+    lessons: TrainingLesson[];
+    quiz: Array<{ id: string; q: string; options: string[] }>;
+  };
+  state: { status: TrainingStatus; passedAt: string | null; passedScore: number | null; attempts: number };
+  review: Array<{ id: string; answer: number; why: string }> | null;
+}
+
+export interface TrainingAttemptResult {
+  correct: number;
+  total: number;
+  score: number;
+  passed: boolean;
+  passMark: number;
+  results: Array<{ id: string; correct: boolean; answer?: number; why?: string }>;
+}
+
+export interface TrainingCertificate {
+  name: string;
+  course: string;
+  passedAt: string;
+  score: number;
+  reference: string;
+  current: boolean;
+}
+
 export interface WorkerDocumentsSummary {
   kid: { id: string; version: number; issuedAt: string; acknowledgedAt: string | null } | null;
   agreement: {
@@ -460,6 +527,8 @@ export type RootStackParamList = {
   EditProfile: undefined;
   MyDocuments: undefined;
   WorkerDocument: { documentId: string };
+  Training: undefined;
+  TrainingCourse: { courseKey: string };
 
   // Client
   ClientTabs: NavigatorScreenParams<ClientTabParamList> | undefined;

@@ -1,0 +1,16 @@
+/* People > Training (admin-training.js). Admin palette: admin-shared.css variables. */
+.tr-admin-courses { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
+.tr-admin-course { text-align: left; background: var(--as-card); border: 1px solid var(--as-border); border-radius: 8px; padding: 12px 14px; color: inherit; font: inherit; cursor: pointer; display: grid; gap: 4px; }
+.tr-admin-course:hover, .tr-admin-course[aria-pressed="true"] { border-color: var(--as-gold); }
+.tr-admin-course strong { font-size: 0.95rem; }
+.tr-admin-course .tr-admin-meta { font-size: 0.78rem; color: var(--as-muted); }
+.tr-admin-meter { height: 6px; border-radius: 999px; background: var(--as-border); overflow: hidden; margin-top: 4px; }
+.tr-admin-meter span { display: block; height: 100%; background: var(--as-success); }
+.tr-admin-check { display: inline-flex; align-items: center; gap: 6px; font-size: 0.85rem; white-space: nowrap; }
+.tr-cell { text-align: center; white-space: nowrap; }
+.tr-cell-passed { color: var(--as-success); font-weight: 700; }
+.tr-cell-outdated { color: var(--as-warning); font-weight: 700; }
+.tr-cell-failed { color: var(--as-error); }
+.tr-cell-new { opacity: .35; }
+.tr-admin-table th.tr-cell { font-size: 0.75rem; }
+.tr-admin-name { white-space: nowrap; }

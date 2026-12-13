@@ -20,7 +20,7 @@ import { payDaysAround, type OpsSettings } from '../ops/settings';
 
 const NUMBER_WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
 
-const FREQUENCY: Record<OpsSettings['payFrequency'], string> = {
+export const PAY_FREQUENCY_WORDS: Record<OpsSettings['payFrequency'], string> = {
   weekly: 'weekly',
   fortnightly: 'every two weeks',
   four_weekly: 'every four weeks',
@@ -47,7 +47,7 @@ export function staffTerms(settings: Pick<OpsSettings, 'payFrequency' | 'payDayO
     : null;
   const pay = nextPayDay
     ? `You are paid monthly. Your next pay day is ${shortDate(nextPayDay)}.`
-    : `You are paid ${FREQUENCY[settings.payFrequency]}.`;
+    : `You are paid ${PAY_FREQUENCY_WORDS[settings.payFrequency]}.`;
   return {
     nextPayDay,
     lines: [

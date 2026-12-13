@@ -1,0 +1,33 @@
+<%/* /staff/training: the staff courses (config/training.ts) with where the
+     worker stands on each. A static shell; staff-training.js fills it from
+     /api/v1/user/training, the same API as the app. */%>
+<% layout('/layouts/base', {
+  meta: {
+    "title": "My Training | VERGO Staffing",
+    "description": "Short VERGO training courses for staff.",
+    "ogImage": "/images/og/work.jpg",
+    "robots": "noindex",
+    "canonical": "/staff/training"
+  },
+  styles: ["/pages/css/staff-training.css"],
+  scripts: ["/pages/js/staff-common.js", "/pages/js/staff-training.js"],
+  header: {"focused":"1","back":"/work","label":"← Back to work with us"}
+}) %>
+    <%~ include('/partials/staff-nav', { current: 'training' }) %>
+    <section class="page-hero-plain shell-form">
+      <span class="eyebrow">Staff</span>
+      <h1>My training</h1>
+      <p class="lede">Short courses, a few minutes each. Read the lessons, pass the quiz, and get a certificate.</p>
+    </section>
+
+    <section class="section-tight shell-form" id="trainingList" data-training-list>
+      <div class="form-status" id="trainingStatus" role="status" hidden></div>
+      <div class="tr-summary" id="trainingSummary" hidden>
+        <p class="tr-summary-count"><span id="trPassed">0</span> of <span id="trTotal">0</span> courses passed</p>
+        <div class="tr-bar" role="progressbar" aria-labelledby="trPassedLabel" aria-valuemin="0" id="trBar"><span></span></div>
+        <p class="sr-only" id="trPassedLabel">Courses passed</p>
+      </div>
+      <h2 class="sr-only">Courses</h2>
+      <ul class="tr-courses" id="courseList"><li class="staff-empty">Loading…</li></ul>
+      <p class="staff-card-text tr-foot">Each course needs <span id="trPassMark">most answers right</span> to pass, and you can take it again if you don’t. The office sees which courses you have passed.</p>
+    </section>

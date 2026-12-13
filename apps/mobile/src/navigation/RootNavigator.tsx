@@ -51,6 +51,8 @@ import {
   ApplyToJobScreen,
   MyDocumentsScreen,
   WorkerDocumentScreen,
+  TrainingScreen,
+  TrainingCourseScreen,
 } from '../screens/jobseeker';
 
 // Client Screens
@@ -258,6 +260,8 @@ function JobSeekerStack() {
       <Stack.Screen name="ShiftDetail" component={ShiftDetailScreen} />
       <Stack.Screen name="MyDocuments" component={MyDocumentsScreen} />
       <Stack.Screen name="WorkerDocument" component={WorkerDocumentScreen} />
+      <Stack.Screen name="Training" component={TrainingScreen} />
+      <Stack.Screen name="TrainingCourse" component={TrainingCourseScreen} />
       <Stack.Screen
         name="EditProfile"
         component={EditProfileScreen}
@@ -328,6 +332,8 @@ export function RootNavigator() {
         ShiftDetail: 'shift/:shiftId',
         MyDocuments: 'documents',
         WorkerDocument: 'documents/:documentId',
+        Training: 'training',
+        TrainingCourse: 'training/:courseKey',
         EditProfile: 'profile/edit',
         ClientTabs: {
           screens: {

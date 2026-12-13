@@ -1,0 +1,38 @@
+<%/* /staff/training/<course>: one course (config/training.ts). Lessons one
+     at a time, then the quiz, marked by the server, then the result and the
+     certificate. staff-training.js runs it from /api/v1/user/training/<key>. */%>
+<% const c = it.trainingCourse || { key: '', title: 'Training', summary: '' } %>
+<% layout('/layouts/base', {
+  meta: {
+    "title": c.title + " | VERGO Staffing",
+    "description": c.summary || "A VERGO training course for staff.",
+    "ogImage": "/images/og/work.jpg",
+    "robots": "noindex",
+    "canonical": it.path
+  },
+  styles: ["/pages/css/staff-training.css"],
+  scripts: ["/pages/js/staff-common.js", "/pages/js/staff-training.js"],
+  header: {"focused":"1","back":"/work","label":"← Back to work with us"}
+}) %>
+    <%~ include('/partials/staff-nav', { current: 'training' }) %>
+    <section class="page-hero-plain shell-form tr-hero" data-course="<%= c.key %>">
+      <p class="tr-crumb"><a href="/staff/training">My training</a> <span aria-hidden="true">›</span></p>
+      <h1 id="courseTitle"><%= c.title %></h1>
+      <p class="lede"><%= c.summary %></p>
+      <p class="tr-meta" id="courseMeta"></p>
+    </section>
+
+    <section class="section-tight shell-form" id="course" aria-live="polite">
+      <div class="form-status" id="trainingStatus" role="status" hidden></div>
+      <div class="tr-passed card" id="passedBox" hidden></div>
+      <ol class="tr-steps" id="steps" aria-label="Your progress"></ol>
+      <div id="stage"><p class="staff-empty">Loading…</p></div>
+    </section>
+
+    <section class="shell-form tr-cert-wrap" id="certWrap" hidden>
+      <div class="tr-cert" id="certificate" aria-label="Certificate"></div>
+      <div class="btn-row tr-cert-actions">
+        <button type="button" class="btn btn-primary" data-print>Print or save as PDF</button>
+        <button type="button" class="btn btn-secondary" data-close-cert>Back to the course</button>
+      </div>
+    </section>

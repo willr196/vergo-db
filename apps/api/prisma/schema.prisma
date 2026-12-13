@@ -530,6 +530,7 @@ model User {
   documentRequests   DocumentRequest[]
   historicPayments   HistoricPayment[]
   directHireTracking DirectHireTracking[]
+  trainingResults    TrainingResult[]
 
   @@index([email])
   @@index([userType])
@@ -1938,4 +1939,26 @@ enum SchedLeadStage {
   REPLIED
   WON
   LOST
+}
+
+/// One attempt at a staff training course (config/training.ts): every
+/// attempt is kept, pass or fail. The course's version at the time is
+/// stored, so a pass on an older version shows as "updated, take it again".
+model TrainingResult {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  moduleKey String   @db.VarChar(60)
+  version   Int
+  correct   Int
+  total     Int
+  score     Int
+  passed    Boolean
+  answers   Json
+  /// "website" or "app"
+  via       String   @db.VarChar(10)
+  createdAt DateTime @default(now())
+
+  @@index([userId, moduleKey])
+  @@index([moduleKey, passed])
 }

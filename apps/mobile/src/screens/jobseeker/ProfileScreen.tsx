@@ -20,7 +20,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { colors, spacing, borderRadius, typography } from '../../theme';
 import { Button, Avatar, LoadingScreen } from '../../components';
 import { useAuthStore, selectJobSeeker } from '../../store';
-import { documentsApi } from '../../api';
+import { documentsApi, trainingApi } from '../../api';
 import type { RootStackParamList, JobSeekerTabParamList, AvailabilityStatus } from '../../types';
 
 type Props = CompositeScreenProps<
@@ -40,12 +40,17 @@ export function ProfileScreen({ navigation }: Props) {
   // Employment documents from VERGO: null until loaded, or if they could not be.
   const [documentsToDo, setDocumentsToDo] = useState<number | null>(null);
   const [hasDocuments, setHasDocuments] = useState(false);
+  // Training: courses passed of the total, null until loaded.
+  const [training, setTraining] = useState<{ passed: number; total: number } | null>(null);
 
   useFocusEffect(useCallback(() => {
     let live = true;
     documentsApi.getSummary()
       .then((s) => { if (live) { setDocumentsToDo(s.toDo); setHasDocuments(Boolean(s.kid || s.agreement)); } })
       .catch(() => { if (live) setDocumentsToDo(null); });
+    trainingApi.getSummary()
+      .then((t) => { if (live) setTraining({ passed: t.passed, total: t.total }); })
+      .catch(() => { if (live) setTraining(null); });
     return () => { live = false; };
   }, []));
   
@@ -180,6 +185,20 @@ export function ProfileScreen({ navigation }: Props) {
               </Text>
             </View>
             {(documentsToDo ?? 0) > 0 && <View style={styles.documentsBadge}><Text style={styles.documentsBadgeText}>{documentsToDo}</Text></View>}
+            <Text style={styles.documentsChevron}>›</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.documentsRow, styles.trainingRow]}
+            onPress={() => navigation.navigate('Training')}
+            accessibilityRole="button"
+            accessibilityLabel="My training"
+          >
+            <View style={styles.documentsCopy}>
+              <Text style={styles.documentsTitle}>My training</Text>
+              <Text style={styles.documentsStatus}>
+                {training ? `${training.passed} of ${training.total} courses passed` : 'Short courses with a quiz and a certificate'}
+              </Text>
+            </View>
             <Text style={styles.documentsChevron}>›</Text>
           </TouchableOpacity>
         </View>
@@ -465,6 +484,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
   },
 
+  trainingRow: { marginTop: spacing.sm },
   documentsRow: {
     flexDirection: 'row',
     alignItems: 'center',

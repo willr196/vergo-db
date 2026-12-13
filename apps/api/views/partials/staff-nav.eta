@@ -4,6 +4,7 @@
   { key: 'jobs', href: '/staff/jobs', label: 'Job board' },
   { key: 'shifts', href: '/staff/shifts', label: 'My shifts' },
   { key: 'availability', href: '/staff/availability', label: 'Availability' },
+  { key: 'training', href: '/staff/training', label: 'Training' },
   { key: 'documents', href: '/staff/documents', label: 'Documents' },
   { key: 'applications', href: '/staff/applications', label: 'Applications' },
   { key: 'profile', href: '/staff/profile', label: 'Profile' },

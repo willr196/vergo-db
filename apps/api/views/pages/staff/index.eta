@@ -28,6 +28,12 @@
         <ul class="staff-checklist" id="readinessSteps"></ul>
       </div>
 
+      <div class="card staff-training-card" id="trainingCard" hidden>
+        <h2 class="staff-card-title">Training</h2>
+        <p class="staff-card-text" id="trainingLine"></p>
+        <div class="btn-row" id="trainingActions"></div>
+      </div>
+
       <h2 class="staff-subhead">Waiting for your answer</h2>
       <div id="offers"></div>
 

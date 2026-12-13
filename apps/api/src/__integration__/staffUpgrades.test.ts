@@ -176,7 +176,8 @@ test('timesheet: agree the hours once, or query them; the bell counts what is wa
   const bell = await call('GET', '/api/v1/user/shifts/attention', undefined, cookie);
   assert.equal(bell.statusCode, 200);
   const kinds = bell.body.data.items.map((i: any) => i.kind).sort();
-  assert.deepEqual(kinds, ['offer', 'timesheet']);
+  // New staff are nudged to take the first training course until they pass it.
+  assert.deepEqual(kinds, ['offer', 'timesheet', 'training']);
   assert.match(bell.body.data.items.find((i: any) => i.kind === 'timesheet').text, /2 shifts/);
 
   assert.equal((await call('POST', `/api/v1/user/shifts/${ahead.id}/timesheet`, { agree: true }, cookie)).statusCode, 409, 'not before it happens');
@@ -191,7 +192,7 @@ test('timesheet: agree the hours once, or query them; the bell counts what is wa
   assert.equal(q.timesheetQuery, 'Finished at 00:30');
 
   const after = await call('GET', '/api/v1/user/shifts/attention', undefined, cookie);
-  assert.deepEqual(after.body.data.items.map((i: any) => i.kind), ['offer'], 'nothing left to confirm');
+  assert.deepEqual(after.body.data.items.map((i: any) => i.kind).filter((k: string) => k !== 'training'), ['offer'], 'nothing left to confirm');
 });
 
 test('early pay and swap requests reach the office and change nothing', async () => {

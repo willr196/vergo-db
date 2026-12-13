@@ -301,7 +301,7 @@ r.get('/attention', async (req, res, next) => {
     const dayAfterTomorrow = new Date(startOfToday.getTime() + 2 * 86400000);
     const since = new Date(startOfToday.getTime() - TIMESHEET_DAYS * 86400000);
 
-    const [offers, soon, toConfirm, docs] = await Promise.all([
+    const [offers, soon, toConfirm, docs, firstCourse] = await Promise.all([
       prisma.booking.count({ where: { staffId: userId, status: 'PENDING', eventDate: { gte: startOfToday } } }),
       prisma.booking.findMany({
         where: { staffId: userId, status: 'CONFIRMED', eventDate: { gte: startOfToday, lt: dayAfterTomorrow } },
@@ -317,6 +317,8 @@ r.get('/attention', async (req, res, next) => {
         },
       }),
       prisma.workerDocument.count({ where: { userId, status: 'ISSUED' } }),
+      // The course everyone starts with (config/training.ts): until it's passed, a nudge.
+      prisma.trainingResult.count({ where: { userId, moduleKey: 'first-shift', passed: true } }),
     ]);
 
     const items: Array<{ kind: string; text: string; href: string }> = [];
@@ -326,6 +328,7 @@ r.get('/attention', async (req, res, next) => {
       items.push({ kind: 'soon', text: `${isToday ? 'Today' : 'Tomorrow'}: ${s.role || s.eventName || 'your shift'}${s.shiftStart ? ` at ${s.shiftStart}` : ''}${s.venue ? `, ${s.venue}` : ''}`, href: '/staff/shifts' });
     }
     if (toConfirm) items.push({ kind: 'timesheet', text: toConfirm === 1 ? 'Check the hours for a shift you worked' : `Check the hours for ${toConfirm} shifts you worked`, href: '/staff/shifts#worked' });
+    if (!firstCourse) items.push({ kind: 'training', text: 'Take the short course “Your first VERGO shift”', href: '/staff/training/first-shift' });
     if (docs) items.push({ kind: 'document', text: docs === 1 ? 'A document is waiting for you to read and agree' : `${docs} documents are waiting for you to read and agree`, href: '/staff/documents' });
 
     res.json({ ok: true, data: { count: items.length, items } });

@@ -37,6 +37,7 @@ import mobileJobs from './routes/mobileJobs';
 import mobileJobApplications from './routes/mobileJobApplications';
 import mobileShifts from './routes/mobileShifts';
 import staffReadiness from './routes/staffReadiness';
+import staffTraining from './routes/training';
 import mobileDocuments from './routes/mobileDocuments';
 import mobileClient from './routes/mobileClient';
 import mobileMarketplace from './routes/mobileMarketplace';
@@ -577,6 +578,7 @@ app.get([
   '/admin-staff-profile',
   '/admin-pay-run',
   '/admin-hours',
+  '/admin-training',
   '/admin-clients',
   '/admin-jobs',
   '/admin-job-applications',
@@ -595,6 +597,7 @@ app.get([
     '/admin-staff-profile': 'admin-staff-profile.html',
     '/admin-pay-run': 'admin-pay-run.html',
     '/admin-hours': 'admin-hours.html',
+    '/admin-training': 'admin-training.html',
     '/admin-clients': 'admin-clients.html',
     '/admin-jobs': 'admin-jobs.html',
     '/admin-job-applications': 'admin-job-applications.html',
@@ -649,6 +652,7 @@ app.get(['/admin-analytics', '/admin-marketplace'], (_req, res) => res.redirect(
 app.use('/api/v1/user/shifts', mobileShifts);
 app.use('/api/v1/user/documents', mobileDocuments);
 app.use('/api/v1/user/readiness', staffReadiness);
+app.use('/api/v1/user/training', staffTraining);
 app.use('/api/v1/user', userAuth);
 
 // Applications API
@@ -685,6 +689,7 @@ app.use('/api/v1/mobile/jobs', mobileJobs);
 app.use('/api/v1/mobile/job-applications', mobileJobApplications);
 app.use('/api/v1/mobile/shifts', mobileShifts);
 app.use('/api/v1/mobile/documents', mobileDocuments);
+app.use('/api/v1/mobile/training', staffTraining);
 app.use('/api/v1/client/mobile', mobileClient);
 app.use('/api/v1/client/mobile', mobileMarketplace);
 

@@ -29,6 +29,8 @@
       { href: '/admin-pay-run',          label: 'Pay run' },
       // Who worked, when and for how long: the board's crew and Ops shifts in one log.
       { href: '/admin-hours',            label: 'Hours' },
+      // Staff courses (My training in the staff area): who has passed what.
+      { href: '/admin-training',         label: 'Training' },
     ] },
     { label: 'Ops', icon: '🧭', tabs: [
       { href: '/ops',                    label: 'VERGO Ops' },

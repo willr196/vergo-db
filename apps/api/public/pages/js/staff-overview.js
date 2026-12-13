@@ -50,6 +50,22 @@
   // reload so every card on the page agrees.
   S.onShiftChange = function () { window.setTimeout(function () { window.location.reload(); }, 1800); };
 
+  // Training: how many courses passed, and the next one to take.
+  S.request('GET', '/api/v1/user/training')
+    .then(function (r) {
+      var d = r.status === 200 && r.body.data;
+      if (!d || !d.total) return;
+      var next = d.courses.filter(function (c) { return c.key === d.next; })[0];
+      document.getElementById('trainingLine').textContent = d.passed === d.total
+        ? 'You have passed all ' + d.total + ' courses. Well done.'
+        : d.passed + ' of ' + d.total + ' courses passed. Next: ' + next.title + ', about ' + next.minutes + ' minutes.';
+      document.getElementById('trainingActions').innerHTML = (next
+        ? '<a class="btn btn-primary" href="/staff/training/' + S.esc(next.key) + '">' + (next.status === 'new' ? 'Start' : 'Take it again') + '</a>'
+        : '') + '<a class="btn btn-secondary" href="/staff/training">All courses</a>';
+      document.getElementById('trainingCard').hidden = false;
+    })
+    .catch(function () {});
+
   S.request('GET', '/api/v1/user/readiness')
     .then(function (r) { if (r.status === 200) renderReadiness(r.body.data); })
     .catch(function () {});
