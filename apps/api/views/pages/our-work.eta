@@ -88,4 +88,12 @@
     </div>
 <% } %>
 
+    <div class="<%= work.length ? '' : 'on-paper ' %>svc-paper ow-how">
+      <section class="shell svc-read" aria-labelledby="ow-how">
+        <h2 id="ow-how" class="svc-h2">How we work, whatever the job</h2>
+<%~ include('/partials/how-we-work', { terms: it.terms, employment: 'line' }) %>
+        <p class="svc-more"><a href="/hire#rate">Rates and terms</a></p>
+      </section>
+    </div>
+
     <%~ it.blocks["cta"]({ "heading": "Got a date?", "button": "Plan your event", "href": "/#plan" }) %>

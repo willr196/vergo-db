@@ -1,0 +1,14 @@
+<%/*
+  How we work: the promises every booking comes with, worded from config
+  (it.terms). The service pages and the Our work pages.
+  it: terms, employment ('line' for pages that sell chefs or cooks, else 'short')
+*/%>
+          <ul class="check-list svc-checks">
+            <li><%= it.employment === 'line' ? it.terms.employmentLine : it.terms.employmentShort %></li>
+            <li><%= it.terms.rosterLine %></li>
+            <li>Your dress code, not ours</li>
+            <li>Employers’ liability and public liability insurance in place</li>
+            <li>Right to work checked</li>
+            <li><%= it.terms.noShowPromise + it.terms.noShowExtra %></li>
+            <li><%= it.terms.favouritesPromise %></li>
+          </ul>

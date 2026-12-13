@@ -1,0 +1,13 @@
+<%/*
+  What every price on a page comes with: the minimum, the overrun, and the
+  rate card's terms (view.ts rateTerms), worded from config. Under a list of
+  priced roles: the service pages and the Our work pages.
+  it: t, rateTerms
+*/%>
+      <p class="svc-timing">Each person is charged for at least <%= it.t.MIN_HOURS_WORD %> hours. If the night runs over, the extra time is billed in <%= it.t.OVERRUN_MINUTES %>-minute blocks.</p>
+      <ul class="svc-terms">
+<% it.rateTerms.forEach(function (item) { %>
+        <li><%= item %></li>
+<% }) %>
+      </ul>
+      <p class="svc-more"><a href="/hire#rate">All rates and terms</a></p>

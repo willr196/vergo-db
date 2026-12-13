@@ -125,9 +125,17 @@
             </li>
 <% }) %>
           </ul>
+          <div class="ow-terms">
+<%~ include('/partials/price-terms', { t: it.t, rateTerms: it.rateTerms }) %>
+          </div>
 <% if (hire.length) { %>
-          <p class="svc-more">Prices, terms and questions: <% hire.forEach(function (h, i) { %><%= i === 0 ? '' : (i === hire.length - 1 ? ' and ' : ', ') %><a href="<%= h.href %>"><%= h.crumb.toLowerCase() %></a><% }) %>.</p>
+          <p class="svc-more">More on booking, with questions answered: <% hire.forEach(function (h, i) { %><%= i === 0 ? '' : (i === hire.length - 1 ? ' and ' : ', ') %><a href="<%= h.href %>"><%= h.crumb.toLowerCase() %></a><% }) %>.</p>
 <% } %>
+        </section>
+
+        <section class="svc-block" aria-labelledby="ow-how">
+          <h2 id="ow-how" class="svc-h2">How we work</h2>
+<%~ include('/partials/how-we-work', { terms: it.terms, employment: w.employment }) %>
         </section>
 
         <p class="svc-related">More of our work: <% others.forEach(function (o, i) { %><%= i === 0 ? '' : (i === others.length - 1 ? ' and ' : ', ') %><a href="<%= o.href %>"><%= o.crumb.toLowerCase() %></a><% }) %>.</p>

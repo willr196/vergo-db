@@ -55,6 +55,8 @@ export interface WorkPage {
   hire: string[];
   /** The planner, pre-filled (planner.js stateFromQuery). */
   plannerQuery: string;
+  /** Which approved employment line the page carries (SITE_TERMS): the long one where it sells chefs or cooks. */
+  employment: 'short' | 'line';
   /** Facts or photos waiting on the owner. HTML comments only. */
   confirm?: string[];
 }
@@ -97,6 +99,7 @@ export const WORK_PAGES: WorkPage[] = [
     evidence: { heading: 'Halloween, London', text: 'Scare actors in costume and special-effects makeup for Halloween events in London.' },
     hire: ['bar-staff', 'waiting-staff'],
     plannerQuery: 'need=performers',
+    employment: 'short',
     confirm: [
       'Who does the makeup: one of our team, or an artist we book in? The page says only that the scare actors wore special-effects makeup.',
       'A photo from a Christmas or New Year event would sit well next to the Halloween ones.',
@@ -130,6 +133,7 @@ export const WORK_PAGES: WorkPage[] = [
     evidence: 'bar',
     hire: ['bar-staff'],
     plannerQuery: 'need=bar',
+    employment: 'short',
     confirm: ['No photo of our bar staff at work yet. Send one and it goes at the top of this page and on its card.'],
   },
   {
@@ -167,6 +171,7 @@ export const WORK_PAGES: WorkPage[] = [
     evidence: 'waiting',
     hire: ['waiting-staff', 'corporate-events'],
     plannerQuery: 'need=waiting',
+    employment: 'short',
   },
   {
     slug: 'kitchen-work',
@@ -196,6 +201,7 @@ export const WORK_PAGES: WorkPage[] = [
     evidence: 'studioKitchen',
     hire: ['kitchen-porters', 'production-catering'],
     plannerQuery: 'need=kitchen',
+    employment: 'line',
     confirm: ['No photo of our kitchen staff at work yet. Send one and it goes at the top of this page and on its card.'],
   },
 ];

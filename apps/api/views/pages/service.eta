@@ -90,13 +90,7 @@
         </li>
 <% }) %>
       </ul>
-      <p class="svc-timing">Each person is charged for at least <%= it.t.MIN_HOURS_WORD %> hours. If the night runs over, the extra time is billed in <%= it.t.OVERRUN_MINUTES %>-minute blocks.</p>
-      <ul class="svc-terms">
-<% it.rateTerms.forEach(function (item) { %>
-        <li><%= item %></li>
-<% }) %>
-      </ul>
-      <p class="svc-more"><a href="/hire#rate">All rates and terms</a></p>
+<%~ include('/partials/price-terms', { t: it.t, rateTerms: it.rateTerms }) %>
     </section>
 
     <div class="on-paper svc-paper">
@@ -112,15 +106,7 @@
 
         <section class="svc-block" aria-labelledby="svc-how">
           <h2 id="svc-how" class="svc-h2">How we work</h2>
-          <ul class="check-list svc-checks">
-            <li><%= s.employment === 'line' ? it.terms.employmentLine : it.terms.employmentShort %></li>
-            <li><%= it.terms.rosterLine %></li>
-            <li>Your dress code, not ours</li>
-            <li>Employers’ liability and public liability insurance in place</li>
-            <li>Right to work checked</li>
-            <li><%= it.terms.noShowPromise + it.terms.noShowExtra %></li>
-            <li><%= it.terms.favouritesPromise %></li>
-          </ul>
+<%~ include('/partials/how-we-work', { terms: it.terms, employment: s.employment }) %>
         </section>
 
 <% if (evidence) { %>
