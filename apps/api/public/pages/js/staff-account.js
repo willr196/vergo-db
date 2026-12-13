@@ -122,7 +122,7 @@
   function fill(p) {
     profile = p;
     if (!p.profileImage) setup = true;
-    heading.textContent = setup ? 'Set up your profile' : 'Your profile';
+    heading.textContent = setup ? 'Set up your profile' : 'My profile';
     document.getElementById('profileSave').textContent = setup ? 'Save and finish' : 'Save my details';
     lede.textContent = setup
       ? 'We have filled this in from your application. Add your photo, check the rest, then save.'

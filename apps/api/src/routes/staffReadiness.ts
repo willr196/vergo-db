@@ -13,6 +13,9 @@ import { prisma } from '../prisma';
 import { requireUser } from '../middleware/userAuth';
 import { loadWorker } from '../ops/service';
 import { workerPackState } from './documentLinks';
+import { loadOpsSettings } from '../ops/settings';
+import { londonDateKey } from '../ops/time';
+import { staffTerms } from '../config/staffTerms';
 
 const r = Router();
 
@@ -33,9 +36,10 @@ r.get('/', requireUser, async (req, res, next) => {
       // A login without a staff record: nothing to be ready for yet.
       return res.json({ ok: true, data: { isStaff: false, ready: false, steps: [] } });
     }
-    const [user, pack] = await Promise.all([
+    const [user, pack, settings] = await Promise.all([
       prisma.user.findUnique({ where: { id: userId }, select: { staffAvatar: true } }),
       workerPackState(userId),
+      loadOpsSettings(),
     ]);
 
     const steps: Step[] = [];
@@ -93,6 +97,8 @@ r.get('/', requireUser, async (req, res, next) => {
         ready: worker.readiness.ready && !!user?.staffAvatar,
         active: worker.activeStatus === 'ACTIVE',
         steps,
+        // "Your pay and terms": a summary from config and Ops > Settings (config/staffTerms.ts).
+        terms: staffTerms(settings, londonDateKey(new Date())),
       },
     });
   } catch (error) {

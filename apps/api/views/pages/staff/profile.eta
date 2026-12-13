@@ -3,7 +3,7 @@
      and fills it from /api/v1/user/profile, or sends them to /staff/login. */%>
 <% layout('/layouts/base', {
   meta: {
-    "title": "Your Profile | VERGO Staffing",
+    "title": "My Profile | VERGO Staffing",
     "description": "Your VERGO staff profile.",
     "ogImage": "/images/og/work.jpg",
     "robots": "noindex",
@@ -15,7 +15,7 @@
     <%~ include('/partials/staff-nav', { current: 'profile' }) %>
     <section class="page-hero-plain shell-form">
       <span class="eyebrow">Staff</span>
-      <h1 id="accountHeading">Your profile</h1>
+      <h1 id="accountHeading">My profile</h1>
       <p class="lede" id="accountLede">Loading your details…</p>
     </section>
 

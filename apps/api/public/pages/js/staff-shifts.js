@@ -1,6 +1,6 @@
 /**
  * /staff/shifts: what is coming up (offers to accept or decline, confirmed
- * shifts) and the jobs already worked. The same shifts API as the app, on the
+ * shifts) and the shifts already worked. The same shifts API as the app, on the
  * website session: /api/v1/user/shifts.
  */
 (function () {

@@ -14,7 +14,7 @@
     <%~ include('/partials/staff-nav', { current: 'applications' }) %>
     <section class="page-hero-plain shell-form">
       <span class="eyebrow">Staff</span>
-      <h1>Applications</h1>
+      <h1>My applications</h1>
       <p class="lede">The jobs you have applied for and where each one stands.</p>
     </section>
 

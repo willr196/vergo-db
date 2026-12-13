@@ -33,6 +33,17 @@
     }).join('');
     box.dataset.ready = data.ready ? 'yes' : 'no';
     box.hidden = false;
+    renderTerms(data.terms);
+  }
+
+  /** Your pay and terms: lines the server builds from config and Ops > Settings. */
+  function renderTerms(terms) {
+    if (!terms || !terms.lines || !terms.lines.length) return;
+    document.getElementById('termsList').innerHTML = terms.lines.map(function (l) {
+      return '<li data-key="' + S.esc(l.key) + '">' + S.esc(l.text) + '</li>';
+    }).join('');
+    document.getElementById('termsHeading').hidden = false;
+    document.getElementById('terms').hidden = false;
   }
 
   // After accepting, declining or giving up a shift, show the message, then
