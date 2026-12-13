@@ -1640,6 +1640,12 @@ fieldset { border: none; padding: 0; margin: 0 0 18px; }
 .staff-table th { color: var(--text-muted); font-weight: 600; font-size: 0.8rem; }
 .staff-table .num { text-align: right; font-variant-numeric: tabular-nums; }
 
+/* Staff area: "are you sure?" (VergoStaff.ask in staff-common.js). */
+.staff-dialog { max-width: min(420px, calc(100vw - 32px)); padding: 22px; border: 1px solid var(--hairline-strong); border-radius: var(--radius); background: var(--surface); color: var(--text); }
+.staff-dialog::backdrop { background: color-mix(in srgb, var(--vg-green-deep, var(--vg-ink)) 70%, transparent); }
+.staff-dialog p { margin: 0 0 18px; }
+.staff-dialog .btn-row { justify-content: flex-end; }
+
 /* Staff area on phones: the tabs become a bar along the bottom of the screen,
    in thumb reach, and scroll sideways when there are more than fit. */
 @media (max-width: 640px) {

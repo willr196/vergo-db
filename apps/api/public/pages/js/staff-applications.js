@@ -38,23 +38,25 @@
     if (!button) return;
     var id = button.getAttribute('data-withdraw');
     var app = apps.filter(function (a) { return a.id === id; })[0];
-    if (!window.confirm('Withdraw your application for ' + ((app && app.job && app.job.title) || 'this job') + '? You cannot apply for it again.')) return;
-    button.disabled = true;
-    S.request('POST', '/api/v1/job-applications/' + encodeURIComponent(id) + '/withdraw')
-      .then(function (r) {
-        if (r.status === 200) {
-          if (app) app.status = 'WITHDRAWN';
-          S.show('applicationsStatus', 'Application withdrawn.', 'success');
-          render();
-        } else {
-          S.show('applicationsStatus', r.body.error || 'That did not work. Try again.', 'error');
+    S.ask('Withdraw your application for ' + ((app && app.job && app.job.title) || 'this job') + '? You cannot apply for it again.', 'Withdraw', 'Keep it').then(function (yes) {
+      if (!yes) return;
+      button.disabled = true;
+      return S.request('POST', '/api/v1/job-applications/' + encodeURIComponent(id) + '/withdraw')
+        .then(function (r) {
+          if (r.status === 200) {
+            if (app) app.status = 'WITHDRAWN';
+            S.show('applicationsStatus', 'Application withdrawn.', 'success');
+            render();
+          } else {
+            S.show('applicationsStatus', r.body.error || 'That did not work. Try again.', 'error');
+            button.disabled = false;
+          }
+        })
+        .catch(function (err) {
+          if (err && err.message === 'signed-out') return;
+          S.show('applicationsStatus', 'Could not reach VERGO. Try again.', 'error');
           button.disabled = false;
-        }
-      })
-      .catch(function (err) {
-        if (err && err.message === 'signed-out') return;
-        S.show('applicationsStatus', 'Could not reach VERGO. Try again.', 'error');
-        button.disabled = false;
-      });
+        });
+    });
   });
 })();

@@ -79,7 +79,16 @@ r.get('/dashboard', handle(async (_req, res) => {
   const month = monthRange(today);
   const horizon = addDays(today, 14);
 
-  const [workers, monthBookings, upcomingOps, standaloneMonth, upcomingAssignments, awaitingTimesheets, awaitingInvoice, invoicedOps, invoicedStandalone, settings, templates, awr] = await Promise.all([
+  // Everything at once: the terms positions and the commercial review used to
+  // wait for this batch, though they need only the settings and each other.
+  const settingsLoad = loadOpsSettings();
+  const termsLoad = prisma.client.findMany({
+    where: { clientType: { not: 'PRIVATE_CONSUMER' }, OR: [{ status: 'APPROVED' }, { opsBookings: { some: {} } }, { clientDocuments: { some: {} } }] },
+    select: { id: true },
+  }).then(async (businessClients) => [...(await clientTermsPositions(businessClients.map((c) => c.id))).values()]);
+  const commercialLoad = settingsLoad.then((s) => loadCommercialReview(s.clientCommercialTerms));
+
+  const [workers, monthBookings, upcomingOps, standaloneMonth, upcomingAssignments, awaitingTimesheets, awaitingInvoice, invoicedOps, invoicedStandalone, settings, templates, awr, termsPositions, commercial] = await Promise.all([
     loadWorkers(),
     loadOpsBookings({ eventDate: { gte: dateOnly(month.start), lte: dateOnly(month.end) }, status: { not: 'CANCELLED' } }),
     loadOpsBookings({ eventDate: { gte: dateOnly(today) }, status: { notIn: ['CANCELLED', 'COMPLETED', 'INVOICED', 'PAID'] } }),
@@ -97,9 +106,11 @@ r.get('/dashboard', handle(async (_req, res) => {
     prisma.booking.findMany({ where: { status: 'COMPLETED', invoicedAt: null }, select: { id: true, totalEstimated: true, opsBookingId: true } }),
     prisma.opsBooking.findMany({ where: { status: 'INVOICED', paidAt: null }, include: { assignments: { include: assignmentInclude }, costs: true } }),
     prisma.booking.findMany({ where: { opsBookingId: null, invoicedAt: { not: null }, clientPaidAt: null }, select: { totalEstimated: true } }),
-    loadOpsSettings(),
+    settingsLoad,
     prisma.documentTemplate.findMany({ where: { retiredAt: null }, select: { type: true, body: true, version: true } }),
     awrRows(today),
+    termsLoad,
+    commercialLoad,
   ]);
 
   const active = workers.filter((w) => w.activeStatus === 'ACTIVE');
@@ -135,13 +146,7 @@ r.get('/dashboard', handle(async (_req, res) => {
 
   const awrWarn = awr.filter((a) => a.level !== 'none');
 
-  // Documents & Terms counts. Business clients only: private consumers never get the B2B Terms.
-  const businessClients = await prisma.client.findMany({
-    where: { clientType: { not: 'PRIVATE_CONSUMER' }, OR: [{ status: 'APPROVED' }, { opsBookings: { some: {} } }, { clientDocuments: { some: {} } }] },
-    select: { id: true },
-  });
-  const termsPositions = [...(await clientTermsPositions(businessClients.map((c) => c.id))).values()];
-  const commercial = await loadCommercialReview(settings.clientCommercialTerms);
+  // Documents & Terms counts (termsPositions above): business clients only, private consumers never get the B2B Terms.
   if (!commercial.reviewed) alerts.push({ level: 'warning', message: `${OWNER_REVIEW_LABEL}: transfer fee, extended hire, payment and cancellation defaults. Terms of Business cannot be issued until confirmed.`, link: '#/settings' });
   if (settings.payFrequency !== 'monthly') alerts.push({ level: 'info', message: `Pay frequency in Settings is ${settings.payFrequency.replace('_', '-')}, but the KID and employment agreement say workers are paid monthly. Check which is right.`, link: '#/settings' });
 

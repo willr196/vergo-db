@@ -76,15 +76,33 @@
     return url.indexOf('/api/') === 0 || url.indexOf(window.location.origin + '/api/') === 0;
   }
 
+  // The server logs an admin out after 30 minutes without a request
+  // (middleware/adminAuth.ts). Each API answer is noted here, for the warning
+  // in admin-nav.js, and a 401 means the session has gone: rather than every
+  // button failing with "Unauthorized", go to the login page, which brings
+  // them back to this page.
+  AdminCore.lastServerContact = Date.now();
+  var _leaving = false;
+  function noteApiAnswer(input, response) {
+    var url = typeof input === 'string' ? input : (input && input.url) || '';
+    if (response.status === 401 && !/\/api\/v1\/auth\//.test(url) && !_leaving) {
+      _leaving = true;
+      var here = window.location.pathname + window.location.search + window.location.hash;
+      window.location.assign('/login?timeout=idle&redirect=' + encodeURIComponent(here));
+    } else if (response.status !== 401) {
+      AdminCore.lastServerContact = Date.now();
+    }
+    return response;
+  }
+
   // Transparently attaches the CSRF token to every mutating same-origin API call,
   // including raw fetch() calls in page scripts that don't go through fetchJSON below.
   window.fetch = async function (input, init) {
     init = init || {};
     var method = (init.method || 'GET').toUpperCase();
 
-    if (!MUTATING_METHODS[method] || !isSameOriginApiRequest(input)) {
-      return _nativeFetch(input, init);
-    }
+    if (!isSameOriginApiRequest(input)) return _nativeFetch(input, init);
+    if (!MUTATING_METHODS[method]) return noteApiAnswer(input, await _nativeFetch(input, init));
 
     if (!_csrfToken) await fetchCsrfToken();
     init.headers = Object.assign({}, init.headers, _csrfToken ? { 'x-csrf-token': _csrfToken } : {});
@@ -100,12 +118,12 @@
         if (_csrfToken) {
           init.headers = Object.assign({}, init.headers, { 'x-csrf-token': _csrfToken });
           init._csrfRetried = true;
-          return _nativeFetch(input, init);
+          return noteApiAnswer(input, await _nativeFetch(input, init));
         }
       }
     }
 
-    return response;
+    return noteApiAnswer(input, response);
   };
 
   // ── Fetch helper ──────────────────────────────────────────────────────

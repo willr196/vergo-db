@@ -130,17 +130,19 @@ async function recentPeriodEarnings(userIds: string[], frequency: PayFrequency, 
 async function workerContext(userIds: string[]): Promise<WorkerContext> {
   const now = new Date();
   const today = londonDateKey(now);
-  const [versions, settings, spans] = await Promise.all([
+  // The earnings query needs only the pay frequency, so it starts as soon as the settings are in.
+  const settingsLoad = loadOpsSettings();
+  const [versions, settings, spans, periodEarnings] = await Promise.all([
     versionInfo(),
-    loadOpsSettings(),
+    settingsLoad,
     prisma.booking.groupBy({
       by: ['staffId'],
       where: { staffId: { in: userIds }, status: { in: ['CONFIRMED', 'COMPLETED'] } },
       _min: { eventDate: true },
       _max: { eventDate: true },
     }),
+    settingsLoad.then((st) => recentPeriodEarnings(userIds, st.payFrequency, today)),
   ]);
-  const periodEarnings = await recentPeriodEarnings(userIds, settings.payFrequency, today);
   const firstLast = new Map(spans.map((s) => [s.staffId, { first: s._min.eventDate, last: s._max.eventDate }]));
   return { versions, settings, today, now, firstLast, periodEarnings };
 }

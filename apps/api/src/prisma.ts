@@ -9,14 +9,23 @@ import { COUNT_DB_QUERIES, countQuery } from './lib/dbQueryCount'
  * from the URL's sslmode, with the certificate checked, as for the session
  * store.
  *
- * The pool is set to what Prisma 6 did, because node-postgres would otherwise
- * wait forever for a connection (site/store.ts relies on a dead database
- * failing within seconds), drop idle connections after 10 seconds, and open up
- * to 10 per machine.
+ * Timeouts are what Prisma 6 did, because node-postgres would otherwise wait
+ * forever for a connection (site/store.ts relies on a dead database failing
+ * within seconds) and drop idle connections after 10 seconds.
+ *
+ * The pool size is not Prisma 6's (CPUs x 2 + 1). On Fly's shared-cpu-1x that
+ * is 3, and the admin's busier answers run 10 or more queries side by side
+ * (the Ops dashboard, Staff, a worker's profile): with 3 connections they
+ * queued, each round trip to Neon about 15-20ms. 10 per machine, two machines,
+ * is well inside Neon's connection limit. DB_POOL_MAX overrides it.
  */
+const POOL_MAX = Number(process.env.DB_POOL_MAX) > 0
+  ? Number(process.env.DB_POOL_MAX)
+  : Math.max(10, os.availableParallelism() * 2 + 1)
+
 const adapter = new PrismaPg({
   connectionString: process.env.DATABASE_URL,
-  max: os.availableParallelism() * 2 + 1, // Prisma 6's connection_limit
+  max: POOL_MAX,
   connectionTimeoutMillis: 5_000, // Prisma 6's connect_timeout
   idleTimeoutMillis: 300_000, // Prisma 6's max_idle_connection_lifetime
 })

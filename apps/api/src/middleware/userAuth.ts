@@ -1,3 +1,4 @@
+import { activityToWrite } from './sessionActivity';
 import { Request, Response, NextFunction } from 'express';
 
 const USER_IDLE_TIMEOUT = 2 * 60 * 60 * 1000; // 2 hours
@@ -61,8 +62,9 @@ export function requireUser(req: Request, res: Response, next: NextFunction) {
     });
   }
   
-  // Update last activity
-  req.session.userLastActivity = now;
+  // Update last activity (at most once a minute: see sessionActivity.ts)
+  const stamp = activityToWrite(req.session.userLastActivity, now);
+  if (stamp != null) req.session.userLastActivity = stamp;
   setNoStoreHeaders(res);
   
   return next();
@@ -74,7 +76,8 @@ export function requireUser(req: Request, res: Response, next: NextFunction) {
 export function optionalUser(req: Request, res: Response, next: NextFunction) {
   // Just update activity if logged in
   if (req.session?.isUser && req.session?.userId) {
-    req.session.userLastActivity = Date.now();
+    const stamp = activityToWrite(req.session.userLastActivity, Date.now());
+    if (stamp != null) req.session.userLastActivity = stamp;
   }
   return next();
 }

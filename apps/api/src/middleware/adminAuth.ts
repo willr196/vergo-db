@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import { csrfProtection } from './csrf';
+import { activityToWrite } from './sessionActivity';
 
 const MAX_IDLE_TIME = 30 * 60 * 1000; // 30 minutes
 const MAX_SESSION_AGE = 8 * 60 * 60 * 1000; // 8 hours
@@ -18,6 +19,13 @@ declare module 'express-session' {
     loginTime?: number;
     lastActivity?: number;
   }
+}
+
+/** Whether an admin session has run out: idle for 30 minutes, or 8 hours since login. */
+export function adminSessionLapsed(session: { lastActivity?: number; loginTime?: number }, now: number): 'idle' | 'expired' | null {
+  if (session.lastActivity && now - session.lastActivity > MAX_IDLE_TIME) return 'idle';
+  if (session.loginTime && now - session.loginTime > MAX_SESSION_AGE) return 'expired';
+  return null;
 }
 
 export function adminAuth(req: Request, res: Response, next: NextFunction) {
@@ -51,7 +59,8 @@ export function adminAuth(req: Request, res: Response, next: NextFunction) {
     });
   }
 
-  req.session.lastActivity = now;
+  const stamp = activityToWrite(req.session.lastActivity, now);
+  if (stamp != null) req.session.lastActivity = stamp;
   setNoStoreHeaders(res);
   return csrfProtection(req, res, next);
 }
@@ -88,7 +97,8 @@ export function adminPageAuth(req: Request, res: Response, next: NextFunction) {
     return;
   }
   
-  req.session.lastActivity = now;
+  const stamp = activityToWrite(req.session.lastActivity, now);
+  if (stamp != null) req.session.lastActivity = stamp;
   setNoStoreHeaders(res);
   return next();
 }

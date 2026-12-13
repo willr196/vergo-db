@@ -122,7 +122,14 @@
     }
     if (action === 'extend-session') {
       fetch('/api/v1/auth/session', { credentials: 'include' })
-        .then(function () {
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          var data = (d && d.data) || d || {};
+          if (!data.authenticated) {
+            window.location.assign('/login?timeout=idle&redirect=' + encodeURIComponent(window.location.pathname + window.location.search + window.location.hash));
+            return;
+          }
+          if (window.AdminCore) AdminCore.lastServerContact = Date.now();
           document.getElementById('as-session-warning').style.display = 'none';
         })
         .catch(function () {
@@ -130,6 +137,17 @@
         });
     }
   });
+
+  // Toasts are read out by screen readers as they appear.
+  var toastStack = document.getElementById('as-toast');
+  if (toastStack) { toastStack.setAttribute('role', 'status'); toastStack.setAttribute('aria-live', 'polite'); }
+
+  // On a phone the section's tabs scroll sideways: bring the open one into view.
+  var activeTab = document.querySelector('.as-section-tabs a.active');
+  if (activeTab) {
+    var tabs = activeTab.parentNode;
+    if (tabs.scrollWidth > tabs.clientWidth) tabs.scrollLeft += activeTab.getBoundingClientRect().left - tabs.getBoundingClientRect().left - (tabs.clientWidth - activeTab.offsetWidth) / 2;
+  }
 
   // Logout button
   var logoutBtn = document.getElementById('as-logout-btn');
@@ -140,18 +158,29 @@
     });
   }
 
-  // ── Session timeout warning at 1h 50m ─────────────────
+  // ── Session timeout warning ───────────────────────────
+  // The server logs an admin out after 30 minutes without a request
+  // (middleware/adminAuth.ts). Five minutes before that, say so, counting from
+  // the last time this page heard from the server (admin-core.js notes it).
   var _sessionTimer = (function () {
-    var WARNING_MS = 110 * 60 * 1000;
+    var IDLE_LIMIT_MS = 30 * 60 * 1000;
+    var WARN_BEFORE_MS = 5 * 60 * 1000;
     var start = Date.now();
-    var warned = false;
     var timer = setInterval(function () {
-      if (!warned && Date.now() - start >= WARNING_MS) {
-        warned = true;
-        var el = document.getElementById('as-session-warning');
-        if (el) el.style.display = 'block';
+      var el = document.getElementById('as-session-warning');
+      if (!el) return;
+      var idle = Date.now() - ((window.AdminCore && AdminCore.lastServerContact) || start);
+      var left = IDLE_LIMIT_MS - idle;
+      if (left > WARN_BEFORE_MS) { el.style.display = 'none'; return; }
+      if (el.firstChild && el.firstChild.nodeType === 3) {
+        el.firstChild.nodeValue = left > 60000
+          ? 'You will be logged out in ' + Math.ceil(left / 60000) + ' minutes. '
+          : 'You will be logged out in under a minute. ';
       }
-    }, 60000);
+      var stay = el.querySelector('[data-action="extend-session"]');
+      if (stay) stay.textContent = 'Stay logged in';
+      el.style.display = 'block';
+    }, 15000);
     return timer;
   }());
 

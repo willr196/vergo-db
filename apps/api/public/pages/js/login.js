@@ -421,6 +421,19 @@
       formStatus.textContent = message;
     }
     
+    // Sent here because the session ran out (admin-core.js, adminPageAuth): say so,
+    // in the security notice's place, so a sudden login page is not a mystery.
+    (function explainTimeout() {
+      const why = new URLSearchParams(window.location.search).get('timeout');
+      if (why !== 'idle' && why !== 'expired') return;
+      const notice = document.querySelector('.security-notice');
+      const text = why === 'idle'
+        ? 'You were logged out after 30 minutes without activity. Log in again to carry on where you were.'
+        : 'You were logged out after 8 hours. Log in again to carry on where you were.';
+      if (notice) notice.textContent = text;
+      updateFormStatus(text);
+    })();
+
     // Clean up on page unload
     window.addEventListener('beforeunload', () => {
       clearInterval(retryInterval);

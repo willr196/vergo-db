@@ -151,10 +151,10 @@
     body.hidden = false;
   }
 
-  request('GET', '/api/v1/user/profile')
-    .then(function (r) {
-      var p = r.body && (r.body.user || r.body.data);
-      if (r.status !== 200 || !p) {
+  // staff-common.js has already asked for the profile: use its answer.
+  window.VergoStaff.profile
+    .then(function (p) {
+      if (!p) {
         lede.textContent = 'We could not load your details. Refresh the page to try again.';
         return;
       }

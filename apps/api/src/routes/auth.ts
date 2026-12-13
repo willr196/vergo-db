@@ -3,7 +3,8 @@ import rateLimit from "express-rate-limit";
 import bcrypt from "bcrypt";
 import { z } from "zod";
 import { prisma } from "../prisma";
-import { adminAuth } from "../middleware/adminAuth";
+import { adminAuth, adminSessionLapsed } from "../middleware/adminAuth";
+import { activityToWrite } from "../middleware/sessionActivity";
 import { generateCsrfToken } from "../middleware/csrf";
 import { failedLoginUpdate, loginAddressLimiter, LOCK_AFTER_FAILURES } from "../lib/loginSecurity";
 
@@ -283,7 +284,18 @@ r.post("/logout", (req, res) => {
 // GET /api/v1/auth/session
 // ============================================
 r.get("/session", (req, res) => {
+  // The admin panel asks this when someone chooses to stay logged in: it counts
+  // as activity, unless the session has already run out.
   if (req.session?.isAdmin) {
+    const lapsed = adminSessionLapsed(req.session, Date.now());
+    if (lapsed) {
+      res.clearCookie("vergo.sid");
+      return req.session.destroy(() => {
+        res.json({ ok: true, authenticated: false, data: { authenticated: false, lapsed } });
+      });
+    }
+    const stamp = activityToWrite(req.session.lastActivity, Date.now());
+    if (stamp != null) req.session.lastActivity = stamp;
     const payload = {
       authenticated: true,
       username: req.session.username

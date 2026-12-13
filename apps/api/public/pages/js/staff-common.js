@@ -3,7 +3,7 @@
  * /staff/applications, /staff/profile). Session auth: the browser sends the
  * vergo.sid cookie; a 401 sends them back to /staff/login.
  *
- * window.VergoStaff = { request, show, esc, day, money, statusTag, profile }
+ * window.VergoStaff = { request, show, esc, day, money, statusTag, profile, ask }
  */
 (function () {
   'use strict';
@@ -68,6 +68,35 @@
     return typeof value === 'number' ? '£' + value.toFixed(2) : '';
   }
 
+  /**
+   * "Are you sure?" in the page's own style rather than the browser's box,
+   * which phones show with the site's address on it. Resolves true or false.
+   */
+  function ask(message, okLabel, cancelLabel) {
+    return new Promise(function (resolve) {
+      var dialog = document.createElement('dialog');
+      dialog.className = 'staff-dialog';
+      dialog.setAttribute('aria-labelledby', 'staffDialogText');
+      dialog.innerHTML = '<p id="staffDialogText">' + esc(message) + '</p>' +
+        '<div class="btn-row"><button type="button" class="btn btn-secondary" data-answer="no">' + esc(cancelLabel || 'Go back') + '</button>' +
+        '<button type="button" class="btn btn-primary" data-answer="yes">' + esc(okLabel || 'Yes') + '</button></div>';
+      var answer = false;
+      dialog.addEventListener('click', function (event) {
+        var button = event.target.closest('[data-answer]');
+        if (button) { answer = button.getAttribute('data-answer') === 'yes'; dialog.close(); }
+      });
+      dialog.addEventListener('close', function () { dialog.remove(); resolve(answer); });
+      document.body.appendChild(dialog);
+      if (typeof dialog.showModal === 'function') {
+        dialog.showModal();
+        dialog.querySelector('[data-answer="no"]').focus();
+      } else {
+        dialog.remove();
+        resolve(window.confirm(message));
+      }
+    });
+  }
+
   /** A small status label. tone: 'good', 'bad' or nothing. */
   function statusTag(label, tone) {
     return '<span class="staff-status"' + (tone ? ' data-tone="' + tone + '"' : '') + '>' + esc(label) + '</span>';
@@ -106,6 +135,15 @@
     }).catch(function () {});
   }
   profile.then(function (p) { if (p) loadBell(); }, function () {});
+  // On a phone the tabs are a bar that scrolls sideways: bring the open one into view.
+  var currentTab = document.querySelector('.staff-tabs a[aria-current="page"]');
+  if (currentTab) {
+    var tabList = currentTab.closest('ul');
+    if (tabList.scrollWidth > tabList.clientWidth) {
+      tabList.scrollLeft += currentTab.getBoundingClientRect().left - tabList.getBoundingClientRect().left - (tabList.clientWidth - currentTab.offsetWidth) / 2;
+    }
+  }
+
   // Close the bell when tapping elsewhere.
   document.addEventListener('click', function (event) {
     var bell = document.getElementById('staffBell');
@@ -395,8 +433,10 @@
       return runAction(accept, request('POST', shiftUrl(id, 'confirm'), { acceptedTerms: true }), function () { return 'Shift accepted. See you there.'; });
     }
     if (decline) {
-      if (!window.confirm('Decline this shift? We will offer it to someone else.')) return;
-      return runAction(decline, request('POST', shiftUrl(decline.getAttribute('data-decline'), 'decline'), {}), function () { return 'Shift declined.'; });
+      return ask('Decline this shift? We will offer it to someone else.', 'Decline shift', 'Keep it').then(function (yes) {
+        if (!yes) return;
+        return runAction(decline, request('POST', shiftUrl(decline.getAttribute('data-decline'), 'decline'), {}), function () { return 'Shift declined.'; });
+      });
     }
     if (late) {
       var box = late.closest('[data-late-box]');
@@ -408,5 +448,5 @@
     }
   });
 
-  window.VergoStaff = { APP_STATUS: APP_STATUS, request: request, show: show, esc: esc, day: day, money: money, statusTag: statusTag, profile: profile, shiftItem: shiftItem, shiftActions: shiftActions, timesheetActions: timesheetActions, countdown: countdown, jobSummary: jobSummary, onShiftChange: null };
+  window.VergoStaff = { APP_STATUS: APP_STATUS, request: request, show: show, esc: esc, day: day, money: money, statusTag: statusTag, profile: profile, ask: ask, shiftItem: shiftItem, shiftActions: shiftActions, timesheetActions: timesheetActions, countdown: countdown, jobSummary: jobSummary, onShiftChange: null };
 })();

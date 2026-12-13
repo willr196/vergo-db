@@ -490,7 +490,12 @@ const sessionStore = env.nodeEnv === 'test'
     // which keeps the Neon compute endpoint from ever hitting its scale-to-zero idle
     // window. Expired rows are harmless to leave around for a low-traffic app; prune
     // manually (DELETE FROM user_sessions WHERE expire < now()) if the table grows.
-    pruneSessionInterval: false
+    pruneSessionInterval: false,
+    // No UPDATE on every request that leaves the session unchanged. The cookie is
+    // only re-sent when the session is saved, so a touch kept the row alive past
+    // the cookie for nothing. Activity is saved at most once a minute instead
+    // (middleware/sessionActivity.ts), which moves both the row's expiry and the cookie.
+    disableTouch: true,
   });
 if (COUNT_DB_QUERIES) countSessionStore(sessionStore);
 

@@ -177,6 +177,20 @@ body {
 .as-section-tabs a.active { color: var(--as-gold); border-bottom-color: var(--as-gold); }
 @media (max-width: 768px) { .as-section-tabs { padding: 0 12px; } }
 
+/* Phones. The top bar wraps rather than pushing the page's add button off the
+   screen, and the "Updated 14:05" time gives way to its ↻ button. A table wider
+   than the screen scrolls sideways inside its card instead of being cut off
+   (body.as-panel: the card style further down sets overflow: hidden). */
+body.as-panel .as-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+@media (max-width: 600px) {
+  .as-topbar { flex-wrap: wrap; row-gap: 8px; padding: 10px 14px; }
+  .as-topbar-title { min-width: 0; }
+  body.as-panel .as-topbar-title { font-size: 1.25rem; }
+  .as-topbar-right { flex-wrap: wrap; justify-content: flex-end; gap: 6px; margin-left: auto; }
+  #as-refresh-label { display: none; }
+  .as-toolbar-right { flex-wrap: wrap; }
+}
+
 /* ── Mobile hamburger ──────────────────────────────── */
 #as-menu-btn {
   display: none;

@@ -31,7 +31,16 @@ export async function seedSiteContent(who = 'seed-site-content') {
     await prisma.testimonial.createMany({ data: defaultTestimonials().map((t, order) => ({ ...t, order })) });
   }
   if ((await prisma.recentWork.count()) === 0) {
-    await prisma.recentWork.createMany({ data: defaultRecentWork().map((w, order) => ({ ...w, order })) });
+    // The page's shape has one image object; the table keeps its three parts.
+    await prisma.recentWork.createMany({
+      data: defaultRecentWork().map(({ image, ...w }, order) => ({
+        ...w,
+        imageSrc: image?.src ?? null,
+        imageAlt: image?.alt ?? null,
+        imagePosition: image?.position ?? null,
+        order,
+      })),
+    });
   }
   if ((await prisma.galleryPhoto.count()) === 0) {
     const photos = defaultPhotos();

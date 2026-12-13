@@ -108,11 +108,11 @@
     <div class="modal modal-sm">
       <div class="modal-header">
         <h2 id="reject-modal-title">Reject Client</h2>
-        <button class="modal-close" data-action="close-reject-modal">&#x2715;</button>
+        <button class="modal-close" data-action="close-reject-modal" aria-label="Close">&#x2715;</button>
       </div>
       <div class="modal-body">
-        <p class="text-muted mb-1 fs-sm">Optionally provide a reason for rejection:</p>
-        <textarea id="reject-reason" placeholder="Reason (optional)…"></textarea>
+        <label class="as-label" for="reject-reason">Reason for turning them down (optional)</label>
+        <textarea id="reject-reason" class="as-input" placeholder="Reason (optional)…"></textarea>
       </div>
       <div class="modal-footer">
         <button class="btn btn-ghost" data-action="close-reject-modal">Cancel</button>
