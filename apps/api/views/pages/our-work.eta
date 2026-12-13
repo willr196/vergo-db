@@ -1,0 +1,91 @@
+<%/*
+  /our-work: the kinds of work we do, each a card leading to its own page
+  (src/site/workPages.ts), then every Recent work entry from Admin > Site
+  content, then the one call to action. No JavaScript.
+*/%>
+<% const origin = 'https://vergoltd.com';
+   // Kinds of work with a photo first, so the text-only cards share a row and stay short.
+   const pages = it.workPages.filter(function (p) { return p.photos.length; }).concat(it.workPages.filter(function (p) { return !p.photos.length; }));
+   const work = it.proof.recentWork; %>
+<% layout('/layouts/base', {
+  meta: {
+    "title": "Our Work: Event Staff in Action | VERGO Staffing",
+    "description": "What VERGO's event staff do: themed events and Halloween scare actors, cocktails and bartending, waiting and hosting, and kitchen work in London.",
+    "ogImage": "/images/og/hire.jpg",
+    "canonical": it.path
+  },
+  styles: ["/pages/css/service.css", "/pages/css/our-work.css"],
+  bodyClass: "page-our-work",
+  jsonLd: [
+    {
+      "@context": "https://schema.org",
+      "@type": "CollectionPage",
+      "@id": origin + it.path + "#page",
+      "name": "Our work",
+      "url": origin + it.path,
+      "hasPart": pages.map(function (p) { return { "@type": "WebPage", "name": p.crumb, "url": origin + p.href }; }),
+      "publisher": { "@id": origin + "/#organization" }
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "Home", "item": origin + "/" },
+        { "@type": "ListItem", "position": 2, "name": "Our work", "item": origin + it.path }
+      ]
+    }
+  ]
+}); %>
+    <nav class="svc-crumbs shell" aria-label="Breadcrumb">
+      <ol>
+        <li><a href="/">Home</a></li>
+        <li><span aria-current="page">Our work</span></li>
+      </ol>
+    </nav>
+
+    <section class="svc-hero ow-hero shell" aria-labelledby="ow-title">
+      <h1 id="ow-title" class="svc-title">Our work</h1>
+      <p class="svc-intro">Event staff we have sent across London: in costume for Halloween, behind the bar, on the floor and in the kitchen. Pick a kind of work to see more.</p>
+    </section>
+
+    <section class="shell ow-kinds" aria-label="Kinds of work">
+      <ul class="ow-cards">
+<% pages.forEach(function (p) {
+     const lead = p.photos[0]; %>
+        <li class="ow-card<%= lead ? '' : ' ow-card--text' %>">
+          <a class="ow-card-link" href="<%= p.href %>">
+<% if (lead) { %>
+            <%~ include('/partials/work-photo', { workPhoto: it.workPhoto, name: lead.name, alt: lead.alt, position: lead.position, sizes: '(min-width: 1100px) 520px, (min-width: 700px) 45vw, calc(100vw - 40px)', cls: 'ow-card-photo' }) %>
+<% } %>
+            <span class="ow-card-body">
+              <span class="ow-card-name"><%= p.crumb %></span>
+              <span class="ow-card-line"><%= p.card %></span>
+              <span class="ow-card-more" aria-hidden="true">See the work →</span>
+            </span>
+          </a>
+        </li>
+<% }) %>
+      </ul>
+    </section>
+
+<% if (work.length) { %>
+    <div class="on-paper svc-paper">
+      <section class="shell svc-read" aria-labelledby="ow-recent">
+        <h2 id="ow-recent" class="svc-h2">Recently on the Call Sheet</h2>
+        <ol class="ow-list">
+<% work.forEach(function (w) {
+     const link = it.workLinkFor(w); %>
+          <li class="ow-entry">
+            <h3 class="cs-strip-head"><% if (link) { %><a href="<%= link %>"><% } %><%= w.title %><% if (link) { %></a><% } %></h3>
+            <p class="cs-strip-line"><%= w.detail %></p>
+<% if (w.scale) { %>
+            <p class="cs-strip-scale"><%= w.scale %></p>
+<% } %>
+          </li>
+<% }) %>
+        </ol>
+      </section>
+    </div>
+<% } %>
+
+    <%~ it.blocks["cta"]({ "heading": "Got a date?", "button": "Plan your event", "href": "/#plan" }) %>

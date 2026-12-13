@@ -9,6 +9,7 @@ import type { PhotoContent, PromoContent } from './defaults';
 import { londonToday, plannerConfig, plannerExamples } from '../config/planner-rules';
 import { workPhoto } from './workPhotos';
 import { SERVICE_PAGES, SERVICE_ROLES, SERVICE_EVIDENCE, servicePageFor, servicePath, serviceLinkForWork } from './servicePages';
+import { OUR_WORK_PATH, THEMED_ROLE, WORK_PAGES, fallbackEvidence, workFor, workPageFor, workPageForEntry, workPagePath } from './workPages';
 
 /**
  * Server-rendered public pages (Eta). Templates live in apps/api/views/:
@@ -66,8 +67,8 @@ interface NavItem {
 
 const NAV: NavItem[] = [
   { href: '/hire', label: 'Services', match: (p: string) => p === '/hire' || p.startsWith('/hire/') || p === '/birmingham' },
-  // "Recently on the Call Sheet" on the homepage; listed only while it shows (navFor).
-  { href: '/#our-work', label: 'Our work', match: () => false },
+  // /our-work and a page for each kind of work (site/workPages.ts).
+  { href: OUR_WORK_PATH, label: 'Our work', match: (p: string) => p === OUR_WORK_PATH || p.startsWith(OUR_WORK_PATH + '/') },
   { href: '/hire#rate', label: 'Prices', match: () => false },
   { href: '/about', label: 'About', match: (p: string) => p === '/about' },
   { href: '/work', label: 'Work for us', match: (p: string) => p === '/work' || p.startsWith('/work/') || p === '/staff' || p.startsWith('/staff/') },
@@ -78,9 +79,7 @@ export const MIN_RECENT_WORK = 2;
 
 /** The header links for a page, with the live season's page second. */
 function navFor(pagePath: string) {
-  const showWork = siteContent().recentWork.length >= MIN_RECENT_WORK;
   const items = NAV
-    .filter((item) => showWork || item.href !== '/#our-work')
     .map((item) => ({ href: item.href, label: item.label, seasonal: false, current: item.match(pagePath) }));
   const season = seasonState().header;
   if (season) {
@@ -146,6 +145,7 @@ const SECTION_NAMES: Record<string, string> = {
   // The header calls /hire Services, so the trail does too.
   '/hire': 'Services',
   '/work': 'Work for us',
+  '/our-work': 'Our work',
   '/blog': 'Blog',
 };
 
@@ -355,6 +355,18 @@ export function pageData(ctx: PageContext) {
     },
     /** The service page a homepage recent-work entry is about, if any. */
     serviceLinkForWork,
+    /** /our-work and its pages (site/workPages.ts). */
+    workPages: WORK_PAGES.map((page) => ({ ...page, href: workPagePath(page) })),
+    workPage: workPageFor(ctx.path),
+    themedRole: THEMED_ROLE,
+    /** The Recent work entries a work page shows, or its fallback when none match. */
+    workFor: (page: (typeof WORK_PAGES)[number]) => workFor(page, content.recentWork),
+    fallbackEvidence,
+    /** The work page a Recent work entry belongs on, as a link. */
+    workLinkFor: (entry: { title: string; detail: string }) => {
+      const page = workPageForEntry(entry);
+      return page ? workPagePath(page) : null;
+    },
   };
   const blocks: Record<string, BlockFn> = {};
   for (const [name, file] of Object.entries(BLOCKS)) {
@@ -392,6 +404,9 @@ export const VIEW_ROUTES: ViewRoute[] = [
   { path: '/legal', view: 'legal' },
   { path: '/about', view: 'about' },
   { path: '/work', view: 'work' },
+  { path: OUR_WORK_PATH, view: 'our-work' },
+  // The kinds of work, /our-work/<slug>, one template drawn from site/workPages.ts.
+  ...WORK_PAGES.map((page) => ({ path: workPagePath(page), view: 'our-work-category' })),
   { path: '/links', view: 'links' },
   { path: '/hire', view: 'hire' },
   { path: '/birmingham', view: 'birmingham' },

@@ -1,0 +1,71 @@
+/*
+ * Our work: /our-work and /our-work/<slug> (views/pages/our-work.eta,
+ * our-work-category.eta). Builds on service.css: the same breadcrumb, hero,
+ * reading on paper and role rows. Every colour and size is a --vg-* token or
+ * a vergo-site.css name; no hex.
+ */
+
+/* The hub's cards: a photo where there is one, the name, a line. */
+.ow-hero { padding-bottom: clamp(32px, 5vw, 64px); }
+.ow-kinds { padding-bottom: clamp(56px, 8vw, 104px); }
+.ow-cards {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: clamp(16px, 2.5vw, 28px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+@media (min-width: 700px) { .ow-cards { grid-template-columns: repeat(2, 1fr); } }
+.ow-card { display: flex; }
+.ow-card-link {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  text-decoration: none;
+  overflow: hidden;
+  transition: border-color .15s ease, transform .15s ease;
+}
+.ow-card-link:hover, .ow-card-link:focus-visible { border-color: var(--accent); }
+@media (prefers-reduced-motion: no-preference) { .ow-card-link:hover { transform: translateY(-2px); } }
+.ow-card-photo picture { border-radius: 0; aspect-ratio: 16 / 10; }
+.ow-card-body { display: flex; flex-direction: column; gap: 8px; padding: clamp(18px, 2.5vw, 26px); flex: 1; }
+.ow-card--text .ow-card-body { min-height: clamp(150px, 16vw, 200px); }
+.ow-card-name { font-family: var(--vg-font-display); font-size: var(--vg-step-3); line-height: 1.05; }
+.ow-card-line { color: var(--text-secondary); }
+.ow-card-more { margin-top: auto; padding-top: 8px; font-family: var(--vg-font-label); font-size: var(--vg-step--1); color: var(--accent); }
+
+/* A kind of work: the words beside its lead photo on a wide screen. */
+@media (min-width: 900px) {
+  .ow-hero--photo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 460px); gap: clamp(32px, 5vw, 72px); align-items: center; }
+}
+.ow-hero-photo { margin-top: clamp(28px, 4vw, 44px); }
+@media (min-width: 900px) { .ow-hero-photo { margin-top: 0; } }
+.ow-hero-photo picture { aspect-ratio: 4 / 5; }
+
+.ow-photos { padding-bottom: clamp(48px, 7vw, 96px); }
+.ow-photo-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+  gap: clamp(16px, 2.5vw, 28px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (max-width: 640px) {
+  .ow-photo-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .ow-photo-list .work-photo picture { aspect-ratio: 1; }
+}
+
+/* Case studies, as Call Sheet strips. */
+.ow-list { margin: 0; padding: 0; list-style: none; }
+.ow-entry { padding: 20px 0 24px; border-top: 1px solid var(--hairline); }
+.ow-entry:last-child { border-bottom: 1px solid var(--hairline); }
+.ow-entry .cs-strip-head a { color: inherit; text-decoration: underline; text-decoration-color: var(--hairline-strong); text-underline-offset: 5px; }
+.ow-entry .cs-strip-head a:hover { text-decoration-color: currentColor; }
+.ow-entry .cs-strip-scale { margin: 8px 0 0; font-family: var(--vg-font-label); font-size: var(--vg-step--1); color: var(--text-muted); }

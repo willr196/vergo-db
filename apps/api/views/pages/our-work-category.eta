@@ -1,0 +1,137 @@
+<%/*
+  /our-work/<slug>: one kind of work. Every word, photo and role comes from
+  the page's entry in src/site/workPages.ts; the case studies from Admin >
+  Site content > Recent work (the entries its `match` meets), or its own
+  evidence while there are none. Prices come from the rate card through it.t,
+  never typed. No JavaScript.
+*/%>
+<% const w = it.workPage;
+   const origin = 'https://vergoltd.com';
+   const f = it.fillTokens;
+   const premiumOn = it.pricing.premiumEnabled;
+   const planHref = '/?' + w.plannerQuery + '#plan';
+   const roleOf = function (k) {
+     if (k === 'themed') return { name: it.themedRole.name, line: it.themedRole.line, price: 'Priced for each event' };
+     const r = it.serviceRoles[k];
+     const price = r.price === 'standard' ? it.t.STANDARD_RATE + '/hr'
+       : r.price === 'premium' ? it.t.PREMIUM_RATE + '/hr'
+       : r.price === 'chef' ? 'From ' + it.t.CHEF_FROM_RATE + '/hr'
+       : 'Quoted per booking';
+     return { name: r.name, line: f(r.line), price: price };
+   };
+   const roles = w.roles.filter(function (k) { return k !== 'premium' || premiumOn; }).map(roleOf);
+   const entries = it.workFor(w);
+   const evidence = entries.length ? [] : [it.fallbackEvidence(w)];
+   const hire = w.hire.map(it.serviceBySlug).filter(Boolean);
+   const others = it.workPages.filter(function (p) { return p.slug !== w.slug; });
+   const lead = w.photos[0];
+   const rest = w.photos.slice(1); %>
+<% layout('/layouts/base', {
+  meta: {
+    "title": w.title,
+    "description": w.description,
+    "ogImage": lead ? "/images/work/" + lead.name + ".jpg" : "/images/og/hire.jpg",
+    "canonical": it.path
+  },
+  styles: ["/pages/css/service.css", "/pages/css/our-work.css"],
+  bodyClass: "page-our-work",
+  jsonLd: [
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "Home", "item": origin + "/" },
+        { "@type": "ListItem", "position": 2, "name": "Our work", "item": origin + "/our-work" },
+        { "@type": "ListItem", "position": 3, "name": w.crumb, "item": origin + it.path }
+      ]
+    }
+  ]
+}); %>
+<% (w.confirm || []).forEach(function (c) { %>
+    <!-- [CONFIRM: <%~ c.replace(/-{2,}/g, '-').replace(/[<>]/g, '') %>] -->
+<% }) %>
+    <nav class="svc-crumbs shell" aria-label="Breadcrumb">
+      <ol>
+        <li><a href="/">Home</a></li>
+        <li><a href="/our-work">Our work</a></li>
+        <li><span aria-current="page"><%= w.crumb %></span></li>
+      </ol>
+    </nav>
+
+    <section class="svc-hero ow-hero shell<%= lead ? ' ow-hero--photo' : '' %>" aria-labelledby="ow-title">
+      <div class="ow-hero-words">
+        <h1 id="ow-title" class="svc-title"><%= w.h1 %></h1>
+        <p class="svc-intro"><%~ w.intro %></p>
+        <div class="svc-actions">
+          <a class="btn btn-primary btn-xl" href="<%= planHref %>">Plan your event <span aria-hidden="true">→</span></a>
+          <a class="svc-alt" href="/book">Or book staff directly</a>
+        </div>
+      </div>
+<% if (lead) { %>
+      <%~ include('/partials/work-photo', { workPhoto: it.workPhoto, name: lead.name, alt: lead.alt, position: lead.position, caption: lead.caption, eager: true, sizes: '(min-width: 900px) 460px, calc(100vw - 40px)', cls: 'ow-hero-photo' }) %>
+<% } %>
+    </section>
+
+<% if (rest.length) { %>
+    <section class="shell ow-photos" aria-label="Photos">
+      <ul class="ow-photo-list">
+<% rest.forEach(function (ph) { %>
+        <li><%~ include('/partials/work-photo', { workPhoto: it.workPhoto, name: ph.name, alt: ph.alt, position: ph.position, caption: ph.caption, sizes: '(min-width: 1100px) 340px, (min-width: 641px) 30vw, 80vw' }) %></li>
+<% }) %>
+      </ul>
+    </section>
+<% } %>
+
+    <div class="on-paper svc-paper">
+      <div class="shell svc-read">
+        <section class="svc-block" aria-labelledby="ow-done">
+          <h2 id="ow-done" class="svc-h2">What we’ve done</h2>
+          <ol class="ow-list">
+<% entries.forEach(function (e) { %>
+            <li class="ow-entry">
+              <h3 class="cs-strip-head"><%= e.title %></h3>
+              <p class="cs-strip-line"><%= e.detail %></p>
+<% if (e.scale) { %>
+              <p class="cs-strip-scale"><%= e.scale %></p>
+<% } %>
+            </li>
+<% }) %>
+<% evidence.forEach(function (e) { %>
+            <li class="ow-entry">
+              <h3 class="cs-strip-head"><%= e.heading %></h3>
+              <p class="cs-strip-line"><%= e.text %></p>
+            </li>
+<% }) %>
+          </ol>
+        </section>
+
+<% w.sections.forEach(function (sec, i) { %>
+        <section class="svc-block" aria-labelledby="ow-sec-<%= i %>">
+          <h2 id="ow-sec-<%= i %>" class="svc-h2"><%= sec.heading %></h2>
+<% sec.paragraphs.forEach(function (para) { %>
+          <p><%~ f(para) %></p>
+<% }) %>
+        </section>
+<% }) %>
+
+        <section class="svc-block" aria-labelledby="ow-who">
+          <h2 id="ow-who" class="svc-h2">Who we send</h2>
+          <ul class="svc-roles">
+<% roles.forEach(function (r) { %>
+            <li class="svc-role">
+              <span class="svc-role-name"><%= r.name %></span>
+              <span class="svc-role-line"><%= r.line %></span>
+              <span class="svc-role-price"><%= r.price %></span>
+            </li>
+<% }) %>
+          </ul>
+<% if (hire.length) { %>
+          <p class="svc-more">Prices, terms and questions: <% hire.forEach(function (h, i) { %><%= i === 0 ? '' : (i === hire.length - 1 ? ' and ' : ', ') %><a href="<%= h.href %>"><%= h.crumb.toLowerCase() %></a><% }) %>.</p>
+<% } %>
+        </section>
+
+        <p class="svc-related">More of our work: <% others.forEach(function (o, i) { %><%= i === 0 ? '' : (i === others.length - 1 ? ' and ' : ', ') %><a href="<%= o.href %>"><%= o.crumb.toLowerCase() %></a><% }) %>.</p>
+      </div>
+    </div>
+
+    <%~ it.blocks["cta"]({ "heading": "Got a date?", "button": "Plan your event", "href": planHref }) %>

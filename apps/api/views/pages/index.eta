@@ -145,6 +145,7 @@
 <% }) %>
         </ol>
         </div>
+        <p class="gr-recent-more"><a href="/our-work">See all our work <span aria-hidden="true">→</span></a></p>
       </div>
     </section>
 <% } %>
