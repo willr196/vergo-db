@@ -367,3 +367,63 @@ test('the staff list says who can be booked and why not, counts documents to che
   assert.deepEqual(list.notOnRoster.map((h: any) => [h.applicationId, h.name]), [[application.id, 'Cy Hired']]);
   assert.equal(list.staff.some((s: any) => s.email === `cy${n}@example.com`), false);
 });
+
+test('People > Hours: confirming times approves a shift or sets its hours; paid hours are locked; a payment can be undone', async () => {
+  const ana = await readyWorker('Ana', 14);
+  const client = await clientOnTerms();
+  const date = daysFromToday(-2);
+  const j = await job(client.id, date);
+  const waiting = await addShift(j, ana.id);
+  const bo = await readyWorker('Bo', 14);
+  const done = await addShift(j, bo.id);
+  await worked(done);
+
+  // Waiting on its timesheet: confirming the times approves it with the hours they make, net of the break.
+  const t = ok(await admin('POST', `/shifts/${waiting}/times`, { start: '11:45', finish: '18:15', breakMins: 30 }));
+  assert.equal(t.hours, 6);
+  let row = await prisma.booking.findUniqueOrThrow({ where: { id: waiting } });
+  assert.equal(row.status, 'COMPLETED');
+  assert.equal(Number(row.hoursEstimated), 6);
+  assert.equal(Number(row.hoursWorked), 6.5, 'the timesheet keeps the gross time; the break comes off for pay');
+  assert.ok(row.timesheetAdminApprovedAt);
+
+  // Worked and unpaid: new times change its hours.
+  ok(await admin('POST', `/shifts/${done}/times`, { start: '12:00', finish: '17:00' }));
+  assert.equal(Number((await prisma.booking.findUniqueOrThrow({ where: { id: done } })).hoursEstimated), 5);
+
+  const hours = ok(await admin('GET', `/hours?from=${date}&to=${date}`));
+  const anaShift = hours.shifts.find((s: any) => s.id === waiting);
+  assert.deepEqual(anaShift.times, { start: '11:45', finish: '18:15', breakMins: 30 });
+  assert.equal(anaShift.state, 'WORKED');
+  assert.equal(anaShift.paidOn, null);
+
+  // Paid: times that make other hours are refused; the same hours are recorded.
+  ok(await admin('POST', '/shifts/mark-paid', { ids: [waiting], paidAt: date, reference: 'Bank 123' }));
+  const locked = await admin('POST', `/shifts/${waiting}/times`, { start: '12:00', finish: '19:00', breakMins: 0 });
+  assert.equal(locked.statusCode, 409);
+  assert.match(locked.body.error, /paid for 6h.*locked/);
+  ok(await admin('POST', `/shifts/${waiting}/times`, { start: '12:00', finish: '18:00', breakMins: 0 }));
+  row = await prisma.booking.findUniqueOrThrow({ where: { id: waiting } });
+  assert.equal(Number(row.hoursEstimated), 6);
+  assert.ok(row.staffPaidAt);
+
+  const paidView = ok(await admin('GET', `/hours?from=${date}&to=${date}`)).shifts.find((s: any) => s.id === waiting);
+  assert.equal(paidView.paidOn, date);
+  assert.equal(paidView.payReference, 'Bank 123');
+
+  // Undo: back to owed, the audit log keeps the date.
+  const undone = ok(await admin('POST', '/shifts/mark-unpaid', { ids: [waiting] }));
+  assert.equal(undone.unpaid, 1);
+  row = await prisma.booking.findUniqueOrThrow({ where: { id: waiting } });
+  assert.equal(row.staffPaidAt, null);
+  assert.equal(row.staffPayReference, null);
+  assert.equal((await profile(ana.id)).totals.owedNow, '84.00');
+  const audit = await prisma.auditLog.findFirstOrThrow({ where: { action: 'STAFF_PAYMENT_UNDONE' } });
+  assert.equal((audit.oldValue as any).paidAt, date);
+  assert.equal((await admin('POST', '/shifts/mark-unpaid', { ids: [waiting] })).statusCode, 409);
+
+  // A shift still to come has no times to confirm.
+  const later = await addShift(await job(client.id, daysFromToday(5)), ana.id);
+  assert.equal((await admin('POST', `/shifts/${later}/times`, { start: '12:00', finish: '18:00' })).statusCode, 409);
+  assert.equal((await admin('POST', `/shifts/${later}/times`, { start: '25:00', finish: '18:00' })).statusCode, 400);
+});

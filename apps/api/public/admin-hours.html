@@ -70,7 +70,7 @@
           </div>
         </div>
         <div id="people-body"><div class="empty-state">Loading…</div></div>
-        <p class="text-muted fs-sm hours-note" style="margin-top:10px">From the Scheduling board (the crew on each job) and Ops shifts. Board shifts pay hours &times; the person's rate; Ops shifts follow Staff pay (minimum hours, paid dates). Mark pay in <a href="/admin-pay-run">Pay run</a>.</p>
+        <p class="text-muted fs-sm hours-note" style="margin-top:10px">From the Scheduling board (the crew on each job) and Ops shifts. Board shifts pay hours &times; the person's rate; Ops shifts follow Staff pay (minimum hours, paid dates): confirm their times and mark them paid here, one at a time, or a week at once in <a href="/admin-pay-run">Pay run</a>. A linked pay sheet (Ops &gt; Google Sheets) fills in times and paid dates that are still blank here.</p>
       </section>
     </div>
   </div>
@@ -102,6 +102,46 @@
         <button class="btn btn-ghost" data-log-close>Close</button>
         <button class="btn btn-ghost" id="log-save-more">Save and log another</button>
         <button class="btn btn-primary" id="log-save">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirm times: the start, finish and break someone actually worked on an Ops shift -->
+  <div class="modal-backdrop d-none" id="times-modal" role="dialog" aria-modal="true" aria-labelledby="times-title">
+    <div class="modal modal-sm">
+      <div class="modal-header"><h2 id="times-title">Confirm times</h2><button class="modal-close" data-times-close aria-label="Close">&times;</button></div>
+      <div class="modal-body">
+        <div id="times-alert"></div>
+        <p class="fs-sm mb-2" id="times-who"></p>
+        <div class="pay-form">
+          <div class="form-group"><label class="as-label" for="times-start">Start</label><input class="as-input" type="time" id="times-start"></div>
+          <div class="form-group"><label class="as-label" for="times-finish">Finish</label><input class="as-input" type="time" id="times-finish"></div>
+          <div class="form-group"><label class="as-label" for="times-break">Unpaid break (min)</label><input class="as-input" type="number" id="times-break" min="0" max="240" step="5" value="0"></div>
+        </div>
+        <p class="fs-sm" style="margin-top:10px" id="times-makes"></p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" data-times-close>Cancel</button>
+        <button class="btn btn-primary" id="times-save">Confirm times</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mark paid: one Ops shift, the day the money went out -->
+  <div class="modal-backdrop d-none" id="paid-modal" role="dialog" aria-modal="true" aria-labelledby="paid-title">
+    <div class="modal modal-sm">
+      <div class="modal-header"><h2 id="paid-title">Mark paid</h2><button class="modal-close" data-paid-close aria-label="Close">&times;</button></div>
+      <div class="modal-body">
+        <div id="paid-alert"></div>
+        <p class="fs-sm mb-2" id="paid-who"></p>
+        <div class="pay-form">
+          <div class="form-group"><label class="as-label" for="paid-on">Paid on</label><input class="as-input" type="date" id="paid-on"></div>
+          <div class="form-group wide"><label class="as-label" for="paid-ref">Payment reference (optional)</label><input class="as-input" id="paid-ref" maxlength="120" placeholder="e.g. bank transfer ref"></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" data-paid-close>Cancel</button>
+        <button class="btn btn-primary" id="paid-save">Mark paid</button>
       </div>
     </div>
   </div>

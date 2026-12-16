@@ -77,6 +77,9 @@ const SYNONYMS: Record<string, string[]> = {
   worker_name: ['workername', 'name', 'staff', 'staffname', 'worker', 'employee', 'employeename', 'fullname', 'person'],
   worker_email: ['workeremail', 'email', 'emailaddress', 'staffemail'],
   hours: ['hours', 'hoursworked', 'hrs', 'totalhours', 'hour'],
+  start: ['start', 'starttime', 'started', 'timein', 'clockin', 'signin', 'from'],
+  finish: ['finish', 'finishtime', 'finished', 'end', 'endtime', 'timeout', 'clockout', 'signout', 'to'],
+  break_mins: ['breakmins', 'break', 'breakminutes', 'unpaidbreak', 'breaks'],
   pay_rate: ['payrate', 'rate', 'hourlyrate', 'rateperhour', 'phr', 'payperhour', 'staffrate'],
   charge_rate: ['chargerate', 'clientrate', 'billrate', 'chargeperhour', 'billingrate'],
   paid_on: ['paidon', 'datepaid', 'paiddate', 'paymentdate', 'paid'],
@@ -92,7 +95,9 @@ const SYNONYMS: Record<string, string[]> = {
 export const REQUIRED_FIELDS = ['client', 'date', 'worker_name', 'hours', 'pay_rate'];
 
 const DATE_FIELDS = new Set(['date', 'paid_on', 'invoiced_on', 'client_paid_on']);
-const NUMBER_FIELDS = new Set(['hours', 'pay_rate', 'charge_rate']);
+const NUMBER_FIELDS = new Set(['hours', 'pay_rate', 'charge_rate', 'break_mins']);
+const TIME_FIELDS = new Set(['start', 'finish']);
+const looksLikeTime = (v: string) => /^\d{1,2}([:.]\d{2}){1,2}\s*([ap]\.?m\.?)?$|^\d{1,2}\s*[ap]m$/i.test(v);
 const looksLikeDate = (v: string) => /^\d{4}-\d{1,2}-\d{1,2}$/.test(v) || /^\d{1,2}\/\d{1,2}\/\d{4}$/.test(v);
 const looksLikeNumber = (v: string) => /^-?£?\s*-?[\d,]*\.?\d+$/.test(v);
 
@@ -104,7 +109,7 @@ const looksLikeNumber = (v: string) => /^-?£?\s*-?[\d,]*\.?\d+$/.test(v);
  * With no rows to look at, every column fits.
  */
 function fits(field: string, col: number, rows: SheetRow[]): boolean {
-  const test = DATE_FIELDS.has(field) ? looksLikeDate : NUMBER_FIELDS.has(field) ? looksLikeNumber : null;
+  const test = DATE_FIELDS.has(field) ? looksLikeDate : NUMBER_FIELDS.has(field) ? looksLikeNumber : TIME_FIELDS.has(field) ? looksLikeTime : null;
   if (!test) return true;
   const filled = rows.map((r) => (r.c[col] ?? '').trim()).filter((v) => v !== '');
   if (!filled.length) return true;

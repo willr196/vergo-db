@@ -153,10 +153,10 @@ r.post('/sheets/:id/import', handle(async (req, res) => {
   const extra = { lines, notLines, pulledAt: link.lastSyncedAt };
   if (!body.commit) return res.json({ ok: true, data: { ...plan, ...extra, committed: false } });
   if (plan.summary.errors) fail(400, 'Fix the rows with errors in the sheet, pull it again, then import.', extra);
-  if (!plan.summary.toImport) fail(409, 'Nothing to import: every row is already in or left out.', extra);
+  if (!plan.summary.toImport && !plan.summary.updates) fail(409, 'Nothing to import or fill in: every row is already in or left out.', extra);
   const actor = actorOf(req);
   const done = await commitShiftImport(plan.lines, actor);
-  await writeAudit(actor, { action: 'SHEET_IMPORTED', entityType: 'SheetLink', entityId: link.id, newValue: { name: link.name, created: (done as any).created, pulledAt: link.lastSyncedAt } });
+  await writeAudit(actor, { action: 'SHEET_IMPORTED', entityType: 'SheetLink', entityId: link.id, newValue: { name: link.name, created: done.created, updated: done.updated, pulledAt: link.lastSyncedAt } });
   res.status(201).json({ ok: true, data: { ...plan, ...extra, committed: true, ...done } });
 }));
 

@@ -13,12 +13,12 @@
   var PURPOSE = { reference: 'For reference', shift_import: 'Hours and pay' };
   var FIELD_HINT = {
     client: 'Client in Ops', date: 'Day, or week (Monday)', worker_name: 'Person', worker_email: 'Their email',
-    hours: 'Hours', pay_rate: 'Pay per hour', charge_rate: 'Charge per hour', paid_on: 'Date paid',
+    hours: 'Hours (blank: worked out from start and finish)', start: 'Start time', finish: 'Finish time', break_mins: 'Unpaid break, minutes', pay_rate: 'Pay per hour', charge_rate: 'Charge per hour', paid_on: 'Date paid',
     pay_reference: 'Payment ref', notes: 'Notes', job_label: 'Job / role', job_notes: 'Job notes',
     invoice_ref: 'Invoice no.', invoiced_on: 'Date invoiced', client_paid_on: 'Client paid on',
   };
   var RESULT = {
-    import: ['Will import', 'badge-HIRED'], duplicate: ['Already in, skipped', 'badge-muted'],
+    import: ['Will import', 'badge-HIRED'], update: ['Will fill in', 'badge-REVIEWING'], duplicate: ['Already in, skipped', 'badge-muted'],
     no_worker: ['Left out', 'badge-warning'], no_client: ['Left out', 'badge-warning'], error: ['Error', 'badge-REJECTED'],
   };
   var SHOW_ROWS = 500;
@@ -250,9 +250,12 @@
     var s = d.summary;
     var head = d.committed
       ? '<strong>Imported ' + plural(d.created, 'shift') + '</strong> onto ' + plural(d.jobs.length, 'Ops booking') + '.'
+        + (d.updated ? ' Filled in ' + plural(d.updated, 'shift') + ' already in.' : '')
+        + (d.updateSkipped && d.updateSkipped.length ? ' <span class="text-error">' + plural(d.updateSkipped.length, 'row') + ' not filled in: ' + esc(d.updateSkipped[0].reason) + '</span>' : '')
       : '<strong>' + s.toImport + ' to import</strong> onto ' + plural(s.jobs, 'Ops booking') + ', ' + P.money(s.pay) + ' of pay: '
         + s.paid + ' paid, ' + s.unpaid + ' unpaid (' + P.money(s.owed) + ' will show as owed).';
     var notes = ['From the copy pulled ' + esc(when(d.pulledAt))];
+    if (s.updates) notes.push('<strong>' + s.updates + ' already in to fill in</strong> (times or paid date from the sheet)');
     if (s.duplicates) notes.push(s.duplicates + ' already in');
     if (s.leftOut) notes.push(s.leftOut + ' left out (no matching worker or client)');
     if (s.errors) notes.push('<span class="text-error">' + s.errors + ' with errors: fix them in the sheet</span>');
@@ -260,11 +263,11 @@
     if (d.notLines && d.notLines.length) notes.push(plural(d.notLines.length, 'row') + ' without a name or date left out (sheet row' + (d.notLines.length === 1 ? ' ' : 's ') + d.notLines.slice(0, 12).join(', ') + (d.notLines.length > 12 ? '…' : '') + ')');
     var rowsHtml = d.lines.map(function (l) {
       var r = RESULT[l.result] || [l.result, 'badge-muted'];
-      var shown = d.committed && l.result === 'import' ? 'Imported' : r[0];
+      var shown = d.committed && l.result === 'import' ? 'Imported' : d.committed && l.result === 'update' ? 'Filled in' : r[0];
       return '<tr><td class="text-muted">' + (l.sheetRow || '') + '</td><td class="nowrap">' + (/^\d{4}-\d{2}-\d{2}$/.test(l.date) ? P.day(l.date) : esc(l.date)) + '</td>'
         + '<td>' + esc(l.client) + '</td>'
         + '<td>' + esc(l.workerName) + (l.matchedAs && l.matchedAs.toLowerCase() !== l.workerName.toLowerCase() ? '<div class="text-muted fs-sm">&rarr; ' + esc(l.matchedAs) + '</div>' : '') + '</td>'
-        + '<td class="num">' + (l.hours == null ? '-' : esc(String(l.hours))) + '</td>'
+        + '<td class="num">' + (l.hours == null ? '-' : esc(String(l.hours))) + (l.start ? '<div class="text-muted fs-sm nowrap">' + esc(l.start) + '–' + esc(l.finish) + (l.breakMins ? ' −' + l.breakMins + 'm' : '') + '</div>' : '') + '</td>'
         + '<td class="num">' + (l.payRate == null ? '-' : P.rate(l.payRate.toFixed(2))) + '</td>'
         + '<td class="num">' + P.money(l.pay) + '</td>'
         + '<td class="nowrap">' + (l.paidOn ? P.day(l.paidOn) : '<span class="text-muted">Unpaid</span>') + '</td>'
@@ -272,7 +275,7 @@
     }).join('');
     el('sh-preview').innerHTML = '<div class="pay-import-summary"><div>' + head + '</div><div class="text-muted">' + notes.join(' · ') + '</div></div>'
       + '<div class="pay-import-table"><table><thead><tr><th>Sheet row</th><th>Date</th><th>Client</th><th>Worker</th><th class="num">Hours</th><th class="num">Rate</th><th class="num">Pay</th><th>Paid</th><th>Result</th></tr></thead><tbody>' + rowsHtml + '</tbody></table></div>';
-    el('sh-import-go').disabled = d.committed || !s.toImport || s.errors > 0;
+    el('sh-import-go').disabled = d.committed || !(s.toImport || s.updates) || s.errors > 0;
   }
 
   async function runImport(commit, btn) {
@@ -286,7 +289,7 @@
           body: JSON.stringify({ commit: commit, pullFirst: !commit && el('sh-pull-first').checked }),
         });
         renderPreview(d);
-        if (commit) AdminCore.notify('Imported ' + plural(d.created, 'shift'), 'success');
+        if (commit) AdminCore.notify('Imported ' + plural(d.created, 'shift') + (d.updated ? ', filled in ' + d.updated : ''), 'success');
         else if (el('sh-pull-first').checked) { await loadList(); var fresh = await AdminCore.fetchJSON(API + '/' + encodeURIComponent(id)); state.open.rows = fresh.rows; state.open.rowCount = fresh.rowCount; state.open.lastSyncedAt = fresh.lastSyncedAt; renderGrid(); }
       } catch (err) {
         AdminCore.notify((commit ? 'Could not import: ' : 'Could not preview: ') + err.message, 'error');

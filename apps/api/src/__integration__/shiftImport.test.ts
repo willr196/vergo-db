@@ -161,3 +161,60 @@ test('a malformed line stops the import, and only an admin can use it', async ()
   assert.equal((await admin('POST', '/staff-pay/import', { csv: 'client,date\r\nKernel,2026-01-01' })).statusCode, 400);
   assert.equal((await admin('POST', '/staff-pay/import', { csv: sheet }, null)).statusCode, 401);
 });
+
+test('a linked sheet fills in times and paid dates on shifts already in, and never takes them back', async () => {
+  const ana = await worker('Ana', 'Smith');
+  await worker('Bo', 'Jones');
+  await client('Kernel Cinemas Ltd');
+  const day = addDays(today, -3);
+  const head = 'client,date,worker_name,hours,start,finish,break_mins,pay_rate,paid_on';
+  const sheet = (lines: string[]) => [head, ...lines].join('\r\n');
+
+  // Times in the sheet: hours may be blank (worked out), and must agree when given.
+  const first = ok(await admin('POST', '/staff-pay/import', { csv: sheet([
+    `Kernel,${day},Ana Smith,,9:00 am,5:30 pm,30,14,`,
+    `Kernel,${day},Bo Jones,10,,,,14,`,
+  ]) }));
+  assert.deepEqual(first.lines.map((l: any) => l.result), ['import', 'import']);
+  assert.equal(first.lines[0].hours, 8);
+  assert.equal(first.lines[0].start, '09:00');
+  const bad = ok(await admin('POST', '/staff-pay/import', { csv: sheet([`Kernel,${day},Ana Smith,9,09:00,17:30,30,14,`]) }));
+  assert.match(bad.lines[0].detail, /hours say 9 but 09:00–17:30 less 30 min makes 8/);
+  ok(await admin('POST', '/staff-pay/import', { csv: sheet([`Kernel,${day},Ana Smith,,09:00,17:30,30,14,`, `Kernel,${day},Bo Jones,10,,,,14,`]), commit: true }), 201);
+
+  const anaShift = await prisma.booking.findFirstOrThrow({ where: { staffId: ana.id } });
+  assert.equal(anaShift.shiftStart, '09:00');
+  assert.equal(Number(anaShift.hoursWorked), 8.5);
+  let view = ok(await admin('GET', `/hours?from=${day}&to=${day}`));
+  assert.deepEqual(view.shifts.find((s: any) => s.name === 'Ana Smith').times, { start: '09:00', finish: '17:30', breakMins: 30 });
+  assert.equal(view.shifts.find((s: any) => s.name === 'Bo Jones').times, null, 'no times in the sheet, none confirmed');
+  assert.equal(view.shifts.find((s: any) => s.name === 'Bo Jones').start, null, 'an imported shift shows no 00:00 times');
+
+  // Later the sheet gets Bo's times and both paid dates: those fill in, Ana's times stay.
+  const paidDay = addDays(today, -1);
+  const next = sheet([
+    `Kernel,${day},Ana Smith,,10:00,17:30,30,14,${paidDay}`,
+    `Kernel,${day},Bo Jones,9.5,08:00,18:00,30,14,${paidDay}`,
+  ]);
+  const preview = ok(await admin('POST', '/staff-pay/import', { csv: next }));
+  assert.deepEqual(preview.lines.map((l: any) => l.result), ['update', 'update']);
+  assert.match(preview.lines[0].detail, /Times already confirmed in the admin as 09:00–17:30.*Marked paid/);
+  assert.match(preview.lines[1].detail, /Times 08:00–18:00 less 30 min confirmed, hours 10 → 9.5. Marked paid/);
+  assert.equal(preview.summary.updates, 2);
+  const applied = ok(await admin('POST', '/staff-pay/import', { csv: next, commit: true }), 201);
+  assert.equal(applied.created, 0);
+  assert.equal(applied.updated, 2);
+
+  view = ok(await admin('GET', `/hours?from=${day}&to=${day}`));
+  const bo = view.shifts.find((s: any) => s.name === 'Bo Jones');
+  assert.deepEqual(bo.times, { start: '08:00', finish: '18:00', breakMins: 30 });
+  assert.equal(bo.hours, 9.5);
+  assert.equal(bo.paidOn, paidDay);
+  assert.deepEqual(view.shifts.find((s: any) => s.name === 'Ana Smith').times, { start: '09:00', finish: '17:30', breakMins: 30 });
+
+  // The sheet losing its paid dates un-pays nothing; the same sheet again changes nothing.
+  const blanked = ok(await admin('POST', '/staff-pay/import', { csv: sheet([`Kernel,${day},Bo Jones,9.5,08:00,18:00,30,14,`]) }));
+  assert.equal(blanked.lines[0].result, 'duplicate');
+  assert.equal((await admin('POST', '/staff-pay/import', { csv: next, commit: true })).statusCode, 409);
+  assert.ok((await prisma.booking.findFirstOrThrow({ where: { staffId: { not: ana.id } } })).staffPaidAt);
+});

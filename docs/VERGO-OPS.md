@@ -321,9 +321,33 @@ admin. Read only: the scope is `spreadsheets.readonly`, nothing is written back.
   date; "Date paid" is). **Preview** pulls the sheet and checks every row (roster,
   client, duplicates) and shows its sheet row; **Import** writes exactly what
   was previewed. Nothing imports on a timer.
+- **Times and paid, linked.** Start, finish and break columns are optional: a
+  row with them comes in with its times confirmed (blank hours are worked out
+  from them; hours that disagree are an error on the row). A row already in
+  fills in what is still blank on that shift in the admin, its times and its
+  paid date ("Will fill in" in the preview), by the same rules as People >
+  Hours. A sheet only fills in: it never un-pays a shift or replaces times the
+  office confirmed; where they differ the preview says so. Re-import the sheet
+  (Preview, then Import) to bring its new paid dates across.
 - Code: `src/services/googleSheets.ts` (token and REST calls, no SDK),
   `src/ops/sheetLinks.ts` (copy, mapping, hourly pull), `src/routes/ops/sheets.ts`.
   Table `SheetLink`. Link, change, unlink and import are in the audit log.
+
+## People > Hours: times confirmed, paid
+
+Each Ops shift on People > Hours (`/admin-hours`) shows two things:
+- **Times**: the start, finish and unpaid break someone actually worked, with a
+  tick once confirmed, or **Confirm times**. Confirming a shift that is waiting
+  on its timesheet approves it (hours = the times less the break); on a
+  worked, unpaid shift it sets its hours and pay; on a paid or invoiced shift
+  it only records the times, and only if they make the hours already paid.
+  Stored as the shift's check-in/out (`checkedInAt`/`checkedOutAt`,
+  `breakMins`) with the admin approval, so the timesheet screens agree.
+- **Paid**: the date and reference, with **Undo** for a payment recorded by
+  mistake (audit-logged with the date it had), or **Mark paid** (date and
+  reference). Pay run still marks a week at once.
+- Code: `src/ops/shiftTimes.ts` (rules shared with the sheet import),
+  `POST /api/v1/ops/shifts/:id/times`, `/shifts/mark-paid`, `/shifts/mark-unpaid`.
 
 ## Timesheets → profit
 

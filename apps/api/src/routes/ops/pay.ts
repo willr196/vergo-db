@@ -29,6 +29,7 @@ import { loadOpsSettings } from '../../ops/settings';
 import { createAssignment, approveTimesheet, syncStaffingStatus } from './bookings';
 import { handle, fail, ymd, clock, optionalText, money, dateOnly } from './common';
 import { planShiftImport, commitShiftImport } from '../../ops/shiftImport';
+import { applyShiftTimes, shiftTimesSelect } from '../../ops/shiftTimes';
 
 const r = Router();
 const Decimal = Prisma.Decimal;
@@ -518,6 +519,49 @@ r.post('/shifts/mark-paid', handle(async (req, res) => {
   res.json({ ok: true, data: { paid: eligible.length, total: money2(total), paidAt, reference: body.reference ?? null, skipped } });
 }));
 
+/**
+ * A payment recorded by mistake: the shift goes back to worked and unpaid,
+ * and shows as owed again. The audit log keeps the date it had.
+ */
+r.post('/shifts/mark-unpaid', handle(async (req, res) => {
+  const body = z.object({ ids: z.array(z.string().min(1)).min(1).max(500), reason: optionalText(500) }).parse(req.body);
+  const actor = actorOf(req);
+  const rows = await prisma.booking.findMany({
+    where: { id: { in: [...new Set(body.ids)] }, opsBookingId: { not: null }, staffPaidAt: { not: null } },
+    select: { id: true, staffId: true, staffPaidAt: true, staffPayReference: true },
+  });
+  if (!rows.length) fail(409, 'None of these shifts are marked paid.');
+  await prisma.$transaction(async (tx) => {
+    const done = await tx.booking.updateMany({
+      where: { id: { in: rows.map((x) => x.id) }, staffPaidAt: { not: null } },
+      data: { staffPaidAt: null, staffPayReference: null },
+    });
+    if (done.count !== rows.length) fail(409, 'Some of these shifts changed. Reload and try again.');
+    for (const row of rows) {
+      await writeAudit(actor, {
+        action: 'STAFF_PAYMENT_UNDONE', entityType: 'Worker', entityId: row.staffId,
+        oldValue: { shiftId: row.id, paidAt: londonDateKey(row.staffPaidAt!), reference: row.staffPayReference }, reason: body.reason ?? null,
+      }, tx);
+    }
+  });
+  res.json({ ok: true, data: { unpaid: rows.length } });
+}));
+
+// ── Confirming a shift's times ────────────────────────────────────────────
+
+/**
+ * People > Hours: the start, finish and unpaid break someone actually worked.
+ * See ops/shiftTimes.ts for what confirming does to the shift's hours.
+ */
+r.post('/shifts/:id/times', handle(async (req, res) => {
+  const body = z.object({ start: clock, finish: clock, breakMins: z.number().int().min(0).max(240).default(0), reason: optionalText(500) }).parse(req.body);
+  const actor = actorOf(req);
+  const row = await prisma.booking.findUnique({ where: { id: req.params.id }, select: shiftTimesSelect });
+  if (!row || !row.opsBookingId) fail(404, 'Shift not found');
+  const hours = await prisma.$transaction((tx) => applyShiftTimes(tx, row, { start: body.start, finish: body.finish, breakMins: body.breakMins }, actor, body.reason ?? null));
+  res.json({ ok: true, data: { id: row.id, hours: hoursOut(hours), start: body.start, finish: body.finish, breakMins: body.breakMins } });
+}));
+
 // ── Importing past shifts ─────────────────────────────────────────────────
 
 /**
@@ -534,7 +578,7 @@ r.post('/staff-pay/import', handle(async (req, res) => {
   }
   if (!body.commit) return res.json({ ok: true, data: { ...plan, committed: false } });
   if (plan.summary.errors) fail(400, 'Fix the lines with errors before importing.', { lines: plan.lines });
-  if (!plan.summary.toImport) fail(409, 'Nothing to import: every line is already in or left out.', { lines: plan.lines });
+  if (!plan.summary.toImport && !plan.summary.updates) fail(409, 'Nothing to import or fill in: every line is already in or left out.', { lines: plan.lines });
   const done = await commitShiftImport(plan.lines, actor);
   res.status(201).json({ ok: true, data: { ...plan, committed: true, ...done } });
 }));

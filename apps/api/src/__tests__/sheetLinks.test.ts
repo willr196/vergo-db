@@ -142,3 +142,22 @@ test('Google calls: a signed token request, then the file and the tab; a 403 say
     setSheetsTestDoubles();
   }
 });
+
+test('times as sheets write them; hours from times; a finish after midnight; start and finish guessed from what is in them', () => {
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const { parseClock, timesHours, timesInstants } = require('../ops/shiftTimes') as typeof import('../ops/shiftTimes');
+  assert.deepEqual(['9:00', '09:00:00', '9.30', '9am', '9:30 PM', '12am', '12:15pm', '1730', '23:59'].map(parseClock),
+    ['09:00', '09:00', '09:30', '09:00', '21:30', '00:00', '12:15', '17:30', '23:59']);
+  assert.deepEqual(['', '9', '17', '24:00', '13pm', '9:60', 'noon'].map(parseClock), [null, null, null, null, null, null, null]);
+  assert.equal(timesHours('09:00', '17:30', 30).toString(), '8');
+  assert.equal(timesHours('18:00', '02:00', 0).toString(), '8', 'past midnight');
+  // BST in summer, GMT in winter; a finish before the start is the next day.
+  const summer = timesInstants('2026-07-10', '18:00', '01:30');
+  assert.equal(summer.inAt.toISOString(), '2026-07-10T17:00:00.000Z');
+  assert.equal(summer.outAt.toISOString(), '2026-07-11T00:30:00.000Z');
+  assert.equal(timesInstants('2026-12-10', '09:00', '17:00').inAt.toISOString(), '2026-12-10T09:00:00.000Z');
+
+  const m = guessMapping(['Name', 'Date', 'Start', 'Finish', 'Break', 'Hours', 'Rate'], [{ r: 2, c: ['Amy', '01/12/2026', '09:00', '5:30 pm', '30', '8', '£14'] }]);
+  assert.deepEqual([m.start, m.finish, m.break_mins], [{ col: 'Start' }, { col: 'Finish' }, { col: 'Break' }]);
+  assert.equal(guessMapping(['Name', 'From'], [{ r: 2, c: ['Amy', '01/12/2026'] }]).start, undefined, '"From" with dates in it is not a start time');
+});

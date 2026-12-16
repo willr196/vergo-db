@@ -2,9 +2,12 @@
  * admin-hours.js: People > Hours. Who worked in a date range, from the
  * Scheduling board and Ops, with the jobs that ran short of people logged.
  *
- * Reads /api/v1/ops/hours. Writes go through the board's own crew calls
- * (/api/v1/scheduling/...): add someone to a job, change their hours, take
- * them off. Ops shifts are changed in Ops (the person's profile).
+ * Reads /api/v1/ops/hours. Board shifts are written through the board's own
+ * crew calls (/api/v1/scheduling/...): add someone to a job, change their
+ * hours, take them off. An Ops shift has its times confirmed here
+ * (POST /api/v1/ops/shifts/:id/times) and is marked paid, or the payment
+ * undone (/api/v1/ops/shifts/mark-paid, mark-unpaid); anything else about it
+ * is changed in Ops (the person's profile).
  */
 (function () {
   'use strict';
@@ -85,11 +88,32 @@
       + (where ? '<div class="text-muted fs-sm">' + esc(where) + '</div>' : '');
   }
 
-  function stateBadge(s) {
-    if (s.state === 'PAID') return '<span class="badge badge-HIRED">Paid</span>';
-    if (s.state === 'WORKED') return '<span class="badge badge-REVIEWING">Worked, unpaid</span>';
-    if (s.state === 'AWAITING') return '<span class="badge badge-warning">Awaiting timesheet</span>';
-    return '<span class="badge">' + (s.draft ? 'Board · draft job' : 'Board') + '</span>';
+  function breakText(mins) { return mins ? ' <span class="text-muted fs-sm" style="white-space:nowrap">less ' + esc(String(mins)) + ' min</span>' : ''; }
+
+  /** Times: confirmed (with a tick), or the planned times and a button to confirm what was worked. */
+  function timesCell(s) {
+    if (s.source !== 'ops') {
+      return (s.start ? esc(s.start) + '–' + esc(s.finish || '') : '') + '<div><span class="badge">' + (s.draft ? 'Board · draft job' : 'Board') + '</span></div>';
+    }
+    if (s.times) {
+      return '<span title="Times confirmed">&#10003; ' + esc(s.times.start) + '–' + esc(s.times.finish) + '</span>' + breakText(s.times.breakMins)
+        + '<div><button class="btn btn-ghost btn-sm" data-times="' + esc(s.id) + '">Change</button></div>';
+    }
+    var planned = s.start ? '<div class="text-muted fs-sm">Planned ' + esc(s.start) + '–' + esc(s.finish || '') + '</div>' : '<div class="text-muted fs-sm">No times recorded</div>';
+    if (s.disputed) return planned + '<span class="badge badge-warning">Disputed: sort it in Ops</span>';
+    return planned + '<button class="btn btn-ghost btn-sm" data-times="' + esc(s.id) + '">Confirm times</button>';
+  }
+
+  /** Paid: the date it was paid (and an undo), a button to mark it paid, or why it can't be yet. */
+  function paidCell(s) {
+    if (s.source !== 'ops') return '<span class="text-muted fs-sm">The board keeps no paid date</span>';
+    if (s.state === 'PAID') {
+      return '<span class="badge badge-HIRED">Paid ' + esc(P.day(s.paidOn)) + '</span>'
+        + (s.payReference ? '<div class="text-muted fs-sm">' + esc(s.payReference) + '</div>' : '')
+        + '<div><button class="btn btn-danger-quiet btn-sm" data-unpay="' + esc(s.id) + '">Undo</button></div>';
+    }
+    if (s.state === 'WORKED') return '<span class="badge badge-REVIEWING">Not paid yet</span><div><button class="btn btn-ghost btn-sm" data-pay="' + esc(s.id) + '">Mark paid</button></div>';
+    return '<span class="badge badge-warning">Not paid yet</span><div class="text-muted fs-sm">Confirm its times first</div>';
   }
 
   function shiftActions(s, person) {
@@ -98,6 +122,18 @@
     }
     return '<button class="btn btn-ghost btn-sm" data-edit="' + esc(s.id) + '">Change hours</button> '
       + '<button class="btn btn-danger-quiet btn-sm" data-remove="' + esc(s.id) + '">Take off</button>';
+  }
+
+  /** What is still to do for a person's Ops shifts, beside their name. */
+  function todoText(shifts) {
+    var ops = shifts.filter(function (s) { return s.source === 'ops'; });
+    var toConfirm = ops.filter(function (s) { return !s.times && s.state !== 'PAID'; }).length;
+    var unpaid = ops.filter(function (s) { return s.state !== 'PAID'; });
+    var owed = unpaid.reduce(function (t, s) { return t + P.pence(s.pay); }, 0);
+    var bits = [];
+    if (toConfirm) bits.push(toConfirm + ' to confirm');
+    if (unpaid.length) bits.push(P.fromPence(owed) + ' not paid');
+    return bits.length ? ' <span class="text-muted fs-sm">· ' + esc(bits.join(' · ')) + '</span>' : '';
   }
 
   function render() {
@@ -129,7 +165,8 @@
       + people.map(function (p) {
         var isOpen = open.has(p.key);
         var row = '<tr class="pay-row" tabindex="0" data-person="' + esc(p.key) + '" aria-expanded="' + isOpen + '">'
-          + '<td><strong>' + esc(p.name) + '</strong>' + (p.noRate ? ' <span class="text-muted fs-sm">(' + p.noRate + ' with no rate)</span>' : '') + '</td>'
+          + '<td><strong>' + esc(p.name) + '</strong>' + (p.noRate ? ' <span class="text-muted fs-sm">(' + p.noRate + ' with no rate)</span>' : '')
+          + todoText(data.shifts.filter(function (s) { return s.personKey === p.key; })) + '</td>'
           + '<td class="num">' + p.shifts + '</td>'
           + '<td class="num">' + hrs(p.hours) + '</td>'
           + '<td class="num">' + P.money(p.pay) + '</td>'
@@ -137,15 +174,16 @@
         if (!isOpen) return row;
         var shifts = data.shifts.filter(function (s) { return s.personKey === p.key; });
         return row + '<tr><td colspan="4" style="padding:0 0 12px 18px"><table>'
-          + '<thead><tr><th>Date</th><th>Job</th><th class="num">Hours</th><th class="num">Rate</th><th class="num">Pay</th><th></th><th></th></tr></thead><tbody>'
+          + '<thead><tr><th>Date</th><th>Job</th><th>Times</th><th class="num">Hours</th><th class="num">Rate</th><th class="num">Pay</th><th>Paid</th><th></th></tr></thead><tbody>'
           + shifts.map(function (s) {
             return '<tr>'
-              + '<td>' + P.day(s.date) + (s.start ? '<div class="text-muted fs-sm">' + esc(s.start) + '–' + esc(s.finish || '') + '</div>' : '') + '</td>'
+              + '<td style="white-space:nowrap">' + P.day(s.date) + '</td>'
               + '<td>' + jobLine(s) + '</td>'
+              + '<td style="white-space:nowrap">' + timesCell(s) + '</td>'
               + '<td class="num">' + hrs(s.hours) + '</td>'
               + '<td class="num">' + P.rate(s.rate) + '</td>'
               + '<td class="num">' + P.money(s.pay) + '</td>'
-              + '<td>' + stateBadge(s) + '</td>'
+              + '<td>' + paidCell(s) + '</td>'
               + '<td class="num" style="white-space:nowrap">' + shiftActions(s, p) + '</td>'
               + '</tr>';
           }).join('')
@@ -258,6 +296,122 @@
     } catch (e) { AdminCore.toast(e.message, 'error'); }
   }
 
+  // ── Confirm times on an Ops shift ───────────────────────────────────────
+
+  var timesFor = null;
+
+  function minutesOf(c) { var p = c.split(':').map(Number); return p[0] * 60 + p[1]; }
+
+  /** The hours the dialog's times make, as the server works them out (a finish before the start is past midnight). */
+  function timesMakes() {
+    var a = el('times-start').value, b = el('times-finish').value, br = Number(el('times-break').value) || 0;
+    if (!a || !b) return null;
+    var mins = minutesOf(b) - minutesOf(a);
+    if (mins <= 0) mins += 1440;
+    return Math.round(Math.max(0, mins - br) / 60 * 100) / 100;
+  }
+
+  function showMakes() {
+    var s = timesFor, h = timesMakes();
+    if (!s) return;
+    var locked = s.state === 'PAID' || s.invoiced;
+    var text = h == null ? 'Add the start and finish.' : 'Makes ' + h + 'h';
+    if (h != null && Math.abs(h - s.hours) >= 0.01) {
+      text += locked ? ', but it was ' + (s.state === 'PAID' ? 'paid' : 'invoiced') + ' for ' + s.hours + 'h: those hours are locked.' : ' (now ' + s.hours + 'h): the shift\'s hours and pay change to match.';
+    } else if (h != null) text += ', the same as its hours now.';
+    if (h != null && s.state === 'AWAITING') text += ' Confirming approves its timesheet, so it can be paid.';
+    el('times-makes').textContent = text;
+  }
+
+  function openTimes(id) {
+    var s = shiftById(id);
+    if (!s) return;
+    timesFor = s;
+    el('times-alert').innerHTML = '';
+    el('times-who').textContent = s.name + ', ' + s.title + ', ' + P.day(s.date);
+    var t = s.times || { start: s.start || '', finish: s.finish || '', breakMins: 0 };
+    el('times-start').value = t.start;
+    el('times-finish').value = t.finish;
+    el('times-break').value = t.breakMins || 0;
+    el('times-save').textContent = s.times ? 'Save times' : 'Confirm times';
+    showMakes();
+    el('times-modal').classList.remove('d-none');
+    el('times-start').focus();
+  }
+
+  function closeTimes() { el('times-modal').classList.add('d-none'); timesFor = null; }
+
+  async function saveTimes(btn) {
+    var s = timesFor;
+    if (!s) return;
+    el('times-alert').innerHTML = '';
+    var body = { start: el('times-start').value, finish: el('times-finish').value, breakMins: Number(el('times-break').value) || 0 };
+    if (!body.start || !body.finish) { AdminCore.showAlert('Add the start and finish', 'error', 'times-alert'); return; }
+    if (!(body.breakMins >= 0 && body.breakMins <= 240)) { AdminCore.showAlert('A break of 0 to 240 minutes', 'error', 'times-alert'); return; }
+    await AdminCore.withLoading(btn, async function () {
+      try {
+        var d = await AdminCore.fetchJSON('/api/v1/ops/shifts/' + encodeURIComponent(s.id) + '/times', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+        });
+        AdminCore.toast('Times confirmed: ' + d.start + '–' + d.finish + ', ' + d.hours + 'h', 'success');
+        closeTimes();
+        await load();
+      } catch (e) { AdminCore.showAlert(e.message, 'error', 'times-alert'); }
+    });
+  }
+
+  // ── Paid, or not, on an Ops shift ───────────────────────────────────────
+
+  var payFor = null;
+
+  function openPaid(id) {
+    var s = shiftById(id);
+    if (!s) return;
+    payFor = s;
+    el('paid-alert').innerHTML = '';
+    el('paid-who').textContent = s.name + ', ' + s.title + ', ' + P.day(s.date) + ': ' + P.fromPence(P.pence(s.pay)) + ' for ' + s.hours + 'h';
+    el('paid-on').value = P.todayLondon();
+    el('paid-on').max = P.todayLondon();
+    el('paid-ref').value = '';
+    el('paid-modal').classList.remove('d-none');
+    el('paid-on').focus();
+  }
+
+  function closePaid() { el('paid-modal').classList.add('d-none'); payFor = null; }
+
+  async function savePaid(btn) {
+    var s = payFor;
+    if (!s) return;
+    el('paid-alert').innerHTML = '';
+    var on = el('paid-on').value;
+    if (!on) { AdminCore.showAlert('Pick the day it was paid', 'error', 'paid-alert'); return; }
+    if (on > P.todayLondon()) { AdminCore.showAlert('A payment date cannot be in the future', 'error', 'paid-alert'); return; }
+    await AdminCore.withLoading(btn, async function () {
+      try {
+        var d = await AdminCore.fetchJSON('/api/v1/ops/shifts/mark-paid', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ids: [s.id], paidAt: on, reference: el('paid-ref').value.trim() || undefined }),
+        });
+        if (!d.paid) throw new Error((d.skipped && d.skipped[0] && d.skipped[0].reason) || 'Not marked paid');
+        AdminCore.toast(s.name + ' marked paid', 'success');
+        closePaid();
+        await load();
+      } catch (e) { AdminCore.showAlert(e.message, 'error', 'paid-alert'); }
+    });
+  }
+
+  async function undoPaid(id) {
+    var s = shiftById(id);
+    if (!s) return;
+    var ok = await AdminCore.confirm('Mark ' + s.name + '\'s shift on ' + P.day(s.date) + ' as not paid? It shows as owed again (' + P.fromPence(P.pence(s.pay)) + '). The audit log keeps the payment date it had.', { title: 'Undo payment', ok: 'Mark not paid', danger: true });
+    if (!ok) return;
+    try {
+      await AdminCore.fetchJSON('/api/v1/ops/shifts/mark-unpaid', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids: [s.id] }) });
+      AdminCore.toast('Marked not paid', 'success');
+      await load();
+    } catch (e) { AdminCore.toast(e.message, 'error'); }
+  }
+
   // ── Log hours dialog ────────────────────────────────────────────────────
 
   var dayJobs = [];
@@ -359,9 +513,11 @@
     if (!data || !data.shifts.length) { AdminCore.toast('Nothing to export', 'error'); return; }
     var lines = data.shifts.filter(function (s) { return matches(s.name); }).map(function (s) {
       return {
-        Name: s.name, Date: s.date, Start: s.start || '', Finish: s.finish || '', Job: s.title, Reference: s.reference || '',
-        Client: s.client || '', Venue: s.venue || '', Hours: s.hours, Rate: s.rate || '', Pay: s.pay,
+        Name: s.name, Date: s.date, Start: s.times ? s.times.start : s.start || '', Finish: s.times ? s.times.finish : s.finish || '',
+        Break: s.times ? s.times.breakMins : '', 'Times confirmed': s.source === 'ops' ? (s.times ? 'Yes' : 'No') : '',
+        Job: s.title, Reference: s.reference || '', Client: s.client || '', Venue: s.venue || '', Hours: s.hours, Rate: s.rate || '', Pay: s.pay,
         Status: s.state === 'LOGGED' ? (s.draft ? 'Board (draft job)' : 'Board') : s.state === 'AWAITING' ? 'Awaiting timesheet' : s.state === 'PAID' ? 'Paid' : 'Worked, unpaid',
+        'Paid on': s.paidOn || '', 'Payment ref': s.payReference || '',
       };
     });
     AdminCore.exportCSV(lines, 'hours-' + range[0] + '-to-' + range[1]);
@@ -414,6 +570,22 @@
     if (ed) { editHours(ed.dataset.edit); return; }
     var rm = t.closest('[data-remove]');
     if (rm) { removeShift(rm.dataset.remove); return; }
+    var tm = t.closest('[data-times]');
+    if (tm) { openTimes(tm.dataset.times); return; }
+    var py = t.closest('[data-pay]');
+    if (py) { openPaid(py.dataset.pay); return; }
+    var up = t.closest('[data-unpay]');
+    if (up) { undoPaid(up.dataset.unpay); return; }
+  });
+
+  ['times-start', 'times-finish', 'times-break'].forEach(function (id) { el(id).addEventListener('input', showMakes); });
+  el('times-save').addEventListener('click', function () { saveTimes(el('times-save')); });
+  el('times-modal').addEventListener('click', function (e) {
+    if (e.target === el('times-modal') || e.target.closest('[data-times-close]')) closeTimes();
+  });
+  el('paid-save').addEventListener('click', function () { savePaid(el('paid-save')); });
+  el('paid-modal').addEventListener('click', function (e) {
+    if (e.target === el('paid-modal') || e.target.closest('[data-paid-close]')) closePaid();
   });
 
   el('log-open').addEventListener('click', openLog);
@@ -427,7 +599,10 @@
     if (e.target === el('log-modal') || e.target.closest('[data-log-close]')) closeLog();
   });
   document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && !el('log-modal').classList.contains('d-none')) closeLog();
+    if (e.key !== 'Escape') return;
+    if (!el('log-modal').classList.contains('d-none')) closeLog();
+    if (!el('times-modal').classList.contains('d-none')) closeTimes();
+    if (!el('paid-modal').classList.contains('d-none')) closePaid();
   });
 
   AdminCore.checkAuth().then(function (s) { if (s) load().then(AdminCore.stampUpdated); });

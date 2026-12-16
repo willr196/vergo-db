@@ -19,6 +19,7 @@ import { Prisma } from '@prisma/client';
 import { prisma } from '../prisma';
 import { payStateOf, payHours, shiftPay, money2, hoursOut } from './staffPay';
 import { dateKey, londonDateKey } from './time';
+import { confirmedTimes } from './shiftTimes';
 
 const Decimal = Prisma.Decimal;
 type Dec = Prisma.Decimal;
@@ -45,6 +46,15 @@ export interface HoursShift {
   state: 'WORKED' | 'PAID' | 'AWAITING' | 'LOGGED';
   /** A board job still marked draft: worth a look that it ran. */
   draft: boolean;
+  /** Ops: the start, finish and break the office confirmed (People > Hours, or a pay sheet), else null. */
+  times: { start: string; finish: string; breakMins: number } | null;
+  /** Ops: the London date it was paid, and the payment reference. */
+  paidOn: string | null;
+  payReference: string | null;
+  /** Ops: invoiced to the client, so its hours are locked. */
+  invoiced: boolean;
+  /** Ops: its timesheet is disputed (sorted out in Ops). */
+  disputed: boolean;
 }
 
 export interface HoursPerson {
@@ -133,7 +143,8 @@ export async function loadHoursLog(from: string, to: string) {
       orderBy: [{ eventDate: 'asc' }, { shiftStart: 'asc' }],
       select: {
         id: true, status: true, eventDate: true, shiftStart: true, shiftEnd: true, role: true,
-        hoursEstimated: true, staffPayRate: true, staffPaidAt: true,
+        hoursEstimated: true, staffPayRate: true, staffPaidAt: true, staffPayReference: true, invoicedAt: true,
+        checkedInAt: true, checkedOutAt: true, breakMins: true, timesheetAdminApprovedAt: true, timesheetDisputedAt: true,
         requirement: { select: { role: true, minimumHours: true } },
         opsBooking: { select: { id: true, reference: true, venue: true, eventType: true, client: { select: { companyName: true } } } },
         staff: { select: { id: true, firstName: true, lastName: true, email: true } },
@@ -173,10 +184,14 @@ export async function loadHoursLog(from: string, to: string) {
     tally(key, name, 'ops', row.staff.id, hours, amount, row.staffPayRate != null);
     const b = row.opsBooking!;
     shifts.push({
-      id: row.id, source: 'ops', personKey: key, staffId: row.staff.id, name, date: dateKey(row.eventDate), start: row.shiftStart, finish: row.shiftEnd,
+      // An imported shift has no planned times (00:00–00:00): show none rather than midnight.
+      id: row.id, source: 'ops', personKey: key, staffId: row.staff.id, name, date: dateKey(row.eventDate),
+      start: row.shiftStart === row.shiftEnd ? null : row.shiftStart, finish: row.shiftStart === row.shiftEnd ? null : row.shiftEnd,
       title: b.eventType || row.role || row.requirement?.role || 'Shift', client: b.client?.companyName ?? null, venue: b.venue,
       reference: b.reference, jobId: b.id, hours: hoursOut(hours), rate: row.staffPayRate == null ? null : money2(new Decimal(row.staffPayRate)),
       pay: money2(amount), state: state === 'PAID' ? 'PAID' : state === 'WORKED' ? 'WORKED' : 'AWAITING', draft: false,
+      times: confirmedTimes(row), paidOn: row.staffPaidAt ? londonDateKey(row.staffPaidAt) : null, payReference: row.staffPayReference,
+      invoiced: row.invoicedAt != null, disputed: row.timesheetDisputedAt != null,
     });
   }
 
@@ -198,7 +213,7 @@ export async function loadHoursLog(from: string, to: string) {
         id: a.id, source: 'board', personKey: key, staffId: a.staff.id, name, date, start: job.startTime, finish: job.endTime,
         title: job.title.trim(), client: job.client?.name ?? null, venue: job.venueName, reference: job.reference, jobId: job.id,
         hours: hoursOut(hours), rate: rate == null ? null : money2(new Decimal(rate)), pay: money2(amount), state: 'LOGGED',
-        draft: job.status === 'DRAFT',
+        draft: job.status === 'DRAFT', times: null, paidOn: null, payReference: null, invoiced: false, disputed: false,
       });
     }
     // A draft with nobody on it is usually an enquiry that never ran: not a gap.
