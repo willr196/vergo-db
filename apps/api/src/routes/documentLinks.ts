@@ -23,7 +23,8 @@ import { z } from 'zod';
 import type { DocumentLink } from '@prisma/client';
 import { prisma } from '../prisma';
 import { resolveLink, acknowledgeKid, acceptAgreement, acceptClientTerms, type AcceptanceEvidence } from '../ops/documentService';
-import { AGREEMENT_STATEMENT, CLIENT_TERMS_STATEMENT, KID_ACKNOWLEDGEMENT, companyValues } from '../ops/documents';
+import { AGREEMENT_STATEMENT, CLIENT_TERMS_STATEMENT, KID_ACKNOWLEDGEMENT, OPT_OUT_STATEMENT, companyValues } from '../ops/documents';
+import { signingContext, signingRecordHtml } from '../ops/signedAgreement';
 import { esc, textToHtml, page, workerDocFooter, clientDocFooter, notCurrentBanner } from './ops/print';
 import { dateKey } from '../ops/time';
 import { openFor, addFile, submit as submitRequest, type RequestWithFiles } from '../ops/documentRequests';
@@ -66,7 +67,7 @@ export async function workerPackState(userId: string) {
     prisma.workerDocument.findMany({
       where: { userId, type: { in: ['KEY_INFORMATION_DOCUMENT', 'ZERO_HOURS_AGREEMENT', 'ASSIGNMENT_CONFIRMATION'] } },
       orderBy: { issuedAt: 'desc' },
-      include: { booking: { select: { eventDate: true, shiftStart: true, role: true, venue: true } } },
+      include: { booking: { select: { eventDate: true, shiftStart: true, role: true, venue: true } }, template: { select: { title: true } } },
     }),
   ]);
   const kid = docs.find((d) => d.type === 'KEY_INFORMATION_DOCUMENT' && d.status === 'ISSUED') ?? null;
@@ -127,6 +128,11 @@ const STYLE = `
   .two { display:grid; grid-template-columns:1fr 1fr; gap:10px; } @media (max-width:520px) { .two { grid-template-columns:1fr; } }
   .or { color:var(--muted); font-size:14px; margin:14px 0 0; }
   .help { color:var(--muted); font-size:14px; margin:6px 0 0; }
+  .optional { border:1px dashed var(--line); border-radius:10px; padding:4px 12px 12px; margin:16px 0 0; }
+  .optional .tag { border-color:var(--muted); color:var(--muted); margin-left:0; }
+  .doc .signing-record table { border-collapse:collapse; width:100%; font:13px/1.4 system-ui, sans-serif; }
+  .doc .signing-record th, .doc .signing-record td { text-align:left; border-bottom:1px solid #ddd; padding:5px 4px; vertical-align:top; word-break:break-word; }
+  .doc .signing-record .note { font:12px system-ui, sans-serif; color:#555; }
 `;
 
 function shell(title: string, body: string) {
@@ -136,13 +142,13 @@ function shell(title: string, body: string) {
 <title>${esc(title)}</title><style>${STYLE}</style></head>
 <body><div class="wrap"><div class="brand">VERGO</div>${body}
 <footer>${esc(companyValues()['company.legalName'])} trading as ${esc(companyValues()['company.tradingName'])}, company number ${esc(companyValues()['company.number'])}. Questions: <a href="mailto:${esc(companyValues()['company.email'])}">${esc(companyValues()['company.email'])}</a> or ${esc(companyValues()['company.phone'])}. This link is personal to you; please do not share it.</footer>
-</div><script src="/js/document-links.js?v=2"></script></body></html>`;
+</div><script src="/js/document-links.js?v=3"></script></body></html>`;
 }
 
 const expiredPage = () => shell('Link not valid', '<h1>This link is not valid</h1><p class="lede">It may have expired or been replaced. Please contact VERGO and we will send you a new one.</p>');
 
 function docCard(token: string, doc: { id: string; renderedBody: string }, label: string) {
-  return `<div class="doc" tabindex="0" aria-label="${esc(label)}">${textToHtml(doc.renderedBody)}</div>
+  return `<div class="doc" tabindex="0" aria-label="${esc(label)}">${textToHtml(doc.renderedBody)}<div class="doc-end" aria-hidden="true"></div></div>
 <div class="row"><a class="btn btn-ghost" href="/d/${esc(token)}/doc/${esc(doc.id)}" target="_blank" rel="noopener">Open full page / print / save as PDF</a></div>`;
 }
 
@@ -195,33 +201,38 @@ ${kidDone
 
   let agreementCard: string;
   const toAgree = s.pending;
+  const agreementTitle = (toAgree ?? s.agreed)?.template.title.replace(/^VERGO /, '') ?? 'Worker agreement';
+  const fullName = s.user ? `${s.user.firstName} ${s.user.lastName}`.trim() : '';
   if (toAgree) {
-    agreementCard = `<div class="card"><h2>2. Zero-Hours Employment Agreement</h2><p class="meta">Version ${toAgree.version}, issued ${esc(londonTime(toAgree.issuedAt))}${s.agreed ? `. You agreed version ${s.agreed.version} on ${esc(londonTime(s.agreed.acceptedAt!))}; this newer version replaces it once you agree it.` : ''}</p>
-${kidDone ? `${docCard(token, toAgree, 'Zero-Hours Employment Agreement')}
-<form data-action="/api/v1/document-links/${esc(token)}/agreement/${esc(toAgree.id)}/accept">
+    agreementCard = `<div class="card"><h2>2. ${esc(agreementTitle)}</h2><p class="meta">Version ${toAgree.version}, issued ${esc(londonTime(toAgree.issuedAt))}${s.agreed ? `. You signed version ${s.agreed.version} on ${esc(londonTime(s.agreed.acceptedAt!))}; this newer version replaces it once you sign it.` : ''}</p>
+${kidDone ? `${docCard(token, toAgree, agreementTitle)}
+<form data-action="/api/v1/document-links/${esc(token)}/agreement/${esc(toAgree.id)}/accept" data-sign>
+<p class="help" data-scroll-hint>Scroll to the end of the agreement to sign it.</p>
+<div class="field"><label for="address">Your home address, with postcode</label><textarea id="address" name="address" autocomplete="street-address" required minlength="8" maxlength="300" rows="3"></textarea></div>
 <label class="check"><input type="checkbox" name="agree" required> <span>${esc(AGREEMENT_STATEMENT)}</span></label>
-<div class="field"><label for="typedName">Your full name</label><input id="typedName" name="typedName" autocomplete="name" required minlength="2" maxlength="200"></div>
-<div class="row"><button class="btn btn-primary" type="submit">Agree</button></div>
-<p class="meta">This is an electronic agreement. Typing your name and pressing Agree records your agreement to this exact version, with the date and time.</p>
+<div class="field"><label for="typedName">Type your full name to sign (${esc(fullName)})</label><input id="typedName" name="typedName" autocomplete="name" required minlength="2" maxlength="200"></div>
+<div class="optional"><label class="check"><input type="checkbox" name="optOut"> <span><span class="tag">Optional</span><br>${esc(OPT_OUT_STATEMENT.replace(/^Optional: /, ''))} You can sign without ticking this.</span></label></div>
+<div class="row"><button class="btn btn-primary" type="submit" disabled>Sign the agreement</button></div>
+<p class="meta">This is an electronic signature. Typing your name and pressing Sign records your agreement to this exact version, with the date, time, your IP address and browser. We email you a copy.</p>
 <p class="msg" role="status"></p></form>`
     : '<p class="locked">Please read and confirm your Key Information Document first. The agreement opens once you have.</p>'}
 </div>`;
   } else if (s.agreed) {
-    agreementCard = `<div class="card"><h2>2. Zero-Hours Employment Agreement</h2><p class="ok">✓ You agreed version ${s.agreed.version} on ${esc(londonTime(s.agreed.acceptedAt!))} as “${esc(s.agreed.acceptedName ?? '')}”.</p>
-<div class="row"><a class="btn btn-ghost" href="/d/${esc(token)}/doc/${esc(s.agreed.id)}" target="_blank" rel="noopener">View / print / save your agreement</a></div></div>`;
+    agreementCard = `<div class="card"><h2>2. ${esc(agreementTitle)}</h2><p class="ok">✓ You signed version ${s.agreed.version} on ${esc(londonTime(s.agreed.acceptedAt!))} as “${esc(s.agreed.acceptedName ?? '')}”${s.agreed.workingTimeOptOut ? ', and opted out of the 48-hour average week' : ''}.</p>
+<div class="row"><a class="btn btn-ghost" href="/d/${esc(token)}/doc/${esc(s.agreed.id)}" target="_blank" rel="noopener">View / print / save your signed agreement</a></div></div>`;
   } else {
-    agreementCard = '<div class="card"><h2>2. Zero-Hours Employment Agreement</h2><p class="locked">VERGO has not issued your agreement yet.</p></div>';
+    agreementCard = '<div class="card"><h2>2. Worker agreement</h2><p class="locked">VERGO has not issued your agreement yet.</p></div>';
   }
 
   const confirmations = s.confirmations.length
     ? `<div class="card"><h2>Assignment confirmations</h2><ul class="list">${s.confirmations.map((c) => `<li><a href="/d/${esc(token)}/doc/${esc(c.id)}" target="_blank" rel="noopener">${esc(c.booking ? `${dateKey(c.booking.eventDate)} ${c.booking.shiftStart} ${c.booking.role ?? ''} ${c.booking.venue ?? ''}` : `Issued ${londonTime(c.issuedAt)}`)}</a></li>`).join('')}</ul></div>`
     : '';
 
-  const packHtml = `<ol class="steps">${step('Key Information Document', kidDone, !kidDone)}${step('Employment agreement', agreementDone, kidDone && !agreementDone)}</ol>
+  const packHtml = `<ol class="steps">${step('Key Information Document', kidDone, !kidDone)}${step('Worker agreement', agreementDone, kidDone && !agreementDone)}</ol>
 ${kidCard}${agreementCard}${confirmations}`;
   if (!requests.length) {
-    return shell('Your VERGO documents', `<h1>Your employment documents</h1>
-<p class="lede">Hi ${esc(name)}. Please read your Key Information Document, confirm you have received it, then read and agree your employment agreement.</p>
+    return shell('Your VERGO documents', `<h1>Your VERGO documents</h1>
+<p class="lede">Hi ${esc(name)}. Please read your Key Information Document, confirm you have received it, then read and sign your worker agreement.</p>
 ${packHtml}`);
   }
   // Asked for documents: those first, then the contract when there is one.
@@ -229,13 +240,13 @@ ${packHtml}`);
   const packOutstanding = Boolean((s.kid && !kidDone) || s.pending);
   const waiting = requests.some((q) => q.status === 'REQUESTED');
   const lede = waiting
-    ? `Please send us what is below${packOutstanding ? ', then read and agree your employment documents' : ''}. A photo from your phone is fine.`
-    : `Thank you, we have what you sent and will check it.${packOutstanding ? ' Please now read and agree your employment documents below.' : ''}`;
+    ? `Please send us what is below${packOutstanding ? ', then read and sign your agreement' : ''}. A photo from your phone is fine.`
+    : `Thank you, we have what you sent and will check it.${packOutstanding ? ' Please now read and sign your agreement below.' : ''}`;
   return shell('Your VERGO documents', `<h1>Your documents</h1>
 <p class="lede">Hi ${esc(name)}. ${lede}</p>
 <h2 class="section">Documents we need</h2>
 ${requests.map((q) => requestCard(token, q)).join('')}
-${hasPack ? `<h2 class="section">Your employment documents</h2>${packHtml}` : ''}`);
+${hasPack ? `<h2 class="section">Your agreement</h2>${packHtml}` : ''}`);
 }
 
 function clientPage(token: string, s: Awaited<ReturnType<typeof clientTermsState>>) {
@@ -290,8 +301,9 @@ pages.get('/:token/doc/:docId', async (req, res, next) => {
     if (link.kind === 'WORKER_PACK' && link.userId) {
       const doc = await prisma.workerDocument.findFirst({ where: { id: req.params.docId, userId: link.userId, type: { in: ['KEY_INFORMATION_DOCUMENT', 'ZERO_HOURS_AGREEMENT', 'ASSIGNMENT_CONFIRMATION'] } } });
       if (!doc) return res.status(404).send(shell('Not found', '<h1>Document not found</h1>'));
-      return res.send(page(doc.type === 'KEY_INFORMATION_DOCUMENT' ? 'Key Information Document' : doc.type === 'ZERO_HOURS_AGREEMENT' ? 'Zero-Hours Employment Agreement' : 'Assignment Confirmation',
-        workerDocFooter(doc, { internal: false }), textToHtml(doc.renderedBody), notCurrentBanner(doc.status), 'VERGO'));
+      const record = doc.type === 'ZERO_HOURS_AGREEMENT' ? signingRecordHtml(doc, await signingContext(doc)) : '';
+      return res.send(page(doc.type === 'KEY_INFORMATION_DOCUMENT' ? 'Key Information Document' : doc.type === 'ZERO_HOURS_AGREEMENT' ? 'Worker agreement' : 'Assignment Confirmation',
+        workerDocFooter(doc, { internal: false }), textToHtml(doc.renderedBody) + record, notCurrentBanner(doc.status), 'VERGO'));
     }
     if (link.kind === 'CLIENT_TERMS' && link.clientId) {
       const doc = await prisma.clientDocument.findFirst({ where: { id: req.params.docId, clientId: link.clientId } });
@@ -359,8 +371,11 @@ api.post('/:token/agreement/:docId/accept', handle(async (req, res, link) => {
   const body = z.object({
     agree: z.literal(true, { error: 'Tick the box to confirm you have read and agree to the agreement.' }),
     typedName: z.string({ error: (issue) => (issue.input === undefined ? 'Type your full name.' : undefined) }).trim().min(2, 'Type your full name.').max(200),
+    address: z.string().trim().max(300, 'That address is too long.').optional().nullable(),
+    optOut: z.boolean().optional(),
   }).parse(req.body);
-  await acceptAgreement(link.userId, req.params.docId, body.typedName, evidence(req, link, 'Electronic agreement via secure link'), linkActor(link));
+  await acceptAgreement(link.userId, req.params.docId, body.typedName, evidence(req, link, 'Electronic signature via secure link'), linkActor(link),
+    { address: body.address, optOut: body.optOut === true });
   res.json({ ok: true });
 }));
 

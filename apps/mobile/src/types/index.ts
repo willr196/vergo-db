@@ -434,7 +434,10 @@ export interface WorkerDocumentsSummary {
   } | null;
   confirmations: { id: string; issuedAt: string; date: string | null; start: string | null; role: string | null; venue: string | null }[];
   toDo: number;
-  statements: { kidAcknowledgement: string; agreement: string };
+  /** optOut: the separate, optional 48-hour opt-out tick (servers before December 2026 leave it out). */
+  statements: { kidAcknowledgement: string; agreement: string; optOut?: string };
+  /** The name the typed signature must match. */
+  fullName?: string | null;
 }
 
 export type WorkerDocumentType = 'KEY_INFORMATION_DOCUMENT' | 'ZERO_HOURS_AGREEMENT' | 'ASSIGNMENT_CONFIRMATION';
@@ -449,8 +452,12 @@ export interface WorkerDocumentDetail {
   acknowledgedAt: string | null;
   acceptedAt: string | null;
   acceptedName: string | null;
-  /// Plain text: "# " and "## " headings, "- " list items, blank lines between paragraphs.
+  /// Plain text: "# " and "## " headings, "- " list items, **bold**, blank lines between paragraphs.
   body: string;
+  /** Agreements: the 48-hour opt-out chosen when signing; null before. */
+  workingTimeOptOut?: boolean | null;
+  /** Agreements, once signed: who signed, when, where from. */
+  signingRecord?: { label: string; value: string }[];
 }
 
 // ============================================

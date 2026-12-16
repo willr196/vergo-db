@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { documentsApi } from '../../api';
@@ -17,9 +17,11 @@ const SHORT_TITLES: Record<WorkerDocumentType, string> = {
 };
 
 // One document, in full. A Key Information Document not yet confirmed, or an
-// agreement waiting to be agreed, has its step under the text: tick the
-// statement (and, for the agreement, type your name), then confirm. The
-// statements are the server's own wording, the same as on the secure link.
+// agreement waiting to be signed, has its step under the text: tick the
+// statement (and, for the agreement, give your address and type your name),
+// then confirm. Sign stays off until the agreement has been scrolled to its
+// end; the 48-hour opt-out is a separate, optional tick. The statements are
+// the server's own wording, the same as on the secure link.
 export function WorkerDocumentScreen({ navigation, route }: Props) {
   const { documentId } = route.params;
   const [doc, setDoc] = useState<WorkerDocumentDetail | null>(null);
@@ -27,6 +29,10 @@ export function WorkerDocumentScreen({ navigation, route }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [ticked, setTicked] = useState(false);
   const [typedName, setTypedName] = useState('');
+  const [address, setAddress] = useState('');
+  const [optOut, setOptOut] = useState(false);
+  const [paperBottom, setPaperBottom] = useState<number | null>(null);
+  const [readToEnd, setReadToEnd] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const load = useCallback(async () => {
@@ -52,14 +58,24 @@ export function WorkerDocumentScreen({ navigation, route }: Props) {
   const needsAgree = isAgreement && doc.status === 'ISSUED';
   const statement = isKid ? summary.statements.kidAcknowledgement : summary.statements.agreement;
 
+  // Reached the end of the agreement text (not just the form under it).
+  const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    if (readToEnd || paperBottom == null) return;
+    const { contentOffset, layoutMeasurement } = event.nativeEvent;
+    if (contentOffset.y + layoutMeasurement.height >= paperBottom - 24) setReadToEnd(true);
+  };
+  const canSign = !needsAgree || (readToEnd && ticked && typedName.trim().length >= 2 && address.trim().length >= 8);
+
   const submit = async () => {
+    if (needsAgree && !readToEnd) { Alert.alert('Read to the end first', 'Scroll to the end of the agreement before you sign it.'); return; }
     if (!ticked) { Alert.alert('Tick the box first', isKid ? 'Tick the box to confirm you have received it.' : 'Tick the box to confirm you have read and agree to the agreement.'); return; }
-    if (needsAgree && typedName.trim().length < 2) { Alert.alert('Type your full name', 'Typing your name records your agreement to this version.'); return; }
+    if (needsAgree && address.trim().length < 8) { Alert.alert('Your home address', 'Give your home address, including the postcode.'); return; }
+    if (needsAgree && typedName.trim().length < 2) { Alert.alert('Type your full name', 'Typing your name signs this version of the agreement.'); return; }
     setSaving(true);
     try {
       if (needsAck) await documentsApi.acknowledgeKid(doc.id);
-      else await documentsApi.acceptAgreement(doc.id, typedName.trim());
-      Alert.alert(needsAck ? 'Thank you' : 'Agreement recorded', needsAck ? 'You can now read and agree your employment agreement.' : 'Your agreement to this version has been recorded with the date and time.');
+      else await documentsApi.acceptAgreement(doc.id, { typedName: typedName.trim(), address: address.trim(), optOut });
+      Alert.alert(needsAck ? 'Thank you' : 'Agreement signed', needsAck ? 'You can now read and sign your worker agreement.' : 'Your signature has been recorded with the date and time. We have emailed you a copy.');
       navigation.goBack();
     } catch (submitError) {
       Alert.alert('Could not save', submitError instanceof Error ? submitError.message : 'Please try again.');
@@ -71,20 +87,30 @@ export function WorkerDocumentScreen({ navigation, route }: Props) {
   let stateLine: string | null = null;
   if (doc.status === 'SUPERSEDED') stateLine = 'This version has been replaced. It is kept for your records.';
   else if (isKid && doc.acknowledgedAt) stateLine = `You confirmed you received this on ${formatDate(doc.acknowledgedAt)}.`;
-  else if (isAgreement && doc.acceptedAt) stateLine = `You agreed this version on ${formatDate(doc.acceptedAt)} as “${doc.acceptedName ?? ''}”.`;
+  else if (isAgreement && doc.acceptedAt) stateLine = `You signed this version on ${formatDate(doc.acceptedAt)} as “${doc.acceptedName ?? ''}”${doc.workingTimeOptOut ? ', and opted out of the 48-hour average week' : ''}.`;
 
   return (
     <SafeAreaView style={styles.container}>
       <Header onBack={() => navigation.goBack()} title={SHORT_TITLES[doc.type]} />
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" onScroll={onScroll} scrollEventThrottle={100}>
           <Text style={styles.meta}>Version {doc.version}, issued {formatDate(doc.issuedAt)}</Text>
           {stateLine && <View style={[styles.stateCard, doc.status === 'SUPERSEDED' && styles.stateCardOld]}><Text style={styles.stateText}>{stateLine}</Text></View>}
-          <View style={styles.paper}><DocumentText text={doc.body} /></View>
+          <View style={styles.paper} onLayout={(e) => setPaperBottom(e.nativeEvent.layout.y + e.nativeEvent.layout.height)}>
+            <DocumentText text={doc.body} />
+            {(doc.signingRecord ?? []).length > 0 && (
+              <View style={styles.record}>
+                <Text style={styles.docH2}>Signing record</Text>
+                {doc.signingRecord!.map((row) => (
+                  <View key={row.label} style={styles.recordRow}><Text style={styles.recordLabel}>{row.label}</Text><Text style={styles.recordValue}>{row.value}</Text></View>
+                ))}
+              </View>
+            )}
+          </View>
 
           {(needsAck || needsAgree) && (
             isAgreement && !kidDone ? (
-              <View style={styles.actionCard}><Text style={styles.locked}>Please read and confirm your Key Information Document first. The agreement can be agreed once you have.</Text></View>
+              <View style={styles.actionCard}><Text style={styles.locked}>Please read and confirm your Key Information Document first. The agreement can be signed once you have.</Text></View>
             ) : (
               <View style={styles.actionCard}>
                 <TouchableOpacity style={styles.checkRow} onPress={() => setTicked((t) => !t)} accessibilityRole="checkbox" accessibilityState={{ checked: ticked }}>
@@ -93,12 +119,21 @@ export function WorkerDocumentScreen({ navigation, route }: Props) {
                 </TouchableOpacity>
                 {needsAgree && (
                   <>
-                    <Text style={styles.label}>Your full name</Text>
+                    {!readToEnd && <Text style={styles.small}>Scroll to the end of the agreement to sign it.</Text>}
+                    <Text style={styles.label}>Your home address, with postcode</Text>
+                    <TextInput style={[styles.input, styles.inputMulti]} value={address} onChangeText={setAddress} placeholder="Home address" placeholderTextColor={colors.textMuted} autoComplete="street-address" textContentType="fullStreetAddress" multiline maxLength={300} />
+                    <Text style={[styles.label, styles.labelGap]}>Type your full name to sign{summary.fullName ? ` (${summary.fullName})` : ''}</Text>
                     <TextInput style={styles.input} value={typedName} onChangeText={setTypedName} placeholder="Type your full name" placeholderTextColor={colors.textMuted} autoComplete="name" textContentType="name" autoCapitalize="words" maxLength={200} />
-                    <Text style={styles.small}>This is an electronic agreement. Typing your name and pressing Agree records your agreement to this exact version, with the date and time.</Text>
+                    {summary.statements.optOut && (
+                      <TouchableOpacity style={[styles.checkRow, styles.optional]} onPress={() => setOptOut((o) => !o)} accessibilityRole="checkbox" accessibilityState={{ checked: optOut }}>
+                        <View style={[styles.checkbox, optOut && styles.checkboxOn]}>{optOut && <Text style={styles.checkMark}>✓</Text>}</View>
+                        <Text style={styles.checkTextSmall}>{summary.statements.optOut} You can sign without ticking this.</Text>
+                      </TouchableOpacity>
+                    )}
+                    <Text style={styles.small}>This is an electronic signature. Typing your name and pressing Sign records your agreement to this exact version, with the date and time. We email you a copy.</Text>
                   </>
                 )}
-                <Button title={saving ? 'Saving…' : needsAck ? 'Confirm I have received it' : 'Agree'} onPress={submit} fullWidth disabled={saving} />
+                <Button title={saving ? 'Saving…' : needsAck ? 'Confirm I have received it' : 'Sign the agreement'} onPress={submit} fullWidth disabled={saving || !canSign} />
               </View>
             )
           )}
@@ -113,18 +148,24 @@ function Header({ onBack, title }: { onBack: () => void; title: string }) {
   return <View style={styles.header}><TouchableOpacity onPress={onBack}><Text style={styles.back}>← Back</Text></TouchableOpacity><Text style={styles.headerTitle} numberOfLines={1}>{title}</Text><View style={styles.headerSpacer} /></View>;
 }
 
-/** The document's plain text: "# " and "## " headings, "- " list items, paragraphs split by blank lines. */
+/** "**bold**" inside a line, as nested bold Text. */
+function Inline({ text }: { text: string }) {
+  const parts = text.split(/\*\*(.+?)\*\*/g);
+  return <>{parts.map((part, i) => (i % 2 ? <Text key={i} style={styles.bold}>{part}</Text> : part))}</>;
+}
+
+/** The document's plain text: "# " and "## " headings, "- " list items, **bold**, paragraphs split by blank lines. */
 export function DocumentText({ text }: { text: string }) {
   const blocks: React.ReactNode[] = [];
   let para: string[] = [];
   const flush = () => {
-    if (para.length) { blocks.push(<Text key={blocks.length} style={styles.docPara}>{para.join('\n')}</Text>); para = []; }
+    if (para.length) { blocks.push(<Text key={blocks.length} style={styles.docPara}><Inline text={para.join('\n')} /></Text>); para = []; }
   };
   for (const raw of text.split(/\r?\n/)) {
     const line = raw.trimEnd();
     if (line.startsWith('## ')) { flush(); blocks.push(<Text key={blocks.length} style={styles.docH2}>{line.slice(3)}</Text>); }
     else if (line.startsWith('# ')) { flush(); blocks.push(<Text key={blocks.length} style={styles.docH1}>{line.slice(2)}</Text>); }
-    else if (line.startsWith('- ')) { flush(); blocks.push(<View key={blocks.length} style={styles.docLi}><Text style={styles.docBullet}>•</Text><Text style={styles.docLiText}>{line.slice(2)}</Text></View>); }
+    else if (line.startsWith('- ')) { flush(); blocks.push(<View key={blocks.length} style={styles.docLi}><Text style={styles.docBullet}>•</Text><Text style={styles.docLiText}><Inline text={line.slice(2)} /></Text></View>); }
     else if (line.trim() === '') flush();
     else para.push(line);
   }
@@ -161,6 +202,15 @@ const styles = StyleSheet.create({
   label: { color: colors.textSecondary, fontSize: typography.fontSize.sm, marginBottom: spacing.xs },
   input: { padding: spacing.md, color: colors.textPrimary, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.surfaceBorderStrong, borderRadius: borderRadius.md, fontSize: typography.fontSize.md },
   small: { color: colors.textMuted, fontSize: typography.fontSize.xs, lineHeight: 17, marginTop: spacing.sm, marginBottom: spacing.md },
+  bold: { fontWeight: '700' as const },
+  inputMulti: { minHeight: 72, textAlignVertical: 'top' as const },
+  labelGap: { marginTop: spacing.md },
+  optional: { marginTop: spacing.md, marginBottom: 0, padding: spacing.sm, borderWidth: 1, borderStyle: 'dashed' as const, borderColor: colors.surfaceBorderStrong, borderRadius: borderRadius.md },
+  checkTextSmall: { flex: 1, color: colors.textSecondary, fontSize: typography.fontSize.sm, lineHeight: 20 },
+  record: { marginTop: spacing.md, paddingTop: spacing.sm, borderTopWidth: 1, borderTopColor: colors.surfaceBorder },
+  recordRow: { marginBottom: spacing.xs },
+  recordLabel: { color: colors.textMuted, fontSize: typography.fontSize.xs },
+  recordValue: { color: colors.textPrimary, fontSize: typography.fontSize.sm },
 });
 
 export default WorkerDocumentScreen;

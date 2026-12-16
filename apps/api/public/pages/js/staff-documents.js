@@ -1,7 +1,10 @@
 /**
  * /staff/documents: read the Key Information Document and confirm it arrived,
- * then read and agree the employment agreement by typing their name. The
- * office issues both from Ops; the API records how and when they were done.
+ * then read and sign the worker agreement by typing their name. The office
+ * issues both from Ops; the API records how and when they were done.
+ * The Sign button stays off until the agreement has been scrolled to the end
+ * and the address, tick and name are filled in; the 48-hour opt-out is a
+ * separate tick and never needed.
  */
 (function () {
   'use strict';
@@ -12,7 +15,10 @@
   var reader = document.getElementById('reader');
   var readerForm = document.getElementById('readerForm');
 
-  /** The document text: "# " and "## " headings, "- " list items, blank lines between paragraphs. */
+  /** Escaped, then **bold**: the markers only ever add <strong>. */
+  function inline(text) { return S.esc(text).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>'); }
+
+  /** The document text: "# " and "## " headings, "- " list items, **bold**, blank lines between paragraphs. */
   function renderBody(text) {
     var out = [];
     var items = [];
@@ -21,8 +27,8 @@
       block.split('\n').forEach(function (line) {
         if (/^## /.test(line)) { flush(); out.push('<h4>' + S.esc(line.slice(3)) + '</h4>'); }
         else if (/^# /.test(line)) { flush(); out.push('<h3>' + S.esc(line.slice(2)) + '</h3>'); }
-        else if (/^- /.test(line)) { items.push('<li>' + S.esc(line.slice(2)) + '</li>'); }
-        else if (line.trim()) { flush(); out.push('<p>' + S.esc(line) + '</p>'); }
+        else if (/^- /.test(line)) { items.push('<li>' + inline(line.slice(2)) + '</li>'); }
+        else if (line.trim()) { flush(); out.push('<p>' + inline(line) + '</p>'); }
       });
       flush();
     });
@@ -39,11 +45,11 @@
     }
     if (state.agreement) {
       var agreed = !!state.agreement.acceptedAt;
-      rows.push('<li class="staff-item"><h3>Employment agreement' + S.statusTag(agreed ? 'Agreed' : 'To agree', agreed ? 'good' : '') + '</h3>' +
+      rows.push('<li class="staff-item"><h3>Worker agreement' + S.statusTag(agreed ? 'Signed' : 'To sign', agreed ? 'good' : '') + '</h3>' +
         '<p>Version ' + S.esc(state.agreement.version) + ', sent ' + S.esc(S.day(state.agreement.issuedAt)) +
-        (agreed ? '. You agreed it as "' + S.esc(state.agreement.acceptedName) + '" on ' + S.esc(S.day(state.agreement.acceptedAt)) : '') +
+        (agreed ? '. You signed it as "' + S.esc(state.agreement.acceptedName) + '" on ' + S.esc(S.day(state.agreement.acceptedAt)) : '') +
         (state.agreement.replacesVersion ? '. It replaces version ' + S.esc(state.agreement.replacesVersion) : '') + '</p>' +
-        '<div class="btn-row"><button type="button" class="btn ' + (agreed ? 'btn-secondary' : 'btn-primary') + '" data-open="agreement">' + (agreed ? 'Read again' : 'Read and agree') + '</button></div></li>');
+        '<div class="btn-row"><button type="button" class="btn ' + (agreed ? 'btn-secondary' : 'btn-primary') + '" data-open="agreement">' + (agreed ? 'Read again' : 'Read and sign') + '</button></div></li>');
     }
     list.innerHTML = rows.join('');
     document.getElementById('docsEmpty').hidden = rows.length > 0;
@@ -73,7 +79,10 @@
       if (r.status !== 200) { S.show('docsStatus', r.body.error || 'Could not open that document.', 'error'); return; }
       var doc = r.body.data;
       document.getElementById('readerTitle').textContent = doc.title + ' (version ' + doc.version + ')';
-      document.getElementById('readerBody').innerHTML = renderBody(doc.body);
+      var record = (doc.signingRecord || []).length
+        ? '<h3>Signing record</h3><dl class="staff-record">' + doc.signingRecord.map(function (row) { return '<dt>' + S.esc(row.label) + '</dt><dd>' + S.esc(row.value) + '</dd>'; }).join('') + '</dl>'
+        : '';
+      document.getElementById('readerBody').innerHTML = renderBody(doc.body) + record + '<div class="doc-end" aria-hidden="true"></div>';
       var html = '';
       if (kind === 'kid' && !doc.acknowledgedAt) {
         html = '<div class="form-field staff-terms"><label class="checkbox-line"><input type="checkbox" name="confirm"><span>' + S.esc(state.statements.kidAcknowledgement) + '</span></label></div>' +
@@ -82,16 +91,45 @@
         var kidPending = state.kid && !state.kid.acknowledgedAt;
         html = kidPending
           ? '<p class="form-hint form-hint-block">Read your Key Information Document and confirm it first, then come back to agree this.</p>'
-          : '<div class="form-field staff-terms"><label class="checkbox-line"><input type="checkbox" name="confirm"><span>' + S.esc(state.statements.agreement) + '</span></label></div>' +
-            '<div class="form-field"><label for="typedName">Type your full name to sign</label><input type="text" id="typedName" name="typedName" autocomplete="name" maxlength="200"></div>' +
-            '<div class="form-actions"><button type="submit" class="btn btn-primary btn-block">Agree and sign</button></div>';
+          : '<p class="form-hint form-hint-block" data-scroll-hint>Scroll to the end of the agreement to sign it.</p>' +
+            '<div class="form-field"><label for="address">Your home address, with postcode</label><textarea id="address" name="address" autocomplete="street-address" maxlength="300" rows="3"></textarea></div>' +
+            '<div class="form-field staff-terms"><label class="checkbox-line"><input type="checkbox" name="confirm"><span>' + S.esc(state.statements.agreement) + '</span></label></div>' +
+            '<div class="form-field"><label for="typedName">Type your full name to sign' + (state.fullName ? ' (' + S.esc(state.fullName) + ')' : '') + '</label><input type="text" id="typedName" name="typedName" autocomplete="name" maxlength="200"></div>' +
+            '<div class="form-field staff-terms"><label class="checkbox-line"><input type="checkbox" name="optOut"><span><strong>Optional.</strong> ' + S.esc((state.statements.optOut || '').replace(/^Optional: /, '')) + ' You can sign without ticking this.</span></label></div>' +
+            '<div class="form-actions"><button type="submit" class="btn btn-primary btn-block" disabled>Sign the agreement</button></div>';
       }
       readerForm.innerHTML = html + '<div class="form-status" id="readerStatus" role="status" hidden></div>';
       readerForm.dataset.kind = kind || '';
       readerForm.dataset.id = id;
+      if (readerForm.elements.typedName) gateSigning();
       reader.hidden = false;
       reader.scrollIntoView({ block: 'start', behavior: 'smooth' });
     }).catch(function () {});
+  }
+
+  /** Sign stays off until the agreement is scrolled to its end and the address, tick and name are in. */
+  function gateSigning() {
+    var body = document.getElementById('readerBody');
+    var end = body.querySelector('.doc-end');
+    var hint = readerForm.querySelector('[data-scroll-hint]');
+    var button = readerForm.querySelector('button[type="submit"]');
+    var read = false;
+    function update() {
+      var f = readerForm.elements;
+      var filled = f.confirm.checked && f.typedName.value.trim().length >= 2 && f.address.value.trim().length >= 8;
+      button.disabled = !(read && filled);
+      if (hint) hint.hidden = read;
+    }
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(function (entries, observer) {
+        if (entries.some(function (e) { return e.isIntersecting; })) { read = true; observer.disconnect(); update(); }
+      }, { root: body, threshold: 0 }).observe(end);
+    } else {
+      read = true;
+    }
+    readerForm.oninput = update;
+    readerForm.onchange = update;
+    update();
   }
 
   list.addEventListener('click', function (event) {
@@ -117,7 +155,9 @@
     } else {
       var name = readerForm.elements.typedName.value.trim();
       if (name.length < 2) return S.show('readerStatus', 'Type your full name to sign.', 'error');
-      call = S.request('POST', API + '/agreement/' + encodeURIComponent(id) + '/accept', { agree: true, typedName: name });
+      call = S.request('POST', API + '/agreement/' + encodeURIComponent(id) + '/accept', {
+        agree: true, typedName: name, address: readerForm.elements.address.value.trim(), optOut: readerForm.elements.optOut.checked,
+      });
     }
     var button = readerForm.querySelector('button[type="submit"]');
     button.disabled = true;
@@ -126,8 +166,8 @@
         reader.hidden = true;
         var agreementWaiting = state.agreement && !state.agreement.acceptedAt;
         S.show('docsStatus', kind === 'kid'
-          ? (agreementWaiting ? 'Thank you. Now read and agree your employment agreement.' : 'Thank you, that is recorded.')
-          : 'Agreement signed. Thank you.', 'success');
+          ? (agreementWaiting ? 'Thank you. Now read and sign your worker agreement.' : 'Thank you, that is recorded.')
+          : 'Agreement signed. Thank you: we have emailed you a copy.', 'success');
         return load();
       }
       S.show('readerStatus', r.body.error || 'That did not go through. Try again.', 'error');

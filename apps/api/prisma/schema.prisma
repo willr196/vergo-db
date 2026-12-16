@@ -1319,6 +1319,14 @@ model WorkerDocument {
   acceptedAuthUserId   String?              @db.VarChar(40)
   acceptanceIp         String?              @db.VarChar(64)
   acceptanceUserAgent  String?              @db.VarChar(300)
+  /// Agreement only: the home address the worker gave when signing.
+  signerAddress        String?              @db.VarChar(300)
+  /// Agreement only: the optional, separate tick to opt out of the 48-hour
+  /// average week (Schedule 2). Null before signing.
+  workingTimeOptOut    Boolean?
+  /// Agreement only: the signed copy (text plus signing record) written once
+  /// to S3 at contracts/{userId}/{documentId}.html. Never overwritten.
+  signedCopyKey        String?              @db.VarChar(300)
   user                 User                 @relation(fields: [userId], references: [id], onDelete: Restrict)
   template             DocumentTemplate     @relation(fields: [templateId], references: [id], onDelete: Restrict)
   booking              Booking?             @relation(fields: [bookingId], references: [id], onDelete: Restrict)

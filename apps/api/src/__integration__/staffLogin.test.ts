@@ -412,10 +412,10 @@ test('a worker gets ready to work on the website: checklist, documents agreed an
   const docs = await asWorker('GET', '/api/v1/user/documents', undefined, cookie);
   assert.equal(docs.statusCode, 200, docs.raw);
   const { kid, agreement } = docs.body.data;
-  const tooEarly = await asWorker('POST', `/api/v1/user/documents/agreement/${agreement.id}/accept`, { agree: true, typedName: 'Remy Ready' }, cookie);
+  const tooEarly = await asWorker('POST', `/api/v1/user/documents/agreement/${agreement.id}/accept`, { agree: true, address: '1 Test Street, London E1 1AA', typedName: 'Remy Ready' }, cookie);
   assert.equal(tooEarly.statusCode, 409, 'the KID is confirmed first');
   assert.equal((await asWorker('POST', `/api/v1/user/documents/kid/${kid.id}/acknowledge`, { acknowledged: true }, cookie)).statusCode, 200);
-  const signed = await asWorker('POST', `/api/v1/user/documents/agreement/${agreement.id}/accept`, { agree: true, typedName: 'Remy Ready' }, cookie);
+  const signed = await asWorker('POST', `/api/v1/user/documents/agreement/${agreement.id}/accept`, { agree: true, address: '1 Test Street, London E1 1AA', typedName: 'Remy Ready' }, cookie);
   assert.equal(signed.statusCode, 200, signed.raw);
 
   // The record says where it happened.

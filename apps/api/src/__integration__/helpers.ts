@@ -60,6 +60,10 @@ process.env.JWT_REFRESH_SECRET = process.env.JWT_REFRESH_SECRET || 'test-jwt-ref
 // key that is already present, even when it is empty, so setting it here wins
 // over the value in .env.
 process.env.RESEND_API_KEY = '';
+// The same for S3: the local .env holds live credentials, and signing an
+// agreement writes its copy to the bucket. A test that needs S3 stubs the
+// upload (see documentRequests.test.ts and workerAgreement.test.ts).
+process.env.S3_BUCKET = '';
 
 import http from 'node:http';
 import { Duplex } from 'node:stream';

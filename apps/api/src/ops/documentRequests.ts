@@ -21,7 +21,7 @@ import { writeAudit } from './audit';
 import { uploadBuffer } from '../services/s3';
 
 export const RTW_LABEL = 'Proof of your right to work in the UK';
-export const CONTRACT_LABEL = 'Read and sign your Key Information Document and employment agreement';
+export const CONTRACT_LABEL = 'Read your Key Information Document and sign your worker agreement';
 export const MAX_FILE_BYTES = 10 * 1024 * 1024;
 export const MAX_FILES_PER_REQUEST = 10;
 const OPEN = ['REQUESTED', 'SUBMITTED'] as const;

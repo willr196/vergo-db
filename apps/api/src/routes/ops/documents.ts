@@ -27,7 +27,8 @@ import { sendDocumentLinkEmail } from '../../services/email';
 import { sendDocumentRequestEmail } from '../../services/email/documentRequests';
 import { CONTRACT_LABEL, RTW_LABEL, openFor, openRequests, markResent, close as closeRequest } from '../../ops/documentRequests';
 import { workerPackState } from '../documentLinks';
-import { presignDownload } from '../../services/s3';
+import { presignAttachment, presignDownload } from '../../services/s3';
+import { signedAgreementHtml, signedCopyFileName, signingContext } from '../../ops/signedAgreement';
 import { env } from '../../env';
 import { handle, fail, ymd, optionalText } from './common';
 import { notifyDocumentsWaiting } from '../../ops/workerNotify';
@@ -99,9 +100,18 @@ r.post('/workers/:id/documents', handle(async (req, res) => {
 
 const linkBody = z.object({ email: z.boolean().optional() });
 
+/** A second email within this long of the last is refused, so a double click never sends twice. */
+const RESEND_GAP_MS = 60_000;
+
 async function workerLink(userId: string, actor: string, email: boolean) {
   const user = await prisma.user.findFirst({ where: { AND: [WORKER_WHERE, { id: userId }] }, select: { id: true, firstName: true, email: true } });
   if (!user) fail(404, 'Worker not found');
+  if (email) {
+    const recent = await prisma.documentLink.findFirst({
+      where: { userId: user.id, emailedAt: { gte: new Date(Date.now() - RESEND_GAP_MS) } }, select: { emailedAt: true },
+    });
+    if (recent) fail(429, `A link was emailed to ${user.firstName} ${Math.max(1, Math.round((Date.now() - recent.emailedAt!.getTime()) / 1000))} seconds ago. Wait a minute before sending another.`);
+  }
   const link = await createLink({ kind: 'WORKER_PACK', userId: user.id }, actor);
   const delivery = email ? await emailLink(link, { to: user.email, name: user.firstName, kind: 'worker', userId: user.id }, actor) : null;
   return { path: link.path, url: link.url, expiresAt: link.link.expiresAt, email: delivery };
@@ -249,6 +259,9 @@ const acceptBody = z.object({
   acceptedName: z.string().trim().min(2).max(200),
   acceptedAt: z.string().datetime().optional(),
   method: z.string().trim().min(3).max(200),
+  /** Agreements: the address and 48-hour opt-out they gave, if they gave them. */
+  address: z.string().trim().max(300).optional().nullable(),
+  optOut: z.boolean().optional(),
 });
 
 /**
@@ -265,7 +278,7 @@ r.post('/documents/:id/accept', handle(async (req, res) => {
   if (doc.type === 'ZERO_HOURS_AGREEMENT') {
     const updated = await acceptAgreement(doc.userId, doc.id, body.acceptedName, {
       channel: 'admin', method: `Recorded by admin: ${body.method}`, recordedBy: actor, acceptedAt,
-    }, actor);
+    }, actor, { address: body.address, optOut: body.optOut === true });
     return res.json({ ok: true, data: updated });
   }
   // Assignment confirmations.
@@ -284,6 +297,29 @@ r.post('/documents/:id/accept', handle(async (req, res) => {
     return u;
   });
   res.json({ ok: true, data: updated });
+}));
+
+/**
+ * The signed copy of a worker agreement, as a download. From S3 through a
+ * five-minute signed link when it was archived there (the bucket stays
+ * private); otherwise rebuilt from the database record, which is the same text.
+ */
+r.get('/documents/:id/signed-copy', handle(async (req, res) => {
+  const doc = await prisma.workerDocument.findUnique({ where: { id: req.params.id } });
+  if (!doc || doc.type !== 'ZERO_HOURS_AGREEMENT') fail(404, 'Agreement not found');
+  if (!doc.acceptedAt || (doc.status !== 'ACCEPTED' && doc.status !== 'SUPERSEDED')) fail(409, 'This agreement has not been signed.');
+  const ctx = await signingContext(doc);
+  const fileName = signedCopyFileName(ctx, doc.version);
+  await writeAudit(actorOf(req), {
+    action: 'SIGNED_AGREEMENT_DOWNLOADED', entityType: 'Worker', entityId: doc.userId,
+    newValue: { documentId: doc.id, from: doc.signedCopyKey && env.s3Configured ? 's3' : 'database' },
+  });
+  res.setHeader('Cache-Control', 'private, no-store, max-age=0');
+  if (doc.signedCopyKey && env.s3Configured) return res.redirect(302, await presignAttachment(doc.signedCopyKey, fileName, 300));
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.send(signedAgreementHtml(doc, ctx));
 }));
 
 r.post('/documents/:id/withdraw', handle(async (req, res) => {
@@ -450,10 +486,25 @@ r.get('/documents-terms', handle(async (_req, res) => {
   const business = clients.filter((c) => c.clientType !== 'PRIVATE_CONSUMER');
   const pos = (id: string) => positions.get(id)!;
 
-  const workerRows = workers.map((w) => ({
-    id: w.id, name: w.name, email: w.email, activeStatus: w.activeStatus, documentPack: w.documentPack,
-    kid: w.kid, contract: w.contract, ready: w.readiness.ready,
-  }));
+  // The agreement each worker has signed, latest first: for the signed copy and the 48-hour opt-out.
+  const signedRows = await prisma.workerDocument.findMany({
+    where: { type: 'ZERO_HOURS_AGREEMENT', status: 'ACCEPTED', userId: { in: workers.map((w) => w.id) } },
+    orderBy: { acceptedAt: 'desc' },
+    select: { id: true, userId: true, version: true, acceptedAt: true, workingTimeOptOut: true, signedCopyKey: true },
+  });
+  const signedBy = new Map<string, (typeof signedRows)[number]>();
+  for (const d of signedRows) if (!signedBy.has(d.userId)) signedBy.set(d.userId, d);
+  const workerRows = workers.map((w) => {
+    const signed = signedBy.get(w.id);
+    return {
+      id: w.id, name: w.name, email: w.email, workerRef: w.workerRef, activeStatus: w.activeStatus, documentPack: w.documentPack,
+      kid: w.kid, contract: w.contract, ready: w.readiness.ready,
+      signed: signed ? {
+        documentId: signed.id, version: signed.version, signedAt: signed.acceptedAt,
+        optOut: signed.workingTimeOptOut === true, archived: Boolean(signed.signedCopyKey),
+      } : null,
+    };
+  });
   const clientRows = clients.map((c) => ({ ...c, terms: pos(c.id), gate: clientTermsGate(pos(c.id)) }));
 
   // Who holds which agreement version, for the Versions view.

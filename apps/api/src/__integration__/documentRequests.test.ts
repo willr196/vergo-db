@@ -129,7 +129,7 @@ test('one email, one link, everything listed; the worker sends files and a share
   // Their page shows what we need first, then the contract.
   const page = await worker('GET', `/d/${token}`);
   assert.equal(page.statusCode, 200);
-  assert.ok(page.raw.indexOf('Documents we need') < page.raw.indexOf('Your employment documents'));
+  assert.ok(page.raw.indexOf('Documents we need') < page.raw.indexOf('Your agreement'));
   assert.match(page.raw, /food hygiene certificate/);
   assert.match(page.raw, /Share code/);
 

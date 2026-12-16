@@ -118,21 +118,21 @@ test('a worker acknowledges the KID, then agrees the agreement through their lin
   assert.deepEqual(mid.readiness.missing, ['Zero-hours agreement issued but not accepted'], 'KID issued counts; agreement not yet');
 
   // The agreement does not open until the KID is acknowledged.
-  const tooSoon = await anon('POST', `${linkApi(token)}/agreement/${agreementId}/accept`, { agree: true, typedName: 'Ana Silva' });
+  const tooSoon = await anon('POST', `${linkApi(token)}/agreement/${agreementId}/accept`, { agree: true, address: '1 Test Street, London E1 1AA', typedName: 'Ana Silva' });
   assert.equal(tooSoon.statusCode, 409);
 
   // A single "I agree" is not enough: the statement box and the typed name are both required.
   assert.equal((await anon('POST', `${linkApi(token)}/kid/${kidId}/acknowledge`, {})).statusCode, 400);
   ok(await anon('POST', `${linkApi(token)}/kid/${kidId}/acknowledge`, { acknowledged: true }));
   assert.equal((await anon('POST', `${linkApi(token)}/agreement/${agreementId}/accept`, { typedName: 'Ana Silva' })).statusCode, 400);
-  assert.equal((await anon('POST', `${linkApi(token)}/agreement/${agreementId}/accept`, { agree: true, typedName: '' })).statusCode, 400);
+  assert.equal((await anon('POST', `${linkApi(token)}/agreement/${agreementId}/accept`, { agree: true, address: '1 Test Street, London E1 1AA', typedName: '' })).statusCode, 400);
 
-  ok(await anon('POST', `${linkApi(token)}/agreement/${agreementId}/accept`, { agree: true, typedName: '  Ana   Silva ' }, { 'x-test-as': `worker:${w.id}` }));
+  ok(await anon('POST', `${linkApi(token)}/agreement/${agreementId}/accept`, { agree: true, address: '1 Test Street, London E1 1AA', typedName: '  Ana   Silva ' }, { 'x-test-as': `worker:${w.id}` }));
 
   const agreed = await prisma.workerDocument.findUniqueOrThrow({ where: { id: agreementId } });
   assert.equal(agreed.status, 'ACCEPTED');
   assert.equal(agreed.acceptedName, 'Ana Silva');
-  assert.equal(agreed.acceptanceStatement, 'I confirm I have read and agree to the VERGO Zero-Hours Employment Agreement.');
+  assert.equal(agreed.acceptanceStatement, 'I confirm I have read and agree to the VERGO Casual Worker Agreement.');
   assert.match(agreed.acceptanceMethod!, /secure link/);
   assert.equal(agreed.acceptedAuthUserId, w.id, 'signed-in worker identity recorded');
   assert.ok(agreed.acceptedViaLinkId);
@@ -149,7 +149,7 @@ test('a worker acknowledges the KID, then agrees the agreement through their lin
   assert.ok(!JSON.stringify(audit).includes('Ana Silva'), 'no typed name in the audit log');
 
   // Agreeing twice does nothing.
-  assert.equal((await anon('POST', `${linkApi(token)}/agreement/${agreementId}/accept`, { agree: true, typedName: 'Ana Silva' })).statusCode, 409);
+  assert.equal((await anon('POST', `${linkApi(token)}/agreement/${agreementId}/accept`, { agree: true, address: '1 Test Street, London E1 1AA', typedName: 'Ana Silva' })).statusCode, 409);
 });
 
 test('versions are kept: a new template version never changes what was agreed, or moves the acceptance', async () => {
@@ -159,7 +159,7 @@ test('versions are kept: a new template version never changes what was agreed, o
   const token = tokenOf(pack.link);
   const s = ok(await anon('GET', linkApi(token)));
   ok(await anon('POST', `${linkApi(token)}/kid/${s.kid.id}/acknowledge`, { acknowledged: true }));
-  ok(await anon('POST', `${linkApi(token)}/agreement/${s.pending.id}/accept`, { agree: true, typedName: 'Ana Silva' }));
+  ok(await anon('POST', `${linkApi(token)}/agreement/${s.pending.id}/accept`, { agree: true, address: '1 Test Street, London E1 1AA', typedName: 'Ana Silva' }));
   const v1 = await prisma.workerDocument.findUniqueOrThrow({ where: { id: s.pending.id } });
 
   const templates = ok(await admin('GET', '/templates'));
@@ -360,7 +360,7 @@ test("a worker's link cannot reach another worker's documents", async () => {
 
   assert.equal((await anon('GET', `/d/${t}/doc/${bKid.id}`)).statusCode, 404);
   assert.equal((await anon('POST', `${linkApi(t)}/kid/${bKid.id}/acknowledge`, { acknowledged: true })).statusCode, 404);
-  assert.equal((await anon('POST', `${linkApi(t)}/agreement/${bAgreement.id}/accept`, { agree: true, typedName: 'Ana Silva' })).statusCode, 404);
+  assert.equal((await anon('POST', `${linkApi(t)}/agreement/${bAgreement.id}/accept`, { agree: true, address: '1 Test Street, London E1 1AA', typedName: 'Ana Silva' })).statusCode, 404);
   const untouched = await prisma.workerDocument.findMany({ where: { userId: b.id } });
   assert.ok(untouched.every((x) => x.acknowledgedAt == null && x.status === 'ISSUED'));
   const page = await anon('GET', `/d/${t}`);

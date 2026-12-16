@@ -64,13 +64,13 @@ r.get('/', requireUser, async (req, res, next) => {
       steps.push({ key: 'kid', label: 'Key Information Document', state: 'office', hint: 'We will send it to you before your first shift.' });
     }
 
-    // Employment agreement: issued by the office, then agreed by them.
+    // Worker agreement: issued by the office, then signed by them.
     if (pack.pending) {
-      steps.push({ key: 'agreement', label: 'Read and agree your employment agreement', state: 'todo', href: '/staff/documents' });
+      steps.push({ key: 'agreement', label: 'Read and sign your worker agreement', state: 'todo', href: '/staff/documents' });
     } else if (worker.contract.status === 'accepted' && !worker.contract.reacceptanceRequired) {
-      steps.push({ key: 'agreement', label: 'Employment agreement', state: 'done' });
+      steps.push({ key: 'agreement', label: 'Worker agreement', state: 'done' });
     } else {
-      steps.push({ key: 'agreement', label: 'Employment agreement', state: 'office', hint: 'We will send it to you to read and agree.' });
+      steps.push({ key: 'agreement', label: 'Worker agreement', state: 'office', hint: 'We will send it to you to read and agree.' });
     }
 
     // Right to work is checked by the office from documents they show us.

@@ -1,17 +1,46 @@
 /**
- * Secure document link pages (/d/<token>): acknowledge the KID, agree the
- * employment agreement, accept the Terms of Business. Each form posts JSON to
+ * Secure document link pages (/d/<token>): acknowledge the KID, sign the
+ * worker agreement, accept the Terms of Business. Each form posts JSON to
  * its data-action and reloads to show the recorded result.
+ *
+ * The agreement's Sign button stays off until the worker has scrolled to the
+ * end of the agreement and filled in the address, the tick and their name.
+ * The 48-hour opt-out is a separate tick and never needed.
  */
 (function () {
   'use strict';
+
+  document.querySelectorAll('form[data-sign]').forEach(function (form) {
+    var card = form.closest('.card');
+    var doc = card && card.querySelector('.doc');
+    var end = doc && doc.querySelector('.doc-end');
+    var hint = form.querySelector('[data-scroll-hint]');
+    var button = form.querySelector('button[type=submit]');
+    var read = !end;
+    function update() {
+      var filled = form.elements.agree.checked && form.elements.typedName.value.trim().length >= 2 && form.elements.address.value.trim().length >= 8;
+      button.disabled = !(read && filled);
+      if (hint) hint.hidden = read;
+    }
+    if (end && 'IntersectionObserver' in window) {
+      new IntersectionObserver(function (entries, observer) {
+        if (entries.some(function (e) { return e.isIntersecting; })) { read = true; observer.disconnect(); update(); }
+      }, { root: doc, threshold: 0 }).observe(end);
+    } else if (doc) {
+      doc.addEventListener('scroll', function () { if (doc.scrollTop + doc.clientHeight >= doc.scrollHeight - 8) { read = true; update(); } });
+    }
+    form.addEventListener('input', update);
+    form.addEventListener('change', update);
+    update();
+  });
+
   document.querySelectorAll('form[data-action]').forEach(function (form) {
     form.addEventListener('submit', async function (e) {
       e.preventDefault();
       var msg = form.querySelector('.msg');
       var button = form.querySelector('button[type=submit]');
       var body = {};
-      form.querySelectorAll('input[name]').forEach(function (input) {
+      form.querySelectorAll('input[name], textarea[name]').forEach(function (input) {
         if (input.type === 'checkbox') body[input.name] = input.checked;
         else body[input.name] = input.value.trim();
       });

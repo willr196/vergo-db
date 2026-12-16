@@ -105,7 +105,7 @@ test('a worker confirms the KID and agrees the agreement in the app', async () =
   assert.equal(start.agreement.acceptedAt, null);
 
   // The agreement does not open until the KID is confirmed.
-  assert.equal((await app('POST', `/documents/agreement/${start.agreement.id}/accept`, { agree: true, typedName: 'Ana Test' })).statusCode, 409);
+  assert.equal((await app('POST', `/documents/agreement/${start.agreement.id}/accept`, { agree: true, address: '1 Test Street, London E1 1AA', typedName: 'Ana Test' })).statusCode, 409);
   // Someone else's document is not there at all.
   const bens = ok(await asWorker(other.id)('GET', '/documents'));
   assert.equal((await app('GET', `/documents/${bens.kid.id}`)).statusCode, 404);
@@ -119,8 +119,8 @@ test('a worker confirms the KID and agrees the agreement in the app', async () =
   ok(await app('POST', `/documents/kid/${start.kid.id}/acknowledge`, { acknowledged: true }));
   assert.equal(ok(await app('GET', '/documents')).toDo, 1);
 
-  assert.equal((await app('POST', `/documents/agreement/${start.agreement.id}/accept`, { agree: true, typedName: 'A' })).statusCode, 400);
-  ok(await app('POST', `/documents/agreement/${start.agreement.id}/accept`, { agree: true, typedName: '  Ana   Test ' }));
+  assert.equal((await app('POST', `/documents/agreement/${start.agreement.id}/accept`, { agree: true, address: '1 Test Street, London E1 1AA', typedName: 'A' })).statusCode, 400);
+  ok(await app('POST', `/documents/agreement/${start.agreement.id}/accept`, { agree: true, address: '1 Test Street, London E1 1AA', typedName: '  Ana   Test ' }));
   const done = ok(await app('GET', '/documents'));
   assert.equal(done.toDo, 0);
   assert.equal(done.agreement.acceptedName, 'Ana Test');
@@ -141,7 +141,7 @@ test('an Ops shift in the app: the details, then accepting and declining move th
   const app = asWorker(ana.id);
   const docs = ok(await app('GET', '/documents'));
   ok(await app('POST', `/documents/kid/${docs.kid.id}/acknowledge`, { acknowledged: true }));
-  ok(await app('POST', `/documents/agreement/${docs.agreement.id}/accept`, { agree: true, typedName: 'Ana Test' }));
+  ok(await app('POST', `/documents/agreement/${docs.agreement.id}/accept`, { agree: true, address: '1 Test Street, London E1 1AA', typedName: 'Ana Test' }));
 
   const booking = await bookingOnTerms(1);
   ok(await admin('POST', `/bookings/${booking.id}/schedule`, { time: '17:30', title: 'Briefing', assignee: 'Jo' }), 201);
@@ -199,6 +199,6 @@ test('an Ops shift waits while the worker has an agreement to agree', async () =
 
   const docs = ok(await app('GET', '/documents'));
   ok(await app('POST', `/documents/kid/${docs.kid.id}/acknowledge`, { acknowledged: true }));
-  ok(await app('POST', `/documents/agreement/${docs.agreement.id}/accept`, { agree: true, typedName: 'Ana Test' }));
+  ok(await app('POST', `/documents/agreement/${docs.agreement.id}/accept`, { agree: true, address: '1 Test Street, London E1 1AA', typedName: 'Ana Test' }));
   ok(await app('POST', `/shifts/${assignmentId}/confirm`, { acceptedTerms: true }));
 });

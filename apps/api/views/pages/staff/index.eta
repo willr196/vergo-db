@@ -50,6 +50,6 @@
       <h2 class="staff-subhead" id="termsHeading" hidden>Your pay and terms</h2>
       <div class="card staff-terms" id="terms" hidden>
         <ul class="staff-terms-list" id="termsList"></ul>
-        <p class="staff-card-text">The full terms are in your <a href="/staff/documents">Key Information Document and employment agreement</a>.</p>
+        <p class="staff-card-text">The full terms are in your <a href="/staff/documents">Key Information Document and worker agreement</a>.</p>
       </div>
     </section>

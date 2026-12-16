@@ -13,6 +13,7 @@ import { DOC_TYPE_LABELS, companyValues, frozenValues, longDate, renderTemplate,
 import { londonDateKey, dateKey } from '../../ops/time';
 import { toNum } from '../../ops/service';
 import { PRICING } from '../../config/pricing';
+import { signingContext, signingRecordHtml } from '../../ops/signedAgreement';
 
 const r = Router();
 
@@ -20,14 +21,17 @@ export function esc(value: string) {
   return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
-/** "# " heading, "## " subheading, "- " list item, blank line = new paragraph. */
+/** Escape, then **bold**. The markers are matched on escaped text, so they can only ever add <strong>. */
+const inline = (line: string) => esc(line).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+
+/** "# " heading, "## " subheading, "- " list item, **bold**, blank line = new paragraph. */
 export function textToHtml(text: string): string {
   const out: string[] = [];
   let list: string[] = [];
   let para: string[] = [];
   const flush = () => {
-    if (para.length) { out.push(`<p>${para.map(esc).join('<br>')}</p>`); para = []; }
-    if (list.length) { out.push(`<ul>${list.map((li) => `<li>${esc(li)}</li>`).join('')}</ul>`); list = []; }
+    if (para.length) { out.push(`<p>${para.map(inline).join('<br>')}</p>`); para = []; }
+    if (list.length) { out.push(`<ul>${list.map((li) => `<li>${inline(li)}</li>`).join('')}</ul>`); list = []; }
   };
   for (const raw of text.split(/\r?\n/)) {
     const line = raw.trimEnd();
@@ -112,7 +116,7 @@ r.get('/document/:id', async (req, res, next) => {
     res.send(page(
       `${DOC_TYPE_LABELS[doc.type as OpsDocType]} — ${doc.user.firstName} ${doc.user.lastName}`,
       workerDocFooter(doc, { internal: true }),
-      textToHtml(doc.renderedBody),
+      textToHtml(doc.renderedBody) + (doc.type === 'ZERO_HOURS_AGREEMENT' ? signingRecordHtml(doc, await signingContext(doc)) : ''),
       notCurrentBanner(doc.status),
     ));
   } catch (error) { next(error); }

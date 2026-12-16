@@ -11,8 +11,8 @@ import type { RootStackParamList, WorkerDocumentsSummary } from '../../types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'MyDocuments'>;
 
-// The worker's employment documents from VERGO Ops: confirm the Key
-// Information Document, then agree the employment agreement. Each opens on
+// The worker's documents from VERGO Ops: confirm the Key Information
+// Document, then sign the worker agreement. Each opens on
 // its own screen with the full text, and the confirm / agree step sits under
 // the text so it is read first.
 export function MyDocumentsScreen({ navigation }: Props) {
@@ -47,7 +47,7 @@ export function MyDocumentsScreen({ navigation }: Props) {
       <ScrollView contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => load(true)} tintColor={colors.primary} />}>
         <Text style={styles.lede}>
           {summary.toDo > 0
-            ? 'Please read your Key Information Document and confirm you have it, then read and agree your employment agreement.'
+            ? 'Please read your Key Information Document and confirm you have it, then read and sign your worker agreement.'
             : kid || agreement ? 'You are up to date. Your documents are here whenever you need them.' : 'VERGO has not sent you any documents yet. They will appear here when we do.'}
         </Text>
 
@@ -61,10 +61,10 @@ export function MyDocumentsScreen({ navigation }: Props) {
         />
         <DocCard
           step="2"
-          title="Employment agreement"
-          meta={agreement ? `Version ${agreement.version}, issued ${formatDate(agreement.issuedAt)}${agreement.replacesVersion ? `. Replaces version ${agreement.replacesVersion} once agreed.` : ''}` : null}
+          title="Worker agreement"
+          meta={agreement ? `Version ${agreement.version}, issued ${formatDate(agreement.issuedAt)}${agreement.replacesVersion ? `. Replaces version ${agreement.replacesVersion} once signed.` : ''}` : null}
           state={!agreement ? 'waiting' : agreementDone ? 'done' : kidDone ? 'todo' : 'locked'}
-          stateText={!agreement ? 'Not issued yet' : agreementDone ? `Agreed ${formatDate(agreement.acceptedAt!)}` : kidDone ? 'Read and agree' : 'Opens after step 1'}
+          stateText={!agreement ? 'Not issued yet' : agreementDone ? `Signed ${formatDate(agreement.acceptedAt!)}` : kidDone ? 'Read and sign' : 'Opens after step 1'}
           onPress={agreement ? () => open(agreement.id) : undefined}
         />
 

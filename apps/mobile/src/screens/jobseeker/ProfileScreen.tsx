@@ -181,7 +181,7 @@ export function ProfileScreen({ navigation }: Props) {
               <Text style={[styles.documentsStatus, (documentsToDo ?? 0) > 0 && styles.documentsStatusTodo]}>
                 {(documentsToDo ?? 0) > 0
                   ? `${documentsToDo} to read and agree`
-                  : hasDocuments ? 'Key information and employment agreement: up to date' : 'Key information and employment agreement'}
+                  : hasDocuments ? 'Key information and worker agreement: up to date' : 'Key information and worker agreement'}
               </Text>
             </View>
             {(documentsToDo ?? 0) > 0 && <View style={styles.documentsBadge}><Text style={styles.documentsBadgeText}>{documentsToDo}</Text></View>}

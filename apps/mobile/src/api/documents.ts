@@ -8,8 +8,8 @@ interface ApiEnvelope<T> {
 }
 
 // The worker's own VERGO Ops documents: the Key Information Document, the
-// employment agreement and assignment confirmations. Agreeing here is the
-// same act as agreeing through the emailed secure link.
+// worker agreement and assignment confirmations. Signing here is the same
+// act as signing through the emailed secure link.
 export const documentsApi = {
   async getSummary(): Promise<WorkerDocumentsSummary> {
     const response = await apiClient.get<ApiEnvelope<WorkerDocumentsSummary>>('/api/v1/mobile/documents');
@@ -35,10 +35,10 @@ export const documentsApi = {
     if (!response.data.ok) throw new Error(response.data.error || 'Could not record that');
   },
 
-  async acceptAgreement(documentId: string, typedName: string): Promise<void> {
+  async acceptAgreement(documentId: string, signing: { typedName: string; address: string; optOut: boolean }): Promise<void> {
     const response = await apiClient.post<ApiEnvelope<never>>(
       `/api/v1/mobile/documents/agreement/${documentId}/accept`,
-      { agree: true, typedName }
+      { agree: true, ...signing }
     );
     if (!response.data.ok) throw new Error(response.data.error || 'Could not record your agreement');
   },

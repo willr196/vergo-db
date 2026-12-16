@@ -531,13 +531,15 @@
         '<button class="btn btn-sm btn-ghost" data-issue="KEY_INFORMATION_DOCUMENT">Issue KID only</button>' +
         '<button class="btn btn-sm btn-ghost" data-issue="RTW_CHECKLIST">RTW checklist</button>' +
         '<button class="btn btn-sm btn-ghost" data-issue="ONBOARDING_CHECKLIST">Onboarding checklist</button></div></div>' +
-        '<div class="ops-aid">Order: the Key Information Document is issued first, then the employment agreement. The worker reads both through their secure link, confirms receipt of the KID, and agrees the agreement by typing their name. If they agreed some other way (e.g. replying to an email), record it with how and when.</div>' +
-        '<div class="ops-grid-2" style="margin:10px 0"><div><strong>Key Information Document</strong><br>' + kidCell(w.kid) + '</div><div><strong>Employment agreement</strong><br>' + contractCell(w.contract) + '</div></div>' +
+        '<div class="ops-aid">Order: the Key Information Document is issued first, then the worker agreement. The worker reads both through their secure link (or the staff area or app), confirms receipt of the KID, then signs the agreement by typing the name on their record; the 48-hour opt-out is a separate, optional tick. The signed copy is saved and emailed to them and the office. If they agreed some other way (e.g. replying to an email), record it with how and when.</div>' +
+        '<div class="ops-grid-2" style="margin:10px 0"><div><strong>Key Information Document</strong><br>' + kidCell(w.kid) + '</div><div><strong>Worker agreement</strong><br>' + contractCell(w.contract) + '</div></div>' +
         table(['Document', 'Version', 'Status', 'Issued', 'Acknowledged / agreed', ''], w.documents.map(function (doc) {
           return '<tr><td>' + esc(DOC_LABELS[doc.type] || doc.type) + '</td><td>v' + doc.version + '</td><td>' + chip(words(doc.status), CHIPS.doc[doc.status]) + '</td><td>' + when(doc.issuedAt) + '<div class="text-muted fs-sm">' + esc(doc.issuedBy) + '</div></td><td>' +
             (doc.acknowledgedAt ? '<div>Receipt acknowledged ' + when(doc.acknowledgedAt) + '</div>' : '') +
-            (doc.acceptedAt ? when(doc.acceptedAt) + '<div class="text-muted fs-sm">as "' + esc(doc.acceptedName) + '", ' + esc(doc.acceptanceMethod || '') + '</div>' : (doc.acknowledgedAt ? '' : '—')) + '</td><td class="ops-actions">' +
+            (doc.acceptedAt ? when(doc.acceptedAt) + '<div class="text-muted fs-sm">as "' + esc(doc.acceptedName) + '", ' + esc(doc.acceptanceMethod || '') + '</div>' +
+              (doc.type === 'ZERO_HOURS_AGREEMENT' && doc.workingTimeOptOut != null ? '<div class="text-muted fs-sm">48-hour opt-out: ' + (doc.workingTimeOptOut ? 'yes' : 'no') + '</div>' : '') : (doc.acknowledgedAt ? '' : '—')) + '</td><td class="ops-actions">' +
             '<a class="btn btn-sm btn-ghost" target="_blank" rel="noopener" href="/ops/print/document/' + esc(doc.id) + '">Print</a>' +
+            (doc.type === 'ZERO_HOURS_AGREEMENT' && doc.acceptedAt ? '<a class="btn btn-sm btn-ghost" href="' + API + '/documents/' + esc(doc.id) + '/signed-copy">Signed copy</a>' : '') +
             (doc.status === 'ISSUED' && ACCEPTABLE[doc.type] ? '<button class="btn btn-sm btn-success" data-accept="' + esc(doc.id) + '">Record acceptance</button>' : '') +
             (doc.status === 'ISSUED' || doc.status === 'ACCEPTED' ? '<button class="btn btn-sm btn-danger-quiet" data-withdraw="' + esc(doc.id) + '">Withdraw</button>' : '') + '</td></tr>';
         }), 'Nothing issued yet.') +
@@ -1460,7 +1462,7 @@
   // ── Documents & Terms ───────────────────────────────────────────────────
 
   var DOC_LABELS = {
-    KEY_INFORMATION_DOCUMENT: 'Key Information Document', ZERO_HOURS_AGREEMENT: 'Zero-Hours Employment Agreement',
+    KEY_INFORMATION_DOCUMENT: 'Key Information Document', ZERO_HOURS_AGREEMENT: 'Worker agreement',
     ASSIGNMENT_CONFIRMATION: 'Assignment confirmation', CLIENT_TERMS_OF_BUSINESS: 'Terms of Business (business clients)',
     RTW_CHECKLIST: 'RTW checklist', ONBOARDING_CHECKLIST: 'Onboarding checklist',
   };
@@ -1519,7 +1521,7 @@
 
   function issuePackFor(workerId, workerName, done) {
     linkChoice('Issue current worker pack: ' + workerName,
-      'Issues the current Key Information Document first, then the current Zero-Hours Employment Agreement, skipping any the worker already has at the current version. An agreement already made stays in force until the new one is agreed. Issue dates are today; nothing is backdated.',
+      'Issues the current Key Information Document first, then the current Casual Worker Agreement, skipping any the worker already has at the current version. An agreement already made stays in force until the new one is agreed. Issue dates are today; nothing is backdated.',
       async function (email) {
         var r = await api('/workers/' + workerId + '/documents/pack', { method: 'POST', body: { email: email } });
         if (r.issued.length) toastNotified('Issued: ' + r.issued.map(function (x) { return DOC_LABELS[x.type] + ' v' + x.version; }).join(', '), r.notified);
@@ -1558,7 +1560,7 @@
     var html = docTabs(tab) + review;
 
     if (tab === 'overview') {
-      html += '<div class="ops-lede">Worker onboarding: application / worker created → right to work → Key Information Document issued → employment agreement agreed → payroll onboarding → Ready for Work. Business clients accept the Terms of Business before staff are supplied; private consumers need consumer booking terms instead.</div>' +
+      html += '<div class="ops-lede">Worker onboarding: application / worker created → right to work → Key Information Document issued → worker agreement signed → payroll onboarding → Ready for Work. Business clients accept the Terms of Business before staff are supplied; private consumers need consumer booking terms instead.</div>' +
         '<div class="kpi-grid ops-kpis">' +
           kpi('Workers missing KID', c.workersMissingKid, 'Active workers', c.workersMissingKid ? 'warning' : 'success', '#/documents?tab=workers&pack=kid_missing') +
           kpi('Workers missing agreement', c.workersMissingAgreement, 'Not agreed (current or still valid)', c.workersMissingAgreement ? 'warning' : 'success', '#/documents?tab=workers&pack=contract_missing') +
@@ -1581,11 +1583,16 @@
         '<form class="as-filters" id="filters"><div class="as-filter-group"><label>Show</label><select name="pack">' +
         options([['kid_missing', 'KID missing'], ['contract_missing', 'Contract missing'], ['both_missing', 'Both missing'], ['current', 'Current'], ['outdated', 'Superseded / outdated']], pack, 'All') +
         '</select></div></form><div class="as-table-wrap">' +
-        table(['Worker', 'Documents', 'Key Information Document', 'Employment agreement', 'Ready', ''], rows.map(function (w) {
-          return '<tr><td><a href="#/worker/' + esc(w.id) + '"><strong>' + esc(w.name) + '</strong></a><div class="text-muted fs-sm">' + esc(w.email) + (w.activeStatus !== 'ACTIVE' ? ' · ' + esc(words(w.activeStatus)) : '') + '</div></td>' +
-            '<td>' + chip(PACK_WORDS[w.documentPack], PACK_CHIPS[w.documentPack]) + '</td><td>' + kidCell(w.kid) + '</td><td>' + contractCell(w.contract) + '</td>' +
+        table(['Worker', 'Documents', 'Key Information Document', 'Worker agreement', 'Ready', ''], rows.map(function (w) {
+          var awaiting = w.contract.status === 'issued' || (w.contract.pendingVersion && w.contract.status === 'accepted');
+          return '<tr><td><a href="#/worker/' + esc(w.id) + '"><strong>' + esc(w.name) + '</strong></a><div class="text-muted fs-sm">' + (w.workerRef ? esc(w.workerRef) + ' · ' : '') + esc(w.email) + (w.activeStatus !== 'ACTIVE' ? ' · ' + esc(words(w.activeStatus)) : '') + '</div></td>' +
+            '<td>' + chip(PACK_WORDS[w.documentPack], PACK_CHIPS[w.documentPack]) + '</td><td>' + kidCell(w.kid) + '</td><td>' + contractCell(w.contract) +
+              (w.signed ? '<div class="text-muted fs-sm">48-hour opt-out: ' + (w.signed.optOut ? 'yes' : 'no') + '</div>' : '') + '</td>' +
             '<td>' + (w.ready ? chip('Ready', 'ok') : chip('Not ready', 'bad')) + '</td>' +
-            '<td class="ops-actions">' + (w.documentPack !== 'current' ? '<button class="btn btn-sm btn-primary" data-pack="' + esc(w.id) + '" data-name="' + esc(w.name) + '">Issue current pack</button>' : '') + '</td></tr>';
+            '<td class="ops-actions">' +
+              (w.signed ? '<a class="btn btn-sm btn-ghost" href="' + API + '/documents/' + esc(w.signed.documentId) + '/signed-copy">Signed copy</a>' : '') +
+              (awaiting ? '<button class="btn btn-sm btn-ghost" data-resend="' + esc(w.id) + '" data-name="' + esc(w.name) + '">Email signing link</button>' : '') +
+              (w.documentPack !== 'current' && !awaiting ? '<button class="btn btn-sm btn-primary" data-pack="' + esc(w.id) + '" data-name="' + esc(w.name) + '">Issue current pack</button>' : '') + '</td></tr>';
         }), 'No workers in this group.') + '</div>';
     }
 
@@ -1631,7 +1638,7 @@
 
     if (tab === 'outstanding') {
       var o = d.outstanding;
-      html += '<h3>Employment agreements awaiting agreement</h3>' + table(['Worker', 'Version', 'Issued'], o.agreements.map(function (x) {
+      html += '<h3>Worker agreements awaiting signature</h3>' + table(['Worker', 'Version', 'Issued'], o.agreements.map(function (x) {
           return '<tr class="clickable" data-href="#/worker/' + esc(x.workerId) + '"><td>' + esc(x.name) + '</td><td>v' + x.version + '</td><td>' + when(x.issuedAt) + '</td></tr>';
         }), 'None.') +
         '<h3>KIDs issued, receipt not yet acknowledged</h3>' + table(['Worker', 'Version', 'Issued'], o.kidsNotAcknowledged.map(function (x) {
@@ -1648,6 +1655,14 @@
     on(main, 'tr[data-href]', 'click', function (_e, el) { location.hash = el.dataset.href; });
     var reload = function () { viewDocuments(query); };
     on(main, '[data-pack]', 'click', function (_e, el) { issuePackFor(el.dataset.pack, el.dataset.name, reload); });
+    on(main, '[data-resend]', 'click', async function (_e, el) {
+      el.disabled = true;
+      try {
+        var l = await api('/workers/' + el.dataset.resend + '/document-link', { method: 'POST', body: { email: true } });
+        showLink('Signing link: ' + el.dataset.name, l);
+      } catch (err) { fail(err); }
+      el.disabled = false;
+    });
     on(main, '[data-terms]', 'click', function (_e, el) { issueTermsFor(el.dataset.terms, el.dataset.name, reload); });
   }
 

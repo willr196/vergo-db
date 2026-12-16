@@ -3,7 +3,7 @@
  * text issued to a worker or a client.
  *
  * Templates are plain text: "# " and "## " start headings, "- " starts a list
- * item, a blank line separates paragraphs, and {{key}} is replaced from the
+ * item, a blank line separates paragraphs, **text** is bold, and {{key}} is replaced from the
  * worker, client, assignment and company data. The print pages escape
  * everything, so a template can never inject markup.
  *
@@ -34,7 +34,7 @@ export type OpsDocType =
 
 export const DOC_TYPE_LABELS: Record<OpsDocType, string> = {
   KEY_INFORMATION_DOCUMENT: 'Key Information Document',
-  ZERO_HOURS_AGREEMENT: 'Zero-Hours Employment Agreement',
+  ZERO_HOURS_AGREEMENT: 'Worker agreement',
   ASSIGNMENT_CONFIRMATION: 'Assignment Confirmation',
   RTW_CHECKLIST: 'Right-to-work internal checklist',
   ONBOARDING_CHECKLIST: 'Worker onboarding checklist',
@@ -57,7 +57,9 @@ export const VERSION_SUPERSEDED_ACTION: Partial<Record<OpsDocType, string>> = {
   CLIENT_TERMS_OF_BUSINESS: 'TERMS_VERSION_SUPERSEDED',
 };
 
-export const AGREEMENT_STATEMENT = 'I confirm I have read and agree to the VERGO Zero-Hours Employment Agreement.';
+export const AGREEMENT_STATEMENT = 'I confirm I have read and agree to the VERGO Casual Worker Agreement.';
+/** Schedule 2: a separate, optional tick. Never needed to sign. */
+export const OPT_OUT_STATEMENT = "Optional: I agree to opt out of the 48-hour average working week (Schedule 2). I can withdraw this at any time by giving 7 days' written notice.";
 export const KID_ACKNOWLEDGEMENT = 'I confirm I have been given, and have read, the VERGO Key Information Document.';
 export const CLIENT_TERMS_STATEMENT = 'I confirm that I am authorised to accept these Terms of Business on behalf of the hirer and agree to the VERGO Staffing Terms of Business for Temporary Staff Supply.';
 
@@ -187,7 +189,7 @@ export function frozenValues(variables: unknown): Record<string, string> {
  */
 export const DEFAULT_TEMPLATES: Record<OpsDocType, { title: string; body: string }> = {
   KEY_INFORMATION_DOCUMENT: { title: 'Key Information Document', body: KID_BODY },
-  ZERO_HOURS_AGREEMENT: { title: 'VERGO Zero-Hours Employment Agreement', body: AGREEMENT_BODY },
+  ZERO_HOURS_AGREEMENT: { title: 'VERGO Casual Worker Agreement', body: AGREEMENT_BODY },
   ASSIGNMENT_CONFIRMATION: { title: 'Assignment confirmation', body: ASSIGNMENT_CONFIRMATION_BODY },
   CLIENT_TERMS_OF_BUSINESS: { title: 'VERGO Staffing Terms of Business for Temporary Staff Supply', body: CLIENT_TERMS_BODY },
   RTW_CHECKLIST: {
@@ -224,8 +226,8 @@ Prepared: {{today}} (version {{doc.version}})
 
 - Contact details: email, phone and an emergency contact recorded.
 - Right to work: prescribed check performed and recorded, with any follow-up date.
-- Key Information Document issued before the employment agreement.
-- Zero-Hours Employment Agreement agreed (by the worker through their secure link, or recorded with how they agreed).
+- Key Information Document issued before the worker agreement.
+- Casual Worker Agreement signed (by the worker through their secure link, the staff area or the app, or recorded with how they agreed).
 - Payroll: added to the payroll provider and the external reference recorded (no bank details or NI number in VERGO Ops).
 - Pension: status assessed or marked for review.
 - Roles and qualifications recorded.

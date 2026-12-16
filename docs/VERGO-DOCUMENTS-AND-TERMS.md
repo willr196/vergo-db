@@ -228,3 +228,52 @@ See **Results** at the top.
 - The temporary local admin used for the browser check has been deleted.
 - The test worker "Testy Clickthrough-…" and client "Clickthrough Events … Ltd"
   are still in the local dev DB.
+
+## Worker agreement signing (16 December 2026)
+
+VERGO's own Casual Worker Agreement (`apps/api/contracts/worker-agreement-v1.html`,
+kept as the source text, never served) is now the system wording for the worker
+agreement, in the template format above (`src/ops/legalTemplates.ts`). The
+contract-signing brief assumed a Fastify app with no documents system; this
+maps it onto the one here rather than building a second one.
+
+- **Versions.** `ensureDefaultTemplates` makes it a new version of the
+  agreement (type `ZERO_HOURS_AGREEMENT`, labelled "Worker agreement"), and
+  a matching new KID. Neither is marked a material change, so agreements
+  already signed stay in force. Anyone mid-way through an older pack needs
+  **Issue current pack** again to move onto the new versions.
+- **The KID and the Assignment Details now match the agreement:** the worker
+  is a casual worker on a contract for services, not an employee; paid
+  monthly on the last day; advances; the holiday year runs from 1 January.
+- **Signing** (the secure link, /staff/documents and the app all go through
+  `acceptAgreement`):
+  - the KID has to be acknowledged first;
+  - the typed name has to match the name on record. Case, spacing and
+    curly apostrophes don't count;
+  - a home address is needed;
+  - the 48-hour opt-out (Schedule 2) is a separate tick and never needed;
+  - Sign stays off until the agreement has been scrolled to its end.
+- **What is stored:** the WorkerDocument row holds the text as issued, with
+  its SHA-256. It also holds the name typed, the time, the IP (`req.ip`,
+  behind Fly's one proxy hop), the browser, the address, the opt-out and the
+  statement ticked.
+- **Signed copy.** The text plus the signing record is written once to S3 at
+  `contracts/{userId}/{documentId}.html` with `If-None-Match: *`, so S3
+  refuses any second write. The key is in `signedCopyKey`. The copy is
+  emailed to the worker and the office (`TO_EMAIL`) as an attachment.
+  Neither step can undo a signature; a failure is logged.
+- **Admin.** Ops > Documents > Worker documents shows the worker number, the
+  opt-out, **Signed copy** and **Email signing link**. Signed copy is a
+  five-minute S3 link, or the copy rebuilt from the database if it never
+  reached S3, and each download is audited. A second email within a minute
+  is refused (429).
+- **Tests.** `src/__tests__/workerAgreement.test.ts` and
+  `src/__integration__/workerAgreement.test.ts`. Integration tests now blank
+  `S3_BUCKET` (`helpers.ts`), because the local `.env` has live S3 keys.
+- **Not built, on purpose:**
+  - NI number, bank details and date of birth at signup (the Ops rules keep
+    them in payroll, not here);
+  - a separate `ContractTemplate`/`WorkerAgreement` table pair, which
+    `DocumentTemplate`/`WorkerDocument` already cover;
+  - a `/work/agreement` page, which `/d/<token>` and /staff/documents
+    already are.

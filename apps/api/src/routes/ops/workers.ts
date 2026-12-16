@@ -219,7 +219,7 @@ r.get('/workers/:id', handle(async (req, res) => {
       orderBy: { issuedAt: 'desc' },
       select: {
         id: true, type: true, version: true, status: true, issuedAt: true, issuedBy: true, acceptedAt: true,
-        acceptedName: true, acceptanceMethod: true, supersededAt: true, bookingId: true,
+        acceptedName: true, acceptanceMethod: true, supersededAt: true, bookingId: true, workingTimeOptOut: true, signerAddress: true,
       },
     }),
     prisma.booking.findMany({

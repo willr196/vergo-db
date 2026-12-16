@@ -6,7 +6,7 @@
  * - A template change is always a new version. Issued documents keep the
  *   exact text they were given (renderedBody, with its SHA-256), and an
  *   acceptance stays attached to the version actually accepted.
- * - The KID is issued before the employment agreement, and the agreement can
+ * - The KID is issued before the worker agreement, and the agreement can
  *   only be agreed while a KID is live.
  * - Issuing a newer version never cancels an agreement already made; the new
  *   version only replaces it once it is itself agreed.
@@ -28,6 +28,8 @@ import {
 import { clientTermsPosition, type ClientTermsPosition, type IssuedDoc, type VersionInfo } from './compliance';
 import { commercialTermsHash, loadCommercialReview, loadOpsSettings, OWNER_REVIEW_LABEL, type CommercialTerms } from './settings';
 import { londonDateKey, dateKey } from './time';
+import { workerRef } from './service';
+import { afterSigning } from './signedAgreement';
 
 type Db = PrismaClient | Prisma.TransactionClient;
 
@@ -147,7 +149,7 @@ export function renderFrom(template: Pick<DocumentTemplate, 'body' | 'version' |
 
 // ── Worker documents ──────────────────────────────────────────────────────
 
-const workerSelect = { id: true, firstName: true, lastName: true, email: true, phone: true, userType: true } as const;
+const workerSelect = { id: true, firstName: true, lastName: true, email: true, phone: true, userType: true, workerProfile: { select: { workerNo: true } } } as const;
 
 async function getWorker(userId: string, db: Db = prisma) {
   const user = await db.user.findUnique({ where: { id: userId }, select: workerSelect });
@@ -174,7 +176,7 @@ export async function issueWorkerDocument(userId: string, type: OpsDocType, acto
   return prisma.$transaction(async (tx) => {
     if (type === 'ZERO_HOURS_AGREEMENT') {
       const kid = await tx.workerDocument.findFirst({ where: { userId, type: 'KEY_INFORMATION_DOCUMENT', status: 'ISSUED' } });
-      if (!kid) fail(400, 'Issue the Key Information Document first. The KID must be given to the worker before the employment agreement.');
+      if (!kid) fail(400, 'Issue the Key Information Document first. The KID must be given to the worker before the worker agreement.');
       const agreed = await tx.workerDocument.findFirst({ where: { userId, type, status: 'ACCEPTED', version: { gte: template.version } } });
       if (agreed) fail(409, `${worker.firstName} has already agreed version ${agreed.version}, the current version.`);
     }
@@ -184,7 +186,7 @@ export async function issueWorkerDocument(userId: string, type: OpsDocType, acto
     const superseded = await tx.workerDocument.updateMany({ where: supersedeWhere, data: { status: 'SUPERSEDED', supersededAt: new Date() } });
     const rendered = renderFrom(template, {
       'worker.name': `${worker.firstName} ${worker.lastName}`.trim(), 'worker.firstName': worker.firstName,
-      'worker.email': worker.email, 'worker.phone': worker.phone,
+      'worker.email': worker.email, 'worker.phone': worker.phone, 'worker.number': workerRef(worker.workerProfile?.workerNo),
     });
     const doc = await tx.workerDocument.create({
       data: { userId, templateId: template.id, type, version: template.version, issuedBy: actor, renderedBody: rendered, bodySha256: sha256(rendered) },
@@ -220,7 +222,7 @@ export async function issueWorkerPack(userId: string, actor: string) {
     issued.push({ id: doc.id, type: doc.type, version: doc.version });
   }
   const hasZha = live.some((d) => d.type === 'ZERO_HOURS_AGREEMENT' && zhaTpl && d.version >= zhaTpl.version);
-  if (hasZha) skipped.push('Employment agreement: current version already issued');
+  if (hasZha) skipped.push('Worker agreement: current version already issued');
   else {
     const doc = await issueWorkerDocument(userId, 'ZERO_HOURS_AGREEMENT', actor);
     issued.push({ id: doc.id, type: doc.type, version: doc.version });
@@ -268,12 +270,35 @@ export async function acknowledgeKid(userId: string, docId: string, evidence: Ac
 }
 
 /**
- * Agree the employment agreement. Needs a live KID issued before the
- * agreement is agreed; through the worker's own link the KID must also have
- * been acknowledged. Older agreement copies are superseded only now, when
- * this one is agreed, and stay linked to what they were.
+ * Names compared the way a person would: case, spacing, accents written as
+ * separate marks, and curly apostrophes or dashes (a phone's "smart
+ * punctuation") make no difference. "Mary O’Brien" is "mary o'brien".
  */
-export async function acceptAgreement(userId: string, docId: string, typedName: string, evidence: AcceptanceEvidence, actor: string) {
+export function normaliseName(name: string): string {
+  return name.normalize('NFKC')
+    .replace(/[\u2018\u2019\u02BC\u0060\u00B4]/g, "'")
+    .replace(/[\u2010-\u2015\u2212]/g, '-')
+    .replace(/\s+/g, ' ').trim().toLocaleLowerCase('en-GB');
+}
+
+export const sameName = (typed: string, onRecord: string) => normaliseName(typed) === normaliseName(onRecord);
+
+export interface SigningDetails {
+  /** The worker's home address, given when they sign. Needed on their own link, app or staff area. */
+  address?: string | null;
+  /** Schedule 2: the separate, optional 48-hour opt-out. */
+  optOut?: boolean;
+}
+
+/**
+ * Sign the worker agreement. Needs a live KID issued before the agreement is
+ * signed; when the worker signs themselves (link, staff area or app) the KID
+ * must also have been acknowledged, the name typed must match the name on
+ * record, and a home address is needed. Older agreement copies are superseded
+ * only now, when this one is signed, and stay linked to what they were. Once
+ * recorded, the signed copy is archived to S3 and emailed (afterSigning).
+ */
+export async function acceptAgreement(userId: string, docId: string, typedName: string, evidence: AcceptanceEvidence, actor: string, details: SigningDetails = {}) {
   const doc = await prisma.workerDocument.findFirst({ where: { id: docId, userId, type: 'ZERO_HOURS_AGREEMENT' } });
   if (!doc) fail(404, 'Document not found');
   if (doc.status !== 'ISSUED') fail(409, `This agreement is ${doc.status.toLowerCase()}; only the issued, current agreement can be agreed.`);
@@ -288,7 +313,17 @@ export async function acceptAgreement(userId: string, docId: string, typedName: 
   if (!kid || kid.issuedAt > at) fail(409, 'The Key Information Document must be issued before the agreement can be agreed.');
   if (evidence.channel !== 'admin' && !kid.acknowledgedAt) fail(409, 'Please confirm you have received the Key Information Document first.');
 
-  return prisma.$transaction(async (tx) => {
+  const address = (details.address ?? '').trim().replace(/\s*\n\s*/g, ', ').replace(/\s+/g, ' ').slice(0, 300) || null;
+  if (evidence.channel !== 'admin') {
+    const worker = await getWorker(userId);
+    const onRecord = `${worker.firstName} ${worker.lastName}`.trim();
+    if (!sameName(name, onRecord)) {
+      fail(400, `The name you type must match the name we have for you: ${onRecord}. If that is not your full name, contact VERGO before you sign.`);
+    }
+    if (!address || address.length < 8) fail(400, 'Give your home address, including the postcode.');
+  }
+
+  const signed = await prisma.$transaction(async (tx) => {
     const updated = await tx.workerDocument.update({
       where: { id: doc.id },
       data: {
@@ -296,6 +331,7 @@ export async function acceptAgreement(userId: string, docId: string, typedName: 
         acceptanceRecordedBy: evidence.recordedBy ?? null, acceptanceStatement: AGREEMENT_STATEMENT,
         acceptedViaLinkId: evidence.linkId ?? null, acceptedAuthUserId: evidence.authUserId ?? null,
         acceptanceIp: evidence.ip?.slice(0, 64) ?? null, acceptanceUserAgent: evidence.userAgent?.slice(0, 300) ?? null,
+        signerAddress: address, workingTimeOptOut: details.optOut === true,
       },
     });
     const superseded = await tx.workerDocument.updateMany({
@@ -305,10 +341,12 @@ export async function acceptAgreement(userId: string, docId: string, typedName: 
     await writeAudit(actor, {
       action: 'CONTRACT_AGREED', entityType: 'Worker', entityId: userId,
       oldValue: superseded.count ? { superseded: superseded.count } : null,
-      newValue: { documentId: doc.id, version: doc.version, via: evidence.channel, method: evidence.method },
+      newValue: { documentId: doc.id, version: doc.version, via: evidence.channel, method: evidence.method, workingTimeOptOut: details.optOut === true },
     }, tx);
     return updated;
   });
+  await afterSigning(signed.id);
+  return signed;
 }
 
 // ── Client Terms of Business ──────────────────────────────────────────────

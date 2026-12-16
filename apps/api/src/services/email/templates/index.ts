@@ -590,10 +590,10 @@ export const documentLinkEmail = (data: { recipientName: string; kind: 'worker' 
   const worker = data.kind === 'worker';
   return composeEmail({
     body: emailBody(`
-      ${sectionHeading(worker ? 'Your VERGO employment documents' : 'VERGO Staffing Terms of Business')}
+      ${sectionHeading(worker ? 'Your VERGO agreement to sign' : 'VERGO Staffing Terms of Business')}
       ${greeting(data.recipientName)}
       ${paragraph(worker
-        ? 'Before your first shift we need you to read your Key Information Document and then read and agree your VERGO Zero-Hours Employment Agreement. It takes a few minutes, and you can download or print both.'
+        ? 'Before your first shift we need you to read your Key Information Document and then read and sign your VERGO Casual Worker Agreement. It takes a few minutes, and we email you a signed copy.'
         : 'Please read our Terms of Business for Temporary Staff Supply and, if you are authorised to, accept them on behalf of your business. We need them accepted before staff are supplied.')}
       ${primaryButton(worker ? 'Open my documents' : 'Open the Terms of Business', data.url)}
       ${infoBox(`<p style="margin: 0;">This link is personal to ${worker ? 'you' : 'your business'}. Please do not forward it. It works until ${safe(data.expiresOn)}; after that, reply and we will send a new one.</p>`, 'info')}

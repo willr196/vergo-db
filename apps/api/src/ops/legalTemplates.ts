@@ -1,14 +1,20 @@
 /**
- * VERGO's working wording for the Key Information Document, the zero-hours
- * employment agreement, the assignment confirmation and the business-client
- * Terms of Business. These are the system versions: Ops saves each as a
+ * VERGO's working wording for the Key Information Document, the Casual Worker
+ * Agreement, the assignment confirmation and the business-client Terms of
+ * Business. These are the system versions: Ops saves each as a
  * DocumentTemplate version, and any change made in Ops is a new version.
  *
  * DRAFT FOR LEGAL REVIEW. Written to the structure VERGO set out; it has not
  * been reviewed by a solicitor. See docs/VERGO-OPS.md.
  *
+ * The Casual Worker Agreement is VERGO's own text (contracts/worker-agreement-v1.html,
+ * December 2026) in this format. Its signature and opt-out details are not
+ * merged into the text: the text is fixed when issued, and the signing record
+ * (name typed, time, address, IP, browser, 48-hour opt-out) is added beneath
+ * it when signed (src/ops/signedAgreement.ts).
+ *
  * Format: "# " heading, "## " subheading, "- " list item, blank line between
- * paragraphs. {{key}} is filled in when the document is issued: company.*,
+ * paragraphs, **bold**. {{key}} is filled in when the document is issued: company.*,
  * worker.*, client.*, doc.* and today from the record; example.* (KID pay
  * example) and terms.* (commercial terms) from the values frozen into the
  * template version, so one version number always means one wording.
@@ -16,7 +22,7 @@
 
 export const KID_BODY = `# KEY INFORMATION DOCUMENT
 
-This document contains key information relating to your relationship with VERGO, the employment business that will employ you, and identifies the other documents that contain further information where appropriate. Please read it before you agree your employment agreement. It does not replace your employment agreement.
+This document contains key information about your relationship with VERGO, the employment business that will engage you and find you work with its clients, and identifies the other documents that contain further information where appropriate. Please read it before you sign your Casual Worker Agreement. It does not replace that agreement.
 
 Worker: {{worker.name}}
 Issued: {{today}}
@@ -29,20 +35,21 @@ Registered office: {{company.registeredOffice}}
 Contact: {{company.email}}, {{company.phone}}
 
 ## 2. Type of contract
-Engagement: zero-hours contract of employment, the VERGO Zero-Hours Employment Agreement.
-You will be employed by {{company.legalName}}. There are no guaranteed minimum hours. VERGO does not have to offer you work, and you may accept or decline any assignment offered to you.
-You will work temporary assignments for VERGO's clients (the "hirers"), mainly hospitality and events work in London and the surrounding areas.
+Engagement: contract for services as a casual worker, the VERGO Casual Worker Agreement.
+You are engaged by {{company.legalName}} as a worker on a casual, zero-hours basis. You are not an employee of VERGO or of any client. There are no guaranteed hours. VERGO does not have to offer you work, and you may accept or decline any Shift offered to you. Once you accept a Shift you are committed to working it.
+You will work temporary assignments for VERGO's clients, mainly hospitality, event and production work in and around London and Birmingham.
 
 ## 3. Who will pay you
-{{company.legalName}} will pay you. The hirer does not pay you.
-You will be paid for the hours you genuinely work whether or not the hirer has paid VERGO.
+{{company.legalName}} will pay you. The client does not pay you.
+VERGO will never delay or withhold your pay because a client has not signed or approved a timesheet.
 
 ## 4. How often you will be paid
-Normally monthly, on the last working day of each calendar month, for the hours worked and submitted through VERGO's timesheet process for that pay period.
+Monthly in arrears, on the last day of each month, for all hours worked from the 1st to the last day of that month.
+You may ask VERGO for an advance on pay for hours you have already worked and which have been confirmed. Advances are normally paid weekly and are deducted in full from your pay on the next Pay Date.
 
 ## 5. Minimum expected rate of pay
-The applicable assignment rate, which will never be below the legal minimum (the National Minimum Wage or National Living Wage) that applies to you.
-Assignment rates may vary, for example by role, hirer, location, time of day or the experience required. You will be told the rate for each assignment before you accept it, and it will be set out in your Assignment Confirmation.
+The hourly rate for each assignment, which is made up of your basic hourly pay plus rolled-up holiday pay of 12.07%. Your basic hourly pay will never be below the National Minimum Wage or National Living Wage that applies to you.
+Rates may vary, for example by role, client, location, time of day or the experience required. You will be told the rate for each assignment in writing before it starts, in the Assignment Details.
 
 ## 6. Deductions from your pay
 The following will be deducted from your pay where they apply to you:
@@ -51,20 +58,21 @@ The following will be deducted from your pay where they apply to you:
 - workplace pension contributions, where you are enrolled or have opted in
 - student loan or postgraduate loan repayments, where HMRC tells VERGO to make them
 - attachment of earnings orders or other deductions VERGO is required to make by law
-- recovery of a genuine overpayment or duplicate payment of wages, an outstanding advance or early payment, or excess holiday pay, where the law allows it
-- the reasonable replacement cost of property you do not return, or of loss caused by your deliberate act or serious negligence, where the law allows it
+- any advance paid to you, recovered in full on the next Pay Date (or from your final payment if the agreement ends first)
+- recovery of an overpayment of wages or expenses
+- any other deduction only with your prior written consent
+No deduction will take your pay below the National Minimum Wage for the pay period.
 
 ## 7. Fees
 VERGO does not charge you a fee for finding you work.
 
 ## 8. Holiday entitlement and holiday pay
-You are entitled to paid statutory holiday under the Working Time Regulations 1998. Because the hours you work are irregular, your holiday entitlement builds up as you work.
-VERGO pays your holiday pay as rolled-up holiday pay, as the law allows for irregular-hours workers: an additional 12.07% of your pay for the hours you work, paid with your wages each pay period and shown as a separate line on your payslip. Holiday pay that has been rolled up is not paid again when you take the time off, so please plan for this and do take time off to rest.
-If your work pattern stops qualifying for rolled-up holiday pay, VERGO will tell you in writing before changing how your holiday pay is calculated.
+You are entitled to paid statutory holiday under the Working Time Regulations 1998, up to 5.6 weeks a year including bank holidays. The holiday year runs from 1 January to 31 December. Because the hours you work are irregular, your holiday entitlement builds up at 12.07% of the hours you work in each pay period.
+VERGO pays your holiday pay as rolled-up holiday pay: 12.07% of your basic hourly pay, paid with your wages each pay period and shown as a separate line on your payslip. Because you have already been paid for it, it is not paid again when you take the time off, so please plan for this and do take time off to rest.
 
 ## 9. Other benefits
-Workplace pension: VERGO will assess you for automatic enrolment into a workplace pension scheme as the law requires, and will write to you about your rights.
-You may also be entitled to statutory payments such as Statutory Sick Pay and statutory family leave pay where you meet the qualifying conditions.
+Workplace pension: VERGO will assess you each pay period for automatic enrolment into the NEST pension scheme as the law requires, and will tell you in writing about your rights.
+You may also be entitled to statutory payments such as Statutory Sick Pay and statutory family leave pay where you meet the qualifying conditions. There are no other benefits.
 
 ## 10. Representative example of pay
 This example is illustrative only. It is not a promise of work, hours or pay.
@@ -82,135 +90,207 @@ Net pay: {{example.netPay}}
 Your actual deductions depend on your tax code, National Insurance category, earnings in the pay period, any pension enrolment and your individual circumstances, so your own payslip will differ from this example.
 
 ## 11. Where to find further information
-- Your terms of employment: the VERGO Zero-Hours Employment Agreement.
-- Each assignment: the Assignment Confirmation VERGO sends you before it starts (hirer, location, hours, pay rate, duties and health and safety information).
+- Your terms: the VERGO Casual Worker Agreement.
+- Each assignment: the Assignment Details VERGO sends you in writing before it starts (client, location, hours, pay rate, duties and health and safety information).
 - How VERGO uses your personal data: the VERGO privacy notice at {{company.privacyUrl}}.
 - Questions about this document: {{company.email}}.
 `;
 
-export const AGREEMENT_BODY = `# VERGO ZERO-HOURS EMPLOYMENT AGREEMENT
+export const AGREEMENT_BODY = `# Casual Worker Agreement
 
-This agreement is between {{company.legalName}} trading as {{company.tradingName}} (company number {{company.number}}, registered office {{company.registeredOffice}}) ("VERGO", "we", "us") and {{worker.name}} ("you").
-
+Temporary event and hospitality staff supplied by Vergo Ltd, trading as Vergo Staffing.
 Agreement version {{doc.version}}, effective {{doc.effectiveDate}}. Issued to you on {{today}}.
 
-This agreement, together with your Key Information Document and the Assignment Confirmation for each assignment, sets out the terms of your employment. It is also your written statement of employment particulars.
+## Parties
+(1) **VERGO LTD**, a company registered in England and Wales (company number 16627585), whose registered office is at 96 Sulivan Court, Peterborough Road, London SW6 3DB, trading as Vergo Staffing ("**VERGO**", "**we**", "**us**").
+(2) **{{worker.name}}**, of the home address you give when you sign, which is shown in the signing record at the end of this Agreement ("**you**").
 
-## 1. VERGO and your employment
-1.1 VERGO operates as an employment business. VERGO employs you and supplies you to VERGO's clients ("hirers") to work temporarily under their supervision and direction.
-1.2 You are employed by VERGO on a zero-hours basis for temporary hospitality and event assignments. You are not employed by any hirer.
-1.3 Your employment begins on the date you agree this agreement, which is recorded with your acceptance. No employment with a previous employer counts towards your period of continuous employment.
+**Start date of this Agreement:** the date you sign it, shown in the signing record.
+**Worker ID:** {{worker.number}}
 
-## 2. Roles
-2.1 Assignments may be in roles including: waiting staff, bartenders, kitchen porters, runners, hosts, front-of-house staff, event staff, catering staff, chefs and cooks (where appropriately qualified), event set-up and clear-down, and other hospitality or event roles agreed with you.
-2.2 The role, duties and requirements for each assignment are set out in its Assignment Confirmation.
+## Background
+VERGO is an employment business. We supply temporary event, hospitality and production staff to our clients. This Agreement sets out the terms on which we may offer you work, and what we expect from each other when you work with us.
 
-## 3. No guaranteed hours
-3.1 There are no guaranteed minimum hours. VERGO is not obliged to offer you any work and does not have to offer you every assignment that is available.
-3.2 You may accept or decline any assignment offered to you. Declining an assignment will not be held against you.
-3.3 Once you have accepted an assignment, VERGO and the hirer rely on you to attend. If you can no longer attend, tell VERGO as soon as possible (see clause 12).
+## 1. Definitions
+1.1 **Advance**: a payment made to you before the Pay Date on account of pay you have already earned (see clause 6).
+1.2 **Assignment**: a period of work, made up of one or more Shifts, that you carry out for a Client after being supplied by VERGO.
+1.3 **Assignment Details**: the written details of an Assignment given to you under clause 3.2 (see the template in Schedule 1).
+1.4 **Client**: any person, firm or company to whom VERGO supplies you, and any of its group companies.
+1.5 **Confidential Information**: has the meaning given in clause 15.1.
+1.6 **Hourly Rate**: the rate of pay for an Assignment, as described in clause 5.1.
+1.7 **Major Booking**: a Shift that VERGO identifies as a Major Booking in the Assignment Details, because of its size, seasonal demand or the difficulty of arranging cover.
+1.8 **Pay Date**: the date in each month on which you are paid, as set out in clause 5.4.
+1.9 **Shift**: a single period of work within an Assignment.
 
-## 4. Assignments
-4.1 Before you accept an assignment VERGO will tell you the hirer, the date, the expected hours and duration, the location, the role and the rate of pay. VERGO will send you an Assignment Confirmation with the full details, including any health and safety risks and the steps taken to control them.
-4.2 An assignment may be changed or cancelled by VERGO or the hirer. VERGO will tell you as soon as it can.
-4.3 The end of an assignment, for any reason, does not by itself end your employment with VERGO.
+## 2. Your status
+2.1 You are engaged as a **worker** on a casual, zero-hours basis. You are not an employee of VERGO or of any Client.
+2.2 VERGO is not obliged to offer you any Assignment, and you are not obliged to accept any Assignment we offer. Turning down work will never count against you.
+2.3 **Once you accept a Shift, you are committed to working it.** Clause 3.4 sets out what happens if you cannot.
+2.4 Each Assignment is a separate engagement. Between Assignments, neither of us has any obligation to the other beyond those set out in this Agreement. Being offered Shifts regularly does not create any entitlement to future Shifts.
+2.5 You are free to work for anyone else, including other agencies, at any time.
+2.6 During an Assignment you will work under the supervision, direction and control of the Client, and you will also follow VERGO's reasonable instructions.
+2.7 Your job title for each Assignment (for example bartender, waiter, chef, kitchen porter, barista, scare actor, themed staff or event assistant) and your place of work will be set out in the Assignment Details. Most Assignments are at venues and event sites in and around London and Birmingham.
 
-## 5. Place of work
-5.1 You have no fixed place of work. Assignments take place at venues, hotels, private residences, event spaces, catering sites and other client locations, mainly in London and the surrounding areas.
-5.2 VERGO's address is {{company.registeredOffice}}.
+## 3. Assignments and accepting Shifts
+3.1 We may offer you Assignments through the VERGO app, by email, WhatsApp or phone.
+3.2 Before you start an Assignment, we will give you the Assignment Details in writing, including:
+(a) the identity of the Client and the nature of its business;
+(b) the date, start and finish times and expected duration of the Assignment;
+(c) the location;
+(d) the role and the work you will be doing;
+(e) any experience, training, qualifications or authorisations the Client or the law requires;
+(f) any known health and safety risks and the steps taken to control them;
+(g) your Hourly Rate and any expenses payable;
+(h) the dress code and the name of your on-site contact; and
+(i) whether the Shift is a Major Booking.
+3.3 If we give you any of these details verbally, we will confirm them in writing by the end of the third business day after. **Please confirm your acceptance of each Shift in writing** (through the VERGO app, by WhatsApp or by email), so that we both have a record of what you have agreed to work.
+3.4 **If you cannot work a Shift you have accepted**, tell VERGO directly (not only the Client) as soon as possible, and in any event at least:
+(a) 24 hours before the start time of an ordinary Shift; or
+(b) 7 days before the start time of a Major Booking.
+This does not apply where you are prevented from attending by illness, injury or a genuine emergency, in which case you must tell us as soon as you reasonably can.
+3.5 If you fail to attend a Shift you have accepted without telling us, or you withdraw without the notice required by clause 3.4, VERGO may recover from you the reasonable losses it actually incurs as a result, such as the additional cost of arranging cover at short notice. We will tell you in writing what those losses are and how they were calculated, and we will not recover more than we have actually lost. We will not deduct any such amount from your pay without your prior written agreement, and no deduction will take your pay below the National Minimum Wage for the relevant pay period.
+3.6 VERGO or the Client may end an Assignment at any time. You may also end an Assignment at any time, subject to clause 3.4.
+3.7 **If VERGO or the Client cancels or shortens a Shift.** If a confirmed Shift is cancelled less than 24 hours before its start time, you will be paid 4 hours at your Hourly Rate. If a Shift is ended early by VERGO or the Client, you will be paid for the greater of the hours you worked and 4 hours. This clause does not apply where you cancel or leave early by choice, or where a Shift is cancelled or ended because of your conduct.
+3.8 Further rights to notice of Shifts, and to payment when Shifts are cancelled, moved or cut short at short notice, are due to come into force under the Employment Rights Act 2025. Where those rights are more generous than clause 3.7, they will apply instead.
 
-## 6. Hours of work
-6.1 Your working hours vary by assignment and are set out in each Assignment Confirmation. Assignments may include evenings, nights, weekends and bank holidays.
-6.2 You are entitled to the rest breaks, daily rest and weekly rest set by the Working Time Regulations 1998. Break arrangements for an assignment are set out in its Assignment Confirmation.
-6.3 Your average working time should not exceed 48 hours a week. If you choose to opt out of that limit, it must be in a separate written agreement that is entirely voluntary. You will not be treated unfavourably for refusing to sign one, and you may cancel it by giving notice.
+## 4. Hours and breaks
+4.1 You have no normal or guaranteed hours. Your hours for each Shift will be set out in the Assignment Details and may change to meet the Client's needs. Any extra hours are paid at your Hourly Rate unless the Assignment Details say otherwise.
+4.2 If a Shift lasts more than six hours, you are entitled to an uninterrupted rest break of at least 20 minutes. Rest breaks taken during a Shift are **paid**. You are also entitled to at least 11 consecutive hours' rest between working days, and to weekly rest, under the Working Time Regulations 1998.
+4.3 You will not be required to work more than an average of 48 hours per week unless you choose to sign the opt-out in Schedule 2. Signing it is voluntary. You can withdraw the opt-out at any time by giving us 7 days' written notice.
 
-## 7. Pay
-7.1 Your rate of pay can vary by assignment. You will be told the rate before you accept an assignment, and it is confirmed in the Assignment Confirmation.
-7.2 Your pay will never be below the National Minimum Wage or National Living Wage that legally applies to you.
-7.3 VERGO pays you for the hours you genuinely work, whether or not the hirer has paid VERGO.
-7.4 You will normally be paid monthly in arrears on the last working day of each calendar month, by bank transfer, for the hours worked and submitted for that pay period.
-7.5 VERGO deducts Income Tax and National Insurance through PAYE, and any other deductions it is required or permitted by law to make, as listed in your Key Information Document. You will receive a payslip each pay period.
-7.6 VERGO may, at its discretion, consider a request for early payment or an advance in exceptional circumstances. You have no entitlement to early payment or to an advance.
-7.7 You authorise VERGO, to the extent the law allows, to deduct genuine overpayments, duplicate payments, outstanding advances or early payments, excess holiday pay, and the reasonable replacement cost of unreturned property or of loss caused by your deliberate act or serious negligence. VERGO will explain any deduction other than tax, National Insurance and pension before making it, and no deduction will take your pay below the legal minimum where that would be unlawful.
+## 5. Pay
+5.1 For each hour you work you will be paid the Hourly Rate set out in the Assignment Details. The Hourly Rate is made up of:
+(a) your basic hourly pay; plus
+(b) rolled-up holiday pay of 12.07% of your basic hourly pay (see clause 8).
+Your payslip will show these two amounts separately.
+5.2 Your basic hourly pay, before the holiday pay element is added, will never be less than the National Minimum Wage or National Living Wage that applies to you.
+5.3 Your hours will be recorded on a timesheet confirmed by the Client's on-site person in charge and checked against VERGO's own records. Please submit your hours through the VERGO app, by email or by text, by the next day. We will never delay or withhold your pay because a Client has failed to sign or approve a timesheet. If hours are disputed, we will resolve it promptly and pay any undisputed hours on the normal Pay Date.
+5.4 **You are paid monthly in arrears.** Your Pay Date is the last day of each month, covering all hours worked in the period from the 1st to the last day of that month. You will receive an itemised payslip on or before each payment, including any Advance.
+5.5 Because you are paid monthly, your pay reference period for National Minimum Wage purposes is the month.
+5.6 We will deduct income tax and National Insurance through PAYE, pension contributions where they apply, and any other deductions required by law.
+5.7 We will only make other deductions with your prior written consent, to recover an Advance under clause 6, or to recover an overpayment of wages or expenses. No deduction will take your pay below the National Minimum Wage for the relevant pay reference period.
+5.8 Expenses are only paid if stated in the Assignment Details or agreed with us in writing in advance, and require receipts. Travel to and from an Assignment is not paid unless the Assignment Details say so.
+5.9 **Tips.** Tips given directly to you by guests are yours to keep. Any tips, gratuities or service charges paid to VERGO for your work will be passed to you in full, in line with the Employment (Allocation of Tips) Act 2023. Clients that run a tipping or tronc system must by law allocate tips fairly, including to agency workers. If you have concerns about this, tell VERGO.
 
-## 8. Timesheets
-8.1 You must record the hours you actually work accurately using VERGO's timesheet process (for example by checking in and out in the VERGO app), including the times of unpaid breaks.
-8.2 Hours may be confirmed with the hirer. Deliberately submitting false hours is gross misconduct.
+## 6. Advances
+6.1 We know that waiting until the end of the month can be difficult. You may ask VERGO for an Advance at any time, and we will usually agree. Advances are normally paid weekly.
+6.2 An Advance may only be made in respect of hours you have **already worked and which have been confirmed**. We will not advance pay for hours you have not yet worked.
+6.3 Each Advance is a payment on account of the pay due to you on the next Pay Date. **You agree that VERGO may deduct the full amount of any Advance from your pay on that Pay Date.** Your payslip will show the gross pay for the month, the Advances already paid to you, and the balance.
+6.4 If this Agreement ends, or you stop accepting Shifts, before an Advance has been fully recovered, you agree that VERGO may deduct the outstanding amount from any final payment due to you. If the final payment does not cover it, the balance remains repayable to VERGO on demand.
+6.5 VERGO may decline or limit an Advance, including where the amount requested is more than the confirmed pay owed to you.
 
-## 9. Holiday
-9.1 You are entitled to paid statutory holiday under the Working Time Regulations 1998. As an irregular-hours worker your entitlement builds up at 12.07% of the hours you work in each pay period. The holiday year runs from 1 April to 31 March.
-9.2 VERGO pays your holiday pay as rolled-up holiday pay, as the law allows for irregular-hours workers: 12.07% of your pay, paid with your wages and shown as a separate line on your payslip. It is on top of your basic rate, not included within it, and it is not paid again when you take the time off.
-9.3 If your work pattern stops qualifying for rolled-up holiday pay, VERGO may change how your holiday pay is calculated after telling you in writing, as the law requires.
-9.4 Please give VERGO at least twice as much notice as the length of holiday you want to take. You should take time off to rest, and can do so by telling VERGO you are not available.
-9.5 There is no extra entitlement for bank holidays beyond your statutory entitlement.
+## 7. Sickness
+7.1 If you cannot attend a Shift because of sickness or injury, tell VERGO by phone or WhatsApp as early as possible and before the Shift is due to start.
+7.2 You may self-certify for up to seven days of sickness. After that, please provide a fit note.
+7.3 You will receive Statutory Sick Pay if you are eligible, under the statutory rules in force at the time. The days you were due to work on Shifts you had accepted are your qualifying days. There is no additional contractual sick pay.
+
+## 8. Holiday
+8.1 The holiday year runs from 1 January to 31 December.
+8.2 You are an irregular-hours worker. Your holiday entitlement builds up at 12.07% of the hours you work in each pay period, up to a maximum of 5.6 weeks per holiday year. This includes bank holidays.
+8.3 Your holiday pay is paid as rolled-up holiday pay with every wage payment, as part of your Hourly Rate, and shown separately on your payslip. Because you have already been paid for it, you will not receive further pay at the time you take holiday.
+8.4 We encourage you to take your holiday. Because your work is casual, you can do this by not accepting Shifts. If you want to take holiday during a period when you have already accepted Shifts, give us notice of at least twice the length of the holiday you want to take.
+8.5 There is no extra pay for working on a bank holiday unless the Assignment Details say otherwise.
+
+## 9. Family leave and other statutory rights
+9.1 You may be entitled to statutory maternity, paternity, adoption, shared parental, parental bereavement and other statutory payments if you meet the eligibility conditions. Ask us for details.
 
 ## 10. Pension
-VERGO will assess you under the workplace pension automatic-enrolment rules and will enrol you, or tell you your right to join or opt in, as the law requires. Details of the scheme will be given to you in writing.
+10.1 VERGO complies with its automatic enrolment duties under the Pensions Act 2008. We will assess you each pay period. If you are eligible, we will enrol you into the NEST pension scheme and tell you in writing. You may opt out, and if you are not automatically eligible you may ask to join.
 
-## 11. Travel, expenses, dress and equipment
-11.1 Normal travel between home and an assignment is your own responsibility, unless VERGO tells you otherwise for an assignment.
-11.2 Business expenses are reimbursed against receipts only where VERGO authorises them in advance, in the Assignment Confirmation or otherwise in writing.
-11.3 The dress code and any equipment needed vary by assignment and will be told to you before the assignment.
+## 11. Agency workers' rights
+11.1 From your first day on an Assignment, you are entitled to use the Client's shared facilities (such as a staff canteen or transport) on the same basis as its own staff, and to be told about relevant job vacancies at the Client.
+11.2 If you work in the same role with the same Client for 12 continuous calendar weeks, you become entitled to the same basic working and employment conditions (including pay, working time and holiday) as if the Client had recruited you directly, under the Agency Workers Regulations 2010. Please tell us if you think you are approaching 12 weeks with any Client.
 
-## 12. Absence
-12.1 If illness or an emergency prevents you attending an assignment you have accepted, tell VERGO as soon as reasonably possible, and in any case before the start time where you can, by phone on {{company.phone}}.
-12.2 There is no contractual sick pay. You will receive Statutory Sick Pay where you qualify for it.
-12.3 You may be entitled to statutory family leave and pay and time off for dependants, in line with the law.
+## 12. Right to work and checks
+12.1 Before your first Assignment you must prove your right to work in the UK, using original documents or a Home Office share code. If your permission to work is time-limited, you must give us updated evidence before it expires. We cannot offer you work without a valid right to work check.
+12.2 You confirm that the information you gave us when you applied is true and complete. Some Clients require further checks, such as references. We will tell you before you accept an Assignment that needs them.
+12.3 If an Assignment needs a particular qualification or licence (for example a food hygiene certificate, SIA licence or driving licence), you must hold it and give us evidence of it before you start.
 
-## 13. Conduct
-While working for VERGO you must:
-- behave professionally and courteously to hirers, guests, colleagues and the public
-- follow the lawful and reasonable instructions of VERGO and of the hirer
-- treat everyone with respect, without harassment or discrimination
-- keep confidential information confidential (clause 17)
-- follow health and safety rules (clause 15)
-- not attend work under the influence of alcohol or illegal drugs, or with your ability impaired by them, and not drink alcohol while working unless the hirer expressly permits it as part of the role
-- arrive on time, appropriately dressed, and not leave an assignment early without agreement
-- not accept direct payment or employment from a hirer without telling VERGO
+## 13. Standards and conduct
+13.1 VERGO's reputation depends on the standard of every Shift. On every Assignment you must:
+(a) arrive at the venue in time to be ready to start work at your Shift start time, dressed to the dress code in the Assignment Details. Where VERGO or the Client needs you on site before that, for a briefing, set-up or costume and make-up, the Assignment Details will say so and that time is included in your booked hours and paid;
+(b) follow the Client's reasonable instructions and site rules, and all health and safety, food safety, allergen and licensing procedures, including Challenge 25;
+(c) not drink alcohol, or be under the influence of alcohol or drugs, while working, and not consume the Client's food or drink unless the Client allows it;
+(d) keep your phone away while working, except where you need it for your work;
+(e) not take photos, video or recordings at any Assignment, or post about any Client, event, production, guest, performer, cast or crew on social media, without prior written permission from VERGO and the Client;
+(f) not approach guests, talent, cast or crew for photos, autographs or personal contact;
+(g) treat guests, colleagues and Client staff with courtesy and respect. VERGO does not tolerate harassment, bullying or discrimination of any kind;
+(h) sign any reasonable confidentiality agreement a Client requires for a particular Assignment. We will tell you about this before you accept; and
+(i) report any accident, injury, near miss or incident to the Client and to VERGO straight away.
+13.2 VERGO does not issue a standard uniform. You will follow the dress code set out in the Assignment Details, which is normally the Client's own dress code.
+13.3 For themed and character Assignments, VERGO provides the costume, props and make-up. These remain VERGO's property and must be returned clean and undamaged after the Assignment, subject to fair wear and tear. We will not charge you for costumes or make-up we provide.
 
-## 14. Right to work
-Your employment is conditional on VERGO being satisfied that you have the legal right to do the work, and on you completing any follow-up right-to-work checks VERGO needs to make. You must tell VERGO immediately if your right to work changes. VERGO cannot offer you work, and may need to end your employment, if you no longer have the right to work.
+## 14. Health and safety
+14.1 The Client is responsible for health and safety at its site. You must take reasonable care of your own health and safety and that of others, and follow all safety instructions.
+14.2 If you believe you are being asked to do something unsafe, stop and contact VERGO immediately.
+14.3 VERGO holds employers' liability insurance.
 
-## 15. Health and safety
-15.1 You must follow lawful site safety requirements, use any equipment and protective clothing provided as instructed, and take reasonable care of yourself and others.
-15.2 You must report hazards, accidents and incidents to the hirer's on-site contact and to VERGO.
-15.3 If you have a serious safety concern, or are asked to do something you believe is unsafe, contact VERGO straight away on {{company.phone}}.
+## 15. Confidentiality
+15.1 **Confidential Information** means any information about VERGO or any Client that you learn through working with us, including: Client names, contact details, bookings and event details; information about guests, cast and talent; VERGO's prices, charge rates, margins and terms; VERGO's lists and contact details of Clients and workers; and VERGO's systems and methods.
+15.2 During this Agreement and after it ends, you must not use or disclose any Confidential Information except to carry out your work or where the law requires it.
+15.3 In particular, you must not use VERGO's Confidential Information (including Client contact details, charge rates or lists of workers) to:
+(a) win, or try to win, business from any Client for another agency or for any business you run or are involved in; or
+(b) recruit other VERGO workers to another agency or business.
+15.4 When this Agreement ends, or earlier if we ask, you must delete or return any Confidential Information you hold, except contact details for people you know independently of your work with VERGO.
+15.5 Nothing in this Agreement stops you from: making a protected disclosure (whistleblowing); reporting a matter to the police or a regulator; disclosing or discussing harassment, discrimination or any other unlawful conduct; discussing your own pay and conditions; taking legal advice; or exercising any legal right.
 
-## 16. Data protection
-VERGO processes your personal data for employment, recruitment, payroll, legal compliance (including right-to-work checks) and its legitimate business purposes, as described in the VERGO privacy notice at {{company.privacyUrl}}. A hirer receives only the information it needs for the assignment.
+## 16. Working for Clients directly
+16.1 Nothing in this Agreement restricts you from working for a Client directly or through another agency, and you will never be penalised for doing so.
+16.2 VERGO's terms with its Clients may require a Client to pay VERGO a fee if it engages you directly or through another agency. Any such fee is paid by the Client. You will never be charged a fee for finding you work.
+16.3 If a Client offers you work directly, we would appreciate you letting us know, but you do not have to.
 
-## 17. Confidentiality
-You must keep confidential, during and after your employment, any confidential information about VERGO, its hirers, their guests and private events, and VERGO's commercial information (such as rates, clients and business plans). Do not post photographs or details of private events or guests on social media without permission. This does not stop you making a protected disclosure or reporting a concern to a regulator or the police.
+## 17. Data protection
+17.1 VERGO processes your personal data in line with our privacy notice at vergoltd.com/privacy. We share relevant details (such as your name, role and qualifications) with Clients to arrange Assignments. Right to work documents are stored securely and kept only as long as the law requires.
+17.2 Please keep your contact and bank details up to date with us.
 
-## 18. Other work
-You are free to work for others when you are not on a VERGO assignment, provided this does not conflict with an assignment you have already accepted and does not involve a genuine conflict of interest. VERGO does not restrict you from working elsewhere.
+## 18. Ending this Agreement
+18.1 Either of us may end this Agreement by giving the other 7 days' written notice (email or WhatsApp is fine). Any Shift you have already accepted that falls within the notice period must still be worked, unless we agree otherwise.
+18.2 VERGO may end this Agreement and any Assignment immediately for serious misconduct, including: dishonesty or theft; violence, harassment or abusive behaviour; being under the influence of alcohol or drugs at work; a serious breach of health and safety or of clause 15; repeatedly failing to attend accepted Shifts without notice; or conduct that leads a Client reasonably to ask that you do not return.
+18.3 When this Agreement ends, you will be paid for all hours worked up to the end date, less any outstanding Advance under clause 6.4, and you must return any VERGO property, including costumes and props.
+18.4 If you have not worked an Assignment for 6 months, we may treat this Agreement as ended after telling you in writing.
 
-## 19. Probation
-The first three months of your employment are a probationary period. VERGO may reasonably extend it where more time is needed to assess attendance, conduct or capability, or where you have worked too few assignments, and will tell you in writing if it does. Completing probation does not create guaranteed hours. Your notice during probation is set out in clause 21.
+## 19. Concerns, discipline and grievances
+19.1 If you have a concern or complaint about your work, raise it with William Robb, Director, at wrobb@vergoltd.com or on 07944 505783. We will deal with it fairly and promptly.
+19.2 You have the right to be accompanied by a colleague or trade union representative at any formal disciplinary or grievance meeting. VERGO follows the Acas Code of Practice on disciplinary and grievance procedures where it applies.
 
-## 20. Training, discipline and grievances
-20.1 There is no compulsory training that you must pay for. Where an assignment needs a qualification or training, this is set out in the Assignment Confirmation.
-20.2 VERGO's disciplinary rules are the conduct standards in this agreement. VERGO will follow a fair procedure in line with the Acas Code of Practice before taking disciplinary action.
-20.3 If you have a grievance, put it in writing to the Company Director at {{company.email}}. It will be dealt with fairly and without delay.
-20.4 You may appeal a disciplinary or dismissal decision in writing to the person named in the outcome letter, normally within five working days.
-20.5 While VERGO investigates a serious matter it may suspend you from assignments. During a suspension you are paid for the assignments you had already accepted, and as the law requires.
-20.6 No collective agreement affects your terms of employment.
+## 20. General
+20.1 There is no probationary period. No collective agreements affect your terms.
+20.2 VERGO will not require you to complete training at your own expense. Any training VERGO or a Client requires you to complete will be paid at your basic hourly pay.
+20.3 There are no other benefits under this Agreement.
+20.4 We will tell you in writing about any change to these terms in advance where possible, and no later than the date the change takes effect. Increases to your pay required by law apply automatically.
+20.5 This Agreement, together with the Assignment Details for each Assignment, is the entire agreement between us about your engagement.
+20.6 This Agreement is governed by the law of England and Wales, and the courts and employment tribunals of England and Wales have jurisdiction.
 
-## 21. Ending your employment
-21.1 During probation, either party may end your employment by giving one week's written notice.
-21.2 After probation, you must give VERGO at least one week's written notice.
-21.3 After probation, VERGO will give you one week's written notice or the statutory minimum notice, whichever is greater. The statutory minimum is one week after one month's continuous employment, then one week for each complete year of continuous employment from two years, up to twelve weeks.
-21.4 VERGO may end your employment without notice for gross misconduct, where the law allows it, after following a fair procedure.
-21.5 The end of an assignment does not by itself end your employment.
+## Signatures
+**Signed for and on behalf of Vergo Ltd**
+Name: William Robb
+Position: Director
+Date: {{today}}
 
-## 22. Changes to this agreement
-Any material change to your terms will be agreed with you or notified to you in writing, and recorded as a new version of this agreement or a written statement of the change.
+**Signed by the Worker**
+Name: {{worker.name}}
+Signed electronically by typing your full name. The name typed, the date and time, and how it was signed are in the signing record at the end of this Agreement.
 
-## 23. Governing law
-This agreement is governed by the law of England and Wales, and the courts of England and Wales have jurisdiction.
+## Schedule 1: Assignment Details (template)
+Sent to you for each Assignment, before it starts.
+- Client name and nature of business
+- Date(s) and Shift times
+- Expected duration of Assignment
+- Location / venue address
+- Role and duties
+- Major Booking? Yes / No (if Yes, 7 days' notice applies under clause 3.4)
+- Required experience, training, qualifications or licences
+- Known health and safety risks and controls
+- Hourly Rate (basic pay + 12.07% holiday pay): £______ (basic £______ + holiday £______)
+- Expenses payable (if any)
+- Dress code / costume provided
+- On-site contact (name and number)
+- Client confidentiality agreement required? Yes / No
 
-## Agreement
-Agreed electronically by the worker typing their full name and confirming they have read and agree to this agreement. This is an electronic agreement, not a qualified electronic signature. The date and time of agreement are recorded with this version.
+## Schedule 2: Opt-out from the 48-hour average working week
+This opt-out is voluntary. You do not have to agree to it, and you will not be treated any differently if you do not. It is a separate tick when you sign, and you can sign this Agreement without it.
+I, {{worker.name}}, agree that the limit of an average of 48 hours' work per week under regulation 4(1) of the Working Time Regulations 1998 will not apply to me. I understand I can withdraw this agreement at any time by giving Vergo Ltd 7 days' written notice.
+**Opt-out agreed:** shown in the signing record (Yes or No).
 `;
 
 export const ASSIGNMENT_CONFIRMATION_BODY = `# Assignment confirmation
@@ -219,7 +299,7 @@ Worker: {{worker.name}}
 VERGO reference: {{assignment.reference}}
 Issued: {{today}} (template version {{doc.version}})
 
-This confirms the details of an assignment you have accepted under your VERGO Zero-Hours Employment Agreement. You are employed and paid by {{company.legalName}}, not by the hirer.
+These are the Assignment Details for an assignment you have accepted under your VERGO Casual Worker Agreement. You are engaged and paid by {{company.legalName}}, not by the hirer.
 
 ## The hirer
 {{assignment.client}}

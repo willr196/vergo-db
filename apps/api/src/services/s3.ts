@@ -50,3 +50,32 @@ export async function presignDownload(key: string) {
   const cmd = new GetObjectCommand({ Bucket: env.s3Bucket, Key: key })
   return getSignedUrl(s3Client, cmd, { expiresIn: 600 })
 }
+
+/**
+ * Write an object only if nothing is at that key yet (If-None-Match: *).
+ * S3 answers 412 PreconditionFailed when it already exists, and the object
+ * already there is left exactly as it was. For records that must never be
+ * overwritten, such as signed agreements.
+ */
+export async function uploadOnce(key: string, body: Buffer, contentType: string) {
+  requireS3Config()
+  const s3Client = getS3Client()
+  await s3Client.send(new PutObjectCommand({
+    Bucket: env.s3Bucket,
+    Key: key,
+    Body: body,
+    ContentType: contentType,
+    IfNoneMatch: '*',
+  }))
+}
+
+/** A short-lived download link that saves the object under `fileName`. */
+export async function presignAttachment(key: string, fileName: string, expiresIn = 300) {
+  requireS3Config()
+  const cmd = new GetObjectCommand({
+    Bucket: env.s3Bucket,
+    Key: key,
+    ResponseContentDisposition: `attachment; filename="${fileName.replace(/[^A-Za-z0-9._-]/g, '_')}"`,
+  })
+  return getSignedUrl(getS3Client(), cmd, { expiresIn })
+}

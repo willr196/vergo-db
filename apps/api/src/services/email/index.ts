@@ -789,7 +789,7 @@ export async function sendDocumentLinkEmail(data: {
   });
   const result = await sendEmailSilent({
     to: data.to,
-    subject: data.kind === 'worker' ? 'VERGO: your employment documents to read and agree' : 'VERGO Staffing: Terms of Business to accept',
+    subject: data.kind === 'worker' ? 'VERGO: your agreement to read and sign' : 'VERGO Staffing: Terms of Business to accept',
     html,
     emailType: 'document-link',
     userId: data.userId,

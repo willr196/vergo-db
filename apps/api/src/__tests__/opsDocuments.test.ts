@@ -132,17 +132,29 @@ test('supplying staff without accepted terms needs a written reason, but is not 
 
 test('the KID carries the required title, explanation and facts', () => {
   const body = DEFAULT_TEMPLATES.KEY_INFORMATION_DOCUMENT.body;
-  assert.ok(body.startsWith('# KEY INFORMATION DOCUMENT\n\nThis document contains key information relating to your relationship with VERGO'));
-  for (const fact of ['zero-hours contract of employment', 'Normally monthly, on the last working day', 'does not charge you a fee', 'student loan', 'rolled-up holiday pay', 'Workplace pension']) {
+  assert.ok(body.startsWith('# KEY INFORMATION DOCUMENT\n\nThis document contains key information about your relationship with VERGO'));
+  for (const fact of ['contract for services as a casual worker', 'You are not an employee', 'Monthly in arrears, on the last day of each month', 'does not charge you a fee', 'student loan', 'rolled-up holiday pay', 'Workplace pension', '1 January to 31 December']) {
     assert.ok(body.includes(fact), fact);
   }
 });
 
 test('the agreement and the KID are separate documents', () => {
   const agreement = DEFAULT_TEMPLATES.ZERO_HOURS_AGREEMENT.body;
-  assert.ok(agreement.startsWith('# VERGO ZERO-HOURS EMPLOYMENT AGREEMENT'));
+  assert.ok(agreement.startsWith('# Casual Worker Agreement'));
   assert.ok(!agreement.includes('KEY INFORMATION DOCUMENT'));
-  assert.ok(!/exclusiv/i.test(agreement.replace('does not restrict you from working elsewhere', '')), 'no exclusivity clause');
+  assert.ok(!/exclusiv/i.test(agreement), 'no exclusivity clause');
+});
+
+test('the agreement is VERGO\'s own text, and the KID and assignment details agree with it on status', () => {
+  const agreement = DEFAULT_TEMPLATES.ZERO_HOURS_AGREEMENT.body;
+  for (const clause of ['You are engaged as a **worker** on a casual, zero-hours basis. You are not an employee', 'rolled-up holiday pay of 12.07%', 'You agree that VERGO may deduct the full amount of any Advance', 'Schedule 2: Opt-out from the 48-hour average working week', 'There is no probationary period']) {
+    assert.ok(agreement.includes(clause), clause);
+  }
+  assert.ok(!/\{\{[a-z_]+\}\}/.test(agreement.replace(/\{\{[a-z]+\.[a-zA-Z]+\}\}|\{\{today\}\}/g, '')), 'no snake_case merge tags left from the HTML source');
+  for (const body of [DEFAULT_TEMPLATES.KEY_INFORMATION_DOCUMENT.body, DEFAULT_TEMPLATES.ASSIGNMENT_CONFIRMATION.body]) {
+    assert.ok(!/Zero-Hours Employment Agreement|contract of employment|employed and paid/.test(body), 'no employee wording beside a worker agreement');
+    assert.ok(body.includes('Casual Worker Agreement'));
+  }
 });
 
 test('the KID pay example never invents a tax result', () => {
@@ -173,7 +185,7 @@ test('commercial terms render into the Terms and every placeholder is filled', (
 });
 
 test('every placeholder in the worker documents has a value at issue', () => {
-  const worker = { 'worker.name': 'Ana Silva', 'worker.firstName': 'Ana', 'worker.email': 'a@b.com', 'worker.phone': '07700900000' };
+  const worker = { 'worker.name': 'Ana Silva', 'worker.firstName': 'Ana', 'worker.email': 'a@b.com', 'worker.phone': '07700900000', 'worker.number': 'VW-0001' };
   for (const type of ['KEY_INFORMATION_DOCUMENT', 'ZERO_HOURS_AGREEMENT'] as const) {
     const frozen = variablesFor(type, DEFAULT_SETTINGS)?.values ?? {};
     const keys = templateKeys(DEFAULT_TEMPLATES[type].body);

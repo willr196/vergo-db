@@ -76,7 +76,7 @@ export async function notifyShifts(notice: ShiftNotice, assignmentIds: string[])
 export async function notifyDocumentsWaiting(userId: string): Promise<Notified> {
   const app = await hasApp(userId);
   if (app) {
-    fire(userId, 'Documents to read and agree', 'VERGO has sent you your employment documents. Open My documents to read and agree them.', { type: 'documents' });
+    fire(userId, 'Documents to read and agree', 'VERGO has sent you your agreement. Open My documents to read and sign it.', { type: 'documents' });
   }
   return { hasApp: app };
 }

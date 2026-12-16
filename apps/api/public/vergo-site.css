@@ -1526,6 +1526,9 @@ fieldset { border: none; padding: 0; margin: 0 0 18px; }
 .staff-brief dd { margin: 0; color: var(--text); overflow-wrap: anywhere; }
 .staff-doc-body { white-space: normal; background: var(--surface); border: 1px solid var(--hairline); border-radius: var(--radius); padding: 16px 18px; margin-top: 12px; max-height: 60vh; overflow: auto; font-size: 0.92rem; }
 .staff-doc-body h3, .staff-doc-body h4 { margin: 14px 0 6px; }
+.staff-record { display: grid; grid-template-columns: minmax(120px, 34%) 1fr; gap: 4px 12px; font-size: 0.85rem; margin: 6px 0 0; }
+.staff-record dt { color: var(--muted); }
+.staff-record dd { margin: 0; word-break: break-word; }
 @media (max-width: 480px) { .staff-brief dl { grid-template-columns: 1fr; gap: 2px; } .staff-brief dd { margin-bottom: 8px; } }
 
 /* /hire/quote: the full form with a quick price card beside it. On a phone the

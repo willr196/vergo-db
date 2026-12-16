@@ -379,7 +379,7 @@ r.post('/:id/confirm', async (req, res, next) => {
         return res.status(409).json({
           ok: false,
           code: 'AGREEMENT_PENDING',
-          error: 'Please read and agree your employment agreement first. It is in Profile > My documents.',
+          error: 'Please read and sign your worker agreement first. It is in Profile > My documents.',
         });
       }
     }

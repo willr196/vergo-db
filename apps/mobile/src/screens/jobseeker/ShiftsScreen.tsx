@@ -132,7 +132,7 @@ export function ShiftsScreen({ navigation }: Props) {
           <>
           {documentsToDo > 0 && (
             <TouchableOpacity style={styles.documentsBanner} onPress={() => navigation.navigate('MyDocuments')} accessibilityRole="button">
-              <Text style={styles.documentsBannerTitle}>Your employment documents are waiting</Text>
+              <Text style={styles.documentsBannerTitle}>Your agreement is waiting to be signed</Text>
               <Text style={styles.documentsBannerText}>Read and agree them so you can accept VERGO shifts. Tap to open.</Text>
             </TouchableOpacity>
           )}

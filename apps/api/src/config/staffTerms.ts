@@ -11,7 +11,7 @@
  *     can set its own minimum, hence "usually";
  *   - pay day: Ops > Settings (payFrequency, payDayOfMonth);
  *   - lateness: the same rule /staff/shifts states.
- * The Key Information Document and the employment agreement are the full
+ * The Key Information Document and the worker agreement are the full
  * terms; this is a summary that points to them.
  */
 
@@ -51,7 +51,7 @@ export function staffTerms(settings: Pick<OpsSettings, 'payFrequency' | 'payDayO
   return {
     nextPayDay,
     lines: [
-      { key: 'employment', text: 'You are employed by us on PAYE, with payslips, holiday pay and a pension where it applies.' },
+      { key: 'employment', text: 'You work with us as a casual worker, paid through PAYE, with payslips, holiday pay and a pension where it applies.' },
       { key: 'holiday', text: `The rate on each shift already includes your holiday pay (${holiday}%).` },
       { key: 'minimum', text: `A shift pays at least its minimum hours, usually ${hoursWord}, even if it is shorter.` },
       { key: 'pay', text: pay },
