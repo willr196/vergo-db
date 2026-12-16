@@ -17,6 +17,7 @@ import {
   type SheetRow, type Mapping,
 } from '../../ops/sheetLinks';
 import { handle, fail } from './common';
+import { loadSheetExport, saveSheetExport, writeSheetExport, DEFAULT_EXPORT_TAB } from '../../ops/sheetExport';
 
 const r = Router();
 
@@ -46,6 +47,57 @@ r.get('/sheets', handle(async (_req, res) => {
       links: links.map((l) => ({ ...l, url: sheetUrl(l) })),
     },
   });
+}));
+
+// ── The admin's own tab: every shift, written hourly (ops/sheetExport.ts) ──
+
+const exportView = (x: Awaited<ReturnType<typeof loadSheetExport>>) => x && {
+  ...x, url: `https://docs.google.com/spreadsheets/d/${x.spreadsheetId}/edit${x.gid != null ? `#gid=${x.gid}` : ''}`,
+};
+
+r.get('/sheets/export', handle(async (_req, res) => {
+  res.json({ ok: true, data: { export: exportView(await loadSheetExport()), defaultTab: DEFAULT_EXPORT_TAB } });
+}));
+
+/** Where to write. Writes straight away, so a sheet not shared as Editor says so now, not in an hour. */
+r.put('/sheets/export', handle(async (req, res) => {
+  const body = z.object({
+    link: z.string().trim().min(1).max(2000),
+    tabTitle: z.string().trim().min(1).max(100).refine((t) => !/[[\]*?:/\\]/.test(t), 'A tab name cannot contain [ ] * ? : / \\').default(DEFAULT_EXPORT_TAB),
+  }).parse(req.body);
+  if (!sheetsConfigured()) fail(503, 'Google Sheets is not set up yet.');
+  const parsed = parseSheetLink(body.link);
+  if (!parsed) fail(400, 'That is not a Google Sheets link.');
+  const linkedTab = await prisma.sheetLink.findFirst({ where: { spreadsheetId: parsed.spreadsheetId, tabTitle: body.tabTitle }, select: { name: true } });
+  if (linkedTab) fail(409, `"${body.tabTitle}" is linked here as "${linkedTab.name}", to be read. Pick another tab name: the admin replaces its tab every hour.`);
+  const actor = actorOf(req);
+  const before = await loadSheetExport();
+  await saveSheetExport({
+    spreadsheetId: parsed.spreadsheetId, tabTitle: body.tabTitle, fileTitle: null, gid: null, lastWrittenAt: null, rows: null, lastError: null,
+  }, actor);
+  await writeAudit(actor, {
+    action: 'SHEET_EXPORT_SET', entityType: 'OpsSetting', entityId: 'sheetExport',
+    oldValue: before ? { spreadsheetId: before.spreadsheetId, tabTitle: before.tabTitle } : null,
+    newValue: { spreadsheetId: parsed.spreadsheetId, tabTitle: body.tabTitle },
+  });
+  const done = await google(() => writeSheetExport(actor));
+  res.json({ ok: true, data: { export: exportView(done) } });
+}));
+
+r.post('/sheets/export/run', handle(async (req, res) => {
+  if (!(await loadSheetExport())) fail(404, 'No sheet is set to write to.');
+  const done = await google(() => writeSheetExport(actorOf(req)));
+  res.json({ ok: true, data: { export: exportView(done) } });
+}));
+
+/** Stops writing; the tab and what is on it stay in the sheet. */
+r.delete('/sheets/export', handle(async (req, res) => {
+  const before = await loadSheetExport();
+  if (!before) return res.json({ ok: true });
+  const actor = actorOf(req);
+  await saveSheetExport(null, actor);
+  await writeAudit(actor, { action: 'SHEET_EXPORT_STOPPED', entityType: 'OpsSetting', entityId: 'sheetExport', oldValue: { spreadsheetId: before.spreadsheetId, tabTitle: before.tabTitle } });
+  res.json({ ok: true });
 }));
 
 r.post('/sheets', handle(async (req, res) => {

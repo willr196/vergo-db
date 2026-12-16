@@ -34,12 +34,12 @@
   function renderSetup() {
     var box = el('sh-setup');
     if (state.configured) {
-      box.innerHTML = '<div class="sh-share">Share each sheet with <code id="sh-email">' + esc(state.email) + '</code> as <strong>Viewer</strong>, then paste its link below.'
+      box.innerHTML = '<div class="sh-share">Share each sheet with <code id="sh-email">' + esc(state.email) + '</code> as <strong>Viewer</strong> (or <strong>Editor</strong> for the sheet the admin writes its shifts to), then paste its link below.'
         + ' <button class="btn btn-ghost btn-sm" data-action="copy-email">Copy address</button></div>';
       return;
     }
     box.innerHTML = '<div class="sh-setup"><h2>Connect Google Sheets (once)</h2>'
-      + '<p class="fs-sm text-muted">The admin reads sheets as a Google service account: a robot Google account you share sheets with, like a person. It can only read.</p>'
+      + '<p class="fs-sm text-muted">The admin reads sheets as a Google service account: a robot Google account you share sheets with, like a person. It reads the sheets shared with it, and writes only its own tab, in a sheet shared with it as Editor.</p>'
       + '<ol><li>In <a href="https://console.cloud.google.com/" target="_blank" rel="noopener">Google Cloud Console</a>, create a project (e.g. "VERGO admin") and enable the <strong>Google Sheets API</strong>.</li>'
       + '<li>IAM &amp; Admin &gt; Service accounts &gt; Create (name it "vergo-sheets"; no roles needed).</li>'
       + '<li>On the account: Keys &gt; Add key &gt; JSON. A file downloads.</li>'
@@ -311,6 +311,88 @@
     }
   }
 
+  // ── The admin's own tab ─────────────────────────────────
+
+  var exp = { config: null, defaultTab: 'From the admin' };
+
+  function renderExport() {
+    var box = el('sh-x-body');
+    if (!state.configured) { box.innerHTML = '<span class="text-muted fs-sm">Set up Google Sheets first (above).</span>'; return; }
+    var x = exp.config;
+    if (!x) {
+      // Offer the spreadsheet already linked for hours and pay: most often the one to write to.
+      var hours = state.links.filter(function (l) { return l.purpose === 'shift_import'; })[0];
+      var guess = hours ? 'https://docs.google.com/spreadsheets/d/' + hours.spreadsheetId + '/edit' : '';
+      box.innerHTML = '<form class="sh-add" id="sh-x-form" autocomplete="off">'
+        + '<div class="form-group sh-add-link"><label class="as-label" for="sh-x-link">Spreadsheet to write to</label>'
+        + '<input class="as-input" id="sh-x-link" type="url" required placeholder="https://docs.google.com/spreadsheets/d/…/edit" value="' + esc(guess) + '"></div>'
+        + '<div class="form-group"><label class="as-label" for="sh-x-tab">Tab name</label><input class="as-input" id="sh-x-tab" maxlength="100" value="' + esc(exp.defaultTab) + '"></div>'
+        + '<button class="btn btn-ghost" type="submit" id="sh-x-go">Start writing</button></form>';
+      return;
+    }
+    var status = x.lastError
+      ? '<div class="sh-err">' + esc(x.lastError) + '</div>'
+      : x.lastWrittenAt ? '<div class="text-muted fs-sm">Last written ' + esc(when(x.lastWrittenAt)) + ': ' + plural(x.rows || 0, 'shift') + '. Next within the hour.</div>' : '';
+    box.innerHTML = '<div class="sh-x-on"><div>Writing to <strong>' + esc(x.fileTitle || 'the spreadsheet') + '</strong> &rsaquo; <strong>' + esc(x.tabTitle) + '</strong>' + status + '</div>'
+      + '<div class="sh-row-actions">'
+      + '<a class="btn btn-ghost btn-sm" href="' + esc(x.url) + '" target="_blank" rel="noopener">Open &#8599;</a>'
+      + '<button class="btn btn-ghost btn-sm" data-action="export-run">Write now</button>'
+      + '<button class="btn btn-danger-quiet btn-sm" data-action="export-stop">Stop</button></div></div>';
+  }
+
+  async function loadExport() {
+    try {
+      var d = await AdminCore.fetchJSON(API + '/export');
+      exp.config = d.export; exp.defaultTab = d.defaultTab || exp.defaultTab;
+    } catch (e) { el('sh-x-body').innerHTML = '<span class="text-error fs-sm">Could not load: ' + esc(e.message) + '</span>'; return; }
+    renderExport();
+  }
+
+  async function startExport(btn) {
+    var link = el('sh-x-link').value.trim(), tab = el('sh-x-tab').value.trim() || exp.defaultTab;
+    if (!link) { AdminCore.notify('Paste the spreadsheet\'s link', 'error'); return; }
+    await AdminCore.withLoading(btn, async function () {
+      try {
+        var d = await AdminCore.fetchJSON(API + '/export', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ link: link, tabTitle: tab }) });
+        exp.config = d.export;
+        AdminCore.notify('Wrote ' + plural(d.export.rows || 0, 'shift') + ' to "' + d.export.tabTitle + '"', 'success');
+      } catch (e) {
+        AdminCore.notify('Could not write: ' + e.message, 'error');
+        await loadExport();
+        return;
+      }
+      renderExport();
+    });
+  }
+
+  async function runExport(btn) {
+    await AdminCore.withLoading(btn, async function () {
+      try {
+        var d = await AdminCore.fetchJSON(API + '/export/run', { method: 'POST' });
+        exp.config = d.export;
+        AdminCore.notify('Wrote ' + plural(d.export.rows || 0, 'shift'), 'success');
+      } catch (e) { AdminCore.notify('Could not write: ' + e.message, 'error'); }
+      await loadExport();
+    });
+  }
+
+  async function stopExport() {
+    var x = exp.config;
+    if (!x) return;
+    var ok = await AdminCore.confirm('Stop writing shifts to "' + x.tabTitle + '"? The tab stays in the sheet as it is now; it is just not updated any more.', { title: 'Stop writing', ok: 'Stop', danger: true });
+    if (!ok) return;
+    try {
+      await AdminCore.fetchJSON(API + '/export', { method: 'DELETE' });
+      exp.config = null;
+      renderExport();
+      AdminCore.notify('Stopped. The tab is left as it was.', 'success');
+    } catch (e) { AdminCore.notify('Could not stop: ' + e.message, 'error'); }
+  }
+
+  document.addEventListener('submit', function (e) {
+    if (e.target && e.target.id === 'sh-x-form') { e.preventDefault(); startExport(el('sh-x-go')); }
+  });
+
   // ── Clicks ──────────────────────────────────────────────
 
   document.addEventListener('click', function (e) {
@@ -328,11 +410,13 @@
       case 'preview': runImport(false, t); break;
       case 'import': runImport(true, t); break;
       case 'remove': removeSheet(t); break;
+      case 'export-run': runExport(t); break;
+      case 'export-stop': stopExport(); break;
     }
   });
 
-  AdminCore.onRefresh(function () { return loadList().then(function () { if (state.open) return openSheet(state.open.id); }); });
-  loadList().then(function () {
+  AdminCore.onRefresh(function () { return loadList().then(loadExport).then(function () { if (state.open) return openSheet(state.open.id); }); });
+  loadList().then(loadExport).then(function () {
     AdminCore.stampUpdated();
     var id = new URLSearchParams(window.location.search).get('id');
     if (id) openSheet(id);

@@ -303,9 +303,10 @@ so they cannot be assigned to new shifts here until one is recorded.
 ## Google Sheets
 
 **Ops > Google Sheets** (`/admin-sheets`) reads tabs of Google Sheets into the
-admin. Read only: the scope is `spreadsheets.readonly`, nothing is written back.
+admin. Linked tabs are only ever read. The admin writes to one place: a tab of
+its own with every shift (below), in a sheet shared with it as Editor.
 
-- **Setup, once.** A Google Cloud project with the Google Sheets API enabled and
+- **Setup, once.** (Done for VERGO on 16 Dec 2026.) A Google Cloud project with the Google Sheets API enabled and
   a service account (no roles) with a JSON key. Its contents (or base64 of them)
   go in the `GOOGLE_SERVICE_ACCOUNT_JSON` secret. Until it is set the tab shows
   these steps; with a bad key `/health/ready` lists it as a config problem.
@@ -329,6 +330,18 @@ admin. Read only: the scope is `spreadsheets.readonly`, nothing is written back.
   Hours. A sheet only fills in: it never un-pays a shift or replaces times the
   office confirmed; where they differ the preview says so. Re-import the sheet
   (Preview, then Import) to bring its new paid dates across.
+- **The admin's shifts in your sheet.** Set a spreadsheet (shared as
+  **Editor**) and a tab name (default "From the admin") under "The admin's
+  shifts in your sheet". Every shift on People > Hours goes there, one row each:
+  date, name, client, job, reference, start, finish, break, hours, rate, pay,
+  times confirmed, paid, date paid, payment ref, Ops or Board, shift id. It is
+  written when set, on **Write now**, and every hour after the pull. The tab is
+  added the first time (bold, frozen header) and replaced in full each time, so
+  nothing typed there survives: people keep their rows on their own tabs. A
+  tab linked here to be read cannot be the one written. **Stop** leaves the tab
+  as it is. Text that would read as a formula is written as text. Setting:
+  OpsSetting `sheetExport` (with the last write's time, rows and error);
+  code `src/ops/sheetExport.ts`; audit SHEET_EXPORT_SET / SHEET_EXPORT_STOPPED.
 - Code: `src/services/googleSheets.ts` (token and REST calls, no SDK),
   `src/ops/sheetLinks.ts` (copy, mapping, hourly pull), `src/routes/ops/sheets.ts`.
   Table `SheetLink`. Link, change, unlink and import are in the audit log.

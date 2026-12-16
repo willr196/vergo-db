@@ -118,7 +118,7 @@ test('Google calls: a signed token request, then the file and the tab; a 403 say
       assert.equal(form.get('grant_type'), 'urn:ietf:params:oauth:grant-type:jwt-bearer');
       const claims = jwt.verify(form.get('assertion')!, publicKey.export({ type: 'spki', format: 'pem' }), { algorithms: ['RS256'] }) as any;
       assert.equal(claims.iss, email);
-      assert.equal(claims.scope, 'https://www.googleapis.com/auth/spreadsheets.readonly');
+      assert.equal(claims.scope, 'https://www.googleapis.com/auth/spreadsheets');
       return json(200, { access_token: 'tok', expires_in: 3600 });
     }
     assert.equal((init?.headers as any)?.Authorization, 'Bearer tok');
@@ -160,4 +160,22 @@ test('times as sheets write them; hours from times; a finish after midnight; sta
   const m = guessMapping(['Name', 'Date', 'Start', 'Finish', 'Break', 'Hours', 'Rate'], [{ r: 2, c: ['Amy', '01/12/2026', '09:00', '5:30 pm', '30', '8', '£14'] }]);
   assert.deepEqual([m.start, m.finish, m.break_mins], [{ col: 'Start' }, { col: 'Finish' }, { col: 'Break' }]);
   assert.equal(guessMapping(['Name', 'From'], [{ r: 2, c: ['Amy', '01/12/2026'] }]).start, undefined, '"From" with dates in it is not a start time');
+});
+
+test('the admin tab: text that would be a formula stays text; board shifts have no paid date', () => {
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const { exportRows, EXPORT_HEADERS } = require('../ops/sheetExport') as typeof import('../ops/sheetExport');
+  const base = {
+    personKey: 'k', staffId: 's', date: '2026-12-01', start: '09:00', finish: '17:00', client: null, venue: null, reference: 'VB-1',
+    jobId: 'j', hours: 8, rate: '14.50', pay: '116.00', draft: false, times: null, paidOn: null, payReference: null, invoiced: false, disputed: false,
+  };
+  const rows = exportRows([
+    { ...base, id: 'a', source: 'ops', name: '=HYPERLINK("x")', title: '+44 line', client: '@client', state: 'AWAITING' },
+    { ...base, id: 'b', source: 'board', name: 'Bo', title: '-minus', state: 'LOGGED' },
+  ] as any, new Date('2026-12-16T12:00:00Z'));
+  assert.equal(rows[0].length, EXPORT_HEADERS.length + 1);
+  assert.equal(rows[0][EXPORT_HEADERS.length], 'Written by the VERGO admin, 2026-12-16 12:00. Replaced every hour: type in your own tab, not here.');
+  assert.deepEqual(rows[1].slice(0, 4), ['2026-12-01', `'=HYPERLINK("x")`, "'@client", "'+44 line"]);
+  assert.deepEqual([rows[1][11], rows[1][12], rows[1][15]], ['No', 'Not paid: times to confirm', 'Ops']);
+  assert.deepEqual([rows[2][3], rows[2][11], rows[2][12], rows[2][15]], ["'-minus", '', 'No paid date (board)', 'Board']);
 });

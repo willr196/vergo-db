@@ -48,13 +48,20 @@
       <div class="as-table-wrap mb-3">
         <div class="as-table-toolbar">
           <div class="as-toolbar-left"><span id="sh-count" class="text-muted fs-sm">Loading…</span></div>
-          <div class="as-toolbar-right"><span class="text-muted fs-sm">Pulled every hour. Read only: nothing is written back.</span></div>
+          <div class="as-toolbar-right"><span class="text-muted fs-sm">Pulled every hour. Linked tabs are only read, never written.</span></div>
         </div>
         <table>
           <thead><tr><th>Sheet</th><th>What it is</th><th class="num">Rows</th><th>Last pulled</th><th></th></tr></thead>
           <tbody id="sh-list"><tr><td colspan="5" class="loading">Loading…</td></tr></tbody>
         </table>
       </div>
+
+      <!-- The admin's own tab: every shift on People > Hours, written hourly (ops/sheetExport.ts) -->
+      <section class="mb-3" id="sh-export" aria-labelledby="sh-x-title">
+        <div class="as-section-hdr"><span class="as-section-title" id="sh-x-title">The admin's shifts in your sheet</span></div>
+        <p class="text-muted fs-sm mb-2">Every shift on People &gt; Hours (who, when, times, hours, pay, paid or not) written to a tab of its own, every hour. That tab is the admin's: it is replaced each time, so keep your own rows on your own tabs. The sheet must be shared with the address above as <strong>Editor</strong>.</p>
+        <div id="sh-x-body"><span class="text-muted fs-sm">Loading…</span></div>
+      </section>
 
       <section id="sh-detail" class="d-none" aria-labelledby="sh-d-title">
         <div class="as-section-hdr">

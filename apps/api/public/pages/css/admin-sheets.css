@@ -14,6 +14,7 @@
 .sh-sub { color: var(--as-muted); font-size: .8rem; }
 .sh-err { color: var(--as-error); font-size: .8rem; }
 .sh-row-actions { display: flex; gap: 6px; justify-content: flex-end; white-space: nowrap; }
+.sh-x-on { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 12px 14px; border: 1px solid var(--as-border); border-radius: 8px; }
 tr.sh-current td { background: var(--as-gold-bg); }
 
 .sh-d-actions { display: flex; flex-wrap: wrap; gap: 6px; }

@@ -15,6 +15,7 @@ import { Prisma } from '@prisma/client';
 import { prisma } from '../prisma';
 import { getSpreadsheet, getTabValues, sheetsConfigured, SheetsError, type SheetTab } from '../services/googleSheets';
 import { SHIFT_IMPORT_HEADERS } from './shiftImport';
+import { writeSheetExport } from './sheetExport';
 
 export const PURPOSES = ['reference', 'shift_import'] as const;
 export type Purpose = (typeof PURPOSES)[number];
@@ -229,12 +230,15 @@ export async function syncAllSheetLinks() {
 
 let timer: NodeJS.Timeout | null = null;
 
-/** Hourly, and once five minutes after start. Off when no service account is set. */
+/** Hourly, and once five minutes after start: pull linked tabs, then write the admin's tab. Off when no service account is set. */
 export function startSheetSync() {
   if (timer || !sheetsConfigured()) return;
   const run = () => void syncAllSheetLinks()
     .then((n) => { if (n.failed) console.warn(`[SHEETS] Pulled ${n.synced} sheet(s), ${n.failed} failed`); })
-    .catch((e) => console.error('[SHEETS] Sheet sync failed', e));
+    .catch((e) => console.error('[SHEETS] Sheet sync failed', e))
+    // Then the admin's own tab, if one is set (ops/sheetExport.ts); its error is kept on the setting.
+    .then(() => writeSheetExport())
+    .catch((e) => console.warn('[SHEETS] Writing the admin tab failed:', e?.message ?? e));
   setTimeout(run, 5 * 60_000).unref();
   timer = setInterval(run, 60 * 60 * 1000);
   timer.unref();
