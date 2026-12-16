@@ -67,7 +67,7 @@ r.post('/sheets', handle(async (req, res) => {
       name: (body.name || (file.tabs.length > 1 ? `${file.title} – ${tab.title}` : file.title) || 'Sheet').slice(0, 120),
       spreadsheetId: parsed.spreadsheetId, sheetGid: tab.gid, tabTitle: tab.title.slice(0, 200), fileTitle: file.title.slice(0, 300),
       tabs: file.tabs as any, purpose: body.purpose,
-      mapping: body.purpose === 'shift_import' ? (guessMapping(snap.headers) as any) : undefined,
+      mapping: body.purpose === 'shift_import' ? (guessMapping(snap.headers, snap.rows) as any) : undefined,
       headers: snap.headers, rows: snap.rows as any, rowCount: snap.rows.length,
       lastSyncedAt: new Date(), lastError: snap.headers.length ? null : 'The tab is empty.', createdBy: actor,
     },
@@ -85,7 +85,7 @@ r.get('/sheets/:id', handle(async (req, res) => {
     data: {
       ...link, url: sheetUrl(link), headers,
       importFields: SHIFT_IMPORT_HEADERS, requiredFields: REQUIRED_FIELDS,
-      mapping: link.mapping ? cleanMapping(link.mapping, headers) : guessMapping(headers),
+      mapping: link.mapping ? cleanMapping(link.mapping, headers) : guessMapping(headers, (link.rows as SheetRow[] | null) ?? []),
     },
   });
 }));
@@ -141,7 +141,7 @@ r.post('/sheets/:id/import', handle(async (req, res) => {
   const link = await prisma.sheetLink.findUniqueOrThrow({ where: { id: req.params.id } });
   if (link.purpose !== 'shift_import') fail(400, 'This sheet is for reference. Set it to "Hours and pay" to import from it.');
   const headers = (link.headers as string[] | null) ?? [];
-  const mapping: Mapping = link.mapping ? cleanMapping(link.mapping, headers) : guessMapping(headers);
+  const mapping: Mapping = link.mapping ? cleanMapping(link.mapping, headers) : guessMapping(headers, (link.rows as SheetRow[] | null) ?? []);
   const { csv, sheetRows, notLines } = await google(async () => mappedCsv(headers, (link.rows as SheetRow[] | null) ?? [], mapping));
   if (sheetRows.length === 0) fail(400, 'No rows with a name and a date in the copy. Pull the sheet, or check the header row and mapping.');
   let plan;

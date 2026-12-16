@@ -64,6 +64,25 @@ test('the mapping guess takes exact names, then common ones, each column once', 
   assert.deepEqual(cleaned, { client: { value: 'Popcorn' }, hours: { col: 'Hrs' } });
 });
 
+test('the guess reads what is in the columns: "Paid" as an amount is not the paid date', () => {
+  // The layout of VERGO_Staff_hours > Shifts (Dec 2026), names made up.
+  const headers = ['Date', 'Staff ID', 'Name', 'Job / client', 'Hours', 'Rate', 'Gross', 'Paid', 'Owed', 'Date paid', 'Notes'];
+  const rows = [
+    { r: 2, c: ['06/08/2026', '', 'Amy', 'popcorn', '10.00', '£15.00', '', '£150.00', '', '07/08/2026', ''] },
+    { r: 3, c: ['17/08/2026', '', 'Ben', 'popcorn', '10.00', '£14.50', '£145.00', '£145.00', '£0.00', '18/08/2026', ''] },
+    { r: 4, c: ['08/09/2026', '', 'Cat', 'Dan Smith', '5.00', '£15.50', '', '£77.50', '', '09/09/2026', '+ £3.60 tip'] },
+    { r: 5, c: ['28/11/2026', '', 'Dev', 'Jo Bloggs', '4.25', '£15.50', '', '£66.00', '', '', ''] },
+  ];
+  assert.deepEqual(guessMapping(headers, rows), {
+    client: { col: 'Job / client' }, date: { col: 'Date' }, worker_name: { col: 'Name' },
+    hours: { col: 'Hours' }, pay_rate: { col: 'Rate' }, paid_on: { col: 'Date paid' }, notes: { col: 'Notes' },
+  });
+  // A "Paid" column of dates is still the paid date.
+  assert.deepEqual(guessMapping(['Name', 'Date', 'Paid'], [{ r: 2, c: ['Amy', '01/12/2026', '03/12/2026'] }]).paid_on, { col: 'Paid' });
+  // Hours that are words are not hours.
+  assert.equal(guessMapping(['Name', 'Hours'], [{ r: 2, c: ['Amy', 'see rota'] }]).hours, undefined);
+});
+
 test('the mapped copy becomes the import CSV, one value for all rows, totals left out', () => {
   const headers = ['Name', 'Date', 'Hours', 'Rate'];
   const rows = [

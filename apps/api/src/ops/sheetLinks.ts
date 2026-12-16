@@ -72,14 +72,14 @@ const squash = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
 
 /** Column names that usually mean each import field, squashed (lowercase, letters and digits). */
 const SYNONYMS: Record<string, string[]> = {
-  client: ['client', 'clientname', 'company', 'customer', 'venue', 'account'],
+  client: ['client', 'clientname', 'jobclient', 'clientjob', 'company', 'customer', 'venue', 'account'],
   date: ['date', 'shiftdate', 'day', 'workdate', 'weekcommencing', 'weekstarting', 'wc', 'week'],
   worker_name: ['workername', 'name', 'staff', 'staffname', 'worker', 'employee', 'employeename', 'fullname', 'person'],
   worker_email: ['workeremail', 'email', 'emailaddress', 'staffemail'],
   hours: ['hours', 'hoursworked', 'hrs', 'totalhours', 'hour'],
   pay_rate: ['payrate', 'rate', 'hourlyrate', 'rateperhour', 'phr', 'payperhour', 'staffrate'],
   charge_rate: ['chargerate', 'clientrate', 'billrate', 'chargeperhour', 'billingrate'],
-  paid_on: ['paidon', 'paid', 'datepaid', 'paiddate', 'paymentdate'],
+  paid_on: ['paidon', 'datepaid', 'paiddate', 'paymentdate', 'paid'],
   pay_reference: ['payreference', 'paymentreference', 'reference', 'ref'],
   notes: ['notes', 'note', 'comments', 'comment'],
   job_label: ['joblabel', 'job', 'event', 'eventname', 'shift', 'role', 'position'],
@@ -91,19 +91,43 @@ const SYNONYMS: Record<string, string[]> = {
 
 export const REQUIRED_FIELDS = ['client', 'date', 'worker_name', 'hours', 'pay_rate'];
 
-/** A first guess at the mapping from column names; each column is used once. */
-export function guessMapping(headers: string[]): Mapping {
+const DATE_FIELDS = new Set(['date', 'paid_on', 'invoiced_on', 'client_paid_on']);
+const NUMBER_FIELDS = new Set(['hours', 'pay_rate', 'charge_rate']);
+const looksLikeDate = (v: string) => /^\d{4}-\d{1,2}-\d{1,2}$/.test(v) || /^\d{1,2}\/\d{1,2}\/\d{4}$/.test(v);
+const looksLikeNumber = (v: string) => /^-?£?\s*-?[\d,]*\.?\d+$/.test(v);
+
+/**
+ * Whether a column's filled cells fit the field: a date field wants dates, a
+ * number field numbers. "Paid" is a date on one sheet and an amount on
+ * another (VERGO_Staff_hours has both "Paid" £150.00 and "Date paid"), so the
+ * name alone is not enough. Most cells, not all: a stray note is allowed.
+ * With no rows to look at, every column fits.
+ */
+function fits(field: string, col: number, rows: SheetRow[]): boolean {
+  const test = DATE_FIELDS.has(field) ? looksLikeDate : NUMBER_FIELDS.has(field) ? looksLikeNumber : null;
+  if (!test) return true;
+  const filled = rows.map((r) => (r.c[col] ?? '').trim()).filter((v) => v !== '');
+  if (!filled.length) return true;
+  return filled.filter(test).length >= filled.length * 0.8;
+}
+
+/**
+ * A first guess at the mapping from column names (and, given the rows, what
+ * is in the columns); each column is used once.
+ */
+export function guessMapping(headers: string[], rows: SheetRow[] = []): Mapping {
   const out: Mapping = {};
   const used = new Set<string>();
+  const ok = (field: string, h: string) => !used.has(h) && fits(field, headers.indexOf(h), rows);
   // Exact field names first, then synonyms in their order of preference.
   for (const field of SHIFT_IMPORT_HEADERS) {
-    const h = headers.find((x) => squash(x) === squash(field));
+    const h = headers.find((x) => squash(x) === squash(field) && ok(field, x));
     if (h) { out[field] = { col: h }; used.add(h); }
   }
   for (const field of SHIFT_IMPORT_HEADERS) {
     if (out[field]) continue;
     for (const syn of SYNONYMS[field] ?? []) {
-      const h = headers.find((x) => !used.has(x) && squash(x) === syn);
+      const h = headers.find((x) => squash(x) === syn && ok(field, x));
       if (h) { out[field] = { col: h }; used.add(h); break; }
     }
   }

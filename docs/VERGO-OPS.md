@@ -317,7 +317,8 @@ admin. Read only: the scope is `spreadsheets.readonly`, nothing is written back.
 - **Hours and pay** sheets map onto the past-shifts import (see
   `src/ops/shiftImport.ts`): each field to a column, or one value for every row
   (the client, for a client's own sheet). The mapping is guessed from the
-  column names. **Preview** pulls the sheet and checks every row (roster,
+  column names and what is in them (a "Paid" column of amounts is not the paid
+  date; "Date paid" is). **Preview** pulls the sheet and checks every row (roster,
   client, duplicates) and shows its sheet row; **Import** writes exactly what
   was previewed. Nothing imports on a timer.
 - Code: `src/services/googleSheets.ts` (token and REST calls, no SDK),
