@@ -13,6 +13,11 @@
 */%>
 <% const o = it.planner.options; const ex = o.examples; %>
 <% const rated = it.site.googleRating && it.site.googleReviewCount; %>
+<%/* The hero's review: the first homepage review (one with stars first), its first sentence only, and only if that's short.
+     Real words from Admin > Site content > Reviews; none ticked for the homepage, no line. */%>
+<% const homeReviews = (it.proof && it.proof.testimonials || []).filter(function (t) { return t.showOnHome; }); %>
+<% const heroReview = homeReviews.find(function (t) { return t.stars; }) || homeReviews[0]; %>
+<% const heroQuote = heroReview ? heroReview.quote.split(/(?<=[.!?])\s+/)[0].replace(/^[“"]|[”"]$/g, '') : ''; %>
 <section class="planner-stage" id="plan" aria-labelledby="planner-title" data-planner<%~ it.planPage ? ' data-plan-page' : '' %>>
   <div class="planner-glow" aria-hidden="true"></div>
   <div class="planner-hero shell" data-planner-hero>
@@ -74,14 +79,39 @@
         <button type="submit" class="btn btn-primary planner-go" data-planner-go>See my plan <span aria-hidden="true">→</span></button>
       </div>
     </form>
-    <ul class="planner-trust" aria-label="Why book with us">
-<% if (rated) { %>
-      <li><a href="<%= it.site.googleReviewsUrl %>" target="_blank" rel="noopener"><span aria-hidden="true">★</span> <%= it.site.googleRating %> from <%= it.site.googleReviewCount %> Google reviews</a></li>
+    <div class="planner-proof">
+<% if (heroQuote && heroQuote.length <= 120) { %>
+      <figure class="planner-review">
+<% if (heroReview.stars) { %>
+        <p class="planner-review-stars" role="img" aria-label="Rated <%= heroReview.stars %> out of 5 stars"><%~ '&#9733;'.repeat(heroReview.stars) %></p>
 <% } %>
-      <li><%= it.t.EMPLOYMENT_SHORT %></li>
-      <li>Employers' and public liability insured</li>
-      <li>London · Birmingham</li>
-    </ul>
+        <blockquote><p>“<%= heroQuote %>”</p></blockquote>
+        <figcaption><%= heroReview.name %><% if (heroReview.context) { %>, <%= heroReview.context %><% } %></figcaption>
+      </figure>
+<% } %>
+      <ul class="planner-trust" aria-label="Why book with us">
+<% if (rated) { %>
+        <li><a href="<%= it.site.googleReviewsUrl %>" target="_blank" rel="noopener"><span aria-hidden="true">★</span> <%= it.site.googleRating %> from <%= it.site.googleReviewCount %> Google reviews</a></li>
+<% } %>
+        <li><%= it.t.EMPLOYMENT_SHORT %></li>
+        <li>Employers' and public liability insured</li>
+        <li>London · Birmingham</li>
+      </ul>
+    </div>
+<% if (!it.planPage) { %>
+    <%/* Our own people at work (site/workPhotos.ts; the photos the recent-work cards below don't use). A row on wide screens, a swipe on phones. */%>
+    <div class="planner-reel" role="region" aria-label="Photos of our work" tabindex="0">
+<% const reel = [
+     { name: 'stand-host', alt: 'VERGO host welcoming a visitor to a trade show stand', caption: 'Front of house', position: 'center 35%' },
+     { name: 'corporate-reception', alt: 'Drinks and canapés set out at a corporate reception in London', caption: 'Corporate reception', position: 'center 50%' },
+     { name: 'trade-show-crew', alt: 'VERGO event staff at a trade show', caption: 'Trade show', position: 'center 40%' },
+     { name: 'halloween-makeup-artist', alt: 'Makeup artist adding zombie makeup to a VERGO scare actor in costume', caption: 'Halloween', position: 'center 30%' },
+     { name: 'trade-show-host', alt: 'VERGO host talking with a visitor at a trade show stand', caption: 'Stand host', position: 'center 30%' }
+   ]; reel.forEach(function (ph) { %>
+      <%~ include('/partials/work-photo', { workPhoto: it.workPhoto, name: ph.name, alt: ph.alt, position: ph.position, caption: ph.caption, sizes: '(min-width: 1000px) 260px, 44vw', cls: 'planner-reel-photo' }) %>
+<% }) %>
+    </div>
+<% } %>
     <%/* A ticket that fills in as the blanks are chosen. Decorative; the sentence is the real control. */%>
     <aside class="planner-ticket" aria-hidden="true" data-ticket hidden>
       <p class="ticket-label">Your call sheet</p>

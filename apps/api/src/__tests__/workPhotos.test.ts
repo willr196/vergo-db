@@ -118,8 +118,32 @@ test('/book shows the trade show host above the form, loaded at once, with no ca
 });
 
 test('the photos stay off the pages that do not show them', () => {
-  for (const view of ['index', 'work']) {
-    const html = renderView(view, { path: view === 'index' ? '/' : `/${view}` });
-    assert.doesNotMatch(html, /stand-host|corporate-reception|halloween-makeup|trade-show-host|halloween-reaper/);
+  const html = renderView('work', { path: '/work' });
+  assert.doesNotMatch(html, /stand-host|corporate-reception|halloween-makeup|trade-show-host|halloween-reaper/);
+});
+
+test('the homepage hero shows five captioned photos of our work, none the recent-work cards use, and /plan none', () => {
+  const html = renderView('index', { path: '/' });
+  const reel = html.slice(html.indexOf('class="planner-reel"'), html.indexOf('data-ticket'));
+  const imgs = [...reel.matchAll(/<img src="\/images\/work\/([a-z-]+)-800\.jpg"[^>]*>/g)];
+  assert.deepEqual(imgs.map((m) => m[1]), ['stand-host', 'corporate-reception', 'trade-show-crew', 'halloween-makeup-artist', 'trade-show-host']);
+  for (const [tag] of imgs) {
+    assert.match(tag, /loading="lazy"/);
+    assert.match(tag, / alt="[^"]{10,}"/);
   }
+  assert.equal((reel.match(/<figcaption>/g) || []).length, 5);
+  // In the hero, after See my plan.
+  assert.ok(html.indexOf('data-planner-go') < html.indexOf('class="planner-reel"'));
+  assert.ok(html.indexOf('class="planner-reel"') < html.indexOf('class="planner-ticket"'));
+  assert.doesNotMatch(renderView('plan', { path: '/plan' }), /planner-reel/);
+});
+
+test("the hero's review line is the opening of a review the homepage shows, never words of its own", () => {
+  const html = renderView('index', { path: '/' });
+  const fig = html.slice(html.indexOf('class="planner-review"'), html.indexOf('</figure>', html.indexOf('class="planner-review"')));
+  const quote = (fig.match(/<blockquote><p>“([^”]+)”<\/p><\/blockquote>/) || [])[1];
+  assert.ok(quote && quote.length <= 120, 'a short line in the hero');
+  const reviews = html.slice(html.indexOf('class="gr-reviews-list"'));
+  // The same words open one of the reviews further down (HTML-escaped the same way).
+  assert.match(reviews, new RegExp('<blockquote><p>' + quote.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
 });

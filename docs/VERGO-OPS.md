@@ -331,17 +331,35 @@ its own with every shift (below), in a sheet shared with it as Editor.
   office confirmed; where they differ the preview says so. Re-import the sheet
   (Preview, then Import) to bring its new paid dates across.
 - **The admin's shifts in your sheet.** Set a spreadsheet (shared as
-  **Editor**) and a tab name (default "From the admin") under "The admin's
-  shifts in your sheet". Every shift on People > Hours goes there, one row each:
-  date, name, client, job, reference, start, finish, break, hours, rate, pay,
-  times confirmed, paid, date paid, payment ref, Ops or Board, shift id. It is
-  written when set, on **Write now**, and every hour after the pull. The tab is
-  added the first time (bold, frozen header) and replaced in full each time, so
-  nothing typed there survives: people keep their rows on their own tabs. A
-  tab linked here to be read cannot be the one written. **Stop** leaves the tab
-  as it is. Text that would read as a formula is written as text. Setting:
-  OpsSetting `sheetExport` (with the last write's time, rows and error);
-  code `src/ops/sheetExport.ts`; audit SHEET_EXPORT_SET / SHEET_EXPORT_STOPPED.
+  **Editor**) and two tab names under "The admin's shifts in your sheet": the
+  shift log (default "From the admin") and the Paid check (default "Paid
+  check"). Both are written when set, on **Write now**, and every hour after
+  the pull; each is added the first time with a bold, frozen header.
+  - The **shift log is only ever added to** (since 16 Dec 2026; before, it
+    was replaced in full). Each write reads the tab, finds the shifts already
+    there by their Shift ID column, and adds new ones below the last row with
+    anything in it. A shift goes in once its hours are settled: an Ops shift
+    once its times are confirmed, its timesheet approved or it is paid; a
+    board shift once logged. One row each: date, name, client, job,
+    reference, start, finish, break, hours, rate, pay, times confirmed, paid,
+    date paid, payment ref, Ops or Board, shift id. Rows already there are
+    not changed, except that when a shift is paid the admin fills in Paid,
+    Date paid and Payment ref where the cell is blank or still holds its own
+    words ("Not paid"). Notes, extra columns, people's own rows, sorting and
+    cells changed by hand stay. Columns are found by their heading, so they
+    can be moved. A row deleted from the log comes back at the next write. If
+    row 1 has no "Shift ID" heading the admin writes nothing and says why.
+  - The **Paid check** is a report rebuilt each time from the pay records:
+    one row per person (Owed, Times to confirm, All paid; owed amount, shifts
+    not paid, oldest unpaid, last paid), people owed first and longest
+    waiting at the top, then every shift not yet paid. Board shifts have no
+    paid date, so they are counted apart and never called owed. Don't type
+    in it.
+  A tab linked here to be read cannot be either of the two. **Stop** leaves
+  both tabs as they are. Text that would read as a formula is written as text.
+  Setting: OpsSetting `sheetExport` (tabs, last write's time, shifts in the
+  log, shifts added, people not fully paid, error); code
+  `src/ops/sheetExport.ts`; audit SHEET_EXPORT_SET / SHEET_EXPORT_STOPPED.
 - Code: `src/services/googleSheets.ts` (token and REST calls, no SDK),
   `src/ops/sheetLinks.ts` (copy, mapping, hourly pull), `src/routes/ops/sheets.ts`.
   Table `SheetLink`. Link, change, unlink and import are in the audit log.

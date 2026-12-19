@@ -13,19 +13,36 @@
   header: {"focused":"1","back":"/work","label":"← Back to work with us"}
 }) %>
     <%~ include('/partials/staff-nav', { current: 'home' }) %>
-    <section class="page-hero-plain shell-form">
+    <section class="page-hero-plain shell-form staff-hero">
       <span class="eyebrow">Staff</span>
       <h1 id="overviewHeading">My account</h1>
-      <p class="lede" id="overviewLede">Loading…</p>
+      <p class="lede" id="overviewLede">Loading your shifts…</p>
     </section>
 
-    <section class="section-tight shell-form" id="overviewBody" hidden>
+    <%/* What needs them first: offers, then the next shift, then what stands
+         between them and being booked. Each block fills as its own request
+         answers (staff-overview.js); a block with nothing to say stays hidden. */%>
+    <section class="section-tight shell-form staff-overview" id="overviewBody">
       <div class="form-status" id="overviewStatus" role="status" hidden></div>
+
+      <div id="offersBlock" hidden>
+        <h2 class="staff-subhead" id="offersHeading">Waiting for your answer</h2>
+        <div id="offers"></div>
+      </div>
+
+      <div id="nextBlock">
+        <h2 class="staff-subhead">Your next shift</h2>
+        <div id="nextShift"><div class="staff-skeleton" aria-hidden="true"><span></span><span></span><span></span></div></div>
+      </div>
 
       <div class="card" id="readiness" hidden>
         <h2 class="staff-card-title" id="readinessTitle">Ready to work</h2>
         <p class="staff-card-text" id="readinessLede"></p>
         <ul class="staff-checklist" id="readinessSteps"></ul>
+        <details class="staff-more" id="readinessMore" hidden>
+          <summary id="readinessMoreLabel">Everything else</summary>
+          <ul class="staff-checklist" id="readinessRest"></ul>
+        </details>
       </div>
 
       <div class="card staff-training-card" id="trainingCard" hidden>
@@ -34,22 +51,17 @@
         <div class="btn-row" id="trainingActions"></div>
       </div>
 
-      <h2 class="staff-subhead">Waiting for your answer</h2>
-      <div id="offers"></div>
-
-      <h2 class="staff-subhead">Your next shift</h2>
-      <div id="nextShift"></div>
-
-      <h2 class="staff-subhead">Your applications</h2>
-      <div id="applicationsSummary"></div>
-
-      <h2 class="staff-subhead">New on the job board</h2>
-      <div id="newJobs"></div>
+      <div id="workBlock" hidden>
+        <h2 class="staff-subhead">More work</h2>
+        <p class="staff-line" id="applicationsSummary" hidden></p>
+        <ul class="staff-list staff-list-compact" id="newJobs"></ul>
+        <p class="staff-line"><a href="/staff/jobs">Open the job board</a></p>
+      </div>
 
       <%/* Filled from the readiness answer (config/staffTerms.ts): config and Ops > Settings, never typed here. */%>
-      <h2 class="staff-subhead" id="termsHeading" hidden>Your pay and terms</h2>
-      <div class="card staff-terms" id="terms" hidden>
+      <details class="card staff-terms staff-more" id="terms" hidden>
+        <summary><span class="staff-card-title">Your pay and terms</span></summary>
         <ul class="staff-terms-list" id="termsList"></ul>
         <p class="staff-card-text">The full terms are in your <a href="/staff/documents">Key Information Document and worker agreement</a>.</p>
-      </div>
+      </details>
     </section>

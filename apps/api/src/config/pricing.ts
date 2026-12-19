@@ -82,7 +82,8 @@ export function splitAllInPay(allInPence: number): { wagePence: number; holidayP
 
 /**
  * Employer on-costs used by src/lib/money.ts booking margin calculations.
- * All staff are PAYE — there is no self-employed engagement type.
+ * All staff are paid through PAYE (casual workers on our payroll) — there is
+ * no self-employed engagement type.
  */
 export const ON_COSTS = {
   /**
@@ -130,9 +131,9 @@ export const SITE_TERMS = {
   rosterLine: 'Staff selected for your booking and briefed before they arrive.',
   favouritesPromise: "Ask for staff you liked by name. Anyone who wasn't right won't be sent again.",
   /** Marketing pages. */
-  employmentShort: 'Hospitality staff employed by us on PAYE.',
+  employmentShort: 'Hospitality staff on our own payroll, paid through PAYE.',
   /** Terms §6 and the blog FAQ only. */
-  employmentLine: 'Our hospitality staff are employed by us on PAYE, with payslips, holiday pay and a pension where it applies. Some specialist roles (chefs and cooks) may be self-employed, and we confirm this in writing when you book.',
+  employmentLine: 'Our hospitality staff are casual workers on our own payroll, paid through PAYE, with payslips, holiday pay and a pension where it applies. Some specialist roles (chefs and cooks) may be self-employed, and we confirm this in writing when you book.',
   workerPayLine: 'From £12.71/hr plus 12.07% holiday pay. More with experience.',
 };
 

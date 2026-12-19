@@ -1,4 +1,4 @@
-<%/* /: the planner first (partials/planner.eta), then how it works, what we do, recent work, the founder, reviews and the closing call. No price is typed here: the planner prices through the rate card. Brief: VERGO-Codex-Brief v1.1, 1 Dec 2026. */%>
+<%/* /: the planner first (partials/planner.eta: the sentence, a review, our photos), then how it works, what we do, recent work and reviews together, the founder and the closing call. No price is typed here: the planner prices through the rate card. Brief: VERGO-Codex-Brief v1.1, 1 Dec 2026. */%>
 <% layout('/layouts/base', {
   meta: {
     "title": "Event Staff Hire London & Birmingham | VERGO Staffing",
@@ -75,6 +75,7 @@
             <p>Your team arrives briefed, and you deal with one person throughout.</p>
           </li>
         </ol>
+        <p class="gr-steps-go"><a href="#plan" class="btn btn-primary" data-enquire>Start my plan <span aria-hidden="true">↑</span></a></p>
       </div>
     </section>
 
@@ -150,23 +151,6 @@
     </section>
 <% } %>
 
-    <%/* The founder: natural colour, his words. The years are a setting (Admin > Site content). */%>
-    <section class="gr-section on-paper gr-founder" aria-labelledby="founder-heading">
-      <div class="shell gr-founder-grid">
-        <figure class="gr-founder-photo">
-          <img src="/images/about/founder.webp" width="1000" height="1250" loading="lazy" decoding="async" alt="<%= it.t.FOUNDER_NAME %>, founder of VERGO.">
-        </figure>
-        <div class="gr-founder-words">
-          <p class="cs-label" id="founder-heading">From the founder</p>
-          <blockquote class="gr-founder-quote">
-            <p>“I'm <%= it.t.FOUNDER_NAME.split(' ')[0] %>. I've spent <%= it.site.founderYears ? it.site.founderYears + ' years' : 'years' %> in hospitality and events.</p>
-            <p>We strive to make your plan work, no matter how obscure. We're here to make things happen.”</p>
-          </blockquote>
-          <p class="gr-founder-sign"><%= it.t.FOUNDER_NAME %>, founder · <a href="/about">About VERGO</a></p>
-        </div>
-      </div>
-    </section>
-
 <%/* Reviews: up to three of those ticked "Show on the homepage" in Admin > Site content, each with its occasion.
      Only those: a review left unticked stays off the homepage. Stars only where the review has them. Hidden with none. */%>
 <% const reviews = it.proof.testimonials.filter(function (t) { return t.showOnHome; }).slice(0, 3); %>
@@ -196,6 +180,23 @@
       </div>
     </section>
 <% } %>
+
+    <%/* The founder: natural colour, his words. The years are a setting (Admin > Site content). */%>
+    <section class="gr-section on-paper gr-founder" aria-labelledby="founder-heading">
+      <div class="shell gr-founder-grid">
+        <figure class="gr-founder-photo">
+          <img src="/images/about/founder.webp" width="1000" height="1250" loading="lazy" decoding="async" alt="<%= it.t.FOUNDER_NAME %>, founder of VERGO.">
+        </figure>
+        <div class="gr-founder-words">
+          <p class="cs-label" id="founder-heading">From the founder</p>
+          <blockquote class="gr-founder-quote">
+            <p>“I'm <%= it.t.FOUNDER_NAME.split(' ')[0] %>. I've spent <%= it.site.founderYears ? it.site.founderYears + ' years' : 'years' %> in hospitality and events.</p>
+            <p>We strive to make your plan work, no matter how obscure. We're here to make things happen.”</p>
+          </blockquote>
+          <p class="gr-founder-sign"><%= it.t.FOUNDER_NAME %>, founder · <a href="/about">About VERGO</a></p>
+        </div>
+      </div>
+    </section>
 
     <section class="gr-section gr-closing" aria-labelledby="closing-heading">
       <div class="shell">

@@ -111,9 +111,29 @@ const TABLES_IN_WIPE_ORDER = [
   'Rate',
 ];
 
+/**
+ * Runs a TRUNCATE, retried on a deadlock (Postgres 40P01). A write a previous
+ * test set off without waiting (an email record, an audit line) can still be
+ * running, and TRUNCATE ... CASCADE takes its locks in a different order. It
+ * failed CI's integration step on most runs from 13 Dec 2026; waiting a moment
+ * lets that write finish.
+ */
+export async function truncate(sql: string, tries = 6): Promise<void> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      await prisma.$executeRawUnsafe(sql);
+      return;
+    } catch (error: any) {
+      const deadlock = /40P01|deadlock detected/.test(`${error?.message ?? ''} ${JSON.stringify(error?.meta ?? {})}`);
+      if (!deadlock || attempt >= tries) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 150 * attempt));
+    }
+  }
+}
+
 export async function resetDatabase(): Promise<void> {
   const quoted = TABLES_IN_WIPE_ORDER.map((t) => `"${t}"`).join(', ');
-  await prisma.$executeRawUnsafe(`TRUNCATE TABLE ${quoted} RESTART IDENTITY CASCADE`);
+  await truncate(`TRUNCATE TABLE ${quoted} RESTART IDENTITY CASCADE`);
 }
 
 export async function disconnect(): Promise<void> {

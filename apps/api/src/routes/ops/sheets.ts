@@ -17,7 +17,7 @@ import {
   type SheetRow, type Mapping,
 } from '../../ops/sheetLinks';
 import { handle, fail } from './common';
-import { loadSheetExport, saveSheetExport, writeSheetExport, DEFAULT_EXPORT_TAB } from '../../ops/sheetExport';
+import { loadSheetExport, saveSheetExport, writeSheetExport, DEFAULT_EXPORT_TAB, DEFAULT_PAID_TAB } from '../../ops/sheetExport';
 
 const r = Router();
 
@@ -49,36 +49,44 @@ r.get('/sheets', handle(async (_req, res) => {
   });
 }));
 
-// ── The admin's own tab: every shift, written hourly (ops/sheetExport.ts) ──
+// ── The admin's tabs: a shift log it adds to and a Paid check, hourly (ops/sheetExport.ts) ──
 
 const exportView = (x: Awaited<ReturnType<typeof loadSheetExport>>) => x && {
   ...x, url: `https://docs.google.com/spreadsheets/d/${x.spreadsheetId}/edit${x.gid != null ? `#gid=${x.gid}` : ''}`,
+  paidUrl: `https://docs.google.com/spreadsheets/d/${x.spreadsheetId}/edit${x.paidGid != null ? `#gid=${x.paidGid}` : ''}`,
 };
 
 r.get('/sheets/export', handle(async (_req, res) => {
-  res.json({ ok: true, data: { export: exportView(await loadSheetExport()), defaultTab: DEFAULT_EXPORT_TAB } });
+  res.json({ ok: true, data: { export: exportView(await loadSheetExport()), defaultTab: DEFAULT_EXPORT_TAB, defaultPaidTab: DEFAULT_PAID_TAB } });
 }));
 
 /** Where to write. Writes straight away, so a sheet not shared as Editor says so now, not in an hour. */
 r.put('/sheets/export', handle(async (req, res) => {
+  const tabName = (fallback: string) => z.string().trim().min(1).max(100).refine((t) => !/[[\]*?:/\\]/.test(t), 'A tab name cannot contain [ ] * ? : / \\').default(fallback);
   const body = z.object({
     link: z.string().trim().min(1).max(2000),
-    tabTitle: z.string().trim().min(1).max(100).refine((t) => !/[[\]*?:/\\]/.test(t), 'A tab name cannot contain [ ] * ? : / \\').default(DEFAULT_EXPORT_TAB),
+    tabTitle: tabName(DEFAULT_EXPORT_TAB),
+    paidTabTitle: tabName(DEFAULT_PAID_TAB),
   }).parse(req.body);
+  if (body.tabTitle.toLowerCase() === body.paidTabTitle.toLowerCase()) fail(400, 'The shift log and the Paid check need different tab names.');
   if (!sheetsConfigured()) fail(503, 'Google Sheets is not set up yet.');
   const parsed = parseSheetLink(body.link);
   if (!parsed) fail(400, 'That is not a Google Sheets link.');
-  const linkedTab = await prisma.sheetLink.findFirst({ where: { spreadsheetId: parsed.spreadsheetId, tabTitle: body.tabTitle }, select: { name: true } });
-  if (linkedTab) fail(409, `"${body.tabTitle}" is linked here as "${linkedTab.name}", to be read. Pick another tab name: the admin replaces its tab every hour.`);
+  // The Paid check is rebuilt every hour, so it must not be a tab the admin reads; the log is kept apart from read tabs too.
+  for (const tab of [body.tabTitle, body.paidTabTitle]) {
+    const linkedTab = await prisma.sheetLink.findFirst({ where: { spreadsheetId: parsed.spreadsheetId, tabTitle: tab }, select: { name: true } });
+    if (linkedTab) fail(409, `"${tab}" is linked here as "${linkedTab.name}", to be read. Pick another tab name for the admin to write to.`);
+  }
   const actor = actorOf(req);
   const before = await loadSheetExport();
   await saveSheetExport({
-    spreadsheetId: parsed.spreadsheetId, tabTitle: body.tabTitle, fileTitle: null, gid: null, lastWrittenAt: null, rows: null, lastError: null,
+    spreadsheetId: parsed.spreadsheetId, tabTitle: body.tabTitle, paidTabTitle: body.paidTabTitle,
+    fileTitle: null, gid: null, paidGid: null, lastWrittenAt: null, rows: null, added: null, unpaidPeople: null, lastError: null,
   }, actor);
   await writeAudit(actor, {
     action: 'SHEET_EXPORT_SET', entityType: 'OpsSetting', entityId: 'sheetExport',
     oldValue: before ? { spreadsheetId: before.spreadsheetId, tabTitle: before.tabTitle } : null,
-    newValue: { spreadsheetId: parsed.spreadsheetId, tabTitle: body.tabTitle },
+    newValue: { spreadsheetId: parsed.spreadsheetId, tabTitle: body.tabTitle, paidTabTitle: body.paidTabTitle },
   });
   const done = await google(() => writeSheetExport(actor));
   res.json({ ok: true, data: { export: exportView(done) } });

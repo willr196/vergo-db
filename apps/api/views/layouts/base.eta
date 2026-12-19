@@ -33,6 +33,10 @@
 <% const styles = it.styles || []; styles.forEach(function (href) { %>
   <link rel="stylesheet" href="<%= href %>">
 <% }) %>
+<%/* prefetch: files the next page will need (the staff login fetches the overview's scripts while they type). Stamped like every asset, so they match. */%>
+<% const prefetch = it.prefetch || []; prefetch.forEach(function (href) { %>
+  <link rel="prefetch" href="<%= href %>" as="script">
+<% }) %>
 <%
   const jsonLd = (it.jsonLd || []).slice();
   // Every indexable page below the homepage gets a breadcrumb trail unless it brings its own.

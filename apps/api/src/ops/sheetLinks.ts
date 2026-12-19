@@ -205,7 +205,7 @@ export async function syncSheetLink(id: string) {
     return await prisma.sheetLink.update({
       where: { id },
       data: {
-        fileTitle: file.title.slice(0, 300), tabTitle: tab.title.slice(0, 200), tabs: file.tabs as unknown as Prisma.InputJsonValue,
+        fileTitle: file.title.slice(0, 300), tabTitle: tab.title.slice(0, 200), tabs: file.tabs.map(({ gid, title }) => ({ gid, title })) as unknown as Prisma.InputJsonValue,
         headers: snap.headers, rows: snap.rows as unknown as Prisma.InputJsonValue, rowCount: snap.rows.length,
         lastSyncedAt: new Date(),
         lastError: snap.truncated ? `Only the first ${MAX_ROWS} rows are kept.` : snap.headers.length ? null : 'The tab is empty.',
@@ -236,7 +236,7 @@ export function startSheetSync() {
   const run = () => void syncAllSheetLinks()
     .then((n) => { if (n.failed) console.warn(`[SHEETS] Pulled ${n.synced} sheet(s), ${n.failed} failed`); })
     .catch((e) => console.error('[SHEETS] Sheet sync failed', e))
-    // Then the admin's own tab, if one is set (ops/sheetExport.ts); its error is kept on the setting.
+    // Then the admin's tabs, if set: the shift log it adds to and the Paid check (ops/sheetExport.ts); its error is kept on the setting.
     .then(() => writeSheetExport())
     .catch((e) => console.warn('[SHEETS] Writing the admin tab failed:', e?.message ?? e));
   setTimeout(run, 5 * 60_000).unref();

@@ -97,7 +97,8 @@
       post('/api/v1/user/login', { email: email, password: password, remember: !!(form.elements.remember && form.elements.remember.checked) })
         .then(function (r) {
           if (r.status === 200 && r.body.ok) {
-            window.location.assign(nextPage());
+            // replace: Back from the account should not land on the login form again.
+            window.location.replace(nextPage());
             return;
           }
           var code = r.body.code;

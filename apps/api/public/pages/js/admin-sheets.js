@@ -27,7 +27,7 @@
 
   function el(id) { return document.getElementById(id); }
   function when(iso) { return iso ? AdminCore.formatDateTime(iso) : 'Never'; }
-  function plural(n, word) { return n + ' ' + word + (n === 1 ? '' : 's'); }
+  function plural(n, word, many) { return n + ' ' + (n === 1 ? word : (many || word + 's')); }
 
   // ── Setup and list ──────────────────────────────────────
 
@@ -311,9 +311,9 @@
     }
   }
 
-  // ── The admin's own tab ─────────────────────────────────
+  // ── The admin's tabs: shift log (added to) and Paid check ─
 
-  var exp = { config: null, defaultTab: 'From the admin' };
+  var exp = { config: null, defaultTab: 'From the admin', defaultPaidTab: 'Paid check' };
 
   function renderExport() {
     var box = el('sh-x-body');
@@ -326,36 +326,45 @@
       box.innerHTML = '<form class="sh-add" id="sh-x-form" autocomplete="off">'
         + '<div class="form-group sh-add-link"><label class="as-label" for="sh-x-link">Spreadsheet to write to</label>'
         + '<input class="as-input" id="sh-x-link" type="url" required placeholder="https://docs.google.com/spreadsheets/d/…/edit" value="' + esc(guess) + '"></div>'
-        + '<div class="form-group"><label class="as-label" for="sh-x-tab">Tab name</label><input class="as-input" id="sh-x-tab" maxlength="100" value="' + esc(exp.defaultTab) + '"></div>'
+        + '<div class="form-group"><label class="as-label" for="sh-x-tab">Shift log tab</label><input class="as-input" id="sh-x-tab" maxlength="100" value="' + esc(exp.defaultTab) + '"></div>'
+        + '<div class="form-group"><label class="as-label" for="sh-x-paid">Paid check tab</label><input class="as-input" id="sh-x-paid" maxlength="100" value="' + esc(exp.defaultPaidTab) + '"></div>'
         + '<button class="btn btn-ghost" type="submit" id="sh-x-go">Start writing</button></form>';
       return;
     }
     var status = x.lastError
       ? '<div class="sh-err">' + esc(x.lastError) + '</div>'
-      : x.lastWrittenAt ? '<div class="text-muted fs-sm">Last written ' + esc(when(x.lastWrittenAt)) + ': ' + plural(x.rows || 0, 'shift') + '. Next within the hour.</div>' : '';
-    box.innerHTML = '<div class="sh-x-on"><div>Writing to <strong>' + esc(x.fileTitle || 'the spreadsheet') + '</strong> &rsaquo; <strong>' + esc(x.tabTitle) + '</strong>' + status + '</div>'
+      : x.lastWrittenAt ? '<div class="text-muted fs-sm">Last written ' + esc(when(x.lastWrittenAt)) + ': ' + written(x) + '. Next within the hour.</div>' : '';
+    box.innerHTML = '<div class="sh-x-on"><div>Writing to <strong>' + esc(x.fileTitle || 'the spreadsheet') + '</strong> &rsaquo; <strong>' + esc(x.tabTitle) + '</strong> and <strong>' + esc(x.paidTabTitle) + '</strong>' + status + '</div>'
       + '<div class="sh-row-actions">'
-      + '<a class="btn btn-ghost btn-sm" href="' + esc(x.url) + '" target="_blank" rel="noopener">Open &#8599;</a>'
+      + '<a class="btn btn-ghost btn-sm" href="' + esc(x.url) + '" target="_blank" rel="noopener">Shift log &#8599;</a>'
+      + '<a class="btn btn-ghost btn-sm" href="' + esc(x.paidUrl) + '" target="_blank" rel="noopener">Paid check &#8599;</a>'
       + '<button class="btn btn-ghost btn-sm" data-action="export-run">Write now</button>'
       + '<button class="btn btn-danger-quiet btn-sm" data-action="export-stop">Stop</button></div></div>';
+  }
+
+  /** "3 new shifts added (120 in the log); 2 people not fully paid" */
+  function written(x) {
+    var s = plural(x.added || 0, 'new shift') + ' added (' + (x.rows || 0) + ' in the log)';
+    if (x.unpaidPeople != null) s += '; ' + (x.unpaidPeople ? plural(x.unpaidPeople, 'person', 'people') + ' not fully paid' : 'everyone paid');
+    return s;
   }
 
   async function loadExport() {
     try {
       var d = await AdminCore.fetchJSON(API + '/export');
-      exp.config = d.export; exp.defaultTab = d.defaultTab || exp.defaultTab;
+      exp.config = d.export; exp.defaultTab = d.defaultTab || exp.defaultTab; exp.defaultPaidTab = d.defaultPaidTab || exp.defaultPaidTab;
     } catch (e) { el('sh-x-body').innerHTML = '<span class="text-error fs-sm">Could not load: ' + esc(e.message) + '</span>'; return; }
     renderExport();
   }
 
   async function startExport(btn) {
-    var link = el('sh-x-link').value.trim(), tab = el('sh-x-tab').value.trim() || exp.defaultTab;
+    var link = el('sh-x-link').value.trim(), tab = el('sh-x-tab').value.trim() || exp.defaultTab, paidTab = el('sh-x-paid').value.trim() || exp.defaultPaidTab;
     if (!link) { AdminCore.notify('Paste the spreadsheet\'s link', 'error'); return; }
     await AdminCore.withLoading(btn, async function () {
       try {
-        var d = await AdminCore.fetchJSON(API + '/export', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ link: link, tabTitle: tab }) });
+        var d = await AdminCore.fetchJSON(API + '/export', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ link: link, tabTitle: tab, paidTabTitle: paidTab }) });
         exp.config = d.export;
-        AdminCore.notify('Wrote ' + plural(d.export.rows || 0, 'shift') + ' to "' + d.export.tabTitle + '"', 'success');
+        AdminCore.notify('Done: ' + written(d.export), 'success');
       } catch (e) {
         AdminCore.notify('Could not write: ' + e.message, 'error');
         await loadExport();
@@ -370,7 +379,7 @@
       try {
         var d = await AdminCore.fetchJSON(API + '/export/run', { method: 'POST' });
         exp.config = d.export;
-        AdminCore.notify('Wrote ' + plural(d.export.rows || 0, 'shift'), 'success');
+        AdminCore.notify('Done: ' + written(d.export), 'success');
       } catch (e) { AdminCore.notify('Could not write: ' + e.message, 'error'); }
       await loadExport();
     });
@@ -379,13 +388,13 @@
   async function stopExport() {
     var x = exp.config;
     if (!x) return;
-    var ok = await AdminCore.confirm('Stop writing shifts to "' + x.tabTitle + '"? The tab stays in the sheet as it is now; it is just not updated any more.', { title: 'Stop writing', ok: 'Stop', danger: true });
+    var ok = await AdminCore.confirm('Stop writing to "' + x.tabTitle + '" and "' + x.paidTabTitle + '"? Both tabs stay in the sheet as they are now; they are just not updated any more.', { title: 'Stop writing', ok: 'Stop', danger: true });
     if (!ok) return;
     try {
       await AdminCore.fetchJSON(API + '/export', { method: 'DELETE' });
       exp.config = null;
       renderExport();
-      AdminCore.notify('Stopped. The tab is left as it was.', 'success');
+      AdminCore.notify('Stopped. The tabs are left as they were.', 'success');
     } catch (e) { AdminCore.notify('Could not stop: ' + e.message, 'error'); }
   }
 

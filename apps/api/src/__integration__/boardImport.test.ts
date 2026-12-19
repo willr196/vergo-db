@@ -9,7 +9,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import express from 'express';
-import { prisma, Prisma, resetDatabase, disconnect, csrfHeaders, inject, createAdminApp, createClient, createWorker, createBooking } from './helpers';
+import { prisma, Prisma, resetDatabase, disconnect, csrfHeaders, inject, createAdminApp, createClient, createWorker, createBooking, truncate } from './helpers';
 
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 const { ADMIN_TEST_SESSION_ID } = require('../testing/csrf');
@@ -43,8 +43,8 @@ const ok = (res: { statusCode: number; body: any }, status = 200) => {
 
 test.beforeEach(async () => {
   await resetDatabase();
-  await prisma.$executeRawUnsafe('TRUNCATE TABLE "sched_lead", "sched_job_schedule_item", "sched_assignment", "sched_job", "sched_staff", "sched_client" RESTART IDENTITY CASCADE');
-  await prisma.$executeRawUnsafe('TRUNCATE TABLE "OpsLegacyImport", "OpsScheduleItem", "OpsBookingSeries", "OpsLead", "AuditLog", "OpsBooking", "OpsRequirement", "WorkerProfile" RESTART IDENTITY CASCADE');
+  await truncate('TRUNCATE TABLE "sched_lead", "sched_job_schedule_item", "sched_assignment", "sched_job", "sched_staff", "sched_client" RESTART IDENTITY CASCADE');
+  await truncate('TRUNCATE TABLE "OpsLegacyImport", "OpsScheduleItem", "OpsBookingSeries", "OpsLead", "AuditLog", "OpsBooking", "OpsRequirement", "WorkerProfile" RESTART IDENTITY CASCADE');
 });
 
 test.after(async () => {

@@ -56,10 +56,10 @@
         </table>
       </div>
 
-      <!-- The admin's own tab: every shift on People > Hours, written hourly (ops/sheetExport.ts) -->
+      <!-- The admin's tabs: a shift log it only adds to, and a Paid check (ops/sheetExport.ts) -->
       <section class="mb-3" id="sh-export" aria-labelledby="sh-x-title">
         <div class="as-section-hdr"><span class="as-section-title" id="sh-x-title">The admin's shifts in your sheet</span></div>
-        <p class="text-muted fs-sm mb-2">Every shift on People &gt; Hours (who, when, times, hours, pay, paid or not) written to a tab of its own, every hour. That tab is the admin's: it is replaced each time, so keep your own rows on your own tabs. The sheet must be shared with the address above as <strong>Editor</strong>.</p>
+        <p class="text-muted fs-sm mb-2">Every hour the admin <strong>adds</strong> new shifts from People &gt; Hours to a shift log tab, once their hours are settled. It never deletes or rewrites a row: when a shift is paid it only fills in Paid, Date paid and Payment ref, so your notes and changes stay. A second tab, the <strong>Paid check</strong>, shows each person's paid and unpaid shifts and what is owed; that one is rebuilt every hour from the pay records. The sheet must be shared with the address above as <strong>Editor</strong>.</p>
         <div id="sh-x-body"><span class="text-muted fs-sm">Loading…</span></div>
       </section>
 

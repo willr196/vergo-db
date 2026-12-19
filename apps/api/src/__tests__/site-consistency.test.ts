@@ -269,8 +269,9 @@ test('the header is flat: no dropdowns, a Book staff button to /book, a season p
 const BUDGETS: Record<string, number> = {
   // The Greenroom homepage (brief of 1 Dec 2026): the planner, how it works, what we
   // do, recent work, the founder, reviews and the closing call. Was 220 for the
-  // one-button homepage of 30 Nov.
-  '/': 420,
+  // one-button homepage of 30 Nov. 420 until 19 Dec 2026, when the hero gained a
+  // client's line and captioned photos of our work (proof by the button).
+  '/': 440,
   '/hire': 250,
   '/birmingham': 225,
   // The four main role pages: their old budgets (160, 160, 160, 180) plus the
@@ -402,11 +403,11 @@ test('rate, guarantee and employment wording matches config exactly', () => {
       if (!gt.includes(SITE_TERMS.confirmationPromise) || !gt.includes(SITE_TERMS.noShowPromise + SITE_TERMS.noShowExtra)) problems.push(`${p.rel}: guarantee block wording`);
     }
     if (all(p.root, (n) => n.attrs['data-block'] === 'rates').length > 1) problems.push(`${p.rel}: more than one rate block`);
-    // Any line saying who is employed by us must be one of the two approved
-    // lines, word for word.
+    // Any line saying how our staff are engaged must be one of the two
+    // approved lines, word for word.
     for (const el of all(p.root, (n) => /^(p|li|td|dd)$/.test(n.tag))) {
       const s = text(el).replace(/\s+/g, ' ').trim();
-      if (!/employed by us/.test(s)) continue;
+      if (!/employed by us|our own payroll/.test(s)) continue;
       if (s !== SITE_TERMS.employmentShort && s !== SITE_TERMS.employmentLine) problems.push(`${p.rel}: employment line "${s}"`);
     }
   }

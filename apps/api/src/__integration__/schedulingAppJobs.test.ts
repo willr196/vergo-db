@@ -10,7 +10,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import express from 'express';
 
-import { prisma, resetDatabase, disconnect, csrfHeaders, inject, createWorker } from './helpers';
+import { prisma, resetDatabase, disconnect, csrfHeaders, inject, createWorker, truncate } from './helpers';
 
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 const { ADMIN_TEST_SESSION_ID } = require('../testing/csrf');
@@ -54,7 +54,7 @@ async function adminJobs() {
 
 test.beforeEach(async () => {
   await resetDatabase();
-  await prisma.$executeRawUnsafe('TRUNCATE TABLE "sched_lead", "sched_job_schedule_item", "sched_assignment", "sched_job", "sched_staff", "sched_client" RESTART IDENTITY CASCADE');
+  await truncate('TRUNCATE TABLE "sched_lead", "sched_job_schedule_item", "sched_assignment", "sched_job", "sched_staff", "sched_client" RESTART IDENTITY CASCADE');
   await prisma.role.upsert({ where: { name: 'Kitchen Porter' }, update: {}, create: { name: 'Kitchen Porter' } });
   await prisma.role.upsert({ where: { name: 'Bartender' }, update: {}, create: { name: 'Bartender' } });
 });

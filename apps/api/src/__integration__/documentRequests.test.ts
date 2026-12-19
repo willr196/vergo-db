@@ -10,7 +10,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import express from 'express';
 
-import { prisma, resetDatabase, disconnect, csrfHeaders, inject } from './helpers';
+import { prisma, resetDatabase, disconnect, csrfHeaders, inject, truncate } from './helpers';
 
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 const { ADMIN_TEST_SESSION_ID } = require('../testing/csrf');
@@ -80,7 +80,7 @@ test.after(async () => {
 
 test.beforeEach(async () => {
   await resetDatabase();
-  await prisma.$executeRawUnsafe('TRUNCATE TABLE "DocumentRequestFile", "DocumentRequest", "DocumentLink", "WorkerDocument", "DocumentTemplate", "AuditLog", "WorkerProfile" RESTART IDENTITY CASCADE');
+  await truncate('TRUNCATE TABLE "DocumentRequestFile", "DocumentRequest", "DocumentLink", "WorkerDocument", "DocumentTemplate", "AuditLog", "WorkerProfile" RESTART IDENTITY CASCADE');
   mail = [];
   stored.clear();
 });

@@ -10,7 +10,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import express from 'express';
 
-import { prisma, resetDatabase, disconnect, csrfHeaders, inject } from './helpers';
+import { prisma, resetDatabase, disconnect, csrfHeaders, inject, truncate } from './helpers';
 
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 const { ADMIN_TEST_SESSION_ID } = require('../testing/csrf');
@@ -41,7 +41,7 @@ const ok = (res: { statusCode: number; body: any }, status = 200) => {
 
 test.beforeEach(async () => {
   await resetDatabase();
-  await prisma.$executeRawUnsafe('TRUNCATE TABLE "AuditLog", "WorkerProfile", "Applicant" RESTART IDENTITY CASCADE');
+  await truncate('TRUNCATE TABLE "AuditLog", "WorkerProfile", "Applicant" RESTART IDENTITY CASCADE');
 });
 
 test.after(async () => {

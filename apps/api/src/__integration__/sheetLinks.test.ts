@@ -11,7 +11,7 @@ import assert from 'node:assert/strict';
 import express from 'express';
 import { generateKeyPairSync } from 'node:crypto';
 
-import { prisma, resetDatabase, disconnect, csrfHeaders, inject } from './helpers';
+import { prisma, resetDatabase, disconnect, csrfHeaders, inject, truncate } from './helpers';
 import { setSheetsTestDoubles } from '../services/googleSheets';
 
 // eslint-disable-next-line @typescript-eslint/no-var-requires
@@ -68,7 +68,7 @@ test.before(() => {
 
 test.beforeEach(async () => {
   await resetDatabase();
-  await prisma.$executeRawUnsafe('TRUNCATE TABLE "SheetLink", "OpsSetting", "AuditLog", "OpsBookingCost", "OpsBookingSeries", "OpsBooking", "OpsRequirement", "WorkerProfile" RESTART IDENTITY CASCADE');
+  await truncate('TRUNCATE TABLE "SheetLink", "OpsSetting", "AuditLog", "OpsBookingCost", "OpsBookingSeries", "OpsBooking", "OpsRequirement", "WorkerProfile" RESTART IDENTITY CASCADE');
   values = [
     ['Popcorn hours, December'],
     ['Staff', 'Date', 'Hrs', 'Rate', 'Paid'],

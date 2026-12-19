@@ -10,6 +10,7 @@
     "canonical": "/staff/login-link"
   },
   scripts: ["/pages/js/staff-auth.js"],
+  prefetch: ["/pages/js/staff-common.js", "/pages/js/staff-overview.js"],
   header: {"focused":"1","back":"/work","label":"← Back to work with us"}
 }) %>
     <section class="page-hero-plain shell-form">

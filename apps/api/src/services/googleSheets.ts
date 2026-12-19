@@ -5,8 +5,8 @@
  * it fits a Fly secret on one line). A sheet is readable once it is shared
  * with the account's client_email, as Viewer, like sharing with a person; no
  * sheet needs to be public. Writing needs the sheet shared as Editor, and the
- * admin writes to one place only: the tab it owns for its own shifts
- * (ops/sheetExport.ts). Linked tabs are only ever read.
+ * admin writes to two tabs only (ops/sheetExport.ts): its shift log, which it
+ * only adds to, and its Paid check. Linked tabs are only ever read.
  *
  * No Google SDK: the token is a signed JWT swapped for an access token (kept
  * until a minute before it expires), then two plain REST calls.
@@ -121,14 +121,15 @@ export function parseSheetLink(input: string): { spreadsheetId: string; gid: num
   return { spreadsheetId: id, gid: g ? Number(g[1]) : null };
 }
 
-export interface SheetTab { gid: number; title: string }
+/** rows: the tab's grid height (Google grows it only when asked). */
+export interface SheetTab { gid: number; title: string; rows: number }
 
 export async function getSpreadsheet(spreadsheetId: string): Promise<{ title: string; tabs: SheetTab[] }> {
-  const body = await call(`${API}/${encodeURIComponent(spreadsheetId)}?fields=properties.title,sheets.properties(sheetId,title,index)`);
+  const body = await call(`${API}/${encodeURIComponent(spreadsheetId)}?fields=properties.title,sheets.properties(sheetId,title,index,gridProperties.rowCount)`);
   const tabs: SheetTab[] = (body.sheets ?? [])
     .map((s: any) => s.properties)
     .sort((a: any, b: any) => (a.index ?? 0) - (b.index ?? 0))
-    .map((p: any) => ({ gid: Number(p.sheetId ?? 0), title: String(p.title ?? '') }));
+    .map((p: any) => ({ gid: Number(p.sheetId ?? 0), title: String(p.title ?? ''), rows: Number(p.gridProperties?.rowCount ?? 1000) }));
   return { title: String(body.properties?.title ?? ''), tabs };
 }
 
@@ -136,7 +137,7 @@ export async function getSpreadsheet(spreadsheetId: string): Promise<{ title: st
 export async function getTabValues(spreadsheetId: string, tabTitle: string): Promise<string[][]> {
   const range = `'${tabTitle.replace(/'/g, "''")}'`;
   const body = await call(`${API}/${encodeURIComponent(spreadsheetId)}/values/${encodeURIComponent(range)}?valueRenderOption=FORMATTED_VALUE&majorDimension=ROWS`);
-  return (body.values ?? []).map((row: unknown[]) => row.map((c) => (c == null ? '' : String(c))));
+  return (body.values ?? []).map((row: unknown[] | null) => (row ?? []).map((c) => (c == null ? '' : String(c))));
 }
 
 const quoteTab = (title: string) => `'${title.replace(/'/g, "''")}'`;
@@ -171,6 +172,40 @@ export async function replaceTabValues(spreadsheetId: string, title: string, val
   await call(`${API}/${id}/values:batchClear`, {
     method: 'POST',
     body: { ranges: [`${quoteTab(title)}!A${values.length + 1}:ZZ`, `${quoteTab(title)}!${colLetter(width)}1:ZZ${values.length}`] },
+  });
+}
+
+/**
+ * Writes rows from row `startRow`, column A, as typed. The caller passes the
+ * row after the last one with anything in it (getTabValues' length + 1), so
+ * nothing already there is touched. An exact range, not Google's "append",
+ * which guesses where a table ends. The tab is made taller first if it must be.
+ */
+export async function writeRowsAt(spreadsheetId: string, tab: SheetTab, startRow: number, values: Array<Array<string | number>>) {
+  if (!values.length) return;
+  const id = encodeURIComponent(spreadsheetId);
+  const short = startRow + values.length - 1 - tab.rows;
+  if (short > 0) {
+    await call(`${API}/${id}:batchUpdate`, {
+      method: 'POST', body: { requests: [{ appendDimension: { sheetId: tab.gid, dimension: 'ROWS', length: short } }] },
+    });
+    tab.rows += short;
+  }
+  const range = `${quoteTab(tab.title)}!A${startRow}`;
+  await call(`${API}/${id}/values/${encodeURIComponent(range)}?valueInputOption=USER_ENTERED`, {
+    method: 'PUT', body: { range, majorDimension: 'ROWS', values },
+  });
+}
+
+/** Sets single cells, as typed: [{ row: 5, col: 13, value: 'Paid' }] (1-based). */
+export async function setCells(spreadsheetId: string, title: string, cells: Array<{ row: number; col: number; value: string | number }>) {
+  if (!cells.length) return;
+  await call(`${API}/${encodeURIComponent(spreadsheetId)}/values:batchUpdate`, {
+    method: 'POST',
+    body: {
+      valueInputOption: 'USER_ENTERED',
+      data: cells.map((c) => ({ range: `${quoteTab(title)}!${colLetter(c.col - 1)}${c.row}`, majorDimension: 'ROWS', values: [[c.value]] })),
+    },
   });
 }
 

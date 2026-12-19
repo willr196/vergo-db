@@ -215,23 +215,78 @@
 .planner-go span { transition: transform 0.2s var(--vg-ease); }
 .planner-go:hover span { transform: translateX(4px); }
 
-.planner-trust {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 22px;
-  margin: 0;
-  padding: 18px 0 0;
-  list-style: none;
+/* Under the button: a client's words and the plain facts, then our own photos.
+   Proof where the decision is made, not four screens down. */
+.planner-proof {
+  display: grid;
+  gap: 18px;
+  padding-top: 22px;
   border-top: 1px solid var(--vg-line-on-green);
-  font-family: var(--vg-font-label);
-  font-size: 12px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--vg-sage);
 }
-.planner-trust li { display: flex; align-items: center; gap: 22px; }
-.planner-trust li + li::before { content: ""; display: none; }
+@media (min-width: 900px) {
+  .planner-proof { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: center; column-gap: 48px; }
+  .planner-proof > .planner-trust:only-child { grid-column: 1 / -1; }
+}
+.planner-review { margin: 0; display: grid; gap: 8px; }
+.planner-review-stars { margin: 0; font-size: 16px; letter-spacing: 0.18em; color: var(--vg-accent); }
+.planner-review blockquote { margin: 0; }
+.planner-review blockquote p {
+  margin: 0;
+  font-family: var(--vg-font-display);
+  font-size: clamp(24px, 2.3vw, 32px);
+  line-height: 1.12;
+  color: var(--vg-paper);
+}
+.planner-review figcaption { font-family: var(--vg-font-label); font-size: 14px; color: var(--vg-sage); }
+.planner-trust {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--vg-font-label);
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--vg-paper);
+}
+.planner-trust li { position: relative; padding-left: 28px; }
+.planner-trust li::before {
+  content: "✓";
+  position: absolute;
+  left: 0;
+  top: 0;
+  font-weight: 700;
+  color: var(--vg-accent);
+}
 .planner-trust a { color: var(--vg-paper); }
+
+/* Our people at work: five photos in a row, a swipe on phones. */
+.planner-reel {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 12px;
+  margin-top: 6px;
+}
+.planner-reel:focus-visible { outline: 2px solid var(--vg-focus); outline-offset: 4px; }
+.planner-reel-photo { position: relative; }
+.planner-reel-photo picture { aspect-ratio: 4 / 3; background: var(--vg-green-raised); }
+.planner-reel-photo img { transition: transform 0.6s var(--vg-ease); }
+.planner-reel-photo:hover img { transform: scale(1.04); }
+.planner-reel-photo figcaption {
+  position: absolute;
+  inset: auto 0 0 0;
+  margin: 0;
+  padding: 28px 12px 10px;
+  border-radius: 0 0 var(--vg-radius) var(--vg-radius);
+  background: linear-gradient(to top, color-mix(in srgb, var(--vg-green-deep) 88%, transparent), transparent);
+  font-size: 13px;
+  color: var(--vg-paper);
+}
+@media (prefers-reduced-motion: reduce) { .planner-reel-photo img { transition: none; } .planner-reel-photo:hover img { transform: none; } }
+
+/* How it works ends on the way to start. */
+.gr-steps-go { margin: 40px 0 0; }
 .planner-note { margin: 0 0 8px; padding: 12px 16px; border-left: 2px solid var(--vg-accent); background: var(--vg-wash-on-green); color: var(--vg-paper); }
 .planner-noscript p { margin: 0 0 40px; padding: 16px 18px; border: 1px solid var(--vg-line-on-green-strong); border-radius: var(--vg-radius); }
 
@@ -674,7 +729,23 @@ em { font-style: normal; color: var(--vg-accent); }
   /* The hero: the sentence owns the screen. */
   .planner-eyebrow { font-size: 11.5px; letter-spacing: 0.12em; }
   .planner-eyebrow::before { flex-basis: 20px; }
-  .planner-trust { gap: 6px 14px; padding-top: 14px; font-size: 11px; letter-spacing: 0.06em; }
+  .planner-proof { gap: 16px; padding-top: 18px; }
+  .planner-trust { gap: 8px; font-size: 14px; }
+  /* The photos run off the edge so it's plain there are more to swipe. */
+  .planner-reel {
+    grid-auto-columns: 46vw;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    margin-inline: -20px;
+    padding-inline: 20px;
+    scroll-padding-inline: 20px;
+  }
+  .planner-reel::-webkit-scrollbar { display: none; }
+  .planner-reel-photo { scroll-snap-align: start; }
+  .planner-reel-photo picture { aspect-ratio: 4 / 5; }
+  .gr-steps-go { margin-top: 28px; }
+  .gr-steps-go .btn { width: 100%; }
 
   /* How it works: number beside the step, one rule between them. */
   .gr-steps-list { gap: 0; margin-top: 4px; }

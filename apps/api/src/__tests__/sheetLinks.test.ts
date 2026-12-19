@@ -134,7 +134,7 @@ test('Google calls: a signed token request, then the file and the tab; a 403 say
   try {
     assert.equal(sheetsServiceEmail(), email);
     const file = await getSpreadsheet('ID');
-    assert.deepEqual(file, { title: 'Popcorn', tabs: [{ gid: 0, title: "Week's hours" }, { gid: 9, title: 'B' }] });
+    assert.deepEqual(file, { title: 'Popcorn', tabs: [{ gid: 0, title: "Week's hours", rows: 1000 }, { gid: 9, title: 'B', rows: 1000 }] });
     assert.deepEqual(await getTabValues('ID', "Week's hours"), [['Name', 'Hours'], ['Amy', '6']]);
     await assert.rejects(getSpreadsheet('NOPE'), (e: any) => e.statusCode === 403 && e.message.includes(email));
     assert.equal(tokenRequests, 1, 'the access token is reused');
@@ -162,20 +162,118 @@ test('times as sheets write them; hours from times; a finish after midnight; sta
   assert.equal(guessMapping(['Name', 'From'], [{ r: 2, c: ['Amy', '01/12/2026'] }]).start, undefined, '"From" with dates in it is not a start time');
 });
 
-test('the admin tab: text that would be a formula stays text; board shifts have no paid date', () => {
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
-  const { exportRows, EXPORT_HEADERS } = require('../ops/sheetExport') as typeof import('../ops/sheetExport');
-  const base = {
-    personKey: 'k', staffId: 's', date: '2026-12-01', start: '09:00', finish: '17:00', client: null, venue: null, reference: 'VB-1',
-    jobId: 'j', hours: 8, rate: '14.50', pay: '116.00', draft: false, times: null, paidOn: null, payReference: null, invoiced: false, disputed: false,
-  };
-  const rows = exportRows([
-    { ...base, id: 'a', source: 'ops', name: '=HYPERLINK("x")', title: '+44 line', client: '@client', state: 'AWAITING' },
-    { ...base, id: 'b', source: 'board', name: 'Bo', title: '-minus', state: 'LOGGED' },
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+const exportMod = () => require('../ops/sheetExport') as typeof import('../ops/sheetExport');
+const shiftBase = {
+  personKey: 'k', staffId: 's', date: '2026-12-01', start: '09:00', finish: '17:00', client: null, venue: null, reference: 'VB-1',
+  jobId: 'j', hours: 8, rate: '14.50', pay: '116.00', draft: false, times: null, paidOn: null, payReference: null, invoiced: false, disputed: false,
+};
+
+test('the shift log, empty tab: a header, then settled shifts only; formula-like text stays text', () => {
+  const { planLog, EXPORT_HEADERS } = exportMod();
+  const plan = planLog([], [
+    { ...shiftBase, id: 'a', source: 'ops', name: '=HYPERLINK("x")', title: '+44 line', client: '@client', state: 'PAID', paidOn: '2026-12-02' },
+    { ...shiftBase, id: 'b', source: 'board', name: 'Bo', title: '-minus', state: 'LOGGED' },
+    { ...shiftBase, id: 'c', source: 'ops', name: 'Cy', title: 'Bar', state: 'AWAITING' },
+    { ...shiftBase, id: 'e', source: 'ops', name: 'Ed', title: 'Bar', state: 'WORKED' },
+    { ...shiftBase, id: 'd', source: 'ops', name: 'Di', title: 'Bar', state: 'AWAITING', times: { start: '09:00', finish: '17:00', breakMins: 0 } },
+  ] as any, new Date('2026-12-16T12:00:00Z')) as any;
+  assert.equal(plan.fresh, true);
+  assert.equal(plan.startRow, 2);
+  assert.deepEqual(plan.header.slice(0, EXPORT_HEADERS.length), EXPORT_HEADERS);
+  assert.match(plan.header[EXPORT_HEADERS.length], /^Added to by the VERGO admin, last 2026-12-16 12:00\. New shifts are added below/);
+  assert.deepEqual(plan.add.map((r: any[]) => r[16]), ["'a", "'b", "'d"], 'c and e wait: confirming their times can still change their hours');
+  assert.deepEqual(plan.add[0].slice(0, 4), ['2026-12-01', `'=HYPERLINK("x")`, "'@client", "'+44 line"]);
+  assert.equal(plan.add[0][4], "'VB-1", 'text is always written as text');
+  assert.deepEqual([plan.add[0][11], plan.add[0][12], plan.add[0][13], plan.add[0][15]], ['No', 'Paid', '2026-12-02', 'Ops']);
+  assert.deepEqual([plan.add[1][3], plan.add[1][11], plan.add[1][12], plan.add[1][15]], ["'-minus", '', 'No paid date (board)', 'Board']);
+  assert.equal(plan.add[2][11], 'Yes');
+  assert.equal(plan.total, 3);
+  assert.deepEqual(plan.cells, []);
+});
+
+test('the shift log, tab in use: adds below, keeps what people typed, fills in paid cells only', () => {
+  const { planLog } = exportMod();
+  // People moved columns, added "Notes", typed in a Paid cell and sorted the rows.
+  const existing = [
+    ['Shift ID', 'Name', 'Hours', 'Notes', 'paid', 'Date paid', 'Payment ref', 'Written by the VERGO admin, 2026-12-15 09:00. Replaced every hour.'],
+    ['x2', 'Bo', '6', 'left early', 'Not paid', '', ''],
+    ['x1', 'Ana', '8', '', 'paid cash', '', ''],
+    ['x3', 'Cy', '4', '', 'Not paid', '14/12/2026', ''],
+    ['', 'my own row', '', 'hello'],
+  ];
+  const plan = planLog(existing, [
+    { ...shiftBase, id: 'x1', source: 'ops', name: 'Ana', title: 'Bar', state: 'PAID', paidOn: '2026-12-15', payReference: 'Bank 1' },
+    { ...shiftBase, id: 'x2', source: 'ops', name: 'Bo', title: 'Bar', state: 'PAID', paidOn: '2026-12-15', payReference: '=1+1' },
+    { ...shiftBase, id: 'x3', source: 'ops', name: 'Cy', title: 'Bar', state: 'WORKED' },
+    { ...shiftBase, id: 'x4', source: 'ops', name: 'Di', title: 'Bar', state: 'WORKED', date: '2026-12-10', hours: 5, times: { start: '09:00', finish: '14:00', breakMins: 0 } },
+    { ...shiftBase, id: 'x5', source: 'ops', name: 'Fi', title: 'Bar', state: 'WORKED', date: '2026-12-11', invoiced: true },
+    { ...shiftBase, id: 'x6', source: 'ops', name: 'Gus', title: 'Bar', state: 'WORKED', date: '2026-12-12' },
+  ] as any, new Date('2026-12-16T12:00:00Z')) as any;
+  assert.equal(plan.fresh, false);
+  assert.equal(plan.startRow, 6, 'below everything, own rows included');
+  assert.deepEqual(plan.add, [["'x4", "'Di", 5, '', 'Not paid', '', '', ''], ["'x5", "'Fi", 8, '', 'Not paid', '', '', '']], 'in the tab\'s own column order; Gus waits for his times');
+  const cell = (row: number, col: number) => plan.cells.find((c: any) => c.row === row && c.col === col)?.value;
+  assert.match(cell(1, 8), /^Added to by the VERGO admin/, 'the admin\'s own note is brought up to date');
+  assert.equal(cell(2, 5), 'Paid', 'Bo: "Not paid" was the admin\'s word');
+  assert.equal(cell(2, 6), '2026-12-15');
+  assert.equal(cell(2, 7), "'=1+1");
+  assert.equal(cell(3, 5), undefined, 'Ana: "paid cash" was typed by a person, so it stays');
+  assert.equal(cell(3, 6), '2026-12-15', 'her blank Date paid is filled in');
+  assert.equal(cell(3, 7), "'Bank 1");
+  assert.deepEqual(plan.cells.filter((c: any) => c.row === 4), [], 'Cy: nothing changed; a typed date is kept');
+  assert.equal(plan.cells.filter((c: any) => [2, 3, 4].includes(c.col)).length, 0, 'never names, hours or notes');
+  assert.equal(plan.total, 5);
+});
+
+test('the shift log: a row the old export wrote before the shift settled is brought up to date once', () => {
+  const { planLog, EXPORT_HEADERS } = exportMod();
+  // As the live tab was on 19 Dec 2026: planned 07:00-17:00, 10 hours, times to confirm.
+  const header = [...EXPORT_HEADERS, 'Written by the VERGO admin, 2026-12-19 15:10. Replaced every hour: type in your own tab, not here.'];
+  const old = ['2026-09-07', 'Khaled Hussein', 'Popcorn Catering', 'Kitchen porter', 'VB-2026-0009', '7:00', '17:00', '', '10', '12.71', '127.1', 'No', 'Not paid: times to confirm', '', '', 'Ops', 'cmuyefz6z003lr2i768x8hgcc'];
+  const shift = { ...shiftBase, id: 'cmuyefz6z003lr2i768x8hgcc', source: 'ops', name: 'Khaled Hussein', title: 'Kitchen porter', date: '2026-09-07', rate: '12.71' };
+  const cellsOf = (plan: any) => Object.fromEntries(plan.cells.filter((c: any) => c.row === 2).map((c: any) => [header[c.col - 1], c.value]));
+
+  // Still waiting: left alone.
+  assert.deepEqual(cellsOf(planLog([header, old], [{ ...shift, state: 'AWAITING', hours: 10, pay: '127.10' }] as any)), {});
+
+  // Times confirmed at 07:30-16:00 less 30 minutes: 8 hours.
+  const fixed = cellsOf(planLog([header, old], [{ ...shift, state: 'WORKED', hours: 8, pay: '101.68', times: { start: '07:30', finish: '16:00', breakMins: 30 } }] as any));
+  assert.deepEqual(fixed, { Start: '07:30', Finish: '16:00', 'Break (min)': 30, Hours: 8, Pay: 101.68, 'Times confirmed': 'Yes', Paid: 'Not paid' });
+
+  // Next hour the Paid cell says "Not paid", so the row is not touched again, even if a person corrects its hours.
+  const after = [...old]; after[5] = '07:30'; after[6] = '16:00'; after[7] = '30'; after[8] = '7.5'; after[10] = '101.68'; after[11] = 'Yes'; after[12] = 'Not paid';
+  assert.deepEqual(cellsOf(planLog([header, after], [{ ...shift, state: 'WORKED', hours: 8, pay: '101.68', times: { start: '07:30', finish: '16:00', breakMins: 30 } }] as any)), {});
+});
+
+test('the shift log refuses a tab it cannot read its own rows in', () => {
+  const { planLog } = exportMod();
+  assert.deepEqual(planLog([['Date', 'Name'], ['2026-12-01', 'Ana']], []), { error: 'no Shift ID column' });
+  assert.deepEqual(planLog([[], ['', 'data below a blank first row']], []), { error: 'no Shift ID column' }, 'not treated as empty');
+});
+
+test('the Paid check: who is owed first, longest waiting at the top, then every unpaid shift', () => {
+  const { paidCheckRows } = exportMod();
+  const { rows, unpaidPeople } = paidCheckRows([
+    { ...shiftBase, id: '1', personKey: 'ana', source: 'ops', name: 'Ana', title: 'Bar', state: 'PAID', paidOn: '2026-12-05' },
+    { ...shiftBase, id: '2', personKey: 'ana', source: 'ops', name: 'Ana', title: 'Bar', state: 'PAID', paidOn: '2026-12-09' },
+    { ...shiftBase, id: '3', personKey: 'bo', source: 'ops', name: 'Bo', title: 'Bar', state: 'WORKED', date: '2026-12-08', pay: '60.50' },
+    { ...shiftBase, id: '4', personKey: 'bo', source: 'ops', name: 'Bo', title: 'Bar', state: 'WORKED', date: '2026-12-02', pay: '40.25' },
+    { ...shiftBase, id: '5', personKey: 'cy', source: 'ops', name: 'Cy', title: 'Bar', state: 'WORKED', date: '2026-12-01' },
+    { ...shiftBase, id: '6', personKey: 'di', source: 'ops', name: 'Di', title: 'Bar', state: 'AWAITING', date: '2026-11-30', pay: '50' },
+    { ...shiftBase, id: '7', personKey: 'ed', source: 'board', name: 'Ed', title: 'Bar', state: 'LOGGED' },
   ] as any, new Date('2026-12-16T12:00:00Z'));
-  assert.equal(rows[0].length, EXPORT_HEADERS.length + 1);
-  assert.equal(rows[0][EXPORT_HEADERS.length], 'Written by the VERGO admin, 2026-12-16 12:00. Replaced every hour: type in your own tab, not here.');
-  assert.deepEqual(rows[1].slice(0, 4), ['2026-12-01', `'=HYPERLINK("x")`, "'@client", "'+44 line"]);
-  assert.deepEqual([rows[1][11], rows[1][12], rows[1][15]], ['No', 'Not paid: times to confirm', 'Ops']);
-  assert.deepEqual([rows[2][3], rows[2][11], rows[2][12], rows[2][15]], ["'-minus", '', 'No paid date (board)', 'Board']);
+  assert.deepEqual(rows[0].slice(0, 11), ['Name', 'Check', 'Owed (£)', 'Not paid', 'Times to confirm', 'Pay to confirm (£)', 'Paid', 'Oldest unpaid', 'Last paid', 'Shifts', 'Board shifts (no paid date)']);
+  assert.match(String(rows[0][11]), /^Checked by the VERGO admin, 2026-12-16 12:00/);
+  assert.deepEqual(rows.slice(1, 6).map((r) => [r[0], r[1], r[2]]), [
+    ["'Cy", 'Owed', 116], ["'Bo", 'Owed', 100.75], ["'Di", 'Times to confirm', 0], ["'Ana", 'All paid', 0], ["'Ed", 'No paid record (board)', 0],
+  ]);
+  assert.deepEqual(rows[2].slice(3, 10), [2, 0, 0, 0, '2026-12-02', '', 2]);
+  assert.deepEqual([rows[4][6], rows[4][8]], [2, '2026-12-09']);
+  assert.equal(unpaidPeople, 3);
+  const list = rows.slice(rows.findIndex((r) => r[0] === 'Not paid yet'));
+  assert.equal(list[0][1], '4 shifts');
+  assert.deepEqual(list.slice(2).map((r) => [r[0], r[1], r[6]]), [
+    ['2026-11-30', "'Di", 'Times to confirm'], ['2026-12-01', "'Cy", 'Not paid'], ['2026-12-02', "'Bo", 'Not paid'], ['2026-12-08', "'Bo", 'Not paid'],
+  ]);
 });

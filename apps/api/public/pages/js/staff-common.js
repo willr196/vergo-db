@@ -134,7 +134,8 @@
         : '<li class="staff-bell-empty">You are all caught up.</li>';
     }).catch(function () {});
   }
-  profile.then(function (p) { if (p) loadBell(); }, function () {});
+  // At once, beside the profile rather than after it: signed out, request() sends them to log in either way.
+  loadBell();
   // On a phone the tabs are a bar that scrolls sideways: bring the open one into view.
   var currentTab = document.querySelector('.staff-tabs a[aria-current="page"]');
   if (currentTab) {
@@ -296,17 +297,19 @@
    * call the office straight away, so cover can start. The number comes from
    * /vergo-site-config.js (src/config, src/site/content.ts).
    */
-  function cantMakeIt() {
+  function cantMakeIt(open) {
     var c = (window.VERGO_CONFIG && window.VERGO_CONFIG.contact) || {};
     if (!c.phone) return '<p class="staff-cant"><strong>Can&#39;t make it?</strong> Call the office straight away.</p>';
     var tel = esc(String(c.phone).replace(/\s+/g, ''));
-    return '<div class="staff-cant">' +
-      '<p><strong>Can&#39;t make it?</strong> Text or call ' + esc(c.phoneDisplay || c.phone) + ' straight away, so we can find cover. You can&#39;t cancel a confirmed shift here.</p>' +
-      '<div class="btn-row">' +
-        '<a class="btn btn-secondary" href="sms:' + tel + '">Text</a>' +
-        '<a class="btn btn-secondary" href="tel:' + tel + '">Call</a>' +
-        (c.whatsappUrl ? '<a class="btn btn-secondary" href="' + esc(c.whatsappUrl) + '" target="_blank" rel="noopener">WhatsApp</a>' : '') +
-      '</div></div>';
+    // Folded like "Ask to swap", so a shift card stays short; open on the day itself.
+    return '<details class="staff-action staff-cant"' + (open ? ' open' : '') + '><summary>Can&#39;t make it?</summary>' +
+      '<div class="staff-action-body">' +
+      '<p>Text or call ' + esc(c.phoneDisplay || c.phone) + ' straight away, so we can find cover. You can&#39;t cancel a confirmed shift here.</p>' +
+      '<div class="staff-cant-buttons">' +
+        '<a class="btn btn-secondary btn-sm" href="sms:' + tel + '">Text</a>' +
+        '<a class="btn btn-secondary btn-sm" href="tel:' + tel + '">Call</a>' +
+        (c.whatsappUrl ? '<a class="btn btn-secondary btn-sm" href="' + esc(c.whatsappUrl) + '" target="_blank" rel="noopener">WhatsApp</a>' : '') +
+      '</div></div></details>';
   }
 
   /** The buttons under a shift, by status. */
@@ -331,9 +334,9 @@
         '<button type="button" class="btn btn-primary" data-late="' + id + '">Tell VERGO</button></div></details>';
     }
     return '<div class="staff-actions">' +
-      '<div class="btn-row staff-cal">' +
-        '<a class="btn btn-quiet" href="' + SHIFTS_API + '/' + id + '/calendar.ics" download>Add to calendar</a>' +
-        '<a class="btn btn-quiet" href="' + esc(googleCalendarUrl(s)) + '" target="_blank" rel="noopener">Google Calendar</a>' +
+      '<div class="staff-cal">' +
+        '<a class="btn btn-quiet btn-sm" href="' + SHIFTS_API + '/' + id + '/calendar.ics" download>Add to calendar</a>' +
+        '<a class="btn btn-quiet btn-sm" href="' + esc(googleCalendarUrl(s)) + '" target="_blank" rel="noopener">Google Calendar</a>' +
       '</div>' + late +
       '<details class="staff-action" data-swap-box="' + id + '"><summary>Ask to swap</summary>' +
         '<div class="staff-action-body"><p>The office arranges every swap. You stay booked until they agree one.</p>' +
@@ -342,7 +345,7 @@
         '<label for="swap-who-' + id + '">Someone who could take it? <span class="label-note">optional</span></label>' +
         '<input type="text" id="swap-who-' + id + '" data-swap-colleague maxlength="120" placeholder="Their name">' +
         '<button type="button" class="btn btn-secondary" data-swap="' + id + '">Ask the office</button></div></details>' +
-      cantMakeIt() +
+      cantMakeIt(isShiftDay(s)) +
       '</div>';
   }
 

@@ -2,7 +2,7 @@
 <% layout('/layouts/base', {
   meta: {
     "title": "Event Staff Jobs in London & Birmingham | VERGO Staffing",
-    "description": "Paid event shifts in London and Birmingham: waiting, bar, kitchen and more. Employed on PAYE with holiday pay.",
+    "description": "Paid event shifts in London and Birmingham: waiting, bar, kitchen and more. Paid through PAYE with holiday pay.",
     "ogImage": "/images/og/work.jpg",
     "canonical": "/work"
   },
@@ -45,7 +45,7 @@
         <tbody role="rowgroup">
           <tr role="row"><th scope="row" role="rowheader">Pay</th><td role="cell"><%~ it.t.WORKER_PAY_LINE %></td></tr>
           <tr role="row"><th scope="row" role="rowheader">Holiday pay</th><td role="cell">Itemised on every payslip</td></tr>
-          <tr role="row"><th scope="row" role="rowheader">Employment</th><td role="cell">PAYE. Payslips, and a pension where it applies</td></tr>
+          <tr role="row"><th scope="row" role="rowheader">Contract</th><td role="cell">Casual worker on PAYE. Payslips, and a pension where it applies</td></tr>
           <tr role="row"><th scope="row" role="rowheader">Roles</th><td role="cell">Waiting, bar, kitchen porters, runners, hosts, chefs, cleaners and security</td></tr>
         </tbody>
       </table>
