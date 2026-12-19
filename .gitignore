@@ -45,3 +45,7 @@ apps/api/uploads/
 
 # Claude Code local settings and worktrees
 .claude/
+
+# Spreadsheets (pay, hours) never go in git: the repo is public
+*.xlsx
+*.xls
