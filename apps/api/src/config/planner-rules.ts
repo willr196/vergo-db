@@ -213,18 +213,3 @@ export function plannerConfig(examples: Partial<typeof PLANNER_OPTIONS.examples>
     rules: PLANNER_RULES,
   };
 }
-
-/** What Admin > Site content shows: which rules exist and which are still missing. */
-export function plannerRulesStatus() {
-  const ratioCount = Object.values(PLANNER_RULES.ratios).reduce(
-    (n, byRole) => n + Object.values(byRole).filter((r) => r.guestsPerStaff != null).length,
-    0,
-  );
-  return {
-    approved: PLANNER_RULES.approved,
-    ratios: ratioCount,
-    setup: PLANNER_RULES.setupMinutesBeforeStart,
-    breakdown: PLANNER_RULES.breakdownMinutesAfterEnd,
-    extras: PLANNER_RULES.extras.length,
-  };
-}

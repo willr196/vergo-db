@@ -41,9 +41,6 @@ export const DOC_TYPE_LABELS: Record<OpsDocType, string> = {
   CLIENT_TERMS_OF_BUSINESS: 'Terms of Business for Temporary Staff Supply',
 };
 
-/** Issued to a worker (WorkerDocument), as opposed to a client (ClientDocument). */
-export const WORKER_DOC_TYPES: OpsDocType[] = ['KEY_INFORMATION_DOCUMENT', 'ZERO_HOURS_AGREEMENT', 'ASSIGNMENT_CONFIRMATION', 'RTW_CHECKLIST', 'ONBOARDING_CHECKLIST'];
-
 /** Documents a worker accepts, as opposed to ones that are issued or kept internally. */
 export const ACCEPTABLE_TYPES = new Set<OpsDocType>(['ZERO_HOURS_AGREEMENT', 'ASSIGNMENT_CONFIRMATION']);
 

@@ -9,10 +9,6 @@ const LONDON = 'Europe/London';
 const CLOCK = /^([01]\d|2[0-3]):([0-5]\d)$/;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-export function isClock(value: string): boolean {
-  return CLOCK.test(value);
-}
-
 export function clockMinutes(value: string): number {
   const match = CLOCK.exec(value);
   if (!match) throw new Error(`Invalid time "${value}", expected 24-hour HH:MM`);

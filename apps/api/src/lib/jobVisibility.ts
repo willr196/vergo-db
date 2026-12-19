@@ -44,9 +44,3 @@ export function isJobOver(job: { eventDate: Date | null; eventEndDate: Date | nu
   if (last && last.getTime() < today) return true;
   return job.closingDate != null && job.closingDate.getTime() < today;
 }
-
-/** For a job already loaded: may this person see it? */
-export function canSeeJob(job: { inviteOnly: boolean; invites?: Array<{ userId: string }> }, userId?: string | null): boolean {
-  if (!job.inviteOnly) return true;
-  return !!userId && !!job.invites?.some((i) => i.userId === userId);
-}
