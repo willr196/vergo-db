@@ -371,10 +371,7 @@
 
   // ── Init ────────────────────────────────────────────────
   (async function () {
-    var session = await AdminCore.checkAuth();
-    if (!session) return;
-    await loadJobs();
-    await loadApplications();
+    await Promise.all([loadJobs(), loadApplications()]);
     AdminCore.stampUpdated();
   }());
   AdminCore.onRefresh(function () { return loadApplications(); });

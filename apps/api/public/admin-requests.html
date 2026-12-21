@@ -9,22 +9,7 @@
   <meta name="robots" content="noindex, nofollow">
   <link rel="stylesheet" href="/pages/css/admin-fonts.css">
   <link rel="stylesheet" href="/pages/css/admin-shared.css">
-  <style>
-    /* Add to board: the check before a job goes on with details missing. */
-    #bj-error { padding: 11px 16px; border-radius: 6px; margin-top: 14px; font-size: 0.875rem; }
-    #bj-error ul { margin: 6px 0 10px 18px; }
-    #bj-error .as-row-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-    .bj-note { padding: 11px 16px; border-radius: 6px; margin-bottom: 14px; font-size: 0.875rem; }
-    .bj-missing { border-color: var(--as-warning) !important; }
-    /* Crew picker: a short scrolling list of board people. */
-    .bj-crew-list { max-height: 180px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px;
-      padding: 8px 10px; border: 1px solid var(--as-border); border-radius: 6px; }
-    .bj-crew-list input:disabled + span { opacity: 0.55; }
-    .bj-new-person { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
-    /* To do / On the board / All, above the cards. */
-    .as-tab-count { margin-left: 6px; opacity: 0.7; font-variant-numeric: tabular-nums; }
-    .board-ref { display: block; margin-top: 4px; }
-  </style>
+  <link rel="stylesheet" href="/pages/css/admin-requests.css">
 </head>
 <body class="as-panel">
   <a href="#as-content" class="as-skip-link">Skip to main content</a>
@@ -45,7 +30,8 @@
       </div>
       <div class="kpi-grid" id="stats-row">
         <div class="kpi-card" data-filter="all"><div class="kpi-label">Total</div><div class="kpi-value" id="stat-total">-</div></div>
-        <div class="kpi-card kpi-info" data-filter="NEW"><div class="kpi-label">New</div><div class="kpi-value" id="stat-new">-</div><div class="kpi-sub">Not yet answered</div></div>
+        <div class="kpi-card kpi-info" data-filter="NEW"><div class="kpi-label">New</div><div class="kpi-value" id="stat-new">-</div><div class="kpi-sub" id="stat-new-sub">Not yet answered</div></div>
+        <div class="kpi-card kpi-error d-none" data-filter="WAITING" id="stat-waiting-card"><div class="kpi-label">No reply</div><div class="kpi-value" id="stat-waiting">-</div><div class="kpi-sub">New for over a day</div></div>
         <div class="kpi-card kpi-warning" data-filter="CONTACTED"><div class="kpi-label">Contacted</div><div class="kpi-value" id="stat-contacted">-</div></div>
         <div class="kpi-card kpi-success" data-filter="QUOTED"><div class="kpi-label">Quoted</div><div class="kpi-value" id="stat-quoted">-</div></div>
         <div class="kpi-card kpi-success" data-filter="BOOKED"><div class="kpi-label">Booked</div><div class="kpi-value" id="stat-booked">-</div></div>
@@ -66,6 +52,7 @@
           <select id="filter-status">
             <option value="">All statuses</option>
             <option value="NEW">New</option>
+            <option value="WAITING">No reply for a day</option>
             <option value="CONTACTED">Contacted</option>
             <option value="QUOTED">Quoted</option>
             <option value="BOOKED">Booked</option>
@@ -84,7 +71,7 @@
             <span id="request-count" class="text-muted fs-sm">Loading…</span>
           </div>
         </div>
-        <table>
+        <table class="as-cards">
           <thead>
             <tr>
               <th>From</th>
@@ -96,7 +83,7 @@
             </tr>
           </thead>
           <tbody id="requests-body">
-            <tr><td colspan="6" class="loading"><div class="as-skeleton" style="margin:auto;max-width:200px"></div></td></tr>
+            <tr><td colspan="6" class="loading"><div class="as-skeleton"></div></td></tr>
           </tbody>
         </table>
       </div>

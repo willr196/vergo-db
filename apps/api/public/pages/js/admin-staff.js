@@ -13,7 +13,7 @@
   var esc    = AdminCore.escapeHtml;
   var fetch_ = AdminCore.fetchJSON;
   var fmtD   = AdminCore.formatDate;
-  var toast  = function (m, t) { AdminCore.notify(m, t); };
+  var toast  = function (m, t) { AdminCore.toast(m, t); };
 
   var rows = [];
   var sort = { col: 'fullName', dir: 'asc' };
@@ -239,12 +239,7 @@
   function renderPagination(total) {
     var el = document.getElementById('staff-pagination');
     if (!el) return;
-    if (totalPages <= 1) { el.innerHTML = ''; return; }
-    el.innerHTML = '<span class="as-pagination-info">Page ' + page + ' of ' + totalPages + ' · ' + total + ' total</span>'
-      + '<span class="as-pagination-controls">'
-      + '<button data-action="prev-page"' + (page === 1 ? ' disabled' : '') + '>Prev</button>'
-      + '<button data-action="next-page"' + (page === totalPages ? ' disabled' : '') + '>Next</button>'
-      + '</span>';
+    el.innerHTML = AdminCore.paginationHtml(page, totalPages, total, 'goto-page');
   }
 
   // ── Filters ──────────────────────────────────────────────
@@ -325,8 +320,7 @@
     if (action === 'row-login-link') {
       return AdminLoginLink.open({ userId: el.dataset.userId, email: el.dataset.email, name: el.dataset.name });
     }
-    if (action === 'prev-page')     { page--; return load(); }
-    if (action === 'next-page')     { page++; return load(); }
+    if (action === 'goto-page')     { page = parseInt(el.dataset.page, 10); return load(); }
   });
 
   document.querySelector('#staff-panel thead').addEventListener('click', function (e) {
@@ -366,13 +360,15 @@
 
   // ── Init ─────────────────────────────────────────────────
   async function init() {
-    var session = await AdminCore.checkAuth();
-    if (!session) return;
-
-    await AdminGroups.load();
-    AdminGroups.fillFilter(document.getElementById('filter-group'));
-    await AdminApplicant.init({ onChange: reload });
-    await Promise.all([reload(), AdminCore.loadRoleOptions(document.getElementById('filter-role'), 'staff')]);
+    await Promise.all([
+      reload(),
+      AdminCore.loadRoleOptions(document.getElementById('filter-role'), 'staff'),
+      // The drawer lists the groups, so it waits for them.
+      AdminGroups.load().then(function () {
+        AdminGroups.fillFilter(document.getElementById('filter-group'));
+        return AdminApplicant.init({ onChange: reload });
+      })
+    ]);
     window.addEventListener('admin-groups-changed', function () {
       AdminGroups.fillFilter(document.getElementById('filter-group'));
       filters.group = document.getElementById('filter-group').value;
@@ -380,5 +376,5 @@
     });
   }
 
-  window.addEventListener('load', init);
+  init();
 }());

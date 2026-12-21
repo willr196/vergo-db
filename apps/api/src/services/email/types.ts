@@ -52,6 +52,7 @@ export type EmailType =
   | 'shift-reminder'                // To a worker: your shift is tomorrow
   | 'user-login-link'               // To a worker: one-tap login link
   | 'quote-confirmation'            // To the person who asked
+  | 'weekly-digest'                 // To admin: the Monday email (services/weeklyDigest.ts)
   // Roster
   | 'roster-approval'
   // Reminders

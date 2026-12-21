@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Screening | VERGO Admin</title>
+  <meta name="theme-color" content="#0a0a0a">
+  <link rel="icon" href="data:,">
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="stylesheet" href="/pages/css/admin-fonts.css">
+  <link rel="stylesheet" href="/pages/css/admin-shared.css">
+</head>
+<body class="as-panel">
+  <a href="#as-content" class="as-skip-link">Skip to main content</a>
+
+  <div class="as-main">
+    <header class="as-topbar">
+      <button id="as-menu-btn" aria-label="Toggle navigation">&#9776;</button>
+      <h1 class="as-topbar-title">Inbox</h1>
+      <div class="as-topbar-right"></div>
+    </header>
+
+    <div class="as-content" id="as-content">
+      <p class="text-muted fs-sm" style="margin:0 0 16px">
+        Claude reads every new CV. The ones it thinks should be rejected wait here, out of Pipeline,
+        until you decide. Rejecting sends nothing to the applicant. Keep puts them back in Pipeline.
+      </p>
+
+      <div id="sc-off" class="as-alert-panel d-none" style="margin:0 0 16px">
+        <div class="as-alert-item"><span class="as-alert-text">CV reading is off: set ANTHROPIC_API_KEY on the server to turn it on.</span></div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card kpi-warning">
+          <div class="kpi-label">To review</div>
+          <div class="kpi-value" id="sc-flagged">0</div>
+        </div>
+        <div class="kpi-card kpi-info">
+          <div class="kpi-label">Being read</div>
+          <div class="kpi-value" id="sc-reading">0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Not read yet</div>
+          <div class="kpi-value" id="sc-unread">0</div>
+          <div class="kpi-sub"><button class="btn-link d-none" id="sc-read-btn" data-action="read-cvs">Read them</button>&nbsp;</div>
+        </div>
+        <div class="kpi-card kpi-success">
+          <div class="kpi-label">Through to Pipeline</div>
+          <div class="kpi-value" id="sc-passed">0</div>
+          <div class="kpi-sub"><a class="btn-link" href="/admin">Open Pipeline</a></div>
+        </div>
+      </div>
+
+      <div class="as-bulk-bar" id="sc-bulk-bar">
+        <span class="as-bulk-count"><span id="sc-bulk-count">0</span> selected</span>
+        <button class="btn btn-danger-quiet btn-sm" data-action="bulk-reject">Reject</button>
+        <button class="btn btn-ghost btn-sm" data-action="bulk-keep">Keep</button>
+        <button class="btn btn-ghost btn-sm" data-action="bulk-clear">Clear</button>
+      </div>
+
+      <div class="as-filters">
+        <div class="as-filter-group">
+          <label for="sc-filter-flag">Reason</label>
+          <select id="sc-filter-flag"><option value="">All reasons</option></select>
+        </div>
+        <div class="as-filter-group">
+          <label for="sc-filter-search">Search</label>
+          <input type="search" id="sc-filter-search" placeholder="Name or email">
+        </div>
+      </div>
+
+      <div class="as-table-wrap">
+        <div class="as-table-toolbar">
+          <div class="as-toolbar-left"><span id="sc-count" class="text-muted fs-sm">Loading…</span></div>
+          <div class="as-toolbar-right">
+            <button class="btn btn-danger-quiet btn-sm d-none" id="sc-reject-all" data-action="reject-all">Reject all shown</button>
+          </div>
+        </div>
+        <table class="as-cards">
+          <thead>
+            <tr>
+              <th class="checkbox-col"><input type="checkbox" id="sc-select-all" title="Select all" aria-label="Select all"></th>
+              <th>Candidate</th>
+              <th>Roles</th>
+              <th>Why it's flagged</th>
+              <th>Experience</th>
+              <th>Applied</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="sc-body">
+            <tr><td colspan="7" class="loading"><div class="as-skeleton"></div></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/admin-core.js"></script>
+  <script src="/js/admin-nav.js"></script>
+  <script src="/js/admin-groups.js"></script>
+  <script src="/js/admin-applicant.js"></script>
+  <script src="/pages/js/admin-screening.js"></script>
+</body>
+</html>

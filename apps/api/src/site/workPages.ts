@@ -113,7 +113,11 @@ export const WORK_PAGES: WorkPage[] = [
     h1: 'Cocktails and bartending',
     intro: 'Bartenders who work to your drinks list, from beer and wine to a cocktail menu. The bar set up, run and cleared.',
     card: 'Your drinks list, poured or made to spec.',
-    photos: [],
+    photos: [
+      { name: 'bartender-shaker', alt: 'VERGO bartender holding a cocktail shaker at a party in a client’s home', caption: 'Cocktails, private party', position: 'center 25%' },
+      { name: 'garden-bar', alt: 'VERGO bartender serving from an outdoor bar in the evening sun', caption: 'Outdoor bar, garden party', position: 'center 45%' },
+      { name: 'cocktail-prep', alt: 'Spirits, a shaker, ice and sliced citrus set out for cocktails', caption: 'Set up for cocktails' },
+    ],
     sections: [
       {
         heading: 'Cocktail menus',
@@ -128,13 +132,12 @@ export const WORK_PAGES: WorkPage[] = [
         ],
       },
     ],
-    roles: ['bar', 'premium', 'runner'],
+    roles: ['bar', 'cocktail', 'runner'],
     match: /\bbar\b|bartend|cocktail/i,
     evidence: 'bar',
     hire: ['bar-staff'],
     plannerQuery: 'need=bar',
     employment: 'short',
-    confirm: ['No photo of our bar staff at work yet. Send one and it goes at the top of this page and on its card.'],
   },
   {
     slug: 'waiting-and-hosting',

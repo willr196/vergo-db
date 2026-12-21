@@ -23,6 +23,7 @@
       <div class="as-tabs" id="comms-tabs">
         <button class="as-tab active" data-tab="push">Push notification</button>
         <button class="as-tab" data-tab="email">Email broadcast</button>
+        <button class="as-tab" data-tab="digest">Monday email</button>
       </div>
 
       <!-- ── Push Notifications ─────────────────────── -->
@@ -76,6 +77,18 @@
           </div>
           <div id="email-result" class="mb-2"></div>
           <button class="btn btn-primary" data-action="send-email">Send email broadcast</button>
+        </div>
+      </div>
+
+      <!-- ── Monday email (src/services/weeklyDigest.ts) ── -->
+      <div id="digest-tab" class="tab-content">
+        <div style="max-width:620px">
+          <p class="text-muted fs-sm mb-2">Every Monday from 8am, one email to the alert inbox with the week in one place: enquiries waiting for a reply and where enquiries came from, new applications and CVs in Screening, this week's bookings and who is still to find, invoices past their terms, and open to-dos.</p>
+          <div id="digest-result" class="mb-2"></div>
+          <div class="as-row-actions">
+            <a class="btn btn-ghost" href="/api/v1/admin/weekly-digest/preview" target="_blank" rel="noopener">Preview this week's</a>
+            <button class="btn btn-primary" data-action="send-digest">Send me one now</button>
+          </div>
         </div>
       </div>
 

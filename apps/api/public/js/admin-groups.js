@@ -13,7 +13,7 @@
 
   var esc    = AdminCore.escapeHtml;
   var fetch_ = AdminCore.fetchJSON;
-  var toast  = function (m, t) { AdminCore.notify(m, t); };
+  var toast  = function (m, t) { AdminCore.toast(m, t); };
   var BASE   = '/api/v1/admin/candidate-groups';
 
   var groups = [];

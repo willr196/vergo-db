@@ -49,5 +49,5 @@ async function main() {
 
 main().catch((e) => {
   console.error('\n❌ Error seeding database:', e.message);
-  process.exit(1);
-});
+  process.exitCode = 1;
+}).finally(() => prisma.$disconnect()); // an open pool keeps the process up for five minutes

@@ -1,0 +1,10 @@
+<%/*
+  Phones only: the page's one action, kept in reach while you read. It sticks
+  to the bottom of the screen inside .book-bar-track (everything between the
+  hero's button and the closing call), so it's never up beside either of them.
+  it: href, button, site
+*/%>
+<div class="book-bar" data-book-bar>
+      <a class="book-bar-call" href="tel:<%= it.site.phoneE164 %>">Call</a>
+      <a class="btn btn-primary" href="<%= it.href %>"><%= it.button %></a>
+    </div>

@@ -81,3 +81,22 @@ people who can't see the image); they're resized for the web on upload.
    ignoring the stored content, and logs the error. Tell whoever looks after
    the code; nothing you saved is lost.
 3. A full rollback of a release is in `docs/site-rollout.md`.
+
+## What a buyer sees where they decide (20 Dec 2026)
+
+Nothing here is typed into a page; change the source and every page follows.
+
+- **Reviews on /hire**: those ticked "Show on /hire" in Admin > Site content > Reviews, above the rates.
+- **The one-line review** (homepage hero, /book, the service pages, Our work): the first sentence of the first
+  homepage review, one with stars before one without, if it's 120 characters or fewer (`leadReview` in `src/site/view.ts`).
+- **"What a night comes to"** under the rates: worked from the rate card by `exampleBooking` in
+  `src/site/content.ts`. It names a team, never a guest count: teams by guest count are the planner's (docs/planner.md).
+- **The running total on /book**: worked in the browser (`estimate` in `public/pages/js/book.js`) with the same
+  sums as the planner. Chefs, cleaners and security are never in it; the page says they're quoted on top.
+- **After any form is sent, and in the confirmation email**: the reply line is Admin > Site content > Settings, "Reply time".
+- **The deposit** in the Terms, and the cancellation line on the Call Sheet: from the same settings as the rates.
+- **Phones**: /hire, /birmingham and the service pages keep the page's button at the foot of the screen
+  (`views/partials/book-bar.eta`).
+
+No countdowns, "only 2 left" or invented numbers: they're banned practices in UK consumer law, and
+`src/__tests__/buyerPages.test.ts` fails a page that uses them.

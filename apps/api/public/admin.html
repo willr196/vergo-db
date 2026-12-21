@@ -121,6 +121,8 @@
               <span id="app-count" class="text-muted fs-sm">Loading…</span>
             </div>
             <div class="as-toolbar-right">
+              <span id="cv-read-status" class="text-muted fs-sm"></span>
+              <button class="btn btn-ghost btn-sm d-none" id="cv-read-btn" data-action="read-cvs" title="Claude reads each CV and scores the experience it shows">Read CVs</button>
               <a href="admin-staff-pay" class="btn btn-ghost btn-sm">Hired staff <span class="badge badge-muted" id="staff-count">0</span></a>
               <button class="btn btn-ghost btn-sm" data-action="show-rejected-pile">Rejected <span class="badge badge-muted" id="rejected-pile-count">0</span></button>
               <button class="btn btn-ghost btn-sm" data-action="export-csv">&darr; CSV</button>
@@ -133,12 +135,13 @@
               <button class="btn btn-ghost btn-sm" data-action="show-pipeline">Back to pipeline</button>
             </div>
           </div>
-          <table>
+          <table class="as-cards">
             <thead>
               <tr>
                 <th class="checkbox-col"><input type="checkbox" id="app-select-all" title="Select all" aria-label="Select all"></th>
                 <th data-sort="fullName">Candidate <span class="sort-icon">&#8597;</span></th>
                 <th>Roles</th>
+                <th data-sort="experience" title="Claude's read of the CV, 0-100">Experience <span class="sort-icon">&#8597;</span></th>
                 <th data-sort="postcode">Location <span class="sort-icon">&#8597;</span></th>
                 <th data-sort="status">Status <span class="sort-icon">&#8597;</span></th>
                 <th data-sort="createdAt">Applied <span class="sort-icon">&#8597;</span></th>
@@ -146,7 +149,7 @@
               </tr>
             </thead>
             <tbody id="applications-body">
-              <tr><td colspan="7" class="loading"><div class="as-skeleton" style="margin:auto;max-width:200px"></div></td></tr>
+              <tr><td colspan="8" class="loading"><div class="as-skeleton"></div></td></tr>
             </tbody>
           </table>
           <div class="as-pagination" id="app-pagination"></div>

@@ -69,6 +69,7 @@ test('the generated site config carries the rates from config/pricing.ts', () =>
   const config = JSON.parse(script.slice(script.indexOf('= {') + 2, script.lastIndexOf('};') + 1));
   assert.equal(config.rates.standardRate, PRICING.standardRate);
   assert.equal(config.rates.premiumRate, PRICING.premiumEnabled ? PRICING.premiumRate : null);
+  assert.equal(config.rates.eventManagerRate, PRICING.eventManagerRate);
   assert.equal(config.rates.minimumHours, PRICING.minimumChargeHours);
   assert.equal(config.rates.overrunBlockMinutes, PRICING.overrunBlockMinutes);
   assert.equal(config.specialEvents.themedHospitality, PRICING.specialEvents.themedHospitality);
@@ -151,21 +152,22 @@ test('quoteShift: overnight 22:00 to 02:30', () => {
 
 const N = PRICING.newYearsEveMultiplier - 1;
 
-test("quoteShift: New Year's Eve 19:00 to 01:00 carries the surcharge on every hour, not the midnight uplift too", () => {
+test("quoteShift: New Year's Eve 19:00 to 01:00 carries the surcharge from 10pm to the finish, not the midnight uplift too", () => {
   const q = bothQuotes({ start: '19:00', end: '01:00', finishesNextDay: true, date: '2026-12-31', staff: one });
-  assert.equal(q.newYearsEveMinutes, 360);
+  assert.equal(q.newYearsEveMinutes, 180);
   assert.equal(q.afterMidnightMinutes, 0);
-  assert.equal(q.total, r2(6 * S + 6 * S * N));
+  assert.equal(q.total, r2(6 * S + 3 * S * N));
 });
 
-test("quoteShift: New Year's Eve 15:00 to 21:00 carries it only from 7pm", () => {
-  const q = bothQuotes({ start: '15:00', end: '21:00', date: '2026-12-31', staff: one });
-  assert.equal(q.newYearsEveMinutes, 120);
-  assert.equal(q.total, r2(6 * S + 2 * S * N));
+test("quoteShift: New Year's Eve 15:00 to 23:00 carries it only from 10pm", () => {
+  const q = bothQuotes({ start: '15:00', end: '23:00', date: '2026-12-31', staff: one });
+  assert.equal(q.newYearsEveMinutes, 60);
+  assert.equal(q.total, r2(8 * S + 1 * S * N));
 });
 
 test("quoteShift: New Year's Eve daytime, and other dates, carry no surcharge", () => {
   assert.equal(bothQuotes({ start: '10:00', end: '16:00', date: '2026-12-31', staff: one }).uplift, 0);
+  assert.equal(bothQuotes({ start: '16:00', end: '22:00', date: '2026-12-31', staff: one }).uplift, 0);
   const q = bothQuotes({ start: '20:00', end: '01:00', finishesNextDay: true, date: '2026-12-30', staff: one });
   assert.equal(q.newYearsEveMinutes, 0);
   assert.equal(q.afterMidnightMinutes, 60);
@@ -188,6 +190,17 @@ test('quoteShift: mixed roles price at one rate', () => {
   });
   assert.equal(q.pricedPeople, 6);
   assert.equal(q.total, r2(6 * 5 * S));
+});
+
+test("quoteShift: a role with a rate of its own is priced at it, the rest at the level's, surcharges included", () => {
+  const M = PRICING.eventManagerRate;
+  const staff = [{ role: 'Waiting staff', count: 3 }, { role: 'Event managers', count: 1, rate: M }];
+  const q = bothQuotes({ start: '18:00', end: '23:00', staff });
+  assert.equal(q.total, r2(5 * (3 * S + M)));
+  assert.equal(q.pricedPeople, 4);
+  // After midnight, the +25% is on each person's own rate.
+  const late = bothQuotes({ start: '20:00', end: '01:00', finishesNextDay: true, staff });
+  assert.equal(late.total, r2(5 * (3 * S + M) + (3 * S + M) * U));
 });
 
 test('quoteShift: senior roles stay out of the total', () => {

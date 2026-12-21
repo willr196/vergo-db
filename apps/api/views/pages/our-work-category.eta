@@ -15,6 +15,7 @@
      const r = it.serviceRoles[k];
      const price = r.price === 'standard' ? it.t.STANDARD_RATE + '/hr'
        : r.price === 'premium' ? it.t.PREMIUM_RATE + '/hr'
+       : r.price === 'manager' ? it.t.EVENT_MANAGER_RATE + '/hr'
        : r.price === 'chef' ? 'From ' + it.t.CHEF_FROM_RATE + '/hr'
        : 'Quoted per booking';
      return { name: r.name, line: f(r.line), price: price };
@@ -138,8 +139,10 @@
 <%~ include('/partials/how-we-work', { terms: it.terms, employment: w.employment }) %>
         </section>
 
+        <%~ include('/partials/lead-review', { review: it.leadReview }) %>
+
         <p class="svc-related">More of our work: <% others.forEach(function (o, i) { %><%= i === 0 ? '' : (i === others.length - 1 ? ' and ' : ', ') %><a href="<%= o.href %>"><%= o.crumb.toLowerCase() %></a><% }) %>.</p>
       </div>
     </div>
 
-    <%~ it.blocks["cta"]({ "heading": "Got a date?", "button": "Plan your event", "href": planHref }) %>
+    <%~ it.blocks["cta"]({ "heading": "Got a date?", "button": "Plan your event", "href": planHref, "line": it.terms.confirmationPromise }) %>

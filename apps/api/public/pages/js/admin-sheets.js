@@ -91,11 +91,11 @@
           body: JSON.stringify({ link: el('sh-link').value, purpose: el('sh-purpose').value, name: el('sh-name').value || undefined }),
         });
         el('sh-link').value = ''; el('sh-name').value = '';
-        AdminCore.notify('Linked "' + link.name + '": ' + plural(link.rowCount, 'row'), 'success');
+        AdminCore.toast('Linked "' + link.name + '": ' + plural(link.rowCount, 'row'), 'success');
         await loadList();
         openSheet(link.id);
       } catch (err) {
-        AdminCore.notify('Could not link: ' + err.message, 'error');
+        AdminCore.toast('Could not link: ' + err.message, 'error');
       }
     });
   });
@@ -104,9 +104,9 @@
     return AdminCore.withLoading(btn, async function () {
       try {
         var d = await AdminCore.fetchJSON(API + '/' + encodeURIComponent(id) + '/sync', { method: 'POST' });
-        AdminCore.notify('Pulled: ' + plural(d.rowCount, 'row'), 'success');
+        AdminCore.toast('Pulled: ' + plural(d.rowCount, 'row'), 'success');
       } catch (err) {
-        AdminCore.notify('Could not pull: ' + err.message, 'error');
+        AdminCore.toast('Could not pull: ' + err.message, 'error');
       }
       await loadList();
       if (state.open && state.open.id === id) await openSheet(id);
@@ -127,7 +127,7 @@
     } catch (err) {
       state.open = null; setUrlId(null);
       el('sh-detail').classList.add('d-none');
-      AdminCore.notify('Could not open: ' + err.message, 'error');
+      AdminCore.toast('Could not open: ' + err.message, 'error');
       return;
     }
     setUrlId(id);
@@ -227,11 +227,11 @@
     return AdminCore.withLoading(btn, async function () {
       try {
         var d = await patch(body);
-        AdminCore.notify(d.repulled ? 'Saved and pulled again' : 'Saved', 'success');
+        AdminCore.toast(d.repulled ? 'Saved and pulled again' : 'Saved', 'success');
         await loadList();
         await openSheet(s.id);
       } catch (err) {
-        AdminCore.notify('Could not save: ' + err.message, 'error');
+        AdminCore.toast('Could not save: ' + err.message, 'error');
       }
     });
   }
@@ -241,9 +241,9 @@
     var go = async function () {
       await patch({ mapping: mapping });
       state.open.mapping = mapping;
-      if (!quiet) AdminCore.notify('Mapping saved', 'success');
+      if (!quiet) AdminCore.toast('Mapping saved', 'success');
     };
-    return btn ? AdminCore.withLoading(btn, function () { return go().catch(function (err) { AdminCore.notify('Could not save: ' + err.message, 'error'); }); }) : go();
+    return btn ? AdminCore.withLoading(btn, function () { return go().catch(function (err) { AdminCore.toast('Could not save: ' + err.message, 'error'); }); }) : go();
   }
 
   function renderPreview(d) {
@@ -289,10 +289,10 @@
           body: JSON.stringify({ commit: commit, pullFirst: !commit && el('sh-pull-first').checked }),
         });
         renderPreview(d);
-        if (commit) AdminCore.notify('Imported ' + plural(d.created, 'shift') + (d.updated ? ', filled in ' + d.updated : ''), 'success');
+        if (commit) AdminCore.toast('Imported ' + plural(d.created, 'shift') + (d.updated ? ', filled in ' + d.updated : ''), 'success');
         else if (el('sh-pull-first').checked) { await loadList(); var fresh = await AdminCore.fetchJSON(API + '/' + encodeURIComponent(id)); state.open.rows = fresh.rows; state.open.rowCount = fresh.rowCount; state.open.lastSyncedAt = fresh.lastSyncedAt; renderGrid(); }
       } catch (err) {
-        AdminCore.notify((commit ? 'Could not import: ' : 'Could not preview: ') + err.message, 'error');
+        AdminCore.toast((commit ? 'Could not import: ' : 'Could not preview: ') + err.message, 'error');
       }
     });
   }
@@ -302,12 +302,12 @@
     if (!(await AdminCore.confirm('Unlink "' + s.name + '"? The admin forgets its copy; the Google Sheet itself is untouched.', { ok: 'Unlink', danger: true }))) return;
     try {
       await AdminCore.fetchJSON(API + '/' + encodeURIComponent(s.id), { method: 'DELETE' });
-      AdminCore.notify('Unlinked "' + s.name + '". The sheet itself is untouched.', 'success');
+      AdminCore.toast('Unlinked "' + s.name + '". The sheet itself is untouched.', 'success');
       state.open = null; setUrlId(null);
       el('sh-detail').classList.add('d-none');
       await loadList();
     } catch (err) {
-      AdminCore.notify('Could not unlink: ' + err.message, 'error');
+      AdminCore.toast('Could not unlink: ' + err.message, 'error');
     }
   }
 
@@ -359,14 +359,14 @@
 
   async function startExport(btn) {
     var link = el('sh-x-link').value.trim(), tab = el('sh-x-tab').value.trim() || exp.defaultTab, paidTab = el('sh-x-paid').value.trim() || exp.defaultPaidTab;
-    if (!link) { AdminCore.notify('Paste the spreadsheet\'s link', 'error'); return; }
+    if (!link) { AdminCore.toast('Paste the spreadsheet\'s link', 'error'); return; }
     await AdminCore.withLoading(btn, async function () {
       try {
         var d = await AdminCore.fetchJSON(API + '/export', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ link: link, tabTitle: tab, paidTabTitle: paidTab }) });
         exp.config = d.export;
-        AdminCore.notify('Done: ' + written(d.export), 'success');
+        AdminCore.toast('Done: ' + written(d.export), 'success');
       } catch (e) {
-        AdminCore.notify('Could not write: ' + e.message, 'error');
+        AdminCore.toast('Could not write: ' + e.message, 'error');
         await loadExport();
         return;
       }
@@ -379,8 +379,8 @@
       try {
         var d = await AdminCore.fetchJSON(API + '/export/run', { method: 'POST' });
         exp.config = d.export;
-        AdminCore.notify('Done: ' + written(d.export), 'success');
-      } catch (e) { AdminCore.notify('Could not write: ' + e.message, 'error'); }
+        AdminCore.toast('Done: ' + written(d.export), 'success');
+      } catch (e) { AdminCore.toast('Could not write: ' + e.message, 'error'); }
       await loadExport();
     });
   }
@@ -394,8 +394,8 @@
       await AdminCore.fetchJSON(API + '/export', { method: 'DELETE' });
       exp.config = null;
       renderExport();
-      AdminCore.notify('Stopped. The tabs are left as they were.', 'success');
-    } catch (e) { AdminCore.notify('Could not stop: ' + e.message, 'error'); }
+      AdminCore.toast('Stopped. The tabs are left as they were.', 'success');
+    } catch (e) { AdminCore.toast('Could not stop: ' + e.message, 'error'); }
   }
 
   document.addEventListener('submit', function (e) {
@@ -411,7 +411,7 @@
     if (t.dataset.pull) return void pull(t.dataset.pull, t);
     switch (t.dataset.action) {
       case 'copy-email':
-        navigator.clipboard.writeText(state.email).then(function () { AdminCore.notify('Copied ' + state.email, 'success'); });
+        navigator.clipboard.writeText(state.email).then(function () { AdminCore.toast('Copied ' + state.email, 'success'); });
         break;
       case 'pull': pull(state.open.id, t); break;
       case 'save': saveSettings(t); break;

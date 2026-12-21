@@ -10,6 +10,13 @@
   var sendBtn = document.getElementById('messageSend');
   var statusBox = document.getElementById('messageStatus');
   var sending = false;
+  // A label from the link that sent them ("Regular staff"), never personal data.
+  var context = '';
+  try { context = (new URLSearchParams(window.location.search).get('context') || '').replace(/[^\w\s'·-]/g, '').trim().slice(0, 60); } catch (e) { /* ignore */ }
+  // An empty box is the hardest thing on the page: say what's enough to start.
+  if (/^regular staff$/i.test(context)) {
+    document.getElementById('messageHint').textContent = 'A rough idea is plenty: which roles, which days and where.';
+  }
 
   function showStatus(message, state) {
     statusBox.textContent = message;
@@ -47,15 +54,12 @@
     statusBox.hidden = true;
 
     var payload = { intent: 'ENQUIRY', source: 'MESSAGE', message: message, email: email, phone: phone, honeypot: '' };
-    // A label from the link that sent them ("Regular staff"), never personal data.
-    var context = '';
-    try { context = (new URLSearchParams(window.location.search).get('context') || '').replace(/[^\w\s'·-]/g, '').trim().slice(0, 60); } catch (e) { /* ignore */ }
     if (context) payload.context = context;
 
     fetch((window.VERGO_CONFIG && window.VERGO_CONFIG.forms && window.VERGO_CONFIG.forms.quoteEndpoint) || '/api/v1/quotes', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
+      body: JSON.stringify(Object.assign(payload, { /* where they came from: no cookie, see src/services/enquirySource.ts */ sentFrom: { page: location.pathname + location.search, referrer: document.referrer || '' } }))
     })
       .then(function (res) {
         return res.json().catch(function () { return {}; }).then(function (body) {
@@ -72,7 +76,8 @@
           return;
         }
         form.reset();
-        showStatus('Sent. We\'ll get back to you.', 'success');
+        var terms = (window.VERGO_CONFIG && window.VERGO_CONFIG.terms) || {};
+        showStatus('Thanks, we\'ve got it. ' + (terms.replyTime ? 'We\'ll reply ' + terms.replyTime + '.' : 'We\'ll be in touch soon.'), 'success');
         statusBox.setAttribute('tabindex', '-1');
         statusBox.focus();
       })

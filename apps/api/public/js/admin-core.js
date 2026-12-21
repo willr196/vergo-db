@@ -26,22 +26,9 @@
   };
 
   // ── Auth ──────────────────────────────────────────────────────────────
-  AdminCore.checkAuth = async function () {
-    try {
-      const res = await fetch('/api/v1/auth/session', { credentials: 'include' });
-      const payload = await res.json();
-      const data = payload.data ?? payload;
-      if (!data.authenticated) {
-        window.location.href = '/login';
-        return null;
-      }
-      return data;
-    } catch (err) {
-      window.location.href = '/login';
-      return null;
-    }
-  };
-
+  // Pages don't ask whether they are signed in before loading: the server only
+  // serves an admin page to a signed-in admin, and any API answer of 401 goes to
+  // the login page and back (noteApiAnswer below).
   AdminCore.logout = async function () {
     try {
       await fetch('/api/v1/auth/logout', { method: 'POST', credentials: 'include' });
@@ -165,14 +152,6 @@
     _alertTimers[key] = setTimeout(function () { container.innerHTML = ''; }, timeout || 5000);
   };
 
-  /**
-   * Legacy alias kept so older page scripts keep working. Everything transient
-   * goes through the toast stack.
-   */
-  AdminCore.notify = function (message, type, timeout) {
-    AdminCore.toast(message, type, timeout);
-  };
-
   // ── Date formatting ───────────────────────────────────────────────────
   AdminCore.formatDate = function (dateStr) {
     if (!dateStr) return '-';
@@ -205,11 +184,18 @@
     if (el) el.classList.add('d-none');
   };
 
-  // Single Escape handler for all registered modals, avoids N listeners on document.
+  /** The dialog on top: the last one open in the page. */
+  function topModal() {
+    var open = document.querySelectorAll('.modal-backdrop:not(.d-none)');
+    return open.length ? open[open.length - 1] : null;
+  }
+
+  // Escape closes the dialog on top, one at a time.
   var _modals = [];
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape') return;
-    _modals.forEach(function (id) { AdminCore.closeModal(id); });
+    var top = topModal();
+    if (top && _modals.indexOf(top.id) !== -1) AdminCore.closeModal(top.id);
   });
 
   /**
@@ -226,6 +212,49 @@
       }
     });
   };
+
+  // Keyboard focus, for every dialog however its page opens it: it moves into
+  // the dialog, Tab stays inside, and closing puts it back where it was.
+  var FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex="0"]';
+  var _lastOutside = null;
+
+  document.addEventListener('focusin', function (e) {
+    if (!e.target.closest('.modal-backdrop')) _lastOutside = e.target;
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Tab') return;
+    var top = topModal();
+    if (!top) return;
+    var stops = [].filter.call(top.querySelectorAll(FOCUSABLE), function (el) { return el.getClientRects().length; });
+    if (!stops.length) return;
+    var first = stops[0], last = stops[stops.length - 1], at = document.activeElement;
+    if (!top.contains(at) || (e.shiftKey && (at === first || at.classList.contains('modal')))) {
+      e.preventDefault();
+      (e.shiftKey ? last : first).focus();
+    } else if (!e.shiftKey && at === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  });
+
+  new MutationObserver(function (changes) {
+    changes.forEach(function (c) {
+      var el = c.target;
+      if (!el.classList.contains('modal-backdrop')) return;
+      var wasOpen = !/(^|\s)d-none(\s|$)/.test(c.oldValue || '');
+      var isOpen = !el.classList.contains('d-none');
+      if (wasOpen === isOpen) return;
+      var at = document.activeElement;
+      if (isOpen) {
+        var box = el.querySelector('.modal') || el;
+        if (!el.hasAttribute('role')) { el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); }
+        if (!el.contains(at)) { box.tabIndex = -1; box.focus({ preventScroll: true }); }
+      } else if (!topModal() && (at === document.body || el.contains(at)) && _lastOutside && _lastOutside.isConnected) {
+        _lastOutside.focus({ preventScroll: true });
+      }
+    });
+  }).observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ['class'], attributeOldValue: true });
 
   // ── Confirm and ask ───────────────────────────────────────────────────
   // One dialog for every "are you sure?" and every short typed answer in the
@@ -397,44 +426,63 @@
     });
   };
 
-  // ── One-shot listener ─────────────────────────────────────────────────
-  /** Adds an event listener that removes itself after the first fire. */
-  AdminCore.once = function (el, event, fn) {
-    var handler = function () {
-      el.removeEventListener(event, handler);
-      fn.apply(this, arguments);
-    };
-    el.addEventListener(event, handler);
-  };
-
-  // ── Status badge HTML ─────────────────────────────────────────────────
+  // ── Long to-do lists ──────────────────────────────────────────────────
   /**
-   * Returns HTML for a status badge.
-   * @param {string} status - e.g. 'PENDING', 'APPROVED'
-   * @param {'badge'|'pill'} [style='badge'] - CSS class prefix
+   * Shows the first few rows of a list with a "Show all 28" button, so a long
+   * to-do list doesn't push the page's own table out of sight. Call it each time
+   * the list is drawn; once opened it stays open.
+   * @param {HTMLElement} list - an element whose children are the rows
    */
-  AdminCore.statusBadge = function (status, style) {
-    var cls = (style === 'pill') ? 'status-pill' : 'status-badge';
-    var safe = AdminCore.escapeHtml(status);
-    return '<span class="' + cls + ' status-' + safe + '">' + safe + '</span>';
+  AdminCore.foldList = function (list, keep, key) {
+    var rows = [].slice.call(list.children);
+    _unfolded[key] = _unfolded[key] || false;
+    if (_unfolded[key] || rows.length <= keep + 1) return;
+    rows.slice(keep).forEach(function (r) { r.classList.add('d-none'); });
+    var more = document.createElement('button');
+    more.type = 'button';
+    more.className = 'btn btn-ghost btn-sm as-fold';
+    more.textContent = 'Show all ' + rows.length;
+    more.addEventListener('click', function () {
+      _unfolded[key] = true;
+      rows.forEach(function (r) { r.classList.remove('d-none'); });
+      more.remove();
+      var next = rows[keep].querySelector('button, a');
+      if (next) next.focus();
+    });
+    list.appendChild(more);
+  };
+  var _unfolded = {};
+
+  // ── Tables as cards ───────────────────────────────────────────────────
+  /**
+   * On a phone a table with class "as-cards" shows each row as a card, every
+   * value beside its column's name. The names come from the header row, so no
+   * page has to repeat them on its cells. admin-nav.js calls this for the tables
+   * in a page's HTML; a page that draws a whole table calls it itself.
+   */
+  AdminCore.labelCards = function (table) {
+    var names = [].map.call(table.tHead.rows[0].cells, function (th) {
+      var own = [].filter.call(th.childNodes, function (n) { return n.nodeType === 3; });
+      return own.map(function (n) { return n.nodeValue; }).join(' ').trim();
+    });
+    function name() {
+      [].forEach.call(table.tBodies[0].rows, function (row) {
+        if (row.cells.length !== names.length) return;
+        [].forEach.call(row.cells, function (cell, i) {
+          cell.setAttribute('data-label', names[i]);
+          // A card leaves out what isn't filled in.
+          cell.classList.toggle('as-blank', cell.textContent.trim() === '-');
+        });
+      });
+    }
+    new MutationObserver(name).observe(table.tBodies[0], { childList: true });
+    name();
   };
 
-  // ── Table empty / loading states ──────────────────────────────────────
-  AdminCore.renderLoadingState = function (colspan, message) {
-    return '<tr><td colspan="' + (colspan || 5) + '" class="loading">' +
-      AdminCore.escapeHtml(message || 'Loading...') + '</td></tr>';
-  };
-
+  // ── Table empty state ─────────────────────────────────────────────────
   AdminCore.renderEmptyState = function (colspan, message) {
     return '<tr><td colspan="' + (colspan || 5) + '" class="empty-state">' +
       AdminCore.escapeHtml(message || 'No results found') + '</td></tr>';
-  };
-
-  // ── Application status labels ─────────────────────────────────────────
-  // The words the pipeline uses, not the database enum ("RECEIVED" is "New").
-  var APPLICATION_STATUS_LABELS = { RECEIVED: 'New', REVIEWING: 'Reviewing', SHORTLISTED: 'Selected', HIRED: 'Hired', REJECTED: 'Rejected' };
-  AdminCore.applicationStatusLabel = function (status) {
-    return APPLICATION_STATUS_LABELS[status] || status;
   };
 
   // ── Role filter options ───────────────────────────────────────────────

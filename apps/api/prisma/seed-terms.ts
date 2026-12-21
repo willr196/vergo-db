@@ -8,8 +8,8 @@ async function main() {
   //
   // Built from config/pricing.ts, the same source as the public /terms page,
   // so a booking's recorded terms can't say something the page doesn't.
-  const version = 'v6';
-  const effectiveDate = new Date('2026-10-14T00:00:00.000Z');
+  const version = 'v7';
+  const effectiveDate = new Date('2026-12-21T00:00:00.000Z');
   const sections = [
     {
       key: 'rates-and-charges',
@@ -22,7 +22,8 @@ async function main() {
         `${PRICING.minimumChargeHours}-hour minimum charge per person, per booking`,
         `Time beyond the confirmed end is billed in ${PRICING.overrunBlockMinutes}-minute blocks`,
         `Hours worked after midnight are charged at +${Math.round((PRICING.afterMidnightMultiplier - 1) * 100)}%`,
-        'Chefs, cooks, managers and supervisors are quoted and agreed individually before booking',
+        `Event managers: ${formatRate(PRICING.eventManagerRate)} per hour, per person`,
+        'Chefs, cooks and supervisors are quoted and agreed individually before booking',
         'There are no booking fees or uniform charges',
       ],
     },

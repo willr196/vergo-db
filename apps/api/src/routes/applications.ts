@@ -19,6 +19,8 @@ import { groupRoleCounts, roleGroupLabel, roleNamesForLabel } from '../services/
 import { ensureWorkerProfile } from '../ops/service';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { LOCAL_CV_PREFIX, MAX_CV_BYTES, isLocalCvKey, resolveLocalCvPath } from '../services/cvStorage';
+import { queueCvAssessment, CV_ASSESSMENT_LIST_SELECT, NOT_IN_SCREENING, shapeCvAssessmentSummary, shapeCvAssessmentDetail } from '../services/cvAssessment';
 
 const r = Router();
 
@@ -41,15 +43,12 @@ async function streamToBuffer(stream: Readable, maxBytes: number): Promise<Buffe
 
 let fileTypeFromBufferFn: ((buffer: Buffer) => Promise<{ mime: string } | undefined>) | null = null;
 const importEsmModule = new Function('specifier', 'return import(specifier)') as (specifier: string) => Promise<any>;
-const MAX_CV_BYTES = 10 * 1024 * 1024;
 const ALLOWED_CV_EXTENSIONS = new Set(['pdf', 'doc', 'docx']);
 const ALLOWED_CV_MIME_TYPES = new Set([
   'application/pdf',
   'application/msword',
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
 ]);
-const LOCAL_CV_PREFIX = 'cv/local/';
-const LOCAL_CV_ROOT = path.resolve(env.localCvUploadRoot);
 const DOC_MAGIC = Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]);
 const ZIP_MAGIC_HEADERS = [
   Buffer.from([0x50, 0x4b, 0x03, 0x04]),
@@ -95,23 +94,6 @@ function buildCvKey(applicantId: string, ext: string, storageMode: 's3' | 'local
   }
 
   return `cv/${now.getFullYear()}/${now.getMonth() + 1}/${applicantId}/${randomUUID()}.${ext}`;
-}
-
-function isLocalCvKey(key: string) {
-  return key.startsWith(LOCAL_CV_PREFIX);
-}
-
-function resolveLocalCvPath(key: string) {
-  if (!isLocalCvKey(key)) {
-    throw new Error('Not a local CV key');
-  }
-
-  const relativePath = key.slice(LOCAL_CV_PREFIX.length);
-  const absolutePath = path.resolve(LOCAL_CV_ROOT, relativePath);
-  if (!absolutePath.startsWith(LOCAL_CV_ROOT + path.sep)) {
-    throw new Error('Invalid local CV path');
-  }
-  return absolutePath;
 }
 
 function getMimeTypeFromExtension(ext: string) {
@@ -744,6 +726,9 @@ r.post('/', applicationLimiter, async (req, res, next) => {
     // One-time use: reduce the risk of reusing the same verified key in multiple submissions.
     prisma.fileUploadVerification.delete({ where: { key: d.cvKey } }).catch(() => {});
 
+    // Claude reads the CV in the background so Pipeline can sort by experience.
+    queueCvAssessment(app.id).catch((err) => console.error('[CV-ASSESS] queue failed:', err));
+
     console.log(`[APPLICATION] New application: ${app.id}`);
     res.status(201).json({ ok: true, id: app.id, data: { id: app.id } });
   } catch (e) { next(e); }
@@ -770,7 +755,7 @@ const listQuerySchema = z.object({
   // Keep rejected applicants out of the active roster unless the rejected pile
   // explicitly asks for them. z.coerce.boolean() treats "false" as truthy.
   includeRejected: z.preprocess((value) => value === true || value === 'true', z.boolean()).default(false),
-  sortCol: z.enum(['fullName', 'email', 'phone', 'postcode', 'distance', 'status', 'createdAt']).default('createdAt'),
+  sortCol: z.enum(['fullName', 'email', 'phone', 'postcode', 'distance', 'status', 'createdAt', 'experience']).default('createdAt'),
   sortDir: z.enum(['asc', 'desc']).default('desc')
 });
 
@@ -860,8 +845,10 @@ async function resolveRoleNames(role?: string) {
 
 const PIPELINE_STATUSES = ['RECEIVED', 'REVIEWING', 'SHORTLISTED'] as const;
 
-function buildApplicationWhere(filters: { status?: string; roleNames?: string[]; search?: string; candidateGroup?: string; group?: 'pipeline' | 'staff'; includeRejected?: boolean }) {
+function buildApplicationWhere(filters: { status?: string; roleNames?: string[]; search?: string; candidateGroup?: string; group?: 'pipeline' | 'staff'; includeRejected?: boolean; excludeScreening?: boolean }) {
   const where: any = {};
+  // CVs Claude flagged wait in Inbox > Screening until someone decides.
+  if (filters.excludeScreening) where.AND = [NOT_IN_SCREENING];
   // An explicit status is always narrower than a group, so it wins.
   if (filters.status) where.status = filters.status;
   else if (filters.group === 'staff') where.status = 'HIRED';
@@ -895,6 +882,8 @@ function buildApplicationOrderBy(sortCol: string, sortDir: 'asc' | 'desc') {
     case 'phone': return { applicant: { phone: sortDir } };
     case 'postcode': return { applicant: { postcode: sortDir } };
     case 'status': return { status: sortDir };
+    // Claude's CV score (services/cvAssessment.ts); CVs not read yet sort last either way.
+    case 'experience': return [{ cvAssessment: { score: { sort: sortDir, nulls: 'last' } } }, { createdAt: 'desc' }, { id: 'desc' }];
     // createdAt alone is not unique; the tie-breaker keeps pagination stable
     // so newly submitted applications cannot be skipped between pages.
     default: return [{ createdAt: sortDir }, { id: sortDir }];
@@ -1005,7 +994,20 @@ async function withLastEmailed<T extends { email: string }>(rows: T[]): Promise<
   return rows.map((row) => ({ ...row, lastEmailedAt: last.get(row.email) ?? null }));
 }
 
-function shapeApplicationListItem(app: any) {
+// What the list needs of each application (with the per-role CV score inputs).
+const LIST_INCLUDE = {
+  applicant: {
+    include: {
+      user: { select: { id: true, email: true, emailVerified: true, mustChangePassword: true, lastLoginAt: true } },
+      rightToWorkChecks: { select: { outcome: true, expiresAt: true, checkedAt: true, checkedBy: true } },
+      groups: { select: { group: { select: { id: true, name: true } } } }
+    }
+  },
+  roles: { include: { role: true } },
+  cvAssessment: CV_ASSESSMENT_LIST_SELECT
+} as const;
+
+function shapeApplicationListItem(app: any, roleNames?: string[]) {
   return {
     id: app.id,
     applicantId: app.applicant.id,
@@ -1030,7 +1032,8 @@ function shapeApplicationListItem(app: any) {
     status: app.status,
     groups: shapeGroups(app.applicant.groups),
     account: shapeRosterAccount(app.applicant.user),
-    rightToWork: summariseChecks(app.applicant.rightToWorkChecks ?? [])
+    rightToWork: summariseChecks(app.applicant.rightToWorkChecks ?? []),
+    experience: shapeCvAssessmentSummary(app, roleNames)
   };
 }
 
@@ -1073,6 +1076,7 @@ async function shapeApplicationDetail(app: any) {
     cvFileSize: app.cvFileSize ?? null,
     cvMimeType: app.cvMimeType ?? null,
     cvUploadedAt: app.cvUploadedAt ?? null,
+    cvAssessment: shapeCvAssessmentDetail(app),
     roles: app.roles.map((role: any) => ({
       id: role.role.id,
       name: role.role.name,
@@ -1106,8 +1110,26 @@ async function shapeApplicationDetail(app: any) {
 r.get('/', adminAuth, async (req, res, next) => {
   try {
     const query = listQuerySchema.parse(req.query);
-    const where = buildApplicationWhere({ ...query, roleNames: await resolveRoleNames(query.role) });
+    const roleNames = await resolveRoleNames(query.role);
+    const where = buildApplicationWhere({ ...query, roleNames, excludeScreening: true });
     const orderBy = buildApplicationOrderBy(query.sortCol, query.sortDir) as any;
+    // With a role filter, the Experience score shown is for that role.
+    const shapeItem = (app: any) => shapeApplicationListItem(app, roleNames);
+
+    // Experience for one role: the per-role score lives in the assessment's
+    // JSON, so rank in memory, as the location search does. CVs not read yet last.
+    if (query.sortCol === 'experience' && roleNames && !query.location) {
+      const apps = await prisma.application.findMany({ where, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], include: LIST_INCLUDE });
+      const dir = query.sortDir === 'asc' ? 1 : -1;
+      const ranked = apps
+        .map((app) => ({ app, score: shapeCvAssessmentSummary(app, roleNames)?.score ?? null }))
+        .sort((a, b) => (a.score === null ? 1 : 0) - (b.score === null ? 1 : 0) || dir * ((a.score ?? 0) - (b.score ?? 0)));
+      const total = ranked.length;
+      const start = (query.page - 1) * query.limit;
+      const shaped = ranked.slice(start, start + query.limit).map(({ app }) => shapeItem(app));
+      const payload = { applications: await withPhotos(await withLastEmailed(shaped)), pagination: { page: query.page, limit: query.limit, total, totalPages: Math.ceil(total / query.limit) } };
+      return res.json({ ok: true, ...payload, data: payload });
+    }
 
     if (query.location) {
       const searchPoint = await lookupLocation(query.location);
@@ -1116,16 +1138,7 @@ r.get('/', adminAuth, async (req, res, next) => {
       const apps = await prisma.application.findMany({
         where,
         orderBy: { createdAt: 'desc' },
-        include: {
-          applicant: {
-            include: {
-              user: { select: { id: true, email: true, emailVerified: true, mustChangePassword: true, lastLoginAt: true } },
-              rightToWorkChecks: { select: { outcome: true, expiresAt: true, checkedAt: true, checkedBy: true } },
-              groups: { select: { group: { select: { id: true, name: true } } } }
-            }
-          },
-          roles: { include: { role: true } }
-        }
+        include: LIST_INCLUDE
       });
       const postcodes = [...new Set(apps.map((app) => normalisePostcode(app.applicant.postcode || '')).filter(Boolean))];
       const postcodePoints = await lookupApplicantPostcodes(postcodes);
@@ -1137,7 +1150,7 @@ r.get('/', adminAuth, async (req, res, next) => {
       const total = ranked.length;
       const start = (query.page - 1) * query.limit;
       const shaped = ranked.slice(start, start + query.limit).map(({ app, distanceMiles }) => ({
-        ...shapeApplicationListItem(app),
+        ...shapeItem(app),
         distanceMiles: distanceMiles === null ? null : Math.round(distanceMiles * 10) / 10
       }));
       const payload = { applications: await withPhotos(await withLastEmailed(shaped)), pagination: { page: query.page, limit: query.limit, total, totalPages: Math.ceil(total / query.limit) } };
@@ -1174,13 +1187,14 @@ r.get('/', adminAuth, async (req, res, next) => {
             include: {
               role: true
             }
-          }
+          },
+          cvAssessment: CV_ASSESSMENT_LIST_SELECT
         }
       }),
       prisma.application.count({ where })
     ]);
 
-    const shaped = apps.map(shapeApplicationListItem);
+    const shaped = apps.map(shapeItem);
 
     const payload = {
       applications: await withPhotos(await withLastEmailed(shaped)),
@@ -1197,7 +1211,7 @@ r.get('/', adminAuth, async (req, res, next) => {
 r.get('/stats', adminAuth, async (req, res, next) => {
   try {
     const query = statsQuerySchema.parse(req.query);
-    const where = buildApplicationWhere({ roleNames: await resolveRoleNames(query.role), search: query.search, candidateGroup: query.candidateGroup, includeRejected: true });
+    const where = buildApplicationWhere({ roleNames: await resolveRoleNames(query.role), search: query.search, candidateGroup: query.candidateGroup, includeRejected: true, excludeScreening: true });
 
     const grouped = await prisma.application.groupBy({
       by: ['status'],
@@ -1339,7 +1353,8 @@ r.get('/:id', adminAuth, async (req, res, next) => {
           include: {
             role: true
           }
-        }
+        },
+        cvAssessment: true
       }
     });
     if (!app) {
@@ -1453,6 +1468,12 @@ r.patch('/:id/status', adminAuth, async (req, res, next) => {
     });
 
     const adminUsername = (req.session as any)?.username || "admin";
+    // A status set by hand is the decision on any Screening flag: rejected,
+    // or kept (back into Pipeline) for anything else.
+    await prisma.cvAssessment.updateMany({
+      where: { applicationId: app.id, suggestReject: true, reviewedAt: null },
+      data: { reviewDecision: parsed.data.status === 'REJECTED' ? 'REJECTED' : 'KEPT', reviewedAt: new Date(), reviewedBy: String(adminUsername).slice(0, 100) }
+    });
     authLogger.info({ action: 'application_status_changed', admin: adminUsername, applicationId: req.params.id, status: parsed.data.status }, 'Admin changed application status');
 
     // Hiring sends nothing. The offer has often already gone out by text, so

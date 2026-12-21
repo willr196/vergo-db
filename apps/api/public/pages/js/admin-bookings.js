@@ -71,7 +71,7 @@
   }
 
   function statusBadge(status) {
-    return '<span class="status-badge status-' + esc(status) + '">' + esc(status) + '</span>';
+    return '<span class="badge badge-' + esc(status) + '">' + esc(status.replace('_', ' ')) + '</span>';
   }
 
   function updatePendingBanner(count) {
@@ -110,7 +110,7 @@
     currentPage = page || 1;
 
     const tbody = document.getElementById('bookings-table');
-    tbody.innerHTML = '<tr><td colspan="8" class="loading"><div class="as-skeleton" style="margin:auto;max-width:220px"></div></td></tr>';
+    tbody.innerHTML = '<tr><td colspan="8" class="loading"><div class="as-skeleton"></div></td></tr>';
 
     try {
       const params = queryParams(currentPage);
@@ -195,7 +195,7 @@
         + '</td>'
         + '<td>' + statusBadge(booking.status) + '</td>'
         + '<td class="fs-sm">' + esc(formatDate(booking.createdAt)) + '</td>'
-        + '<td><div class="table-actions">' + actions.join('') + '</div></td>'
+        + '<td><div class="as-row-actions">' + actions.join('') + '</div></td>'
         + '</tr>';
     }).join('');
   }
@@ -318,9 +318,10 @@
         : section.items.map((item) => renderQueueRow(dashboardBookingsById[item.id] || item));
       return '<div class="queue-section">' +
         '<p class="queue-section-label">' + esc(label) + ' (' + section.items.length + ')</p>' +
-        rows.join('') +
+        '<div class="queue-rows">' + rows.join('') + '</div>' +
         '</div>';
     }).join('');
+    body.querySelectorAll('.queue-rows').forEach((list, i) => AdminCore.foldList(list, 5, sections[i].key));
   }
 
   async function loadDashboard() {
@@ -392,7 +393,6 @@
     if (!(await AdminCore.confirm('Confirm this booking request?'))) return;
 
     try {
-      console.log('[BOOKING] Confirm action', id);
       await get('/api/v1/admin/bookings/' + encodeURIComponent(id) + '/confirm', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -427,7 +427,6 @@
     }
 
     try {
-      console.log('[BOOKING] Reject action', { bookingId: rejectBookingId, reason: reason });
       await get('/api/v1/admin/bookings/' + encodeURIComponent(rejectBookingId) + '/reject', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -469,7 +468,6 @@
     }
 
     try {
-      console.log('[BOOKING] Complete action', { bookingId: completeBookingId, payload: payload });
       await get('/api/v1/admin/bookings/' + encodeURIComponent(completeBookingId) + '/complete', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -488,7 +486,6 @@
     if (!(await AdminCore.confirm('Mark this booking as no-show?', { ok: 'Mark no-show', danger: true }))) return;
 
     try {
-      console.log('[BOOKING] No-show action', id);
       await get('/api/v1/admin/bookings/' + encodeURIComponent(id) + '/no-show', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -618,7 +615,6 @@
     const notes = document.getElementById('booking-admin-notes').value;
 
     try {
-      console.log('[BOOKING] Saving notes', viewingBookingId);
       await get('/api/v1/admin/bookings/' + encodeURIComponent(viewingBookingId) + '/notes', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
@@ -973,9 +969,6 @@
   });
 
   (async function init() {
-    const session = await AdminCore.checkAuth();
-    if (!session) return;
-
     AdminCore.initModalBehavior('booking-modal');
     AdminCore.initModalBehavior('reject-modal');
     AdminCore.initModalBehavior('complete-modal');

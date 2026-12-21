@@ -22,6 +22,12 @@ The payment line on the sheet is `SITE_TERMS.paymentTerms` (Admin > Site
 content > Terms), the same value that /hire's rate block and /book show as
 "Payment: ...". The rate block's deposit line comes from `PRICING.depositGBP`.
 
+The **gates** open onto the sentence the first time a visit reaches the homepage
+(about two seconds; any tap, key or scroll hurries them), and swing shut and
+open again between See my plan and the Call Sheet. They never play under
+reduced motion, or for a link into a plan. To see the arrival again, open the
+site in a new tab.
+
 A Call Sheet is a plan, not a booking. Nothing is reserved, charged or promised
 until VERGO confirms it in writing.
 
@@ -33,7 +39,8 @@ until VERGO confirms it in writing.
 | What each blank offers, the roles, the rules | `apps/api/src/config/planner-rules.ts` |
 | Prices | `apps/api/src/config/pricing.ts` and Admin > Site content > Rates (never in the planner) |
 | The logic: sheet, prices, share link, enquiry | `apps/api/public/pages/js/planner-engine.js` (tested by `src/__tests__/planner.test.ts`) |
-| Drawing it, the curtain, sending | `apps/api/public/pages/js/planner.js` |
+| Drawing it, the gates, sending | `apps/api/public/pages/js/planner.js` |
+| The gates: the ironwork, and when they open on arrival | `apps/api/views/partials/gates.eta`, `public/pages/js/palette.js`; timing in `planner.css` ("the gates") |
 | The sentence and its no-JavaScript form | `apps/api/views/partials/planner.eta` |
 | The homepage, and `/plan` | `apps/api/views/pages/index.eta`, `views/pages/plan.eta` |
 | Styles for both | `apps/api/public/pages/css/planner.css` |
@@ -58,39 +65,26 @@ Rules: the green stays; only the accent changes. The accent is never a large
 background and never text on Paper (use `--vg-link-on-paper`). Never pink. The
 accent doesn't change with the season.
 
-## Add a planner rule
+## Team suggestions and the price range
 
-**Will's decision (1 Dec 2026):** team sizes and setup times are worked out for
-each booking, by role, so there are no fixed ratios and `approved` stays
-`false`. Every sheet says "VERGO to confirm" and the team is sized in the reply.
-After sending, the sheet says "We'll reply as soon as we can, usually within two
-hours" (Admin > Site content > Settings, "Reply time"). The rest of this
-section is for if that changes.
+**Will's decision (21 Dec 2026):** the planner suggests a team and a price range
+from the guest count straight away. (From 1 Dec it suggested nothing and said
+"VERGO to confirm".) Setup and breakdown times are still confirmed by VERGO.
 
-Rules live in `PLANNER_RULES` in `src/config/planner-rules.ts`. While
-`approved` is `false` (the launch state), the planner suggests **no** staff
-numbers: team size, setup and breakdown read "VERGO to confirm".
+Rules live in `PLANNER_RULES` in `src/config/planner-rules.ts`. `approved: false`
+switches every suggestion off again.
 
-```ts
-export const PLANNER_RULES: PlannerRules = {
-  approved: true,                    // only once the numbers are checked
-  version: 1,
-  ratios: {
-    '*':       { waiting: { guestsPerStaff: 15 }, bar: { guestsPerStaff: 40 } }, // every event
-    wedding:   { waiting: { guestsPerStaff: 10 } },                               // weddings only
-  },
-  setupMinutesBeforeStart: 30,
-  breakdownMinutesAfterEnd: 30,
-  extras: [{ key: 'glassware', label: 'Glassware', type: 'on_request', rateKey: null }],
-  notIncluded: ['Food and drink', 'Venue', 'Equipment hire'],
-};
-```
-
-- Ratios are used only when the visitor asks for "the right team" or "a mixed
-  team". A team the visitor sets themselves is never added to.
-- A guest band works from its lower bound: 51 to 100 guests counts as 51.
-- `null` means no rule yet, which reads "VERGO to confirm".
-- An extra appears only if it's listed here. `rateKey: null` reads "Priced on request".
+- `ratios`: guests per member of staff, by occasion and role. `'*'` is any occasion
+  without its own entry. `fromGuests` keeps a role off smaller events (an event
+  manager is suggested from 100 guests). `null` or no entry suggests nobody.
+- A guest band gives a range: 251 to 500 guests is the team for 251 up to the team
+  for 500, priced at both ends. An exact number gives one team and one price.
+- `typicalShift`: the hours priced until the visitor sets their own. The sheet says so.
+- `level: 'premium'` on an occasion (weddings) starts it at Premium. The visitor can switch.
+- Naming a need ("bar staff") suggests that role only. A team the visitor sets is never
+  added to, and a suggestion they remove stays off.
+- The example teams on /hire/weddings are worked by the same code
+  (`src/site/exampleTeams.ts`), so changing a ratio or a rate changes them too.
 - Run `npm test` in `apps/api` afterwards: `planner.test.ts` checks the rules' behaviour.
 
 ## Add an option to a blank
@@ -99,13 +93,14 @@ Add an entry to the list in `PLANNER_OPTIONS` (`planner-rules.ts`):
 
 - `events`: `{ key, phrase, label }`. The phrase reads inside the sentence ("a
   garden party"), the label on the sheet and in the enquiry ("Garden party").
-- `guests`: bands. A key starting with a number (`'20_50'`) gives the lower bound.
+- `guests`: bands, each with its `min` and `max`. No `max` is open-ended ("42+").
 - `needs`: `{ key, phrase, label, roles, adds }`. `roles` are the role keys the
   visitor can count straight away. `adds` is the one role that choosing the
   need puts on the sheet as 1 ("you asked"): bar staff, waiting, a kitchen team
   (chefs). Null adds nothing ("the right team", "a mixed team", performers).
 - `PLANNER_ROLES`: a new role. `pricing: 'standard'` prices it at the
-  Standard or Premium rate; `'by_vergo'` reads "Priced by VERGO";
+  Standard or Premium rate, or at the role's own with `rateKey` (event managers,
+  cocktail specialists); `'by_vergo'` reads "Priced by VERGO";
   `'assessment'` reads "We'll look at this with you".
 
 Keys go into share links, so don't rename or remove one that may already be in
@@ -138,10 +133,10 @@ choices:
 | `d` | `YYYY-MM-DD`, or `tbc` |
 | `c` | city key (`london`, `birmingham`, `elsewhere`) |
 | `n` | need key, or `custom` |
-| `r` | roles: `[[key, count, suggested 0/1], ...]` |
+| `r` | roles: `[[key, count, 0 you asked / 1 suggested / 2 the need's own 1], ...]` |
 | `x` | suggestions the visitor removed |
 | `s`, `f` | call and finish, `HH:MM` |
-| `l` | `p` for Premium |
+| `l` | `p` Premium, `s` Standard; absent, the occasion's own |
 | `o` | extras chosen |
 
 Never in the link: free text of any kind, contact details, venue, dress code

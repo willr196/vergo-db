@@ -369,7 +369,8 @@ const homeLine = z.union([
 const promoBody = z
   .object({
     key: z.string().trim().regex(/^[a-z0-9-]{2,50}$/, 'lowercase letters, numbers and dashes'),
-    navLabel: text(40),
+    // Blank: a banner only, with no item in the header.
+    navLabel: z.string().trim().max(40),
     bannerText: text(120),
     href,
     homeHeading: text(200),

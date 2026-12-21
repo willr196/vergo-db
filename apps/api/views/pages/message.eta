@@ -2,7 +2,7 @@
 <% layout('/layouts/base', {
   meta: {
     "title": "Message Us | VERGO Staffing",
-    "description": "Send VERGO a message. No form to fill in.",
+    "description": "Ask VERGO about event staff in London or Birmingham: one message, and an email or phone number for the reply.",
     "ogImage": "/images/og/hire.jpg",
     "robots": "noindex",
     "canonical": "/message"
@@ -23,7 +23,8 @@
 
         <div class="form-field">
           <label for="messageText">Your message</label>
-          <textarea id="messageText" name="message" maxlength="2000" required></textarea>
+          <textarea id="messageText" name="message" maxlength="2000" aria-describedby="messageHint" required></textarea>
+          <p class="form-hint" id="messageHint">A rough idea is plenty: the date, the place and who you need.</p>
         </div>
 
         <div class="form-field">
@@ -33,6 +34,9 @@
 
         <div class="form-actions">
           <button type="submit" class="btn btn-primary btn-block" id="messageSend">Send</button>
+<% if (it.site.replyTime) { %>
+          <p class="form-hint">We'll reply <%= it.site.replyTime %>.</p>
+<% } %>
         </div>
 
         <div class="form-status" id="messageStatus" role="status" aria-live="polite" hidden></div>

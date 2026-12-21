@@ -1,0 +1,73 @@
+<%/*
+  The gates: two wrought-iron leaves that open onto the planner on the first
+  visit to the homepage, and swing shut and open again between See my plan and
+  the Call Sheet. Decoration only: hidden from screen readers, never takes a
+  tap while opening, and not shown at all under reduced motion.
+
+  One leaf is drawn (the right one, meeting edge at x = 0) and the left is its
+  mirror. Sizes are in pixels from the top, the bottom and the meeting edge, so
+  it fits a phone and a wide screen without stretching. Colours are tokens, set
+  in planner.css ("the gates"). When it plays: pages/js/palette.js (arriving)
+  and pages/js/planner.js (See my plan).
+*/%>
+<div class="gates" data-gates aria-hidden="true">
+  <svg class="gates-defs" width="0" height="0" focusable="false">
+    <defs>
+      <pattern id="gate-bars" width="44" height="44" patternUnits="userSpaceOnUse"><rect class="gi-fill" x="20" width="4" height="44"/></pattern>
+      <pattern id="gate-dogbars" width="22" height="44" patternUnits="userSpaceOnUse"><rect class="gi-fill" x="9" width="4" height="44"/></pattern>
+      <pattern id="gate-spears" width="44" height="54" patternUnits="userSpaceOnUse">
+        <rect class="gi-fill" x="20" y="26" width="4" height="28"/>
+        <path class="gi-tip" d="M22 0C25 10 30 15 30 21C30 26 26 28 22 31C18 28 14 26 14 21C14 15 19 10 22 0Z"/>
+        <rect class="gi-fill" x="15" y="33" width="14" height="3" rx="1.5"/>
+      </pattern>
+      <pattern id="gate-scrolls" width="88" height="56" patternUnits="userSpaceOnUse">
+        <path class="gi-line" d="M44 53C44 24 10 8 8 30C7 46 28 47 27 34C26 26 16 27 17 34M44 53C44 24 78 8 80 30C81 46 60 47 61 34C62 26 72 27 71 34"/>
+        <circle class="gi-tip" cx="44" cy="14" r="4"/>
+        <circle class="gi-fill" cx="0" cy="48" r="3"/><circle class="gi-fill" cx="88" cy="48" r="3"/>
+      </pattern>
+      <pattern id="gate-rings" width="32" height="32" patternUnits="userSpaceOnUse"><circle class="gi-line" cx="16" cy="16" r="11"/></pattern>
+      <symbol id="gate-iron" overflow="hidden">
+        <%/* The bars, then the spears and the frieze under them. */%>
+        <rect y="306" width="100%" height="100%" fill="url(#gate-bars)"/>
+        <svg y="130" width="100%" height="180" overflow="visible">
+          <rect width="100%" height="54" fill="url(#gate-spears)"/>
+          <rect class="gi-fill" y="54" width="100%" height="6"/>
+          <svg y="60" width="100%" height="56"><rect width="100%" height="56" fill="url(#gate-scrolls)"/></svg>
+          <rect class="gi-fill" y="116" width="100%" height="4"/>
+          <svg y="120" width="100%" height="56"><rect width="100%" height="56" fill="url(#gate-bars)"/></svg>
+        </svg>
+        <%/* The kick panel at the foot. */%>
+        <svg y="100%" overflow="visible">
+          <rect class="gi-back" y="-168" width="100%" height="168"/>
+          <rect class="gi-fill" y="-168" width="100%" height="5"/>
+          <svg y="-162" width="100%" height="56"><rect width="100%" height="56" fill="url(#gate-scrolls)"/></svg>
+          <rect class="gi-fill" y="-106" width="100%" height="4"/>
+          <svg y="-102" width="100%" height="90"><rect width="100%" height="90" fill="url(#gate-dogbars)"/></svg>
+          <rect class="gi-fill" y="-14" width="100%" height="14"/>
+        </svg>
+        <%/* The meeting stile, behind the ring so it never cuts through the V. */%>
+        <rect class="gi-fill" y="112" width="5" height="100%"/>
+        <circle class="gi-tip" cy="106" r="9"/>
+        <%/* The lock rail, the scrolls either side of it and the V in its ring. */%>
+        <svg y="54%" overflow="visible">
+          <rect class="gi-back" y="-18" width="100%" height="36"/>
+          <rect class="gi-fill" y="-20" width="100%" height="4"/>
+          <svg y="-16" width="100%" height="32"><rect width="100%" height="32" fill="url(#gate-rings)"/></svg>
+          <rect class="gi-fill" y="16" width="100%" height="4"/>
+          <g id="gate-flourish"><path class="gi-line gi-line--bold" d="M4 -176C10 -132 92 -142 88 -100C85 -74 50 -80 56 -102C60 -114 74 -110 70 -100M88 -100C90 -74 78 -60 66 -48M4 -150C24 -134 44 -128 36 -112C30 -102 18 -110 24 -117"/></g>
+          <use href="#gate-flourish" transform="scale(1 -1)"/>
+          <circle class="gi-back" r="70"/>
+          <circle class="gi-ring" r="68"/>
+          <circle class="gi-line" r="58"/>
+          <path class="gi-tip" d="M0 36V12L19 -27H12V-33H42V-27H34L4 36Z"/>
+        </svg>
+        <%/* The hinge stile. */%>
+        <svg x="100%" overflow="visible"><rect class="gi-fill" x="-10" width="10" height="100%"/></svg>
+      </symbol>
+    </defs>
+  </svg>
+  <div class="gates-walk">
+    <div class="gates-leaf gates-leaf--l"><svg class="gates-iron" focusable="false"><use href="#gate-iron" width="100%" height="100%"/></svg></div>
+    <div class="gates-leaf gates-leaf--r"><svg class="gates-iron" focusable="false"><use href="#gate-iron" width="100%" height="100%"/></svg></div>
+  </div>
+</div>

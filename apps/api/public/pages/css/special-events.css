@@ -182,12 +182,13 @@ body.se-theme-nye .se-concept-media {
 
 /* The dropdowns sit over the page, and these themes' --surface is all but
    transparent: they take the header's solid colour instead. */
-@media (min-width: 981px) {
+@media (min-width: 1181px) {
   body.se-theme-christmas .nav-sub,
   body.se-theme-nye .nav-sub { background: var(--header-bg); }
 }
 
 /* New Year's Eve: the one line under the heading, set large. */
+.check-list + .se-nye-line { margin-top: 28px; }
 .se-nye-line {
   max-width: 34ch;
   margin: 0;
@@ -286,9 +287,8 @@ html:has(body.se-page) { scroll-behavior: smooth; }
   padding: 96px 40px 80px;
 }
 @media (min-width: 900px) { .se-hero-inner { padding: 150px 40px 120px; } }
-/* The deep bottom padding is deliberate: it is the band the motif sits in,
-   clear of the buttons above and the noun strip below. */
-@media (max-width: 640px) { .se-hero-inner { padding: 64px 20px 200px; } }
+/* No season has a motif in the hero any more, so a phone keeps no band for one. */
+@media (max-width: 640px) { .se-hero-inner { padding: 64px 20px 56px; } }
 
 /* Three stacked words, set as large as the viewport will take. The headline is
    the whole message now, so it gets the room the copy used to take. */

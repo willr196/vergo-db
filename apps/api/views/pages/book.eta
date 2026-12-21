@@ -1,4 +1,4 @@
-<%/* /book: the booking request. Every "Book staff" button lands here. When, where, who, and how to reach you: no message box and no price (owner's brief, 30 Nov 2026; questions go to /message). Posted by pages/js/book.js to /api/v1/quotes as a BOOKING, so it lands in Inbox > Requests as a staff request. */%>
+<%/* /book: the booking request. Every "Book staff" button lands here. When, where, who, how to reach you, and room for a note (owner, 21 Dec 2026). The total so far shows by the button (owner, 20 Dec 2026), worked in the browser from the rate card by quote-calc.js. Posted by pages/js/book.js to /api/v1/quotes as a BOOKING, so it lands in Inbox > Requests as a staff request. */%>
 <% layout('/layouts/base', {
   meta: {
     "title": "Book Event Staff | VERGO Staffing",
@@ -7,17 +7,21 @@
     "robots": "noindex",
     "canonical": "/book"
   },
-  scripts: ["/pages/js/book.js"],
+  scripts: ["/pages/js/quote-calc.js", "/pages/js/book.js"],
   header: {"focused":"1","back":"/","label":"← Home"}
 }) %>
-<% const roles = ['Waiting staff', 'Bar staff', 'Hosts and front of house', 'Kitchen porters', 'Chefs', 'Cleaners', 'Security']; %>
+<% const roles = ['Waiting staff', 'Bar staff', 'Cocktail specialists', 'Hosts and front of house', 'Kitchen porters', 'Event managers', 'Chefs', 'Set-up and pack-down crew', 'Cleaners', 'Security'];
+   // Quoted for each booking, so never in the total (pricing.ts quoteShift, "senior").
+   const quoted = ['Chefs', 'Set-up and pack-down crew', 'Cleaners', 'Security'];
+   // Their own hourly rate, whatever the event: a name in VERGO_CONFIG.rates.
+   const ownRate = { 'Cocktail specialists': 'premiumRate', 'Event managers': 'eventManagerRate' }; %>
     <section class="page-hero-plain shell-form">
       <h1>Book staff</h1>
       <p class="lede">We confirm the team in writing before anything is booked or charged.</p>
       <%/* Payment terms: the one config value (SITE_TERMS.paymentTerms, edited in Admin > Site content), as on /hire and the Call Sheet. */%>
       <p class="book-terms" data-payment-terms><%= it.t.PAYMENT_LINE %></p>
       <%~ include('/partials/work-photo', { workPhoto: it.workPhoto, name: 'trade-show-host', alt: 'VERGO host talking with a visitor at a trade show stand', position: 'center 30%', eager: true, sizes: '(min-width: 721px) 680px, calc(100vw - 40px)', cls: 'work-photo--banner' }) %>
-      <p class="book-plan-link">Not sure what you need? <a href="/#plan">Plan it instead <span aria-hidden="true">→</span></a></p>
+      <p class="book-plan-link">Not sure who you need? <a href="/#plan">Plan it instead <span aria-hidden="true">→</span></a></p>
     </section>
 
     <section class="section-tight shell-form">
@@ -58,16 +62,22 @@
             <option>Other</option>
           </select>
         </div>
+        <div class="form-field">
+          <label for="bookGuests">Number of guests <span class="label-note">optional</span></label>
+          <input type="number" id="bookGuests" name="guestCount" min="1" max="100000" step="1" inputmode="numeric" placeholder="e.g. 120">
+        </div>
 
         <fieldset class="form-field book-roles" id="bookRoles">
           <legend class="section-label">How many staff</legend>
 <% roles.forEach(function (role, i) { %>
           <div class="book-role">
             <label for="bookRole<%= i %>"><%= role %></label>
-            <input type="number" id="bookRole<%= i %>" data-role="<%= role %>" min="0" max="500" step="1" inputmode="numeric" placeholder="0">
+            <input type="number" id="bookRole<%= i %>" data-role="<%= role %>"<%~ quoted.includes(role) ? ' data-quoted' : '' %><%~ ownRate[role] ? ' data-rate="' + ownRate[role] + '"' : '' %> min="0" max="500" step="1" inputmode="numeric" placeholder="0">
           </div>
 <% }) %>
         </fieldset>
+
+        <%~ include('/partials/lead-review', { review: it.leadReview }) %>
 
         <h2 class="section-label">Your details</h2>
         <div class="form-field">
@@ -85,14 +95,40 @@
           </div>
         </div>
 
+        <div class="form-field">
+          <label for="bookNotes">Notes <span class="label-note">optional</span></label>
+          <textarea id="bookNotes" name="notes" maxlength="1500" placeholder="The running order, dress code, parking, anything else"></textarea>
+        </div>
+
+        <%/* Their booking read back before they send it, and what it comes to, filled in by book.js. */%>
+        <div class="book-recap" id="bookRecap" hidden>
+          <p class="section-label">Your booking</p>
+          <p class="book-recap-line" id="bookRecapLine"></p>
+          <p class="book-recap-total" id="bookRecapTotal" hidden><strong id="bookRecapPrice"></strong> <span id="bookRecapWhy"></span></p>
+        </div>
+
         <div class="form-actions">
           <button type="submit" class="btn btn-primary btn-block" id="bookSend">Send booking request</button>
+          <p class="form-hint">Nothing is booked or charged until we confirm in writing. Cancellation: <%= it.terms.cancellation.charAt(0).toLowerCase() + it.terms.cancellation.slice(1) %></p>
         </div>
 
         <div class="form-status" id="bookStatus" role="status" aria-live="polite" hidden></div>
       </form>
+
+      <%/* What they see once the server has accepted it: what they asked for, and what happens next. */%>
+      <div class="sent-panel" id="bookDone" tabindex="-1" hidden>
+        <p class="section-label">Request sent</p>
+        <h2 class="sent-panel-title" id="bookDoneTitle">Thank you</h2>
+        <p class="sent-panel-recap" id="bookDoneRecap"></p>
+        <ol class="sent-panel-steps">
+          <li>We check who's available for your date.</li>
+          <li id="bookDoneReply">We reply to you.</li>
+          <li>You get the team confirmed in writing. Nothing is booked or charged before that.</li>
+        </ol>
+        <p>Something to add? <a href="<%= it.site.whatsappUrl %>" target="_blank" rel="noopener">WhatsApp us</a> or <a href="<%~ it.t.PHONE_TEL %>">call <%~ it.t.PHONE %></a>.</p>
+      </div>
     </section>
 
-    <section class="section-tight shell-form">
+    <section class="section-tight shell-form" id="bookAsk">
       <p>A question first? <a href="/message">Message us</a> or <a href="<%~ it.t.PHONE_TEL %>">call <%~ it.t.PHONE %></a>.</p>
     </section>

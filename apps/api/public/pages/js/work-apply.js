@@ -292,43 +292,76 @@
   var submitBtn = document.getElementById('applySubmit');
   var rolesError = document.getElementById('roles-error');
 
+  /** What still needs an answer, top to bottom: [field, what to say beside it]. The form is
+   *  novalidate, so every box the page calls needed is checked here, the age and privacy ticks too. */
+  function findProblems() {
+    var problems = [];
+    var text = function (name) { return (form.elements[name].value || '').trim(); };
+    if (!text('firstName')) problems.push([form.elements.firstName, 'Add your first name.']);
+    if (!text('lastName')) problems.push([form.elements.lastName, 'Add your last name.']);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text('email'))) problems.push([form.elements.email, 'Add a working email address.']);
+    if (!/^[0-9+()\-\s]{7,20}$/.test(text('phone'))) problems.push([form.elements.phone, 'Add a phone number.']);
+    if (!text('postcode')) problems.push([form.elements.postcode, 'Add your postcode.']);
+    if (!form.elements.ageConfirm.checked) problems.push([form.elements.ageConfirm, 'You need to be 18 or over. Tick to confirm.']);
+    if (!form.querySelector('input[name="roles"]:checked')) {
+      problems.push([form.querySelector('input[name="roles"]'), 'Tick at least one role.']);
+    } else {
+      var blank = Array.prototype.filter.call(form.querySelectorAll('.experience-select'), function (s) { return !s.disabled && !s.value; })[0];
+      if (blank) problems.push([blank, 'Choose your experience for ' + blank.dataset.role.toLowerCase() + '.']);
+    }
+    if (cvUploadInFlight) problems.push([cvFileInput, 'Your CV is still uploading. Try again in a moment.']);
+    else if (!uploadedCvData) problems.push([cvFileInput, 'Upload your CV.']);
+    if (!form.elements.consent.checked) problems.push([form.elements.consent, 'Read the privacy notice, then tick this.']);
+    return problems;
+  }
+
+  function markProblem(input, message) {
+    input.setAttribute('aria-invalid', 'true');
+    if (input.closest('#roles-container')) {
+      rolesError.textContent = message;
+      rolesError.style.display = 'block';
+      return;
+    }
+    var wrapper = input.closest('.form-field');
+    wrapper.classList.add('field-invalid');
+    var msg = document.createElement('p');
+    msg.className = 'field-error-message';
+    msg.id = input.id + '-error';
+    msg.textContent = message;
+    wrapper.appendChild(msg);
+    if (!input.hasAttribute('data-described')) input.setAttribute('data-described', input.getAttribute('aria-describedby') || '');
+    input.setAttribute('aria-describedby', (input.getAttribute('data-described') + ' ' + msg.id).trim());
+  }
+
+  function clearProblems() {
+    form.querySelectorAll('.field-invalid').forEach(function (el) { el.classList.remove('field-invalid'); });
+    form.querySelectorAll('p.field-error-message').forEach(function (el) { el.remove(); });
+    form.querySelectorAll('[aria-invalid]').forEach(function (el) { el.removeAttribute('aria-invalid'); });
+    form.querySelectorAll('[data-described]').forEach(function (el) {
+      var was = el.getAttribute('data-described');
+      if (was) el.setAttribute('aria-describedby', was); else el.removeAttribute('aria-describedby');
+      el.removeAttribute('data-described');
+    });
+    rolesError.style.display = 'none';
+  }
+
   form.addEventListener('submit', function (e) {
     e.preventDefault();
 
     if (form.website.value) return; // honeypot triggered, silently drop
 
-    if (cvUploadInFlight) {
-      showFormStatus('Please wait for your CV upload to finish.', 'error');
+    clearProblems();
+    var problems = findProblems();
+    if (problems.length) {
+      problems.forEach(function (p) { markProblem(p[0], p[1]); });
+      showFormStatus(problems.length === 1 ? problems[0][1] : 'A few things are missing. They are marked above.', 'error');
+      problems[0][0].focus({ preventScroll: true });
+      problems[0][0].scrollIntoView({ block: 'center' });
       return;
     }
-
-    if (!uploadedCvData) {
-      showFormStatus('Please upload your CV before submitting.', 'error');
-      return;
-    }
-
-    var selectedRoles = document.querySelectorAll('input[name="roles"]:checked');
-    if (selectedRoles.length === 0) {
-      rolesError.textContent = 'Please select at least one role you are applying for.';
-      rolesError.style.display = 'block';
-      return;
-    }
-
+    statusBox.hidden = true;
     var rolesWithExp = getRolesWithExperience();
-    for (var i = 0; i < rolesWithExp.length; i++) {
-      if (!rolesWithExp[i].experienceLevel) {
-        rolesError.textContent = 'Please select an experience level for ' + rolesWithExp[i].role + '.';
-        rolesError.style.display = 'block';
-        return;
-      }
-    }
-    rolesError.style.display = 'none';
-
-    var postcode = (form.postcode.value || '').trim();
-    if (!postcode) {
-      showFormStatus('Please enter your postcode.', 'error');
-      return;
-    }
+    var postcode = form.postcode.value.trim();
 
     var availability = (form.availability.value || '').trim();
 
@@ -366,7 +399,10 @@
       clearUploadedCvData();
       cvFileInput.value = '';
       form.hidden = true;
-      document.getElementById('formSuccess').hidden = false;
+      var done = document.getElementById('formSuccess');
+      done.hidden = false;
+      done.focus({ preventScroll: true });
+      done.scrollIntoView({ block: 'center' });
     }).catch(function (error) {
       showFormStatus(error.message || 'There was a problem submitting your application. Please try again or call us.', 'error');
     }).finally(function () {

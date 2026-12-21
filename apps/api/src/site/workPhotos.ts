@@ -24,6 +24,9 @@ export const WORK_PHOTOS: Record<string, WorkPhoto> = {
   'corporate-reception': { width: 1130, height: 740, smallWidth: 800 },
   'halloween-makeup-artist': { width: 1220, height: 1152, smallWidth: 800 },
   'trade-show-host': { width: 1000, height: 1072, smallWidth: 746 },
+  'bartender-shaker': { width: 929, height: 1040, smallWidth: 715 },
+  'garden-bar': { width: 1290, height: 726, smallWidth: 800 },
+  'cocktail-prep': { width: 1290, height: 968, smallWidth: 800 },
 };
 
 export interface WorkPhotoSources {

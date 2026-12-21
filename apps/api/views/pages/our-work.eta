@@ -65,6 +65,16 @@
           </a>
         </li>
 <% }) %>
+        <%/* Not a kind of work we show here (no wedding photo or case study yet): the way to its example teams. */%>
+        <li class="ow-card ow-card--text">
+          <a class="ow-card-link" href="/hire/weddings">
+            <span class="ow-card-body">
+              <span class="ow-card-name">Weddings</span>
+              <span class="ow-card-line">Example teams and prices for 100, 250 and 450 guests.</span>
+              <span class="ow-card-more" aria-hidden="true">Plan a wedding →</span>
+            </span>
+          </a>
+        </li>
       </ul>
     </section>
 
@@ -93,7 +103,8 @@
         <h2 id="ow-how" class="svc-h2">How we work, whatever the job</h2>
 <%~ include('/partials/how-we-work', { terms: it.terms, employment: 'line' }) %>
         <p class="svc-more"><a href="/hire#rate">Rates and terms</a></p>
+        <%~ include('/partials/lead-review', { review: it.leadReview }) %>
       </section>
     </div>
 
-    <%~ it.blocks["cta"]({ "heading": "Got a date?", "button": "Plan your event", "href": "/#plan" }) %>
+    <%~ it.blocks["cta"]({ "heading": "Got a date?", "button": "Plan your event", "href": "/#plan", "line": it.terms.confirmationPromise }) %>

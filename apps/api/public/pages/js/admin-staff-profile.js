@@ -139,10 +139,10 @@
     btn.disabled = true;
     try {
       await AdminCore.fetchJSON(API + '/document-requests/' + encodeURIComponent(id) + '/' + outcome, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
-      AdminCore.notify(outcome === 'receive' ? 'Marked received' : 'Request cancelled', 'success');
+      AdminCore.toast(outcome === 'receive' ? 'Marked received' : 'Request cancelled', 'success');
       await load();
     } catch (err) {
-      AdminCore.notify(err.message, 'error');
+      AdminCore.toast(err.message, 'error');
       btn.disabled = false;
     }
   }
@@ -157,10 +157,10 @@
     btn.disabled = true;
     try {
       await AdminCore.fetchJSON(API + '/workers/' + encodeURIComponent(staffId) + '/request-documents/remind', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
-      AdminCore.notify('Reminder sent to ' + data.email, 'success');
+      AdminCore.toast('Reminder sent to ' + data.email, 'success');
       await load();
     } catch (err) {
-      AdminCore.notify('Could not send the reminder: ' + err.message, 'error');
+      AdminCore.toast('Could not send the reminder: ' + err.message, 'error');
     } finally {
       btn.disabled = false;
     }
@@ -191,10 +191,10 @@
     var body = { rightToWork: el('ask-rtw').checked, contract: el('ask-contract').checked };
     if (el('ask-other-on').checked) {
       var other = el('ask-other').value.trim();
-      if (!other) { AdminCore.notify('Say what else you need, or untick "Something else".', 'error'); el('ask-other').focus(); return; }
+      if (!other) { AdminCore.toast('Say what else you need, or untick "Something else".', 'error'); el('ask-other').focus(); return; }
       body.other = other;
     }
-    if (!body.rightToWork && !body.contract && !body.other) { AdminCore.notify('Tick at least one thing to ask for.', 'error'); return; }
+    if (!body.rightToWork && !body.contract && !body.other) { AdminCore.toast('Tick at least one thing to ask for.', 'error'); return; }
     var btn = el('ask-send');
     btn.disabled = true;
     try {
@@ -202,9 +202,9 @@
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
       });
       closeAskModal();
-      AdminCore.notify('Sent to ' + out.email + ': ' + out.items.length + ' thing' + (out.items.length === 1 ? '' : 's') + ' to send.' + (out.contractNote ? ' ' + out.contractNote : ''), 'success');
+      AdminCore.toast('Sent to ' + out.email + ': ' + out.items.length + ' thing' + (out.items.length === 1 ? '' : 's') + ' to send.' + (out.contractNote ? ' ' + out.contractNote : ''), 'success');
     } catch (err) {
-      AdminCore.notify('Not sent: ' + err.message, 'error');
+      AdminCore.toast('Not sent: ' + err.message, 'error');
     } finally {
       btn.disabled = false;
       // The contract pack is issued even when the email fails, so refresh either way.
@@ -256,7 +256,7 @@
       el('details-modal').classList.remove('d-none');
       f.firstName.focus();
     } catch (err) {
-      AdminCore.notify('Could not load their details: ' + err.message, 'error');
+      AdminCore.toast('Could not load their details: ' + err.message, 'error');
     } finally {
       btn.disabled = false;
     }
@@ -266,9 +266,9 @@
 
   async function saveDetails() {
     var now = detailValues();
-    if (!now.firstName || !now.lastName) { AdminCore.notify('First and last name are both needed.', 'error'); return; }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(now.email)) { AdminCore.notify('That email address does not look right.', 'error'); el('d-email').focus(); return; }
-    if (now.defaultPayRate != null && (isNaN(now.defaultPayRate) || now.defaultPayRate < 0)) { AdminCore.notify('Enter the pay rate as a number, like 13.50.', 'error'); return; }
+    if (!now.firstName || !now.lastName) { AdminCore.toast('First and last name are both needed.', 'error'); return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(now.email)) { AdminCore.toast('That email address does not look right.', 'error'); el('d-email').focus(); return; }
+    if (now.defaultPayRate != null && (isNaN(now.defaultPayRate) || now.defaultPayRate < 0)) { AdminCore.toast('Enter the pay rate as a number, like 13.50.', 'error'); return; }
     var body = {};
     Object.keys(now).forEach(function (k) {
       if (JSON.stringify(now[k]) !== JSON.stringify(detailsBefore[k])) body[k] = now[k];
@@ -281,10 +281,10 @@
         method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
       });
       closeDetails();
-      AdminCore.notify('Details saved', 'success');
+      AdminCore.toast('Details saved', 'success');
       await load();
     } catch (err) {
-      AdminCore.notify(err.message.replace(/^\w+: /, ''), 'error');
+      AdminCore.toast(err.message.replace(/^\w+: /, ''), 'error');
     } finally {
       btn.disabled = false;
     }
@@ -441,7 +441,7 @@
     var job = currentJob();
     if (!job || !el('add-role').value) return;
     var rateValue = el('add-rate').value;
-    if (rateValue === '' || isNaN(Number(rateValue))) { AdminCore.notify('Enter a pay rate.', 'error'); return; }
+    if (rateValue === '' || isNaN(Number(rateValue))) { AdminCore.toast('Enter a pay rate.', 'error'); return; }
     var body = {
       bookingId: job.id,
       requirementId: el('add-role').value,
@@ -461,7 +461,7 @@
       var payload = await res.json().catch(function () { return {}; });
       if (res.ok) {
         var r0 = payload.data.results[0];
-        AdminCore.notify('Shift added' + (r0.notified ? '. ' + data.firstName + ' has been told.' : ''), 'success');
+        AdminCore.toast('Shift added' + (r0.notified ? '. ' + data.firstName + ' has been told.' : ''), 'success');
         clearWarnings();
         el('add-hours').value = '';
         await load();
@@ -478,10 +478,10 @@
         el('add-warnings').classList.remove('d-none');
         if (!blocking) { el('add-override-wrap').classList.remove('d-none'); el('add-override').focus(); }
       } else {
-        AdminCore.notify('Could not add the shift: ' + (payload.error || res.statusText), 'error');
+        AdminCore.toast('Could not add the shift: ' + (payload.error || res.statusText), 'error');
       }
     } catch (err) {
-      AdminCore.notify('Could not add the shift: ' + err.message, 'error');
+      AdminCore.toast('Could not add the shift: ' + err.message, 'error');
     } finally {
       btn.disabled = false;
     }
@@ -524,10 +524,10 @@
         method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
       });
       closeEdit();
-      AdminCore.notify(message, 'success');
+      AdminCore.toast(message, 'success');
       await load();
     } catch (e) {
-      AdminCore.notify(e.message, 'error');
+      AdminCore.toast(e.message, 'error');
     }
   }
 
@@ -580,7 +580,7 @@
         if (win) win.location.href = out.signedUrl || out.url; else window.location.href = out.signedUrl || out.url;
       } catch (err) {
         if (win) win.close();
-        AdminCore.notify('Could not open the document: ' + err.message, 'error');
+        AdminCore.toast('Could not open the document: ' + err.message, 'error');
       }
       return;
     }
@@ -610,5 +610,5 @@
   el('add-role').addEventListener('change', function () { onRoleChange(); clearWarnings(); });
   el('add-form').addEventListener('submit', addShift);
 
-  AdminCore.checkAuth().then(function (s) { if (s) load(); });
+  load();
 }());

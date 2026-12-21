@@ -107,11 +107,11 @@
       '+' + (rates.afterMidnightUpliftPct || 0) + '% after midnight',
       'No booking or uniform fees', booking.seniorRolesQuoted,
       // The deposit is set in config/pricing.ts, not here.
-      cfgRates.depositGBP ? 'Deposit: £' + cfgRates.depositGBP + ', refundable, confirms your booking.' : '',
+      cfgRates.depositGBP ? 'Deposit: £' + cfgRates.depositGBP + ', refundable, confirms your booking and comes off the bill.' : '',
       'Payment: ' + String(booking.paymentTerms || '').charAt(0).toLowerCase() + String(booking.paymentTerms || '').slice(1),
       'Cancellation: ' + booking.cancellation,
     ];
-    var html = '<h3>Rates</h3>';
+    var html = '<h2>Rates</h2>';
     if (rates.premiumEnabled) {
       html += '<p><strong>From ' + money(rates.standardRate) + '/hr</strong> per person</p>' +
         '<p><strong>Standard, ' + money(rates.standardRate) + '.</strong> Waiting, bar, kitchen porters, runners, hosts.</p>' +
@@ -122,9 +122,9 @@
     html += '<ul>' + terms.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>';
     document.getElementById('sc-preview-rates').innerHTML = html;
 
-    document.getElementById('sc-preview-guarantees').innerHTML = '<h3>Our guarantees</h3>' +
-      '<h4>Names the same day.</h4><p>' + esc(promises.confirmationPromise) + '</p>' +
-      '<h4>Replacement within the hour.</h4><p>' + esc((promises.noShowPromise || '') + (promises.noShowExtra || '')) + '</p>' +
+    document.getElementById('sc-preview-guarantees').innerHTML = '<h2>Our guarantees</h2>' +
+      '<h3>Names the same day.</h3><p>' + esc(promises.confirmationPromise) + '</p>' +
+      '<h3>Replacement within the hour.</h3><p>' + esc((promises.noShowPromise || '') + (promises.noShowExtra || '')) + '</p>' +
       (promises.guaranteeFootnote ? '<p><em>' + esc(promises.guaranteeFootnote) + '</em></p>' : '');
   }
 
@@ -251,7 +251,7 @@
       },
       summary: function (p) {
         var nav = p.navStartsOn ? ' · header item ' + p.navStartsOn + ' to ' + (p.navEndsOn || p.endsOn) : '';
-        return '<p><strong>' + esc(p.navLabel) + '</strong> ' +
+        return '<p><strong>' + esc(p.navLabel || p.key) + '</strong> ' +
           (p.headerLive ? '<span class="badge badge-success">In the header now</span> ' : '') +
           (p.bannerLive ? '<span class="badge badge-success">Banner live now</span>' : '<span class="badge badge-muted">Not live</span>') +
           (p.pageInSeason ? '' : ' <span class="badge badge-muted">Event page: booking next year</span>') +
@@ -259,7 +259,7 @@
       },
       fields: [
         { name: 'key', label: 'Key (lowercase, e.g. christmas)', max: 50, required: true },
-        { name: 'navLabel', label: 'Header label', max: 40, required: true },
+        { name: 'navLabel', label: 'Header label (blank: banner only)', max: 40 },
         { name: 'bannerText', label: 'Banner text', max: 120, required: true, limit: 'bannerWords' },
         { name: 'href', label: 'Links to (e.g. /special-events/christmas)', max: 200, required: true },
         { name: 'startsOn', label: 'Banner and homepage from', type: 'date', required: true },

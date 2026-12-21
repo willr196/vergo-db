@@ -5,7 +5,7 @@
  *
  * Per person: billed for at least the minimum, otherwise rounded up to the
  * next overrun block. Hours worked after midnight carry the uplift, or on New
- * Year's Eve the hours from 7pm carry the surcharge instead; the minimum's
+ * Year's Eve the hours from newYearsEveFromHour carry the surcharge instead; the minimum's
  * padding carries neither. Senior roles are left out of the figure.
  *
  * No rate lives here. The rate card is passed in from window.VERGO_CONFIG.rates,
@@ -35,7 +35,8 @@
   }
 
   /**
-   * input: { start, end, finishesNextDay, date, level, staff: [{ role, count, senior }] }
+   * input: { start, end, finishesNextDay, date, level, staff: [{ role, count, senior, rate }] }
+   * (a role's own `rate` is used in place of the level's)
    * rates: { standardRate, premiumEnabled, premiumRate, minimumHours,
    *          overrunBlockMinutes, afterMidnightMultiplier,
    *          newYearsEveMultiplier, newYearsEveFromHour }
@@ -62,13 +63,16 @@
     var rate = premium ? rates.premiumRate : rates.standardRate;
     var pricedPeople = 0;
     var seniorPeople = 0;
+    var teamHour = 0; // the whole team for an hour, each at their role's own rate or the level's
     (input.staff || []).forEach(function (s) {
       var n = Math.max(0, s.count || 0);
-      if (s.senior) seniorPeople += n; else pricedPeople += n;
+      if (s.senior) { seniorPeople += n; return; }
+      pricedPeople += n;
+      teamHour += n * (s.rate || rate);
     });
 
-    var base = round2(pricedPeople * (billedMinutes / 60) * rate);
-    var uplift = round2(pricedPeople * rate * (
+    var base = round2((billedMinutes / 60) * teamHour);
+    var uplift = round2(teamHour * (
       (afterMidnightMinutes / 60) * (rates.afterMidnightMultiplier - 1) +
       (newYearsEveMinutes / 60) * (rates.newYearsEveMultiplier - 1)));
     return {

@@ -28,7 +28,7 @@ test('the defaults are today\'s values', () => {
   assert.equal(s.rates.afterMidnightUpliftPct, 25);
   assert.deepEqual(
     defaultRates().map((r: { key: string; amountPence: number }) => [r.key, r.amountPence]),
-    [['standard', 1900], ['premium', 2400], ['themed_hospitality', 2500], ['character_performer', 2600], ['santa_claus', 3500], ['makeup_artist', 3500], ['face_painting', 5500], ['event_chef', 2400]],
+    [['standard', 2100], ['premium', 2600], ['themed_hospitality', 2500], ['character_performer', 2600], ['santa_claus', 3500], ['makeup_artist', 3500], ['face_painting', 5500], ['event_chef', 2400], ['event_manager', 2700]],
   );
   assert.equal(s.contact.phoneDisplay, SITE.phoneDisplay);
   for (const key of Object.keys(SETTING_SCHEMAS)) {
@@ -65,14 +65,14 @@ test('a bad row keeps its default; a good one is applied everywhere', () => {
   assert.equal(settings.rates.afterMidnightUpliftPct, 50);
   assert.equal(settings.promises.confirmationPromise, SITE_TERMS.confirmationPromise);
   applySettings(settings);
-  assert.equal(PRICING.standardRate, 19);
+  assert.equal(PRICING.standardRate, 21);
   assert.equal(PRICING.afterMidnightMultiplier, 1.5);
 
   // The rate card: a good core row applies; a bad one keeps the default.
   const card = defaultRates().map((r: any) => (r.key === 'standard' ? { ...r, amountPence: 2000 } : r.key === 'premium' ? { ...r, amountPence: 5 } : r));
   applyRates(card);
   assert.equal(PRICING.standardRate, 20);
-  assert.equal(PRICING.premiumRate, 24);
+  assert.equal(PRICING.premiumRate, 26);
 });
 
 test('only active, public rates reach the tokens and the public API', () => {
@@ -88,12 +88,12 @@ test('only active, public rates reach the tokens and the public API', () => {
     { ...base, key: 'grotto', label: 'Grotto build', amountPence: null, unit: 'quote', visibility: 'public' },
   ]);
   const keys = publicRateList().map((r: { key: string }) => r.key);
-  assert.deepEqual(keys, ['standard', 'premium', 'themed_hospitality', 'character_performer', 'santa_claus', 'makeup_artist', 'face_painting', 'event_chef', 'santa', 'reindeer']);
+  assert.deepEqual(keys, ['standard', 'premium', 'themed_hospitality', 'character_performer', 'santa_claus', 'makeup_artist', 'face_painting', 'event_chef', 'event_manager', 'santa', 'reindeer']);
   const t = siteTokens();
   assert.equal(t.RATE_SANTA, '£45');
   assert.equal(t.RATE_SANTA_NUMBER, '45.00');
   assert.equal(t.RATE_REINDEER, '£600 a day');
-  assert.equal(t.RATE_STANDARD, '£19');
+  assert.equal(t.RATE_STANDARD, '£21');
   assert.equal(t.RATE_SECRET, undefined);
   assert.equal(t.RATE_OLD, undefined);
   assert.equal(t.RATE_GROTTO, undefined);
@@ -104,7 +104,7 @@ test('with the database down, a refresh keeps the site on its last good copy', a
   await refreshContent();
   assert.ok(Date.now() - started < 2000, 'a failed refresh must not hang');
   assert.equal(siteContent().source, 'defaults');
-  assert.equal(PRICING.standardRate, 19);
+  assert.equal(PRICING.standardRate, 21);
 });
 
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -193,15 +193,18 @@ test('the season decides the banner, the header item and the homepage section', 
   // Boxing Day: nothing Christmas in the banner, the header or the homepage section.
   assert.deepEqual(at('2026-12-26T12:00:00Z'), { banner: 'new-years-eve', header: 'new-years-eve' });
   assert.deepEqual(at('2026-12-31T23:59:59Z'), { banner: 'new-years-eve', header: 'new-years-eve' });
-  assert.deepEqual(at('2027-01-01T00:00:00Z'), { banner: '', header: '' });
+  // From 1 January: weddings and summer, a banner only (Weddings is in the header all year).
+  assert.deepEqual(at('2027-01-01T00:00:00Z'), { banner: 'weddings-summer-2027', header: '' });
+  assert.deepEqual(at('2027-08-31T22:59:59Z'), { banner: 'weddings-summer-2027', header: '' });
+  assert.deepEqual(at('2027-08-31T23:00:00Z'), { banner: '', header: '' });
 
   // Outside a season the blocks render nothing, rather than an empty shell.
   const realNow = Date.now;
-  Date.now = () => Date.parse('2027-01-02T12:00:00Z');
+  Date.now = () => Date.parse('2027-10-02T12:00:00Z');
   const RealDate = Date;
   // seasonState() defaults to new Date(); pin it for the block renders.
   (global as any).Date = class extends RealDate {
-    constructor(...args: any[]) { super(...(args.length ? args : [RealDate.parse('2027-01-02T12:00:00Z')]) as []); }
+    constructor(...args: any[]) { super(...(args.length ? args : [RealDate.parse('2027-10-02T12:00:00Z')]) as []); }
   };
   try {
     assert.equal(renderBlock('season-feature', {}, { path: '/' }), '');

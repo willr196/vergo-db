@@ -29,6 +29,23 @@
     return TYPE_LABEL[r.type] || r.type || 'Request';
   }
 
+  // ── Waiting for a reply ─────────────────────────────────
+  // Still New a day after it came in, not on the board, under 30 days old.
+  // The same rule as src/services/inboxWaiting.ts; change both together.
+  var REPLY_WITHIN_MS = 24 * 3600 * 1000;
+  var WAITING_LOOKBACK_MS = 30 * 86400 * 1000;
+  function isWaiting(r) {
+    if (r.status !== 'NEW' || onBoard(r)) return false;
+    var age = Date.now() - new Date(r.createdAt).getTime();
+    return age > REPLY_WITHIN_MS && age <= WAITING_LOOKBACK_MS;
+  }
+  function waitingBadge(r) {
+    if (!isWaiting(r)) return '';
+    var hours = Math.floor((Date.now() - new Date(r.createdAt).getTime()) / 3600000);
+    var label = hours < 48 ? hours + ' hours' : Math.floor(hours / 24) + ' days';
+    return ' <span class="badge badge-danger" title="New for over a day with no reply">No reply · ' + esc(label) + '</span>';
+  }
+
   function statusBadge(status) {
     return '<span class="badge badge-' + esc(status) + '">' + esc(STATUS_LABEL[status] || status) + '</span>';
   }
@@ -61,7 +78,9 @@
     ['location', 'Location'], ['venue', 'Venue'], ['city', 'City'], ['date', 'Date as sent'],
     ['times', 'Times'], ['hours', 'Approx hours'], ['days', 'Days'],
     ['concept', 'Theme'], ['serviceStyle', 'Service style'], ['decorTheme', 'Decor theme'], ['themeIdea', 'Theme idea'],
-    ['dressCode', 'Dress code'], ['serviceLevel', 'Service level'], ['lane', 'Lane'], ['askedAbout', 'Asked about']
+    ['dressCode', 'Dress code'], ['serviceLevel', 'Service level'], ['lane', 'Lane'], ['askedAbout', 'Asked about'],
+    // Where it came from (src/services/enquirySource.ts), from Dec 2026.
+    ['cameFrom', 'Came from'], ['viaPage', 'Via page'], ['campaign', 'Campaign'], ['fromPage', 'Sent from page']
   ];
   var LEGACY_LINES = {
     'City': 'city', 'Venue': 'venue', 'Location': 'location', 'Date': 'date', 'Last day': 'lastDay',
@@ -169,6 +188,17 @@
     ['NEW', 'CONTACTED', 'QUOTED', 'BOOKED', 'LOST'].forEach(function (s) {
       document.getElementById('stat-' + s.toLowerCase()).textContent = count(s);
     });
+    var waiting = typed.filter(isWaiting).length;
+    var sub = document.getElementById('stat-new-sub');
+    if (sub) {
+      sub.textContent = waiting ? waiting + ' waiting over a day' : 'Not yet answered';
+      sub.classList.toggle('text-error', waiting > 0);
+    }
+    var waitCard = document.getElementById('stat-waiting-card');
+    if (waitCard) {
+      waitCard.classList.toggle('d-none', !waiting);
+      document.getElementById('stat-waiting').textContent = waiting;
+    }
   }
 
   function visible() {
@@ -176,7 +206,8 @@
     return requests.filter(function (r) {
       if (filters.type && r.type !== filters.type) return false;
       if (!boardMatch(r)) return false;
-      if (filters.status && r.status !== filters.status) return false;
+      if (filters.status === 'WAITING') { if (!isWaiting(r)) return false; }
+      else if (filters.status && r.status !== filters.status) return false;
       if (!q) return true;
       var d = readRequest(r).d;
       return [r.name, r.email, r.phone, r.company, r.eventType, r.message].concat(Object.keys(d).map(function (k) { return d[k]; }))
@@ -214,7 +245,7 @@
           + '<span class="text-muted fs-sm">' + esc(summary(r)) + '</span>'
         + '</div></td>'
         + '<td class="fs-sm">' + (r.eventDate ? esc(eventDates(r)) : '<span class="text-muted">-</span>') + '</td>'
-        + '<td>' + statusBadge(r.status) + boardBadge(r) + '</td>'
+        + '<td>' + statusBadge(r.status) + waitingBadge(r) + boardBadge(r) + '</td>'
         + '<td class="text-muted fs-sm">' + esc(fmtDate(r.createdAt)) + '</td>'
         + '<td><div class="as-row-actions">'
           + '<button type="button" class="btn btn-ghost btn-sm" data-action="open-detail" data-id="' + id + '">View</button>'
@@ -368,6 +399,7 @@
   function onBoard(r) { return boardRefs(r).length > 0; }
 
   function boardMatch(r) {
+    if (filters.status === 'WAITING') return true;
     if (filters.board === 'todo') return !onBoard(r);
     if (filters.board === 'board') return onBoard(r);
     return true;
@@ -833,11 +865,15 @@
     });
   });
 
+  // The sidebar's "No reply" link opens the page filtered to those.
+  if (new URLSearchParams(window.location.search).get('waiting') === '1') {
+    filters.status = 'WAITING';
+    document.getElementById('filter-status').value = 'WAITING';
+  }
+
   AdminCore.initModalBehavior('detail-modal');
 
   (async function () {
-    var session = await AdminCore.checkAuth();
-    if (!session) return;
     await load();
     AdminCore.stampUpdated();
   }());

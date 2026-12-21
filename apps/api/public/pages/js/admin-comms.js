@@ -75,6 +75,22 @@
     }
   }
 
+  // ── Monday email ────────────────────────────────────────
+  async function sendDigest() {
+    var btn = document.querySelector('[data-action="send-digest"]');
+    var resultEl = document.getElementById('digest-result');
+    if (btn) { btn.disabled = true; btn.textContent = 'Sending…'; }
+    try {
+      var data = await get('/api/v1/admin/weekly-digest/send', { method: 'POST' });
+      resultEl.innerHTML = '<p class="text-success fs-sm">Sent: ' + esc(data.subject) + '</p>';
+      toast('Monday email sent', 'success');
+    } catch (err) {
+      resultEl.innerHTML = '<p class="text-error fs-sm">' + esc(err.message) + '</p>';
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = 'Send me one now'; }
+    }
+  }
+
   // ── Delegated events ────────────────────────────────────
   document.addEventListener('click', function (e) {
     var el = e.target.closest('[data-action]');
@@ -83,12 +99,7 @@
 
     if (action === 'send-push')      return sendPush();
     if (action === 'send-email')     return sendEmail();
+    if (action === 'send-digest')    return sendDigest();
   });
 
-  // ── Init ────────────────────────────────────────────────
-  async function init() {
-    await AdminCore.checkAuth();
-  }
-
-  window.addEventListener('load', init);
 }());

@@ -185,31 +185,24 @@ let jobs = [];
         // Determine which action buttons to show
         let actionButtons = '';
 
+        // One gold button at most, on the row's next step: approve it, publish it,
+        // or find the people it is still short of.
+        const short = staffing.dayCount > 0 && !staffing.fullyStaffed;
+        const live = job.status === 'OPEN' || job.status === 'FILLED';
+        const btn = (action, label, kind) => `<button type="button" class="btn btn-sm btn-${kind || 'ghost'}" data-action="${action}" data-job-id="${job.id}">${label}</button>`;
+
         if (job.status === 'PENDING') {
-          actionButtons = `
-            <button type="button" class="btn btn-small btn-approve" data-action="approve-job" data-job-id="${job.id}">✓ Approve</button>
-            <button type="button" class="btn btn-small btn-reject" data-action="reject-job" data-job-id="${job.id}">✗ Reject</button>
-            <button type="button" class="btn btn-small btn-edit" data-action="edit-job" data-job-id="${job.id}">Edit</button>
-          `;
+          actionButtons = btn('approve-job', 'Approve', 'primary') + btn('edit-job', 'Edit') + btn('reject-job', 'Reject', 'danger-quiet');
         } else if (job.schedSynced || job.opsSynced) {
           // A VERGO Scheduling job, or one posted from an Ops booking: the board
           // or Ops owns its days and crew, so it is published or closed here,
           // never deleted.
-          const live = job.status === 'OPEN' || job.status === 'FILLED';
-          actionButtons = `
-            <button type="button" class="btn btn-small btn-primary" data-action="open-staffing" data-job-id="${job.id}">Staffing</button>
-            <button type="button" class="btn btn-small btn-ghost" data-action="open-audience" data-job-id="${job.id}">Who sees it</button>
-            <button type="button" class="btn btn-small ${live ? 'btn-ghost' : 'btn-approve'}" data-action="${live ? 'unpublish-job' : 'publish-job'}" data-job-id="${job.id}">${live ? 'Unpublish' : 'Publish'}</button>
-            <button type="button" class="btn btn-small btn-edit" data-action="edit-job" data-job-id="${job.id}">Edit</button>
-          `;
+          actionButtons = btn('open-staffing', 'Staffing', live && short ? 'primary' : '') + btn('open-audience', 'Who sees it')
+            + (live ? btn('unpublish-job', 'Unpublish') : btn('publish-job', 'Publish', 'primary')) + btn('edit-job', 'Edit');
         } else {
-          actionButtons = `
-            ${job.status === 'DRAFT' ? `<button type="button" class="btn btn-small btn-approve" data-action="publish-job" data-job-id="${job.id}">Publish</button>` : ''}
-            <button type="button" class="btn btn-small btn-primary" data-action="open-staffing" data-job-id="${job.id}">Staffing</button>
-            <button type="button" class="btn btn-small btn-ghost" data-action="open-audience" data-job-id="${job.id}">Who sees it</button>
-            <button type="button" class="btn btn-small btn-edit" data-action="edit-job" data-job-id="${job.id}">Edit</button>
-            <button type="button" class="btn btn-small btn-delete" data-action="delete-job" data-job-id="${job.id}">Delete</button>
-          `;
+          const draft = job.status === 'DRAFT';
+          actionButtons = (draft ? btn('publish-job', 'Publish', 'primary') : '') + btn('open-staffing', 'Staffing', short && !draft ? 'primary' : '')
+            + btn('open-audience', 'Who sees it') + btn('edit-job', 'Edit') + btn('delete-job', 'Delete', 'danger-quiet');
         }
 
         const sched = job.scheduling;
@@ -220,6 +213,8 @@ let jobs = [];
           ? `<a class="sched-tag" href="/ops#/booking/${encodeURIComponent(ops.bookingId || '')}" title="Open the Ops booking">Ops ${escapeHtml(ops.reference || 'booking')}${ops.days > 1 ? ` · ${ops.days} days` : ''}</a>`
           : '';
         const statusLabel = { DRAFT: 'Draft · not in app', OPEN: 'Published', FILLED: 'Filled', CLOSED: 'Closed', PENDING: 'Pending' }[job.status] || job.status;
+
+        const statusBadge = { OPEN: 'success', FILLED: 'HIRED', CLOSED: 'muted', PENDING: 'warning' }[job.status] || 'DRAFT';
 
         return `
           <tr>
@@ -234,11 +229,11 @@ let jobs = [];
               ${posterEmail}
             </td>
             <td>${date}</td>
-            <td class="hide-mobile">${pay}</td>
-            <td class="hide-mobile">${job._count?.applications || 0}</td>
+            <td>${pay}</td>
+            <td>${job._count?.applications || 0}</td>
             <td>${staffedCell}</td>
-            <td><span class="status status-${job.status.toLowerCase()}">${escapeHtml(statusLabel)}</span></td>
-            <td class="actions">${actionButtons}</td>
+            <td><span class="badge badge-${statusBadge}">${escapeHtml(statusLabel)}</span></td>
+            <td><div class="as-row-actions">${actionButtons}</div></td>
           </tr>
         `;
       }).join('');
@@ -570,10 +565,7 @@ let jobs = [];
 
     // Init
     (async () => {
-      const session = await AdminCore.checkAuth();
-      if (!session) return;
-      await loadRoles();
-      await loadJobs();
+      await Promise.all([loadRoles(), loadJobs()]);
       AdminCore.stampUpdated();
       // Linked from a Scheduling job: open its staffing straight away.
       const linked = new URLSearchParams(window.location.search).get('job');

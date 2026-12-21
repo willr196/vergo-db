@@ -16,10 +16,10 @@ import { SITE } from '../../../site/content';
 const SITE_URL = 'https://vergoltd.com';
 
 export const COLORS = {
-  green: '#0C3B2E',      // Greenroom ground
-  greenDeep: '#06281F',
-  emerald: '#35E89A',    // the one accent
-  paper: '#F5F4EE',
+  green: '#173D33',      // Greenroom ground
+  greenDeep: '#0E2A23',
+  emerald: '#5ED6A2',    // the one accent
+  paper: '#ECEEEB',
   white: '#FFFFFF',
   ink: '#1B2420',        // body text
   muted: '#5E6A64',      // labels, small print
@@ -29,7 +29,7 @@ export const COLORS = {
   warningBg: '#FBF4E4',
   warningBorder: '#C8902B',
   infoBg: '#EEF4F1',
-  infoBorder: '#0C3B2E',
+  infoBorder: '#173D33',
   successBg: '#E8F6EE',
   successBorder: '#1F7A4D',
   dangerBg: '#FBECEA',

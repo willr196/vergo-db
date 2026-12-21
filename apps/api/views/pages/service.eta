@@ -10,9 +10,12 @@
    const premiumOn = it.pricing.premiumEnabled;
    const planHref = '/?' + s.plannerQuery + '#plan';
    const regularHref = '/message?context=Regular%20staff';
+   const premiumLevel = premiumOn && s.level === 'premium';
+   const examples = s.examples ? it.exampleTeams(s.examples.event, s.examples.guests) : [];
    const priceOf = function (r) {
-     if (r.price === 'standard') return it.t.STANDARD_RATE + '/hr';
+     if (r.price === 'standard') return (premiumLevel ? it.t.PREMIUM_RATE : it.t.STANDARD_RATE) + '/hr';
      if (r.price === 'premium') return it.t.PREMIUM_RATE + '/hr';
+     if (r.price === 'manager') return it.t.EVENT_MANAGER_RATE + '/hr';
      if (r.price === 'chef') return 'From ' + it.t.CHEF_FROM_RATE + '/hr';
      return 'Quoted per booking';
    };
@@ -77,7 +80,36 @@
         <a class="svc-alt" href="/book">Or book staff directly</a>
 <% } %>
       </div>
+      <%/* The price and the way out, where the decision is made. Both from config. */%>
+      <ul class="svc-assure">
+        <li><%= premiumLevel ? 'Waiting and bar staff ' + it.t.PREMIUM_RATE + '/hr' : 'Staff ' + it.t.HEADLINE_RATE_LOWER %> each, no booking or uniform fees</li>
+        <li>Cancellation: <%= it.terms.cancellation.charAt(0).toLowerCase() + it.terms.cancellation.slice(1) %></li>
+      </ul>
     </section>
+
+    <div class="book-bar-track">
+
+<% if (examples.length) { %>
+    <%/* Worked by the planner from its own rules and the rate card (site/exampleTeams.ts), so nothing here is typed. */%>
+    <section class="svc-examples shell" aria-labelledby="examples-heading">
+      <h2 id="examples-heading" class="cs-label">Example teams</h2>
+      <ul class="svc-example-list">
+<% examples.forEach(function (ex) { %>
+        <li class="svc-example">
+          <h3 class="svc-example-guests"><%= ex.guests %> guests</h3>
+          <ul class="svc-example-team">
+<% ex.team.forEach(function (line) { %>
+            <li><%= line %></li>
+<% }) %>
+          </ul>
+          <p class="svc-example-price"><strong>About <%= ex.price %></strong> for <%= ex.hours %></p>
+          <p class="svc-example-go"><a href="<%= ex.href %>">Change this plan<span class="sr-only"> for <%= ex.guests %> guests</span> <span aria-hidden="true">→</span></a></p>
+        </li>
+<% }) %>
+      </ul>
+      <p class="svc-timing">Chefs and set-up crew are priced on top if you need them. We confirm the team and the final price in writing.</p>
+    </section>
+<% } %>
 
     <section class="svc-included shell" aria-labelledby="included-heading">
       <h2 id="included-heading" class="cs-label">What’s included</h2>
@@ -109,6 +141,8 @@
 <%~ include('/partials/how-we-work', { terms: it.terms, employment: s.employment }) %>
         </section>
 
+        <%~ include('/partials/lead-review', { review: it.leadReview }) %>
+
 <% if (evidence) { %>
         <section class="svc-block" aria-labelledby="svc-work">
           <h2 id="svc-work" class="svc-h2">Recent work</h2>
@@ -134,8 +168,11 @@
       </div>
     </div>
 
+    <%~ include('/partials/book-bar', { site: it.site, href: s.cta === 'regular' ? regularHref : planHref, button: s.cta === 'regular' ? 'Talk to us' : 'Plan your event' }) %>
+    </div>
+
 <% if (s.cta === 'regular') { %>
-    <%~ it.blocks["cta"]({ "heading": "Need people every week?", "button": "Talk to us about regular staff", "href": regularHref }) %>
+    <%~ it.blocks["cta"]({ "heading": "Need people every week?", "button": "Talk to us about regular staff", "href": regularHref, "line": it.terms.confirmationPromise }) %>
 <% } else { %>
-    <%~ it.blocks["cta"]({ "heading": "Got a date?", "button": "Plan your event", "href": planHref }) %>
+    <%~ it.blocks["cta"]({ "heading": "Got a date?", "button": "Plan your event", "href": planHref, "line": it.terms.confirmationPromise }) %>
 <% } %>

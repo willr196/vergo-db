@@ -605,6 +605,6 @@
     if (!el('paid-modal').classList.contains('d-none')) closePaid();
   });
 
-  AdminCore.checkAuth().then(function (s) { if (s) load().then(AdminCore.stampUpdated); });
+  load().then(AdminCore.stampUpdated);
   AdminCore.onRefresh(function () { return load(); });
 }());

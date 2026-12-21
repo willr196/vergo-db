@@ -16,4 +16,5 @@
         <a class="btn btn-primary" href="/hire">Hire event staff</a>
         <a class="btn btn-secondary" href="/work">Apply for work</a>
       </div>
+      <p>Or <a href="/#plan">plan an event</a> or <a href="/message">message us</a>.</p>
     </section>

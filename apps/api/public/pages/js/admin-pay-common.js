@@ -161,10 +161,10 @@
       closeModal();
       var msg = result.paid + ' shift' + (result.paid === 1 ? '' : 's') + ' marked paid, ' + fromPence(pence(result.total));
       if (result.skipped && result.skipped.length) msg += ' (' + result.skipped.length + ' skipped)';
-      AdminCore.notify(msg, 'success');
+      AdminCore.toast(msg, 'success');
       if (opts.onDone) opts.onDone(result);
     } catch (e) {
-      AdminCore.notify('Could not mark paid: ' + e.message, 'error');
+      AdminCore.toast('Could not mark paid: ' + e.message, 'error');
     } finally {
       btn.disabled = false;
     }

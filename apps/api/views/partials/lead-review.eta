@@ -1,0 +1,15 @@
+<%/*
+  One client, one sentence, beside a decision: the first homepage review's
+  opening line (site/view.ts leadReview). Real words from Admin > Site content
+  > Reviews; none ticked for the homepage, or none short enough, no line.
+  it: review
+*/%>
+<% if (it.review) { %>
+<figure class="lead-review">
+<% if (it.review.stars) { %>
+          <p class="lead-review-stars" role="img" aria-label="Rated <%= it.review.stars %> out of 5 stars"><%~ '&#9733;'.repeat(it.review.stars) %></p>
+<% } %>
+          <blockquote><p>“<%= it.review.line %>”</p></blockquote>
+          <figcaption><%= it.review.name %><% if (it.review.context) { %>, <%= it.review.context %><% } %></figcaption>
+        </figure>
+<% } %>

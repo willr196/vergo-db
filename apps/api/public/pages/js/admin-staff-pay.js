@@ -63,17 +63,17 @@
       await AdminCore.fetchJSON('/api/v1/ops/settings/payTrackingStartsOn', {
         method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ value: value }),
       });
-      AdminCore.notify(value ? 'Pay now counts shifts from ' + value : 'Pay now counts every shift', 'success');
+      AdminCore.toast(value ? 'Pay now counts shifts from ' + value : 'Pay now counts every shift', 'success');
       load();
     } catch (e) {
-      AdminCore.notify('Could not save: ' + e.message, 'error');
+      AdminCore.toast('Could not save: ' + e.message, 'error');
     }
   }
 
   el('tracking-form').addEventListener('submit', function (e) {
     e.preventDefault();
     var value = el('tracking-date').value;
-    if (!value) { AdminCore.notify('Pick a date first.', 'error'); return; }
+    if (!value) { AdminCore.toast('Pick a date first.', 'error'); return; }
     saveTracking(value);
   });
   el('tracking-clear').addEventListener('click', function () { saveTracking(null); });
@@ -88,6 +88,7 @@
         + '<div class="pay-ask-meta">' + esc(h.email) + (h.phone ? ' · ' + esc(h.phone) : '') + ' · hired ' + AdminCore.formatDate(h.hiredAt) + '</div></div>'
         + '<div class="pay-ask-actions"><button type="button" class="btn btn-primary btn-sm" data-send-login="' + esc(h.applicationId) + '">Send login</button></div></div>';
     }).join('');
+    AdminCore.foldList(el('hired-list'), 3, 'hired');
   }
 
   el('hired-list').addEventListener('click', async function (e) {
@@ -99,10 +100,10 @@
       var out = await AdminCore.fetchJSON('/api/v1/applications/' + encodeURIComponent(b.dataset.sendLogin) + '/roster-approval-email', {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}',
       });
-      AdminCore.notify((out && out.message) || 'Login sent. They are on the list now.', 'success');
+      AdminCore.toast((out && out.message) || 'Login sent. They are on the list now.', 'success');
       load();
     } catch (err) {
-      AdminCore.notify('Could not send the login: ' + err.message, 'error');
+      AdminCore.toast('Could not send the login: ' + err.message, 'error');
       b.disabled = false;
     }
   });
@@ -263,7 +264,7 @@
 
   async function sendImport(commit) {
     var csv = el('import-csv').value;
-    if (!csv.trim()) { AdminCore.notify('Choose a CSV file or paste one first.', 'error'); return; }
+    if (!csv.trim()) { AdminCore.toast('Choose a CSV file or paste one first.', 'error'); return; }
     var btn = el(commit ? 'import-go' : 'import-check');
     btn.disabled = true;
     try {
@@ -271,9 +272,9 @@
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ csv: csv, commit: commit }),
       });
       renderImport(d);
-      if (commit) { AdminCore.notify('Imported ' + d.created + ' shifts' + (d.updated ? ', filled in ' + d.updated : ''), 'success'); load(); }
+      if (commit) { AdminCore.toast('Imported ' + d.created + ' shifts' + (d.updated ? ', filled in ' + d.updated : ''), 'success'); load(); }
     } catch (e) {
-      AdminCore.notify((commit ? 'Could not import: ' : 'Could not preview: ') + e.message, 'error');
+      AdminCore.toast((commit ? 'Could not import: ' : 'Could not preview: ') + e.message, 'error');
     } finally {
       if (!commit) btn.disabled = false;
     }
@@ -292,5 +293,5 @@
   });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !el('import-modal').classList.contains('d-none')) closeImport(); });
 
-  AdminCore.checkAuth().then(function (s) { if (s) load(); });
+  load();
 }());

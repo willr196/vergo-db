@@ -65,10 +65,11 @@ Everything below is confirmed. Use it freely. Anything not here needs to come fr
 - Personally interviews every worker before they join the roster.
 
 ### The commercial model
-- Published rate: **£19.00/hr per person** for waiting staff, bar staff, kitchen porters, runners, hosts.
+- Published rate: **£21.00/hr per person** for waiting staff, bar staff, kitchen porters, runners, hosts.
 - Four-hour minimum per person. Overruns in 30-minute blocks. Plus 25% after midnight.
 - No booking fees, no uniform charges, no surcharges.
-- Senior roles (supervisors, head chefs, lead bartenders, event managers) quoted individually.
+- Premium (silver service, cocktails, weddings): £26.00/hr. Event managers: £27.00/hr. Chefs from £24/hr.
+- In a post write `{{STANDARD_RATE}}`, never the figure. Supervisors, cleaners and security are quoted.
 - Payment terms: within 30 days. No cancellation fee.
 - Guarantee 1: same-day confirmation for enquiries between 8am and 10pm.
 - Guarantee 2: replacement on site within one hour on a no-show, or that shift isn't charged.
@@ -102,7 +103,7 @@ Ask him about these in interviews. **Never name clients in a published post.** S
 ### Hard rules for published posts
 - **Never name a client.** Not Popcorn, not Schmodel, not the studio.
 - **Never publish what VERGO pays an individual worker.** Aggregate and statutory figures only.
-- **Never publish what VERGO charges a specific client.** The £19.00 published rate is fine. Bespoke rates are not.
+- **Never publish what VERGO charges a specific client.** The published rate is fine. Bespoke rates are not.
 - **Never give legal or tax advice.** Describe how things work and what to ask a professional. Employment status posts especially.
 - **No competitor names.** Talk about "some agencies", never a named firm.
 

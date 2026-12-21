@@ -28,6 +28,7 @@ interface SitemapPage {
 export const PAGES: SitemapPage[] = [
   { path: '/', lastmod: '2026-12-02', changefreq: 'weekly', priority: '1.0', shows: ['testimonials', 'recentWork', 'photos', 'promos'] },
   { path: '/hire', lastmod: '2026-12-02', changefreq: 'monthly', priority: '0.9', shows: ['testimonials'] },
+  { path: '/hire/weddings', lastmod: '2026-12-21', changefreq: 'monthly', priority: '0.8' },
   { path: '/hire/production-catering', lastmod: '2026-12-02', changefreq: 'monthly', priority: '0.8' },
   { path: '/hire/corporate-events', lastmod: '2026-12-02', changefreq: 'monthly', priority: '0.8' },
   { path: '/hire/bar-staff', lastmod: '2026-12-02', changefreq: 'monthly', priority: '0.8' },

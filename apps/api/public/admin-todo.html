@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>To do | VERGO Admin</title>
+  <meta name="theme-color" content="#0a0a0a">
+  <link rel="icon" href="data:,">
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="stylesheet" href="/pages/css/admin-fonts.css">
+  <link rel="stylesheet" href="/pages/css/admin-shared.css">
+</head>
+<body class="as-panel">
+  <a href="#as-content" class="as-skip-link">Skip to main content</a>
+
+  <div class="as-main">
+    <header class="as-topbar">
+      <button id="as-menu-btn" aria-label="Toggle navigation">&#9776;</button>
+      <h1 class="as-topbar-title">Inbox</h1>
+      <div class="as-topbar-right">
+        <button class="btn btn-ghost btn-sm" data-action="paste-list">Paste a list</button>
+        <button class="btn btn-primary btn-sm" data-action="add-item">+ Add item</button>
+      </div>
+    </header>
+
+    <div class="as-content" id="as-content">
+      <p class="text-muted fs-sm" style="margin:0 0 16px" id="td-summary">Loading…</p>
+      <div id="td-open"></div>
+      <div id="td-done"></div>
+    </div>
+  </div>
+
+  <script src="/js/admin-core.js"></script>
+  <script src="/js/admin-nav.js"></script>
+  <script src="/pages/js/admin-todo.js"></script>
+</body>
+</html>

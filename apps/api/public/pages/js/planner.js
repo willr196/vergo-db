@@ -1,5 +1,5 @@
 /**
- * The planner on the homepage and /plan: the sentence's blanks, the curtain,
+ * The planner on the homepage and /plan: the sentence's blanks, the gates,
  * the Call Sheet and everything done on it (edit, share, print, WhatsApp,
  * send). The logic (what goes on the sheet, prices, the link, the enquiry)
  * is pages/js/planner-engine.js; this file only draws it and listens.
@@ -165,7 +165,8 @@
     if (state.need === 'custom') return { text: state.needText || 'something different', set: true };
     var n = find(O.needs, state.need);
     if (!n) return { text: ex.need, set: false };
-    var counted = state.roles.filter(function (r) { return r.count > 0; });
+    // Only counts they set: a need's own 1 reads as "bar staff", as the sheet may suggest another number.
+    var counted = state.roles.filter(function (r) { return r.count > 0 && !r.auto; });
     if (counted.length && n.key !== 'right_team') {
       return { text: counted.map(function (r) { var role = find(P.roles, r.key); return r.count + ' ' + (r.count === 1 ? role.one : role.label.toLowerCase()); }).join(', '), set: true };
     }
@@ -185,7 +186,12 @@
       btn.setAttribute('aria-haspopup', 'dialog');
       btn.setAttribute('aria-expanded', 'false');
       btn.setAttribute('data-blank-btn', name);
-      wrap.appendChild(btn);
+      // The example drawn before this ran (planner.eta, .blank-ph) gives way to the
+      // real button in its exact place: appended after the whitespace that follows
+      // it, the line would break in a different spot and count as a layout shift.
+      var ph = wrap.querySelector('.blank-ph');
+      if (ph) wrap.replaceChild(btn, ph);
+      else wrap.appendChild(btn);
       blanks[name] = { wrap: wrap, btn: btn };
       btn.addEventListener('click', function () { openPop(name); });
       btn.addEventListener('keydown', function (e) {
@@ -247,13 +253,16 @@
     return '<button type="button" class="pop-option' + (pressed ? ' is-on' : '') + '" data-value="' + esc(value) + '" aria-pressed="' + (pressed ? 'true' : 'false') + '"' + (extra || '') + '>' + esc(label) + '</button>';
   }
 
-  /** A count with − and +. The buttons carry the count they start from, and a focus key so a redraw keeps focus. */
-  function stepperHtml(key, count, label, min) {
+  /**
+   * A count with − and +. The buttons carry the count they start from, and a focus key so a redraw keeps focus.
+   * `text` is what to show instead of the count: a suggested range ("21–42"), stepped from its lower end.
+   */
+  function stepperHtml(key, count, label, min, text) {
     var k = esc(key);
     var base = ' data-role="' + k + '" data-count="' + count + '"';
     return '<div class="stepper" role="group" aria-label="' + esc(label) + '">' +
       '<button type="button" class="step-btn" data-step="-1" data-fk="st-' + k + '-down"' + base + ' aria-label="One fewer: ' + esc(label.toLowerCase()) + '"' + (count <= (min || 0) ? ' disabled' : '') + '>−</button>' +
-      '<output class="step-count">' + count + '</output>' +
+      '<output class="step-count">' + esc(text || count) + '</output>' +
       '<button type="button" class="step-btn" data-step="1" data-fk="st-' + k + '-up"' + base + ' aria-label="One more: ' + esc(label.toLowerCase()) + '"' + (count >= LIMITS.roleCountMax ? ' disabled' : '') + '>+</button>' +
       '</div>';
   }
@@ -288,11 +297,13 @@
         optionButton('custom', 'Something different…', state.need === 'custom') + '</div>';
       var group = find(O.needs, state.need);
       if (group && group.roles.length) {
+        // As the sheet will have them: their own counts, and ours where the guest numbers give one.
+        var onSheet = E.teamFor(state, cfg);
         h += '<div class="pop-more pop-roles"><p class="pop-label">How many? Set them now, or on your call sheet.</p>' +
           group.roles.map(function (key) {
             var role = find(P.roles, key);
-            var r = find(state.roles, key);
-            return '<div class="pop-role"><span>' + esc(role.label) + '</span>' + stepperHtml(key, r ? r.count : 0, role.label) + '</div>';
+            var r = find(onSheet, key);
+            return '<div class="pop-role"><span>' + esc(role.label) + '</span>' + stepperHtml(key, r ? r.count : 0, role.label, 0, r ? E.countText(r) : '') + '</div>';
           }).join('') +
           '<button type="button" class="btn btn-primary pop-done" data-done>Done</button></div>';
       }
@@ -478,23 +489,29 @@
       state.roles.push(r);
       state.dismissed = state.dismissed.filter(function (k) { return k !== key; });
     }
+    // A need's own 1 may be showing as a suggested number: step from what they saw.
+    if (r.auto) { r.count = Number(base) || r.count; r.auto = false; }
     r.count = Math.max(0, Math.min(LIMITS.roleCountMax, r.count + delta));
     r.source = 'you_asked'; // anything the visitor touches is theirs
-    if (r.count === 0) state.roles = state.roles.filter(function (x) { return x !== r; });
+    if (r.count === 0) removeRole(key);
   }
 
   function removeRole(key) {
-    var r = find(state.roles, key);
-    if (r && r.source === 'we_suggest' && state.dismissed.indexOf(key) === -1) state.dismissed.push(key);
     state.roles = state.roles.filter(function (x) { return x.key !== key; });
-    // A suggestion shown but not yet in state.roles: dismiss it.
-    if (!r && state.dismissed.indexOf(key) === -1) state.dismissed.push(key);
+    // Whoever put it there, it stays off: we don't suggest it again.
+    if (state.dismissed.indexOf(key) === -1) state.dismissed.push(key);
   }
 
   /* ---------------------------------------------------------- the sheet */
 
   var TYPE_LABEL = { provided: 'We provide', on_request: 'On request', assessment: 'Needs assessment', not_provided: 'Not provided', to_confirm: 'Still open' };
   var SOURCE_LABEL = { you_asked: 'You asked', we_suggest: 'We suggest', vergo_to_confirm: 'VERGO to confirm' };
+
+  var TEAM_NEEDS = {
+    guests: 'Add your guest numbers and we\'ll suggest a team and a price.',
+    roles: 'Add the roles you want below.',
+    vergo: 'We plan this one with you. We\'ll recommend a team once we\'ve seen your brief.'
+  };
 
   function tags(type, source) {
     return '<span class="cs-tags"><span class="cs-tag cs-tag--' + type + '">' + TYPE_LABEL[type] + '</span><span class="cs-tag cs-tag--src cs-tag--' + source + '">' + SOURCE_LABEL[source] + '</span></span>';
@@ -504,7 +521,7 @@
     if (sheet.kind === 'custom') return '<span class="cs-price cs-price--quiet">We\'ll come back with a price</span>';
     if (t.pricing === 'by_vergo') return '<span class="cs-price cs-price--quiet">Priced by VERGO</span>';
     if (t.pricing === 'assessment') return '<span class="cs-price cs-price--quiet">We\'ll look at this with you</span>';
-    if (t.amount != null) return '<span class="cs-price">' + E.money(t.amount) + '</span>';
+    if (t.amount != null) return '<span class="cs-price">' + esc(E.moneyRange(t.amount, t.amountMax)) + '</span>';
     return '<span class="cs-price cs-price--quiet">' + (sheet.times.set ? '' : 'Add times to price') + '</span>';
   }
 
@@ -564,8 +581,10 @@
     // The team.
     var team = '<h3 class="cs-section-title">The team</h3><ul class="cs-team">';
     sheet.team.forEach(function (t) {
-      team += '<li class="cs-row"><span class="cs-count">' + t.count + '</span><span class="cs-role">' + esc(t.label) + tags(t.type, t.source) + '</span>' +
-        '<span class="cs-controls">' + stepperHtml(t.key, t.count, t.label, 1) +
+      var count = E.countText(t);
+      var isRange = t.max !== t.count;
+      team += '<li class="cs-row"><span class="cs-count' + (isRange ? ' cs-count--range' : '') + '">' + esc(count) + '</span><span class="cs-role">' + esc(t.label) + tags(t.type, t.source) + '</span>' +
+        '<span class="cs-controls">' + stepperHtml(t.key, t.count, t.label, 1, count) +
         '<button type="button" class="cs-remove" data-remove="' + esc(t.key) + '" data-fk="rm-' + esc(t.key) + '" aria-label="Remove ' + esc(t.label.toLowerCase()) + '">Remove</button></span>' +
         rowPrice(t, sheet) + '</li>';
     });
@@ -576,7 +595,7 @@
     });
     if (sheet.teamToConfirm) {
       team += '<li class="cs-row cs-row--confirm"><span class="cs-count cs-count--q" aria-hidden="true">?</span><span class="cs-role">Team size' + tags('to_confirm', 'vergo_to_confirm') +
-        '<span class="cs-row-note">VERGO to confirm. We\'ll recommend this once we\'ve seen your brief.</span></span></li>';
+        '<span class="cs-row-note">' + TEAM_NEEDS[sheet.teamNeeds] + '</span></span></li>';
     }
     team += '</ul>';
     var onSheet = sheet.team.map(function (t) { return t.key; }).concat(sheet.pending.map(function (t) { return t.key; }));
@@ -605,6 +624,8 @@
       est += '<p class="cs-figure cs-figure--words">We\'ll come back with ideas and a price.</p>';
     } else if (e && e.state === 'needs_times') {
       est += '<p class="cs-figure cs-figure--words">Add times to see an estimate.</p><p class="cs-covers">Set the call and finish above.</p>';
+    } else if (e && e.state === 'needs_guests') {
+      est += '<p class="cs-figure cs-figure--words">Add guest numbers to see an estimate.</p><p class="cs-covers">A rough number is fine. Use Edit request above.</p>';
     } else if (e && e.state === 'needs_counts') {
       est += '<p class="cs-figure cs-figure--words">Set the numbers to see an estimate.</p>';
     } else {
@@ -652,7 +673,8 @@
     }
 
 
-    h += row('sheet-disclaimer', '<p>This is a plan, not a booking. Send it and we\'ll confirm availability and a final price in writing. ' + esc((cfg.terms && cfg.terms.paymentTerms) || '') + '</p>');
+    h += row('sheet-disclaimer', '<p>This is a plan, not a booking. Send it and we\'ll confirm availability and a final price in writing. ' + esc((cfg.terms && cfg.terms.paymentTerms) || '') + '</p>' +
+      (cfg.terms && cfg.terms.cancellation ? '<p>Cancellation: ' + esc(cfg.terms.cancellation) + '</p>' : ''));
 
     // Actions.
     h += row('sheet-actions',
@@ -682,7 +704,7 @@
     var c = contact;
     return '<form class="cs-send" data-send-form novalidate>' +
       '<h3 class="cs-section-title">Send your plan to VERGO</h3>' +
-      '<p class="cs-quiet">We reply with availability and a final price. Email or phone, whichever suits you.</p>' +
+      '<p class="cs-quiet">' + esc(cfg.terms && cfg.terms.replyTime ? 'We\'ll reply ' + cfg.terms.replyTime + ', with availability and a final price.' : 'We reply with availability and a final price.') + ' Email or phone, whichever suits you.</p>' +
       '<div class="hp-field" aria-hidden="true"><label for="cs-website">Website</label><input id="cs-website" name="website" tabindex="-1" autocomplete="off"></div>' +
       '<div class="cs-send-grid">' +
       '<label>Your name<input name="name" autocomplete="name" maxlength="100" required value="' + esc(c.name) + '"></label>' +
@@ -853,7 +875,7 @@
       fetch((cfg.forms && cfg.forms.quoteEndpoint) || '/api/v1/quotes', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
+        body: JSON.stringify(Object.assign(payload, { /* where they came from: no cookie, see src/services/enquirySource.ts */ sentFrom: { page: location.pathname + location.search, referrer: document.referrer || '' } }))
       })
         .then(function (res) {
           return res.json().catch(function () { return {}; }).then(function (body) { return { ok: res.ok && body.ok !== false, status: res.status }; });
@@ -895,35 +917,56 @@
 
   /* --------------------------------------------- opening and closing */
 
-  var curtain = null;
-  function playCurtain(swap) {
-    if (reduced || !document.body.animate) {
-      swap();
-      return;
-    }
-    if (!curtain) {
-      curtain = document.createElement('div');
-      curtain.className = 'curtain';
-      curtain.setAttribute('aria-hidden', 'true');
-      curtain.innerHTML = '<div class="curtain-panel curtain-panel--l"></div><div class="curtain-panel curtain-panel--r"></div>';
-      document.body.appendChild(curtain);
-    }
-    var l = curtain.children[0];
-    var r = curtain.children[1];
-    curtain.hidden = false;
-    var ease = 'cubic-bezier(0.65, 0, 0.35, 1)';
-    var close = [
-      l.animate([{ transform: 'translateX(-101%)' }, { transform: 'translateX(0)' }], { duration: 300, easing: ease, fill: 'forwards' }),
-      r.animate([{ transform: 'translateX(101%)' }, { transform: 'translateX(0)' }], { duration: 300, easing: ease, fill: 'forwards' })
+  // The gates (partials/gates.eta): shut over the sentence, swap what's behind
+  // them, then open onto the Call Sheet. The moves match gate-* in planner.css.
+  var gates = document.querySelector('[data-gates]');
+  var gatesShut = false;
+  function moveGates(opening, ms) {
+    var parts = [
+      ['.gates-leaf--l', 'rotateY(0deg)', 'rotateY(82deg)'],
+      ['.gates-leaf--r', 'rotateY(0deg)', 'rotateY(-82deg)'],
+      ['.gates-walk', 'translateZ(0)', 'translateZ(62vw)']
     ];
-    close[1].onfinish = function () {
+    return parts.map(function (p) {
+      var frames = [{ transform: p[1] }, { transform: p[2] }];
+      return $(p[0], gates).animate(opening ? frames : frames.reverse(),
+        { duration: ms, easing: opening ? 'cubic-bezier(0.6, 0, 0.3, 1)' : 'cubic-bezier(0.3, 0, 0.3, 1)', fill: 'both' });
+    });
+  }
+  function playGates(swap) {
+    if (reduced || !gates || !gates.animate) { swap(); return; }
+    endArrival();
+    gatesShut = true;
+    gates.classList.add('is-playing');
+    var shut = moveGates(false, 480);
+    shut[0].onfinish = function () {
+      gatesShut = false;
       swap();
-      var open = [
-        l.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-101%)' }], { duration: 360, delay: 40, easing: ease, fill: 'forwards' }),
-        r.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(101%)' }], { duration: 360, delay: 40, easing: ease, fill: 'forwards' })
-      ];
-      open[1].onfinish = function () { curtain.hidden = true; };
+      var open = moveGates(true, 1100);
+      shut.forEach(function (a) { a.cancel(); });
+      open[0].onfinish = function () {
+        gates.classList.remove('is-playing');
+        open.forEach(function (a) { a.cancel(); });
+      };
     };
+  }
+
+  // Arriving: the gates open by themselves (planner.css). Any tap, key or
+  // scroll hurries them, and the tap still lands on what it was aimed at.
+  var HURRY = ['pointerdown', 'keydown', 'wheel', 'touchmove'];
+  function hurryArrival() {
+    if (!gates || !gates.getAnimations) { endArrival(); return; }
+    gates.getAnimations({ subtree: true }).forEach(function (a) { a.playbackRate = 4; });
+  }
+  function endArrival() {
+    document.documentElement.classList.remove('gates-arrive');
+    HURRY.forEach(function (t) { window.removeEventListener(t, hurryArrival); });
+  }
+  function watchArrival() {
+    if (!gates || !document.documentElement.classList.contains('gates-arrive')) return;
+    if (reduced) { endArrival(); return; }
+    gates.addEventListener('animationend', function (e) { if (e.animationName === 'gates-gone') endArrival(); });
+    HURRY.forEach(function (t) { window.addEventListener(t, hurryArrival, { passive: true }); });
   }
 
   function showSheet(opts) {
@@ -932,6 +975,7 @@
     sheetOpen = true;
     printedOnce = Boolean(opts.instant);
     function swap() {
+      if (!sheetOpen) return; // Back was pressed while the gates were closing.
       hero.hidden = true;
       stage.hidden = false;
       root.classList.add('has-sheet');
@@ -941,12 +985,13 @@
       if (head) head.focus({ preventScroll: true });
       announce('Your plan is ready.');
     }
-    if (opts.instant) swap(); else playCurtain(swap);
+    if (opts.instant) swap(); else playGates(swap);
   }
 
   var BLANK_PROMPTS = { event: 'Choose what you\'re planning', guests: 'Choose how many guests', date: 'Choose the date', city: 'Choose where', need: 'Choose who you need' };
 
   function generate() {
+    if (gatesShut) return; // A double tap on See my plan.
     // What they picked in the native controls before this script ran (or with it slow to load).
     readNativeControls();
     // Nothing chosen yet: the words in the sentence are only examples, so open the first picker instead of an empty sheet.
@@ -1114,17 +1159,50 @@
    * Shows the blanks can be changed: the event example fades through a few
    * occasions once, then settles. Text only (its accessible name doesn't
    * change), never under reduced motion, and it stops at the first tap.
+   *
+   * Nothing else moves while it does this. A shorter phrase used to re-wrap
+   * the sentence and push the page about (Google scored the homepage's layout
+   * shift 0.26-0.51, "poor"); a spacer to hold the width left a gap in the
+   * sentence. Instead the event blank always ends its line (the <br> after it
+   * in planner.eta), so a shorter phrase only shortens that line. Once the
+   * fonts are in, each phrase is measured and only those no wider than the
+   * example showing are used, so the blank never wraps differently.
    */
   function cycleExample() {
     if (reduced || state.event || sheetOpen || !blanks.event) return;
     var btn = blanks.event.btn;
     // Never a seasonal occasion: the example itself is the only one that can be.
-    var list = ['wedding', 'corporate', 'private_party', 'dinner_party']
+    var phrases = ['wedding', 'corporate', 'private_party', 'dinner_party']
       .map(function (k) { return find(O.events, k); }).filter(Boolean).map(function (e) { return e.phrase; });
     var i = 0;
     var timer = null;
+    var list = [];
+
+    function measure() {
+      var rest = btn.textContent;
+      // Split across two lines, a shorter phrase could wrap differently: leave it still.
+      if (btn.getClientRects().length !== 1) return [];
+      // On a phone the occasion starts a line of its own; a shorter phrase would
+      // hop back up beside "I'm planning". A break before it (no change to how it
+      // looks now) keeps it where it is. It stays: taking it out later could move it.
+      var before = blanks.event.wrap.previousElementSibling;
+      if (before && btn.getBoundingClientRect().top > before.getBoundingClientRect().bottom - 1) {
+        blanks.event.wrap.parentNode.insertBefore(document.createElement('br'), blanks.event.wrap);
+      }
+      var box = function (t) { btn.textContent = t; var r = btn.getBoundingClientRect(); return { top: r.top, left: r.left, width: r.width }; };
+      var full = box(rest);
+      // Only phrases no wider than the one showing, in the same spot.
+      var fits = phrases.filter(function (t) {
+        if (t === rest) return false;
+        var b = box(t);
+        return b.width <= full.width + 0.01 && Math.abs(b.top - full.top) < 1 && Math.abs(b.left - full.left) < 1;
+      });
+      btn.textContent = rest;
+      return fits.concat([rest]);
+    }
     function stop() {
       window.clearTimeout(timer);
+      window.removeEventListener('resize', stop);
       btn.classList.remove('is-cycling', 'is-fading');
       if (!state.event) refreshBlanks();
     }
@@ -1140,11 +1218,20 @@
         else stop();
       }, 260);
     }
-    btn.classList.add('is-cycling');
-    timer = window.setTimeout(step, 1400);
+    var fontsIn = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
+    fontsIn.then(function () {
+      if (started || state.event || sheetOpen) return;
+      list = measure();
+      if (list.length < 2) return;
+      // A new width (turning the phone) would make the measurements wrong.
+      window.addEventListener('resize', stop);
+      btn.classList.add('is-cycling');
+      timer = window.setTimeout(step, 1400);
+    });
   }
 
   function init() {
+    watchArrival();
     setupBlanks();
     form.addEventListener('submit', function (e) { e.preventDefault(); generate(); });
 

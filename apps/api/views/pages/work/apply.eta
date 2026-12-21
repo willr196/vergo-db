@@ -61,7 +61,7 @@
 
         <fieldset class="form-field" aria-describedby="roles-hint roles-error">
           <legend>Roles and experience</legend>
-          <p class="form-hint" id="roles-hint">Tick the roles you can work, then your experience in each.</p>
+          <p class="form-hint" id="roles-hint">Tick every role you can work. We'll ask your experience in each.</p>
           <div id="roles-container" class="roles-with-experience">
             <div class="role-row">
               <div class="checkbox-item">
@@ -214,7 +214,7 @@
         <div class="form-status" id="applyStatus" role="status" hidden></div>
       </form>
 
-      <div class="form-success" id="formSuccess" hidden>
+      <div class="form-success" id="formSuccess" tabindex="-1" hidden>
         <h2>Application received.</h2>
         <p>We review fit by role, experience and availability. If there's a match, we'll be in touch to arrange a short chat.</p>
       </div>

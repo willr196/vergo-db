@@ -52,6 +52,8 @@
       </div>
     </section>
 
+    <div class="book-bar-track">
+
     <%~ it.blocks["rates"]() %>
 
     <section class="section shell" aria-labelledby="where-heading">
@@ -87,5 +89,7 @@
       <p>We are building our Birmingham team now: if you have waiting, bar or kitchen experience and live nearby, <a href="/work/apply">apply here</a>.</p>
     </section>
 
+    <%~ include('/partials/book-bar', { site: it.site, href: '/book', button: 'Book staff' }) %>
+    </div>
 
-    <%~ it.blocks["cta"]({ "heading": "Got a date in Birmingham?", "href": "/book" }) %>
+    <%~ it.blocks["cta"]({ "heading": "Got a date in Birmingham?", "href": "/book", "line": it.terms.confirmationPromise }) %>

@@ -37,7 +37,7 @@
     if (search) params.append('search', search);
 
     var tbody = document.getElementById('clients-table');
-    tbody.innerHTML = '<tr><td colspan="8" class="loading"><div class="as-skeleton" style="margin:auto;max-width:200px"></div></td></tr>';
+    tbody.innerHTML = '<tr><td colspan="8" class="loading"><div class="as-skeleton"></div></td></tr>';
 
     try {
       var data = await get('/api/v1/admin/clients?' + params.toString());
@@ -62,16 +62,16 @@
         var quoteCount = c._count?.quoteRequests ?? c.quoteCount ?? 0;
         return '<tr>'
           + '<td class="checkbox-col"><input type="checkbox" class="row-check" aria-label="Select ' + esc(c.companyName || 'client') + '" data-id="' + esc(c.id) + '"' + (selectedIds.has(c.id) ? ' checked' : '') + '></td>'
-          + '<td><div style="font-weight:600;font-size:0.875rem">' + esc(c.companyName) + '</div>'
+          + '<td><strong>' + esc(c.companyName) + '</strong>'
             + '<div class="text-muted fs-sm">' + esc(c.industry || '') + '</div></td>'
           + '<td><div>' + esc(c.contactName)
-            + (c.emailVerified ? ' <span style="color:var(--as-success)" title="Email verified">✓</span>' : ' <span style="color:var(--as-error)" title="Unverified">✗</span>')
+            + (c.emailVerified ? '' : '<div class="text-muted fs-sm">Email not verified</div>')
             + '</div></td>'
           + '<td class="fs-sm">' + esc(c.email) + '</td>'
           + '<td><span class="badge badge-' + esc(c.status) + '">' + esc(c.status) + '</span></td>'
           + '<td class="text-muted fs-sm">' + fmtD(c.createdAt) + '</td>'
-          + '<td class="text-muted fs-sm" style="text-align:center">' + quoteCount + '</td>'
-          + '<td><div style="display:flex;gap:6px;flex-wrap:wrap">'
+          + '<td class="text-muted fs-sm">' + quoteCount + '</td>'
+          + '<td><div class="as-row-actions">'
             + '<button class="btn btn-ghost btn-sm" data-action="view-client" data-id="' + esc(c.id) + '">View</button>'
             + (c.status === 'PENDING' && c.emailVerified
                 ? '<button class="btn btn-primary btn-sm" data-action="approve-client" data-id="' + esc(c.id) + '">Approve</button>'
@@ -369,12 +369,10 @@
 
   // ── Init ─────────────────────────────────────────────────
   async function init() {
-    var session = await AdminCore.checkAuth();
-    if (!session) return;
     await Promise.all([loadStats(), loadClients(1)]);
     AdminCore.stampUpdated();
   }
   AdminCore.onRefresh(function () { return Promise.all([loadStats(), loadClients(currentPage)]); });
 
-  window.addEventListener('load', init);
+  init();
 }());

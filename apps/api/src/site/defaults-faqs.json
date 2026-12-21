@@ -29,8 +29,8 @@
   ],
   "special-events/new-years-eve": [
     {
-      "question": "Why is New Year's Eve quoted rather than priced?",
-      "answer": "It's the busiest night of the year for event staff. We quote on the date, the hours and the team you need."
+      "question": "What does New Year's Eve cost?",
+      "answer": "The usual hourly rates, with {{NYE_UPLIFT_PCT}}% more from {{NYE_FROM}} until the team finishes. That replaces the after-midnight rate, so you never pay both."
     },
     {
       "question": "How early should we book?",

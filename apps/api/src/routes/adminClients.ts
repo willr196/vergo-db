@@ -111,21 +111,19 @@ r.get("/", async (req, res, next) => {
 // ============================================
 r.get("/stats", async (_req, res, next) => {
   try {
-    const [pending, approved, rejected, suspended, total] = await Promise.all([
-      prisma.client.count({ where: { status: "PENDING" } }),
-      prisma.client.count({ where: { status: "APPROVED" } }),
-      prisma.client.count({ where: { status: "REJECTED" } }),
-      prisma.client.count({ where: { status: "SUSPENDED" } }),
-      prisma.client.count()
-    ]);
-    
-    // Recent registrations (last 7 days)
     const weekAgo = new Date();
     weekAgo.setDate(weekAgo.getDate() - 7);
-    
-    const recentRegistrations = await prisma.client.count({
-      where: { createdAt: { gte: weekAgo } }
-    });
+
+    const [byStatus, recentRegistrations] = await Promise.all([
+      prisma.client.groupBy({ by: ["status"], _count: { _all: true } }),
+      prisma.client.count({ where: { createdAt: { gte: weekAgo } } })
+    ]);
+    const count = (status: string) => byStatus.find((row) => row.status === status)?._count._all ?? 0;
+    const pending = count("PENDING");
+    const approved = count("APPROVED");
+    const rejected = count("REJECTED");
+    const suspended = count("SUSPENDED");
+    const total = byStatus.reduce((sum, row) => sum + row._count._all, 0);
     
     const payload = {
       pending,

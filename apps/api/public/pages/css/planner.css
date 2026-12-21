@@ -1,5 +1,5 @@
 /**
- * The homepage and /plan: the planner sentence, its blanks, the curtain, the
+ * The homepage and /plan: the planner sentence, its blanks, the gates, the
  * Call Sheet, and the homepage's editorial sections. Colours and sizes are
  * tokens from vergo-theme.css only.
  */
@@ -54,19 +54,21 @@
   .planner-ticket { grid-column: 2; grid-row: 1 / span 3; }
 }
 
-/* The eyebrow is the page's h1: what VERGO promises, small and mono. */
+/* The eyebrow is the page's h1: what VERGO is, in plain words, set small so
+   the sentence stays the headline. Paper, not sage: it's the first thing a
+   new visitor needs to read. */
 .planner-eyebrow {
   display: flex;
   align-items: center;
   gap: 14px;
-  margin: 0;
+  margin: 0 0 clamp(4px, 1vh, 12px);
   font-family: var(--vg-font-label);
   font-size: var(--vg-step--1);
   font-weight: 500;
   line-height: 1.5;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: var(--vg-sage);
+  color: var(--vg-paper);
 }
 .planner-eyebrow::before { content: ""; flex: 0 0 28px; height: 2px; background: var(--vg-accent); }
 
@@ -85,6 +87,11 @@
   overflow-wrap: anywhere;
 }
 .ps-word { white-space: normal; }
+/* The full stop never starts a line on its own. */
+.ps-end { white-space: nowrap; }
+.ps-end .blank-btn { white-space: normal; }
+/* Punctuation straight after a blank sits up against its swap mark. */
+.ps-tight { margin-left: -0.14em; }
 .blank { display: inline; }
 
 /* Without JavaScript: the native controls, inline and readable. */
@@ -104,94 +111,83 @@
 .planner-form.is-enhanced .blank input,
 .planner-form.is-enhanced .blank label { display: none; }
 
-/* A blank, in two states you can tell apart at a glance:
-   - chosen (.is-set): a filled green chip, bright accent text, solid underline;
-   - still an example: no fill, dim text and a dashed outline, like a placeholder.
-   Both carry the swap mark, so both read as "tap to change". The border is
-   there in both states (transparent when chosen) so choosing never shifts the line. */
+/* With JavaScript on (palette.js marks <html class="js"> before paint) but
+   planner.js not run yet: show each blank as the example it will become, the
+   same size, so nothing moves when the real buttons arrive. Without
+   JavaScript the native controls above stay. */
+.blank-btn.blank-ph { display: none; }
+.js .planner-form:not(.is-enhanced) .blank select,
+.js .planner-form:not(.is-enhanced) .blank input,
+.js .planner-form:not(.is-enhanced) .blank label { display: none; }
+/* inline-block, as the browser lays out the <button> that replaces it, so
+   the sentence breaks in the same places before and after. */
+.js .planner-form:not(.is-enhanced) .blank-ph { display: inline-block; cursor: default; }
+
+/* A blank: an underlined word in the sentence, like a form filled in by
+   hand. Two states you can tell apart at a glance:
+   - chosen (.is-set): bright accent text on a solid underline;
+   - still an example: dim text on a dashed underline, like a placeholder.
+   Both carry a small swap mark, so both read as "tap to change". It's a text
+   underline, not a border, so it runs under the words only (not the swap
+   mark) and choosing never shifts the line. */
 .blank-btn {
   display: inline;
-  margin: 0 0.04em;
-  padding: 0 0.16em 0.02em 0.18em;
-  border: max(2px, 0.04em) solid transparent;
-  border-radius: 0.22em;
-  background: rgba(var(--vg-accent-rgb), 0.16);
-  box-shadow: inset 0 -0.07em 0 var(--vg-accent);
+  margin: 0 0.02em;
+  padding: 0 0.06em;
+  border: 0;
+  border-radius: 0.08em;
+  background: transparent;
   font: inherit;
   letter-spacing: inherit;
   color: var(--vg-accent);
   text-align: left;
-  text-decoration: none;
+  text-decoration: underline solid var(--vg-accent);
+  text-decoration-thickness: max(2px, 0.035em);
+  text-underline-offset: 0.14em;
+  text-decoration-skip-ink: none;
   cursor: pointer;
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
-  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+  transition: background-color 0.15s ease, color 0.15s ease, text-decoration-color 0.15s ease;
 }
 /* The swap mark: two arrows passing, drawn as a mask so it takes the text colour. */
 .blank-btn::after {
   content: "";
   display: inline-block;
-  width: 0.5em;
-  height: 0.5em;
-  margin: 0 0 0.08em 0.2em;
+  width: 0.36em;
+  height: 0.36em;
+  margin: 0 0 0.12em 0.16em;
   vertical-align: middle;
   background: currentColor;
-  opacity: 0.85;
+  opacity: 0.6;
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 4v15M3.5 15.5 7 19l3.5-3.5M17 20V5M13.5 8.5 17 5l3.5 3.5'/%3E%3C/svg%3E") center / contain no-repeat;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 4v15M3.5 15.5 7 19l3.5-3.5M17 20V5M13.5 8.5 17 5l3.5 3.5'/%3E%3C/svg%3E") center / contain no-repeat;
 }
-/* An example: about half the contrast of a chosen word (3.9:1 against 7.8:1 on green). */
+/* An example: about half the contrast of a chosen word. */
 .blank-btn:not(.is-set) {
-  color: color-mix(in srgb, var(--vg-accent) 60%, var(--vg-green));
-  background: transparent;
-  box-shadow: none;
-  border-style: dashed;
-  border-color: color-mix(in srgb, var(--vg-accent) 70%, var(--vg-green));
+  color: color-mix(in srgb, var(--vg-accent) 62%, var(--vg-green));
+  text-decoration-style: dashed;
+  text-decoration-color: color-mix(in srgb, var(--vg-accent) 55%, var(--vg-green));
 }
-.blank-btn:not(.is-set)::after { opacity: 0.7; }
 .blank-btn:hover, .blank-btn[aria-expanded="true"] {
-  background: rgba(var(--vg-accent-rgb), 0.24);
+  background: rgba(var(--vg-accent-rgb), 0.12);
   color: var(--vg-accent);
-}
-.blank-btn:not(.is-set):hover, .blank-btn:not(.is-set)[aria-expanded="true"] {
-  background: rgba(var(--vg-accent-rgb), 0.08);
-  border-color: var(--vg-accent);
+  text-decoration-color: var(--vg-accent);
 }
 .blank-btn:focus-visible { outline: 3px solid var(--vg-focus); outline-offset: 3px; }
-/* The example blank cycling on first load: a soft fade between occasions. */
+/* The example blank cycling on first load: a soft fade between occasions.
+   The event blank ends its line (.ps-br), so a shorter phrase moves nothing. */
 .blank-btn.is-cycling { transition: opacity 0.25s ease; }
 .blank-btn.is-fading { opacity: 0.25; }
 
-/* The hint above the sentence. */
-.planner-hint {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  margin: 0 0 clamp(8px, 1.6vh, 16px);
-  padding: 6px 12px 6px 8px;
-  border: 1px solid rgba(var(--vg-accent-rgb), 0.35);
-  border-radius: var(--radius-pill);
-  font-family: var(--vg-font-label);
-  font-size: 12px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--vg-accent);
-}
-.planner-hint-icon {
-  width: 18px;
-  height: 18px;
-  flex-shrink: 0;
-  border-radius: 50%;
-  background: rgba(var(--vg-accent-rgb), 0.16);
-  position: relative;
-}
-.planner-hint-icon::after {
-  content: "";
-  position: absolute;
-  inset: 4px;
-  background: var(--vg-accent);
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 4v15M3.5 15.5 7 19l3.5-3.5M17 20V5M13.5 8.5 17 5l3.5 3.5'/%3E%3C/svg%3E") center / contain no-repeat;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 4v15M3.5 15.5 7 19l3.5-3.5M17 20V5M13.5 8.5 17 5l3.5 3.5'/%3E%3C/svg%3E") center / contain no-repeat;
+/* Under the button: what the sentence is for, in one quiet line. */
+.planner-how {
+  flex: 1 1 22ch;
+  max-width: 44ch;
+  margin: 0;
+  font-size: var(--vg-step-0);
+  line-height: 1.5;
+  color: var(--vg-sage);
 }
 
 .planner-actions {
@@ -409,32 +405,65 @@
 }
 .step-btn:hover:not([disabled]) { color: var(--vg-accent); }
 .step-btn[disabled] { opacity: 0.35; cursor: default; }
-.step-count { min-width: 2ch; text-align: center; font-family: var(--vg-font-label); font-size: 16px; }
+.step-count { min-width: 2ch; text-align: center; white-space: nowrap; font-family: var(--vg-font-label); font-size: 16px; }
 
-/* ------------------------------------------------------------ the curtain */
+/* -------------------------------------------------------------- the gates */
 
-.curtain { position: fixed; inset: 0; z-index: 10020; pointer-events: none; }
-.curtain[hidden] { display: none; }
-.curtain-panel {
-  position: absolute;
-  top: 0; bottom: 0;
-  width: 50.5%;
-  background:
-    repeating-linear-gradient(90deg,
-      rgba(0, 0, 0, 0.22) 0, rgba(0, 0, 0, 0) 18px,
-      rgba(245, 244, 238, 0.05) 30px, rgba(0, 0, 0, 0.18) 44px),
-    var(--vg-green-deep);
-  box-shadow: inset 0 -80px 120px -60px rgba(0, 0, 0, 0.5);
+/* Two iron leaves (partials/gates.eta). They open once a visit on arriving at
+   the homepage (.gates-arrive on <html>, set before paint by palette.js), and
+   shut then open between See my plan and the Call Sheet (.is-playing, from
+   planner.js). Under the header, so the way to call or book is never covered.
+   Everything is a transform over the page: nothing beneath moves. */
+.gates {
+  --gate-iron: color-mix(in srgb, var(--vg-sage) 62%, var(--vg-green-deep));
+  position: fixed;
+  inset: 0;
+  z-index: 99;
+  display: none;
+  overflow: hidden;
+  pointer-events: none;
+  perspective: max(900px, 120vw);
 }
-.curtain-panel--l { left: 0; transform: translateX(-101%); }
-.curtain-panel--r { right: 0; transform: translateX(101%); }
-.curtain-panel--l::after, .curtain-panel--r::after {
+/* The season banner sits above the header: it stays lit too. */
+.page-home .season-banner { position: relative; z-index: 100; }
+.gates-defs { position: absolute; }
+.gates-walk, .gates-leaf { position: absolute; inset: 0; }
+.gates-walk { transform-style: preserve-3d; }
+.gates-leaf { width: 50%; will-change: transform; }
+.gates-leaf--l { transform-origin: 0 50%; }
+.gates-leaf--r { left: 50%; transform-origin: 100% 50%; }
+/* What's behind the bars: dusk on arriving, so the sentence shows through;
+   solid when the page changes behind it. */
+.gates-leaf::before {
   content: "";
-  position: absolute; top: 0; bottom: 0; width: 3px;
-  background: var(--vg-accent);
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(var(--vg-green-deep), var(--vg-green) 50%, var(--vg-green-deep));
+  opacity: 0.8;
 }
-.curtain-panel--l::after { right: 0; }
-.curtain-panel--r::after { left: 0; }
+.gates.is-playing .gates-leaf::before { opacity: 1; }
+.gates-iron { position: absolute; inset: 0; width: 100%; height: 100%; }
+.gates-leaf--l .gates-iron { transform: scaleX(-1); }
+.gi-fill { fill: var(--gate-iron); }
+.gi-back { fill: var(--vg-green-deep); }
+.gi-tip { fill: var(--vg-accent); }
+.gi-line { fill: none; stroke: var(--gate-iron); stroke-width: 3; stroke-linecap: round; }
+.gi-line--bold { stroke-width: 4; }
+.gi-ring { fill: none; stroke: var(--vg-accent); stroke-width: 4; }
+
+/* The leaves swing away from you as you walk through. planner.js uses the
+   same three moves for See my plan. */
+@keyframes gate-l { from { transform: rotateY(0); } to { transform: rotateY(82deg); } }
+@keyframes gate-r { from { transform: rotateY(0); } to { transform: rotateY(-82deg); } }
+@keyframes gate-walk { from { transform: translateZ(0); } to { transform: translateZ(62vw); } }
+@keyframes gates-gone { to { visibility: hidden; } }
+@media (prefers-reduced-motion: no-preference) {
+  .gates.is-playing { display: block; }
+  .gates-arrive .gates { display: block; animation: gates-gone 0s 2s forwards; }
+  .gates-arrive .gates-leaf--l { animation: gate-l 1.5s 0.45s cubic-bezier(0.6, 0, 0.25, 1) both; }
+  .gates-arrive .gates-leaf--r { animation: gate-r 1.5s 0.45s cubic-bezier(0.6, 0, 0.25, 1) both; }
+  .gates-arrive .gates-walk { animation: gate-walk 1.3s 0.65s cubic-bezier(0.6, 0, 0.4, 1) both; }
+}
 
 /* ------------------------------------------------------------ the sheet */
 
@@ -515,7 +544,7 @@ em { font-style: normal; color: var(--vg-accent); }
 .cs-team { list-style: none; margin: 0; padding: 0; }
 .cs-row {
   display: grid;
-  grid-template-columns: 64px minmax(0, 1fr) auto minmax(110px, auto);
+  grid-template-columns: 80px minmax(0, 1fr) auto minmax(110px, auto);
   align-items: center;
   gap: 10px 18px;
   padding: 14px 0;
@@ -523,6 +552,7 @@ em { font-style: normal; color: var(--vg-accent); }
 }
 .cs-count { font-family: var(--vg-font-display); font-weight: 800; font-size: 40px; line-height: 1; letter-spacing: -0.01em; }
 .cs-count--q { color: var(--vg-sage); }
+.cs-count--range { font-size: 28px; white-space: nowrap; }
 .cs-role { display: flex; flex-direction: column; gap: 6px; font-weight: 600; font-size: 18px; }
 .cs-row-note { font-weight: 400; font-size: 15px; color: var(--vg-sage); }
 .cs-controls { display: flex; align-items: center; gap: 8px; }
@@ -616,18 +646,16 @@ em { font-style: normal; color: var(--vg-accent); }
 /* ---------------------------------------------- the homepage, below it */
 
 .gr-section { padding-block: clamp(64px, 9vw, 128px); }
-.gr-h2 { margin: 0 0 clamp(28px, 4vw, 48px); font-size: var(--vg-step-4); font-weight: 800; letter-spacing: -0.01em; line-height: 1.02; max-width: 16ch; }
+.gr-h2 { margin: 0 0 clamp(28px, 4vw, 48px); font-size: var(--vg-step-4); font-weight: 800; letter-spacing: -0.01em; line-height: 1.02; max-width: 22ch; text-wrap: balance; }
 
-/* How it works: a sequence along a rule. */
+/* How it works: three steps on one line, each under a hairline. */
 .gr-steps-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 36px; counter-reset: none; }
-.gr-steps-list li { position: relative; padding-top: 22px; border-top: 2px solid var(--vg-ink); }
+.gr-steps-list li { position: relative; padding-top: 22px; border-top: 1px solid var(--vg-ink); }
 .gr-step-no { display: block; margin-bottom: 18px; font-family: var(--vg-font-label); font-size: 14px; letter-spacing: 0.14em; color: var(--vg-link-on-paper); }
-.gr-step-title { margin: 0 0 12px; font-size: var(--vg-step-2); font-weight: 800; letter-spacing: -0.01em; line-height: 1.1; }
+.gr-step-title { margin: 0 0 12px; font-size: var(--vg-step-3); font-weight: 800; letter-spacing: -0.01em; line-height: 1.1; }
 .gr-steps-list p { margin: 0; max-width: 34ch; font-size: var(--vg-step-1); line-height: 1.45; color: var(--vg-ink); }
 @media (min-width: 860px) {
-  .gr-steps-list { grid-template-columns: repeat(3, 1fr); gap: 40px; }
-  .gr-steps-list li:nth-child(2) { margin-top: 48px; }
-  .gr-steps-list li:nth-child(3) { margin-top: 96px; }
+  .gr-steps-list { grid-template-columns: repeat(3, 1fr); gap: 48px; }
 }
 
 /* What we do: three big words. */
@@ -658,7 +686,10 @@ em { font-style: normal; color: var(--vg-accent); }
 /* Recently on the Call Sheet. */
 .gr-recent { background: var(--vg-green-deep); }
 .gr-recent-list { list-style: none; margin: 0; padding: 0; display: grid; column-gap: 56px; }
-@media (min-width: 900px) { .gr-recent-list { grid-template-columns: 1fr 1fr; } }
+/* As many columns as entries, up to three, so three never leave a gap. Each
+   entry starts at the top of its row however long its neighbour runs. */
+.gr-recent-list > li { align-content: start; }
+@media (min-width: 900px) { .gr-recent-list { grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr)); } }
 @media (min-width: 641px) and (max-width: 899px) { .gr-recent-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 /* An entry with a photo leads with it, across the card; one without is the plain strip. */
 .callsheet-strip--photo .cs-strip-photo { grid-column: 1 / -1; grid-row: 1; margin-bottom: 14px; }
@@ -694,9 +725,23 @@ em { font-style: normal; color: var(--vg-accent); }
 
 /* The closing call. */
 .gr-closing { background: var(--vg-green-deep); text-align: left; }
-.gr-closing-title { margin: 0 0 32px; font-size: clamp(44px, 9vw, 128px); font-weight: 800; letter-spacing: -0.01em; line-height: 0.95; max-width: 12ch; }
+.gr-closing-title { margin: 0 0 32px; font-size: clamp(44px, 9vw, 128px); font-weight: 800; letter-spacing: -0.01em; line-height: 1.05; max-width: 12ch; }
 .gr-closing-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+/* Before you book: the worries, answered, just before the last call. Heading left, answers right on wide screens. */
+.gr-faq { background: var(--vg-green); }
+.gr-faq-grid { display: grid; gap: 8px 72px; }
+@media (min-width: 900px) { .gr-faq-grid { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); align-items: start; } }
+.gr-faq-list { border-top: 1px solid var(--vg-line-on-green-strong); }
+.gr-faq-list details.faq { border-bottom: 1px solid var(--vg-line-on-green); }
+.gr-faq-list details.faq summary { font-size: var(--vg-step-1); color: var(--vg-paper); }
+.gr-faq-list details.faq p { color: var(--vg-sage); }
+.gr-faq-list details.faq a { color: var(--vg-accent); }
+
+/* The last word before the buttons' contact links: nothing is booked until it's confirmed. */
+.gr-closing-assure { margin: 18px 0 0; max-width: 52ch; font-size: 16px; color: var(--vg-sage); }
+.gr-closing-assure::before { content: "✓"; margin-right: 10px; font-weight: 700; color: var(--vg-accent); }
 .gr-closing-contact { margin: 24px 0 0; font-size: 17px; }
+.gr-closing-contact a { white-space: nowrap; }
 .gr-closing-small { margin: 10px 0 0; font-size: 15px; color: var(--vg-sage); }
 .gr-work-link { margin: 0; padding-block: 28px; font-size: 15px; color: var(--vg-sage); background: var(--vg-green-deep); max-width: none; text-align: center; }
 
@@ -704,6 +749,8 @@ em { font-style: normal; color: var(--vg-accent); }
 /* The homepage ends on deep green right into the footer, with no seam. */
 .page-home .site-footer, .page-plan .site-footer { margin-top: 0; }
 .page-home .season-feature { padding-block: 0 clamp(40px, 6vw, 72px); }
+/* On the homepage it lines up with the section above, not centred in the page. */
+.page-home .season-feature-row { max-width: none; margin-inline: 0; }
 
 /* A phone's first screen is the sentence and its button: the season banner
    steps aside on the homepage (Christmas stays in the menu and below). */
@@ -713,7 +760,7 @@ em { font-style: normal; color: var(--vg-accent); }
   .planner-sentence { line-height: 1.24; }
   .planner-actions { gap: 14px; margin-top: 20px; }
   .planner-go { width: 100%; min-width: 0; min-height: 64px; font-size: 21px; }
-  .planner-hint { font-size: 11px; margin-bottom: 12px; }
+  .planner-how { font-size: 15px; }
 }
 
 /* --------------------------------------------------------------- phones
@@ -752,7 +799,7 @@ em { font-style: normal; color: var(--vg-accent); }
   .gr-steps-list li { display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 10px; padding: 18px 0 20px; border-top-width: 1px; }
   .gr-steps-list li:last-child { border-bottom: 1px solid var(--vg-ink); }
   .gr-step-no { grid-row: 1 / span 2; margin: 5px 0 0; font-size: 13px; }
-  .gr-step-title { margin-bottom: 6px; font-size: 22px; }
+  .gr-step-title { margin-bottom: 6px; font-size: 24px; }
   .gr-steps-list p { font-size: 16px; }
 
   /* What we do: the word and its arrow on one line, the line beneath. */
@@ -843,11 +890,12 @@ em { font-style: normal; color: var(--vg-accent); }
   .cs-rule, .cs-nextday { grid-column: 1 / -1; }
   .cs-nextday { margin: 0; }
   .cs-row {
-    grid-template-columns: 44px minmax(0, 1fr) auto;
+    grid-template-columns: 60px minmax(0, 1fr) auto;
     grid-template-areas: "count role role" "ctrl ctrl price";
     gap: 10px 12px;
   }
   .cs-count { grid-area: count; font-size: 32px; }
+  .cs-count--range { font-size: 24px; }
   .cs-role { grid-area: role; font-size: 17px; }
   .cs-controls { grid-area: ctrl; justify-content: flex-start; gap: 4px; }
   .cs-price { grid-area: price; align-self: center; justify-self: end; text-align: right; }
@@ -880,7 +928,7 @@ em { font-style: normal; color: var(--vg-accent); }
 @media print {
   @page { margin: 14mm; }
   body { background: #fff !important; color: #000 !important; }
-  .site-header, .season-banner, .site-footer, .planner-hero, .contact-bar, .curtain, .blank-pop, .blank-pop-backdrop,
+  .site-header, .season-banner, .site-footer, .planner-hero, .contact-bar, .gates, .blank-pop, .blank-pop-backdrop,
   .sheet-actions, .sheet-head-actions, .cs-send, .cs-add, .cs-remove, .stepper .step-btn, .cs-level, .skip-link,
   main > :not(.planner-stage), [data-vergo-consent], .vergo-consent { display: none !important; }
   .planner-stage, .sheet-stage { background: #fff !important; padding: 0 !important; }

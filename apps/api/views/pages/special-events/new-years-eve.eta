@@ -1,8 +1,8 @@
-<%/* /special-events/new-years-eve: under Seasonal in the header. Quoted on request, so no prices here; contact details and shared blocks come from it.t and it.blocks. */%>
+<%/* /special-events/new-years-eve: under Seasonal in the header. The usual rates with the New Year's Eve surcharge (owner, 20 Dec 2026), from config; contact details and shared blocks come from it.t and it.blocks. */%>
 <% layout('/layouts/base', {
   meta: {
     "title": "New Year's Eve Staff, London & Birmingham | VERGO Staffing",
-    "description": "New Year's Eve bar, waiting and kitchen staff in London and Birmingham. Quoted on request: send us the date.",
+    "description": `New Year's Eve bar, waiting and kitchen staff in London and Birmingham. From ${it.t.STANDARD_RATE_SHORT}/hr each, with +${it.t.NYE_UPLIFT_PCT}% from ${it.t.NYE_FROM}.`,
     "ogImage": "/images/og/special-events.jpg",
     "canonical": "/special-events/new-years-eve"
   },
@@ -58,9 +58,17 @@
       </ul>
     </section>
 
-    <section class="section shell" id="prices" aria-label="Prices">
-      <p class="se-nye-line">Quoted on request. It&rsquo;s the busiest night of the year, so <strong>send the date early</strong>.</p>
-      <p class="se-caveat">London and Birmingham only.</p>
+    <section class="section shell" id="prices" aria-labelledby="prices-heading">
+      <h2 id="prices-heading" class="se-h2">Prices</h2>
+      <ul class="check-list">
+        <li>Bar staff, waiting staff, hosts and kitchen porters: <%~ it.t.STANDARD_RATE_SHORT %>/hr</li>
+        <li>Chefs: from <%~ it.t.CHEF_FROM_RATE %>/hr</li>
+        <li>From <%~ it.t.NYE_FROM %> to the end of the shift: +<%~ it.t.NYE_UPLIFT_PCT %>%, in place of the after-midnight rate</li>
+        <li>Cancellation: <%~ it.terms.cancellation %></li>
+      </ul>
+      <p class="se-nye-line"><%= it.newYearsEveExample.team %>: <strong><%= it.newYearsEveExample.standard %></strong>.</p>
+      <p class="se-caveat">Per person, per hour. <%~ it.t.MIN_HOURS_WORD.charAt(0).toUpperCase() + it.t.MIN_HOURS_WORD.slice(1) %>-hour minimum.</p>
+      <p class="se-caveat">It's the busiest night of the year, so <strong>send the date early</strong>.</p>
     </section>
 
     <section class="section shell" aria-labelledby="faq-heading">
@@ -79,7 +87,7 @@
         <div class="se-form-head">
           <p class="section-label">Enquiry</p>
           <h2 id="plan-heading">Plan your night</h2>
-          <p>Nothing here is binding. Tell us where it is and how to reach you; the rest helps if you know it.</p>
+          <p>Nothing is booked or charged by sending this. Tell us where it is and how to reach you; the rest helps if you know it.</p>
         </div>
 
         <form id="nyeForm" novalidate data-se-brief data-required="location" data-event-type="New Year's Eve (Special Events)">

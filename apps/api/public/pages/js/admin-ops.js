@@ -2250,5 +2250,5 @@
   }
 
   window.addEventListener('hashchange', route);
-  AdminCore.checkAuth().then(function (session) { if (session) route(); });
+  route();
 })();

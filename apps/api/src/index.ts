@@ -16,6 +16,7 @@ import { assertStrongSecret, env } from './env';
 import { reportConfigProblem, configProblems } from './configHealth';
 import { prisma } from './prisma';
 import applications from './routes/applications';
+import cvAssessments from './routes/cvAssessments';
 import events from './routes/events';
 import { adminAuth, adminPageAuth } from './middleware/adminAuth';
 import { limitJsonShape } from './middleware/jsonShape';
@@ -55,6 +56,9 @@ import adminMatching from './routes/adminMatching';
 import adminRightToWork from './routes/adminRightToWork';
 import adminUsers from './routes/adminUsers';
 import adminCandidateGroups from './routes/adminCandidateGroups';
+import adminTodos from './routes/adminTodos';
+import adminDigest from './routes/adminDigest';
+import { startWeeklyDigest, stopWeeklyDigest } from './services/weeklyDigest';
 import adminSiteContent from './routes/adminSiteContent';
 import opsApi from './routes/ops';
 import opsPrint from './routes/ops/print';
@@ -362,12 +366,13 @@ app.use(compression());
 // many people behind one address, could run through 120 on files alone and get
 // broken images. The pages themselves and every API call still count.
 const STATIC_ASSET = /\.(?:css|js|woff2?|png|jpe?g|gif|webp|avif|svg|ico)$/i;
+const isStaticAsset = (req: express.Request) =>
+  (req.method === 'GET' || req.method === 'HEAD') && !req.path.startsWith('/api') && STATIC_ASSET.test(req.path);
 const rateLimitOptions: Parameters<typeof rateLimit>[0] = {
   windowMs: 60_000,
   max: 120,
   skip: (req) =>
-    process.env.NODE_ENV === 'test' ||
-    ((req.method === 'GET' || req.method === 'HEAD') && !req.path.startsWith('/api') && STATIC_ASSET.test(req.path)),
+    process.env.NODE_ENV === 'test' || isStaticAsset(req),
 };
 if (env.redisUrl) {
   try {
@@ -500,7 +505,7 @@ const sessionStore = env.nodeEnv === 'test'
   });
 if (COUNT_DB_QUERIES) countSessionStore(sessionStore);
 
-app.use(session({
+const loadSession = session({
   name: 'vergo.sid',
   secret: SESSION_SECRET,
   resave: false,
@@ -512,7 +517,11 @@ app.use(session({
     sameSite: 'strict',
     maxAge: 1000 * 60 * 60 * 2 // 2 hours
   }
-}));
+});
+// Not for stylesheets, scripts and images: none of them looks at who is signed
+// in, and loading the session cost a database read for each one, on every page,
+// for anyone logged in. Pages behind a login refuse a request with no session.
+app.use((req, res, next) => (isStaticAsset(req) ? next() : loadSession(req, res, next)));
 
 // Healthcheck
 // Liveness. Deliberately always 200 while the process is serving: fly.toml wires
@@ -582,6 +591,8 @@ app.get([
   '/admin-clients',
   '/admin-jobs',
   '/admin-job-applications',
+  '/admin-screening',
+  '/admin-todo',
   '/admin-bookings',
   '/admin-quotes',
   '/admin-requests',
@@ -601,6 +612,8 @@ app.get([
     '/admin-clients': 'admin-clients.html',
     '/admin-jobs': 'admin-jobs.html',
     '/admin-job-applications': 'admin-job-applications.html',
+    '/admin-screening': 'admin-screening.html',
+    '/admin-todo': 'admin-todo.html',
     '/admin-bookings': 'admin-bookings.html',
     '/admin-quotes': 'admin-quotes.html',
     '/admin-requests': 'admin-requests.html',
@@ -655,7 +668,8 @@ app.use('/api/v1/user/readiness', staffReadiness);
 app.use('/api/v1/user/training', staffTraining);
 app.use('/api/v1/user', userAuth);
 
-// Applications API
+// Applications API. CV assessments first: /cv-assessments/* isn't an application id.
+app.use('/api/v1/applications', cvAssessments);
 app.use('/api/v1/applications', applications);
 // Legacy join-our-team form endpoint
 app.use('/api/applications', applications);
@@ -713,6 +727,8 @@ app.use('/api/v1/admin/matching', adminMatching);
 app.use('/api/v1/admin/right-to-work', adminRightToWork);
 app.use('/api/v1/admin/users', adminUsers);
 app.use('/api/v1/admin/candidate-groups', adminCandidateGroups);
+app.use('/api/v1/admin/todos', adminTodos);
+app.use('/api/v1/admin/weekly-digest', adminDigest);
 app.use('/api/v1/admin/site-content', adminSiteContent);
 app.use('/api/v1/ops', opsApi);
 app.use('/api/v1/scheduling', schedulingApi);
@@ -751,7 +767,7 @@ export const LEGACY_REDIRECTS: Record<string, string> = {
   '/waiting-staff-london': '/hire/waiting-staff',
   '/temporary-bar-staff-london': '/hire/bar-staff',
   '/kitchen-porters-london': '/hire/kitchen-porters',
-  '/wedding-staff-london': '/hire',
+  '/wedding-staff-london': '/hire/weddings',
   '/front-of-house-staff-london': '/hire#front-of-house',
   '/corporate-event-staff-london': '/hire/corporate-events',
   '/event-chefs-london': '/hire#event-chefs',
@@ -785,13 +801,12 @@ export const LEGACY_REDIRECTS: Record<string, string> = {
 
   // The role and occasion pages, folded into /hire the same day: a role lands
   // on its card, an occasion on the page. Waiting staff, bar staff, kitchen
-  // porters, production catering and corporate events came back as service
+  // porters, production catering, corporate events and weddings came back as service
   // pages in December (site/servicePages.ts), so they serve, not redirect.
   '/hire/front-of-house': '/hire#front-of-house',
   '/hire/event-chefs': '/hire#event-chefs',
   '/hire/cleaners': '/hire#cleaners',
   '/hire/security': '/hire#security',
-  '/hire/weddings': '/hire',
   '/hire/private-parties': '/hire',
 
   // Worker side. /apply still shows in search describing self-employed work.
@@ -1072,6 +1087,7 @@ async function startServer() {
   startSeriesFiller();
   startShiftReminders();
   startSheetSync();
+  startWeeklyDigest();
 
   // A new machine's first visitors get the site content from the database,
   // not the built-in defaults. If the database is slow or down this gives up
@@ -1094,6 +1110,7 @@ async function startServer() {
       stopSeriesFiller();
       stopShiftReminders();
       stopSheetSync();
+      stopWeeklyDigest();
       await emailQueue.shutdown();
       await flushSentry();
 

@@ -67,7 +67,7 @@ jobs:
 
       # One file at a time: every file truncates the same database.
       - name: Integration tests
-        run: node --test --test-concurrency=1 dist/src/__integration__/*.test.js
+        run: node --test --test-force-exit --test-concurrency=1 dist/src/__integration__/*.test.js
 
       # Informational only: doesn't fail the build, but keeps the count visible
       # in every run's log. It was 0 after the zod 4, Prisma 7 and Sentry 11

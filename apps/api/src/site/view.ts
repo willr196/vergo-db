@@ -3,11 +3,12 @@ import path from 'node:path';
 import { Eta } from 'eta';
 import type { Response } from 'express';
 import { PRICING, SITE_TERMS, formatRate, headlineRateText } from '../config/pricing';
-import { SITE, depositLine, overrunLine, paymentLine, seniorRolesLine, siteTokens } from './content';
+import { SITE, depositLine, exampleBooking, newYearsEveExample, overrunLine, paymentLine, seniorRolesLine, siteTokens } from './content';
 import { siteContent } from './store';
-import type { PhotoContent, PromoContent } from './defaults';
+import type { PhotoContent, PromoContent, TestimonialContent } from './defaults';
 import { londonToday, plannerConfig, plannerExamples } from '../config/planner-rules';
 import { workPhoto } from './workPhotos';
+import { exampleTeams } from './exampleTeams';
 import { SERVICE_PAGES, SERVICE_ROLES, SERVICE_EVIDENCE, servicePageFor, servicePath, serviceLinkForWork } from './servicePages';
 import { OUR_WORK_PATH, THEMED_ROLE, WORK_PAGES, fallbackEvidence, workFor, workPageFor, workPageForEntry, workPagePath } from './workPages';
 import { TRAINING_INDEX, TRAINING_PATH } from '../config/training';
@@ -56,7 +57,7 @@ export function jsonLdString(data: unknown): string {
 /* ------------------------------------------------------------- shared data */
 
 /**
- * The header: three links and the Book staff button (header.eta), nothing
+ * The header: its links and the Book staff button (header.eta), nothing
  * folded away in a dropdown. While a season is live its page joins the header
  * (seasonState().header).
  */
@@ -66,8 +67,11 @@ interface NavItem {
   match: (p: string) => boolean;
 }
 
+const WEDDINGS_PATH = '/hire/weddings';
+
 const NAV: NavItem[] = [
-  { href: '/hire', label: 'Services', match: (p: string) => p === '/hire' || p.startsWith('/hire/') || p === '/birmingham' },
+  { href: '/hire', label: 'Services', match: (p: string) => p === '/hire' || (p.startsWith('/hire/') && p !== WEDDINGS_PATH) || p === '/birmingham' },
+  { href: WEDDINGS_PATH, label: 'Weddings', match: (p: string) => p === WEDDINGS_PATH },
   // /our-work and a page for each kind of work (site/workPages.ts).
   { href: OUR_WORK_PATH, label: 'Our work', match: (p: string) => p === OUR_WORK_PATH || p.startsWith(OUR_WORK_PATH + '/') },
   { href: '/hire#rate', label: 'Prices', match: () => false },
@@ -97,17 +101,31 @@ function bannerAllowed(pagePath: string): boolean {
   return true;
 }
 
+/** What you don't pay and how you can change your mind come first, then what adds to the bill. Nothing is left out. */
 function rateTerms(): string[] {
   return [
+    'No booking or uniform fees',
+    `Cancellation: ${SITE_TERMS.cancellation}`,
     `${PRICING.minimumChargeHours}-hour minimum`,
     overrunLine(),
     `+${Math.round((PRICING.afterMidnightMultiplier - 1) * 100)}% after midnight`,
-    'No booking or uniform fees',
     seniorRolesLine(),
     depositLine(),
     paymentLine(),
-    `Cancellation: ${SITE_TERMS.cancellation}`,
   ];
+}
+
+/**
+ * The line of praise shown beside a decision (the homepage hero, /book, the
+ * service pages): the first homepage review, one with stars before one
+ * without, its first sentence only, and only if that's short.
+ */
+function leadReview(reviews: TestimonialContent[]): { line: string; name: string; context: string; stars: number | null } | null {
+  const home = reviews.filter((t) => t.showOnHome);
+  const review = home.find((t) => t.stars) || home[0];
+  if (!review) return null;
+  const line = review.quote.split(/(?<=[.!?])\s+/)[0].replace(/^[“"]|[”"]$/g, '');
+  return line && line.length <= 120 ? { line, name: review.name, context: review.context, stars: review.stars || null } : null;
 }
 
 /** Stored HTML (an FAQ answer with a link) as the plain text structured data wants. */
@@ -203,7 +221,8 @@ export function seasonState(now: Date = new Date()): SeasonState {
   const promos = [...siteContent().promos].sort((a, b) => a.endsAt.getTime() - b.endsAt.getTime());
   return {
     banner: promos.filter((p) => live(p.startsAt, p.endsAt)),
-    header: promos.find((p) => live(p.navStartsAt || p.startsAt, p.navEndsAt || p.endsAt)) || null,
+    // A promo with no header label is a banner only.
+    header: promos.find((p) => p.navLabel && live(p.navStartsAt || p.startsAt, p.navEndsAt || p.endsAt)) || null,
   };
 }
 
@@ -303,6 +322,10 @@ export function pageData(ctx: PageContext) {
     fmt: formatRate,
     headlineRateText: headlineRateText(),
     rateTerms: rateTerms(),
+    exampleBooking: exampleBooking(),
+    exampleTeams,
+    newYearsEveExample: newYearsEveExample(),
+    leadReview: leadReview(content.testimonials),
     proof: {
       testimonials: content.testimonials,
       recentWork: content.recentWork,

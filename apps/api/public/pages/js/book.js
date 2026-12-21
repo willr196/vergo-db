@@ -11,7 +11,108 @@
   var statusBox = document.getElementById('bookStatus');
   var rolesBox = document.getElementById('bookRoles');
   var roleInputs = Array.prototype.slice.call(form.querySelectorAll('input[data-role]'));
+  var recapBox = document.getElementById('bookRecap');
+  var recapLine = document.getElementById('bookRecapLine');
+  var totalBox = document.getElementById('bookRecapTotal');
   var sending = false;
+
+  /** Today in London, so a phone set to another time zone can't offer yesterday. */
+  function today() {
+    try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()); } catch (e) { return ''; }
+  }
+  if (/^\d{4}-\d{2}-\d{2}$/.test(today())) form.elements.eventDate.min = today();
+
+  /** "Sat 26 Dec, 18:00 to 01:00 the next day. 3 waiting staff, 1 bar staff." Says only what they've filled in. */
+  function recap() {
+    var when = [];
+    var date = value('eventDate');
+    if (/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+      var day = new Date(date + 'T00:00:00Z');
+      if (!isNaN(day)) when.push(day.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }));
+    }
+    var start = value('shiftStart');
+    var end = value('shiftEnd');
+    if (start && end) when.push(start + ' to ' + end + (end <= start ? ' the next day' : ''));
+    var who = staffByRole().map(function (r) { return r.count + ' ' + (r.count === 1 && /s$/.test(r.role) ? r.role.slice(0, -1) : r.role).toLowerCase(); });
+    var guests = guestCount();
+    return [when.join(', '), guests ? guests + (guests === 1 ? ' guest' : ' guests') : '', who.join(', ')].filter(Boolean).map(function (s) { return s + '.'; }).join(' ');
+  }
+  /** Whole guests, or null when they left it blank. */
+  function guestCount() {
+    var n = Number(value('guestCount'));
+    return value('guestCount') && Number.isInteger(n) && n >= 1 && n <= 100000 ? n : null;
+  }
+  /** A wedding is Premium on the rate card, so it's priced that way here too (the planner's own list, planner-rules.ts). */
+  function serviceLevel() {
+    var cfg = window.VERGO_CONFIG || {};
+    var events = (cfg.planner && cfg.planner.options.events) || [];
+    var premium = events.some(function (e) { return e.label === value('eventType') && e.level === 'premium'; });
+    return premium && cfg.rates.premiumEnabled ? 'premium' : 'standard';
+  }
+  /** The estimate at the event's rate, in whole sentences: the figure, then what's in it. Null until there are times and someone with an hourly rate. */
+  function estimate() {
+    var rates = window.VERGO_CONFIG && window.VERGO_CONFIG.rates;
+    if (!rates || !window.VergoQuoteCalc) return null;
+    var start = value('shiftStart');
+    var end = value('shiftEnd');
+    if (!start || !end) return null;
+    // Event managers and cocktail specialists have a rate of their own (data-rate).
+    var ownRate = {};
+    roleInputs.forEach(function (i) { var key = i.getAttribute('data-rate'); if (key && rates[key]) ownRate[i.dataset.role] = rates[key]; });
+    var quoted = roleInputs.filter(function (i) { return i.hasAttribute('data-quoted'); }).map(function (i) { return i.dataset.role; });
+    var q = window.VergoQuoteCalc.quoteShift({
+      start: start,
+      end: end,
+      finishesNextDay: end <= start,
+      date: value('eventDate'),
+      level: serviceLevel(),
+      staff: staffByRole().map(function (r) { return { role: r.role, count: r.count, senior: quoted.indexOf(r.role) !== -1, rate: ownRate[r.role] }; })
+    }, rates);
+    if (!q || !q.pricedPeople) return null;
+    var pounds = function (n) { return '£' + n.toFixed(2).replace(/\.00$/, '').replace(/\B(?=(\d{3})+(?!\d))/g, ','); };
+    var hours = q.billedMinutes / 60;
+    // "4 x 5 hours at £21/hr and 1 x 5 hours at £27/hr": one part for each rate in the team.
+    var byRate = [];
+    staffByRole().forEach(function (r) {
+      if (quoted.indexOf(r.role) !== -1) return;
+      var rate = ownRate[r.role] || q.rate;
+      var line = byRate.filter(function (l) { return l.rate === rate; })[0];
+      if (line) line.count += r.count; else byRate.push({ rate: rate, count: r.count });
+    });
+    var why = byRate.map(function (l) { return l.count + ' x ' + hours + ' hours at ' + pounds(l.rate) + '/hr'; }).join(' and ');
+    if (serviceLevel() === 'premium') why += ' (weddings are at our Premium rate)';
+    if (q.workedMinutes < rates.minimumHours * 60) why += ' (the ' + rates.minimumHours + '-hour minimum)';
+    if (q.newYearsEveMinutes) why += ', with ' + pounds(q.uplift) + ' for New Year\'s Eve from ' + (rates.newYearsEveFromHour % 12 || 12) + 'pm';
+    else if (q.afterMidnightMinutes) why += ', with ' + pounds(q.uplift) + ' for the hours after midnight';
+    why += '.';
+    if (q.seniorPeople) why += ' ' + staffByRole().filter(function (r) { return quoted.indexOf(r.role) !== -1; }).map(function (r) { return r.role; }).join(', ').replace(/, ([^,]*)$/, ' and $1') + ' quoted on top.';
+    return { price: 'About ' + pounds(q.total) + (rates.vatRegistered ? ' + VAT' : ''), why: why + ' We confirm the final price in writing.' };
+  }
+  function refreshRecap() {
+    // Shown once there's a team to read back: before that it would only repeat the date.
+    recapBox.hidden = !staffByRole().length;
+    recapLine.textContent = recapBox.hidden ? '' : recap();
+    var est = recapBox.hidden ? null : estimate();
+    totalBox.hidden = !est;
+    document.getElementById('bookRecapPrice').textContent = est ? est.price : '';
+    document.getElementById('bookRecapWhy').textContent = est ? est.why : '';
+  }
+  form.addEventListener('input', refreshRecap);
+  form.addEventListener('change', refreshRecap);
+
+  /** The form gives way to what happens next. */
+  function showDone(name, line) {
+    var terms = (window.VERGO_CONFIG && window.VERGO_CONFIG.terms) || {};
+    document.getElementById('bookDoneTitle').textContent = 'Thanks, ' + name.split(/\s+/)[0] + '. It\'s with us.';
+    document.getElementById('bookDoneRecap').textContent = line;
+    document.getElementById('bookDoneReply').textContent = terms.replyTime ? 'We reply ' + terms.replyTime + '.' : 'We reply to you.';
+    var done = document.getElementById('bookDone');
+    form.hidden = true;
+    document.getElementById('bookAsk').hidden = true;
+    done.hidden = false;
+    done.focus({ preventScroll: true });
+    done.scrollIntoView({ block: 'center' });
+  }
 
   function value(name) {
     var el = form.elements[name];
@@ -61,10 +162,12 @@
   function validate() {
     var problems = [];
     if (!/^\d{4}-\d{2}-\d{2}$/.test(value('eventDate'))) problems.push(['eventDate', 'Pick the date.']);
+    else if (today() && value('eventDate') < today()) problems.push(['eventDate', 'That date has passed. Pick another.']);
     if (!value('shiftStart')) problems.push(['shiftStart', 'Add a start time.']);
     if (!value('shiftEnd')) problems.push(['shiftEnd', 'Add a finish time.']);
     if (value('location').length < 3) problems.push(['location', 'Add the venue and postcode.']);
     if (!value('eventType')) problems.push(['eventType', 'Choose the type of event.']);
+    if ((value('guestCount') || form.elements.guestCount.validity.badInput) && !guestCount()) problems.push(['guestCount', 'Put a whole number, or leave it blank.']);
     if (!staffByRole().length) problems.push([roleInputs[0], 'Put a number next to at least one role.']);
     if (value('name').length < 2) problems.push(['name', 'Add your name.']);
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value('email'))) problems.push(['email', 'Add a working email address.']);
@@ -116,6 +219,9 @@
       staffNeeded: roles.reduce(function (n, r) { return n + r.count; }, 0),
       roles: roles.map(function (r) { return r.role; }),
       staffByRole: roles,
+      guestCount: guestCount() || undefined,
+      serviceLevel: serviceLevel() === 'premium' ? 'PREMIUM' : undefined,
+      message: value('notes') || undefined,
       honeypot: ''
     };
 
@@ -128,7 +234,7 @@
     fetch((window.VERGO_CONFIG && window.VERGO_CONFIG.forms && window.VERGO_CONFIG.forms.quoteEndpoint) || '/api/v1/quotes', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
+      body: JSON.stringify(Object.assign(payload, { /* where they came from: no cookie, see src/services/enquirySource.ts */ sentFrom: { page: location.pathname + location.search, referrer: document.referrer || '' } }))
     })
       .then(function (res) {
         return res.json().catch(function () { return {}; }).then(function (body) {
@@ -147,10 +253,9 @@
           showStatus(message, 'error');
           return;
         }
+        showDone(payload.name, recap());
         form.reset();
-        showStatus('Booking request sent. We\'ll confirm the team in writing. Nothing is booked or charged until then.', 'success');
-        statusBox.setAttribute('tabindex', '-1');
-        statusBox.focus();
+        refreshRecap();
         if (typeof window.gtag === 'function') {
           window.gtag('event', 'generate_lead', { form_name: 'booking_request' });
         }

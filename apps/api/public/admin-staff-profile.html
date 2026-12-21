@@ -55,7 +55,7 @@
         <!-- What we've asked them to send, and what they sent back -->
         <section class="pay-section d-none" id="asks-section" aria-labelledby="asks-title">
           <div class="pay-asks-head">
-            <h3 id="asks-title">Documents asked for</h3>
+            <h2 id="asks-title">Documents asked for</h2>
             <button type="button" class="btn btn-ghost btn-sm d-none" id="remind-btn">Send a reminder</button>
           </div>
           <div id="asks-list" class="pay-asks"></div>
@@ -70,9 +70,9 @@
 
         <!-- Upcoming -->
         <section class="pay-section">
-          <h3>Upcoming shifts</h3>
+          <h2>Upcoming shifts</h2>
           <div class="as-table-wrap">
-            <table>
+            <table class="as-cards">
               <thead><tr><th>Date</th><th>Job</th><th>Role</th><th>Times</th><th class="num">Hours</th><th class="num">Rate</th><th class="num">Expected pay</th><th>Status</th><th></th></tr></thead>
               <tbody id="upcoming-body"></tbody>
             </table>
@@ -81,7 +81,7 @@
 
         <!-- History -->
         <section class="pay-section">
-          <h3>History</h3>
+          <h2>History</h2>
           <div class="as-table-wrap">
             <div class="as-table-toolbar">
               <div class="as-toolbar-left">
@@ -98,7 +98,7 @@
                 <button class="btn btn-primary btn-sm" id="mark-paid-btn" disabled>Mark selected as paid</button>
               </div>
             </div>
-            <table>
+            <table class="as-cards">
               <thead><tr>
                 <th class="checkbox-col"><input type="checkbox" id="select-all" aria-label="Select all worked, unpaid shifts"></th>
                 <th>Date</th><th>Job</th><th>Role</th><th class="num">Hours</th><th class="num">Rate</th><th class="num">Pay</th><th>Status</th><th>Paid</th><th></th>
@@ -110,7 +110,7 @@
 
         <!-- Add shift -->
         <section class="pay-section" id="add-section">
-          <h3>Add shift</h3>
+          <h2>Add shift</h2>
           <div class="as-table-wrap" style="padding:16px">
             <form id="add-form" class="pay-form" novalidate>
               <div class="form-group wide">

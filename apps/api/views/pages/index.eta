@@ -1,4 +1,4 @@
-<%/* /: the planner first (partials/planner.eta: the sentence, a review, our photos), then how it works, what we do, recent work and reviews together, the founder and the closing call. No price is typed here: the planner prices through the rate card. Brief: VERGO-Codex-Brief v1.1, 1 Dec 2026. */%>
+<%/* /: the planner first (partials/planner.eta: the sentence, a review, our photos), then how it works, what we do, recent work and reviews together, the founder, the questions people ask before booking (from the terms) and the closing call. No price is typed here: the planner prices through the rate card. Brief: VERGO-Codex-Brief v1.1, 1 Dec 2026. */%>
 <% layout('/layouts/base', {
   meta: {
     "title": "Event Staff Hire London & Birmingham | VERGO Staffing",
@@ -7,6 +7,8 @@
     "canonical": "/"
   },
   styles: ["/pages/css/planner.css"],
+  // The planner sentence must not re-wrap as the fonts land (partials/head.eta).
+  preloadFonts: true,
   scripts: ["/pages/js/quote-calc.js", "/pages/js/planner-engine.js", "/pages/js/planner.js"],
   bodyClass: "page-home",
   jsonLd: [
@@ -126,7 +128,7 @@
         <%/* On a phone the cards scroll sideways, like the reviews, so it's a labelled region you can reach with the keyboard.
              An entry with a photo (Admin > Site content > Recent work, site/workPhotos.ts) leads with it; one without is text only. */%>
         <div class="gr-recent-scroll" role="region" aria-label="Recent work" tabindex="0">
-        <ol class="gr-recent-list">
+        <ol class="gr-recent-list" style="--n: <%= Math.min(work.length, 3) %>">
 <% work.forEach(function (w, i) {
      const cut = w.title.lastIndexOf(',');
      const service = cut > 0 ? w.title.slice(0, cut) : w.title;
@@ -198,13 +200,33 @@
       </div>
     </section>
 
+<%/* Before you book: the three worries that stop a booking, answered from the terms (config/pricing.ts and Admin > Site content).
+     Nothing typed here is a price or a promise. Three at most and two sentences each (site-consistency test). */%>
+<% const beforeYouBook = [
+     { question: 'What if someone drops out?', answer: it.esc(it.terms.noShowPromise + it.terms.noShowExtra) },
+     { question: 'Can I cancel?', answer: it.esc(it.terms.cancellation) + ' (<a href="/terms">how it\'s counted</a>)' },
+     { question: 'What does it cost?', answer: 'It depends on the team and the hours, with a ' + it.esc(it.t.MIN_HOURS) + '-hour minimum. Your plan gives an estimate first, and <a href="/hire">every rate is on our hire page</a>.' }
+   ]; %>
+    <section class="gr-section gr-faq" aria-labelledby="faq-heading">
+      <div class="shell gr-faq-grid">
+        <div>
+          <p class="cs-label">Before you book</p>
+          <h2 id="faq-heading" class="gr-h2">The questions <em>everyone</em> asks</h2>
+        </div>
+        <div class="gr-faq-list">
+          <%~ include('/partials/faq', { items: beforeYouBook, name: 'home-faq', esc: it.esc }) %>
+        </div>
+      </div>
+    </section>
+
     <section class="gr-section gr-closing" aria-labelledby="closing-heading">
       <div class="shell">
         <h2 id="closing-heading" class="gr-closing-title">What are you <em>planning?</em></h2>
         <div class="gr-closing-actions">
-          <a href="#plan" class="btn btn-primary btn-xl" data-enquire>Tell us what you need</a>
+          <a href="#plan" class="btn btn-primary btn-xl" data-enquire>Start my plan</a>
           <a href="/book" class="btn btn-secondary btn-xl">Book staff</a>
         </div>
+        <p class="gr-closing-assure"><%= it.terms.confirmationPromise %></p>
         <p class="gr-closing-contact"><a href="<%= it.site.whatsappUrl %>" data-whatsapp target="_blank" rel="noopener">WhatsApp</a> · <a href="tel:<%= it.site.phoneE164 %>">Call <%= it.site.phoneDisplay %></a> · <a href="/message">Message us</a></p>
         <p class="gr-closing-small">Regular staff for your business? <a href="/message?context=Regular%20staff">Tell us what you need</a>.</p>
       </div>

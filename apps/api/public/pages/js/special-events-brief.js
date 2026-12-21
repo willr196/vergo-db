@@ -303,7 +303,7 @@
       fetch((window.VERGO_CONFIG && window.VERGO_CONFIG.forms.quoteEndpoint) || '/api/v1/quotes', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(buildPayload())
+        body: JSON.stringify(Object.assign(buildPayload(), { /* where they came from: no cookie, see src/services/enquirySource.ts */ sentFrom: { page: location.pathname + location.search, referrer: document.referrer || '' } }))
       })
         .then(function (res) {
           if (!res.ok) throw new Error('request-failed');
@@ -312,8 +312,10 @@
         .then(function () {
           form.reset();
           clearErrors();
+          var terms = (window.VERGO_CONFIG && window.VERGO_CONFIG.terms) || {};
           showStatus(
-            'Got it. Nothing is booked. We will read the brief and come back with a suggested team as soon as we can.',
+            'Thanks, we\'ve got it. ' + (terms.replyTime ? 'We\'ll reply ' + terms.replyTime + ',' : 'We\'ll be in touch soon') +
+              ' with who\'s available and a price. Nothing is booked or charged until we confirm it in writing.',
             'success'
           );
           if (statusBox.scrollIntoView) statusBox.scrollIntoView({ block: 'center', behavior: 'smooth' });

@@ -25,7 +25,7 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
 .pay-doc:hover { border-color: var(--as-gold); color: var(--as-gold); }
 
 .pay-section { margin-top: 22px; }
-.pay-section > h3 { font-size: 0.95rem; color: var(--as-gold); margin: 0 0 10px; font-weight: 600; }
+.pay-section > h2, .pay-section > h3 { font-size: 0.95rem; color: var(--as-gold); margin: 0 0 10px; font-weight: 600; }
 
 .pay-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px 14px; align-items: end; }
 .pay-form .form-group.wide { grid-column: span 2; }
@@ -60,7 +60,7 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
 /* Request documents, under the document chips on the profile */
 .pay-docs-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 10px; }
 .pay-asks-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 10px; }
-.pay-asks-head h3 { margin: 0; }
+.pay-asks-head h2 { margin: 0; font-size: 1.17em; }
 .pay-asks { display: grid; gap: 10px; margin-bottom: 18px; }
 .pay-ask {
   border: 1px solid var(--as-border); border-radius: 10px; padding: 12px 14px; background: rgba(255,255,255,0.02);
@@ -91,3 +91,4 @@ button.pay-kpi.is-on { outline: 2px solid var(--as-gold); outline-offset: -2px; 
 
 /* People > Hours */
 .hours-note a { color: var(--as-gold); }
+.pay-list-title { margin: 0; font-size: 1.17em; }

@@ -5,12 +5,14 @@ import { TO_EMAIL, sendQuoteNotificationEmail, sendQuoteConfirmationEmail } from
 import { emailSendingSuppressed } from "../services/email/suppression";
 import {
   composeEmail, emailBody, sectionHeading, htmlParagraph, paragraph, infoBox, contentCard,
-  accentCard, cardHeading, detailTable, smallPrint, signOff, mono, type DetailRow,
+  accentCard, cardHeading, detailTable, orderedList, smallPrint, signOff, mono, type DetailRow,
 } from "../services/email/templates/components";
 import { logger, maskEmail } from "../services/logger";
 import { SITE_TERMS } from "../config/pricing";
 import { SITE } from "../site/content";
 import { prisma } from "../prisma";
+import { env } from "../env";
+import { enquirySource, type EnquirySource } from "../services/enquirySource";
 
 const r = Router();
 
@@ -21,6 +23,9 @@ const quoteLimiter = rateLimit({
   max: 20,
   message: { error: "Too many quote submissions. Please try again later." }
 });
+
+/** The owner's reply-time wording, as the site says it after sending. Empty names no time. */
+const replyLine = () => (SITE.replyTime ? `We'll reply ${SITE.replyTime}.` : "We'll be in touch soon.");
 
 const escapeHtml = (value: string) =>
   value
@@ -488,14 +493,15 @@ function requestDetails(data: z.infer<typeof quoteRequestSchema>, eventDate: Dat
 /** Stores a public request as a Contact: a booking as STAFF_REQUEST, a
  *  question as GENERAL. The message is what the customer typed; everything
  *  else the form asked sits in its own column or in details. Returns the id. */
-async function saveWebsiteRequest(data: z.infer<typeof quoteRequestSchema>): Promise<string> {
+async function saveWebsiteRequest(data: z.infer<typeof quoteRequestSchema>, source?: EnquirySource): Promise<string> {
   const isBooking = data.intent === "BOOKING";
   const parsedDate = data.eventDate ? new Date(data.eventDate) : null;
   const eventDate = parsedDate && !Number.isNaN(parsedDate.getTime()) ? parsedDate : null;
   const roles = data.staffByRole?.length
     ? data.staffByRole.map((entry) => `${entry.role} × ${entry.count}`)
     : data.roles || [];
-  const details = requestDetails(data, eventDate);
+  // Where they came from (services/enquirySource.ts), shown as rows in Inbox > Requests.
+  const details = { ...requestDetails(data, eventDate), ...(source || {}) };
 
   const saved = await prisma.contact.create({
     data: {
@@ -551,7 +557,17 @@ r.post("/", quoteLimiter, async (req, res, next) => {
     // Every request lands in Admin > Requests as well as the inbox, so a lost
     // or filtered email no longer means a lost lead. A failed save never
     // blocks the request: the email still goes.
-    const savedQuoteId = await saveWebsiteRequest(data).catch((err) => {
+    // Where the enquiry came from: the form page, the site before it, any
+    // campaign tags. No cookie (services/enquirySource.ts).
+    let source: EnquirySource | null | undefined;
+    try {
+      const body = req.body && typeof req.body === "object" ? (req.body as Record<string, unknown>) : {};
+      const hosts = [new URL(env.webOrigin).hostname, "vergoltd.com", "www.vergoltd.com", "vergo-app.fly.dev"];
+      source = enquirySource(body.sentFrom as Record<string, unknown> | undefined, req.get("referer"), hosts);
+    } catch {
+      source = undefined;
+    }
+    const savedQuoteId = await saveWebsiteRequest(data, source ?? undefined).catch((err) => {
       logger.error({ event: 'quote_save_failed', err }, 'Website request was not saved to the admin panel');
       return null;
     });
@@ -642,6 +658,8 @@ r.post("/", quoteLimiter, async (req, res, next) => {
       ["Requested lane", data.requestedLane],
       ["Estimate (rate card, not shown to the client)", data.estimatedTotal ? quoteDetails.estimatedTotal : undefined],
       ["Message", quoteDetails.message],
+      ["Came from", source ? [source.cameFrom, source.viaPage ? `via ${source.viaPage}` : "", source.campaign ? `(${source.campaign})` : ""].filter(Boolean).join(" ") : undefined],
+      ["Sent from page", source?.fromPage],
     ];
     const emailTable = detailTable(emailRows, { preWrapLabel: "Message" });
     const submittedLabel = new Date(quoteDetails.submittedAt).toLocaleString("en-GB", {
@@ -712,7 +730,7 @@ r.post("/", quoteLimiter, async (req, res, next) => {
               ${htmlParagraph(`Hi ${safe(data.name || "there")},`)}
               ${isBooking
                 ? htmlParagraph(`You've asked us to book staff${data.eventType ? ` for your <strong>${safe(data.eventType)}</strong>` : ""}. Nothing is confirmed until we come back to you with names. ${safe(SITE_TERMS.confirmationPromise)}`)
-                : paragraph("Thanks for getting in touch. This was sent as a question rather than a booking, so nothing has been booked or charged. We'll reply as soon as we can.")}
+                : paragraph("Thanks for getting in touch. This was sent as a question rather than a booking, so nothing has been booked or charged. " + replyLine())}
               ${(() => {
                 // What they sent, as they would recognise it: never the rate-card
                 // estimate or the lane, which are for the team.
@@ -733,6 +751,11 @@ r.post("/", quoteLimiter, async (req, res, next) => {
                   ${savedQuoteId ? smallPrint(`Reference ${mono(savedQuoteId)}`) : ""}
                 `);
               })()}
+              ${isBooking ? cardHeading("What happens next") + orderedList([
+                "We check who's available for your date.",
+                replyLine(),
+                "You get the team confirmed in writing. Nothing is booked or charged before that.",
+              ]) : ""}
               ${htmlParagraph(SITE.phoneDisplay
                 ? `If anything is urgent, call us on <a href="tel:${safe(SITE.phoneE164)}">${safe(SITE.phoneDisplay)}</a> or reply to this email.`
                 : "If anything is urgent, reply to this email.")}

@@ -3,7 +3,7 @@
   ? it.proof.testimonials.filter(function (t) { return t.showOnHome; }).slice(0, 1)
   : it.proof.testimonials.filter(function (t) { return t.showOnHire; }); %>
 <% if (list.length) { %>
-<section class="section shell" aria-labelledby="testimonials-heading">
+<section class="section shell" data-block="testimonials" aria-labelledby="testimonials-heading">
       <h2 id="testimonials-heading" class="section-label">What clients say</h2>
       <div class="testimonials">
 <% list.forEach(function (t) { %>

@@ -1,4 +1,4 @@
-import { PRICING, SITE_TERMS, formatRate, headlineRateText } from '../config/pricing';
+import { PRICING, SITE_TERMS, formatRate, formatPriceLine, headlineRateText, quoteShift } from '../config/pricing';
 import { rateTokens } from './rates';
 
 /**
@@ -29,13 +29,13 @@ export const SITE = {
    * "4.9" and "23". Both must be set for the homepage trust line to show them;
    * empty hides it. Never typed into a page.
    */
-  googleRating: '',
-  googleReviewCount: '',
+  googleRating: '5.0',
+  googleReviewCount: '3',
   /** "8+", in the founder's line on the homepage. Empty drops the figure. */
   founderYears: '8+',
   /** After a plan is sent: "We'll reply <this>." Owner's wording, 1 Dec 2026. Empty says "We'll be in touch soon". */
   replyTime: 'as soon as we can, usually within two hours',
-  themeColor: '#0C3B2E',
+  themeColor: '#173D33',
   canonicalRoles: [
     'Waiting staff',
     'Bar staff',
@@ -67,10 +67,10 @@ function formatHour(hour: number): string {
   return `${h}${hour < 12 ? 'am' : 'pm'}`;
 }
 
-/** "Chefs from £24/hr; managers, cleaners and security quoted per booking." One sentence. */
+/** "Chefs from £24/hr; event managers £27/hr; cleaners and security quoted per booking." One sentence. */
 export function seniorRolesLine(): string {
   const rest = SITE_TERMS.seniorRolesQuoted;
-  return `Chefs from ${wholePounds(PRICING.chefFromRate)}/hr; ${rest.charAt(0).toLowerCase()}${rest.slice(1)}`;
+  return `Chefs from ${wholePounds(PRICING.chefFromRate)}/hr; event managers ${wholePounds(PRICING.eventManagerRate)}/hr; ${rest.charAt(0).toLowerCase()}${rest.slice(1)}`;
 }
 
 /** "Payment: first booking upfront, then invoices due within 14 days.", from SITE_TERMS.paymentTerms. */
@@ -80,7 +80,7 @@ export function paymentLine(): string {
 }
 
 export function depositLine(): string {
-  return `Deposit: ${wholePounds(PRICING.depositGBP)}, refundable, confirms your booking.`;
+  return `Deposit: ${wholePounds(PRICING.depositGBP)}, refundable, confirms your booking and comes off the bill.`;
 }
 
 export function overrunLine(): string {
@@ -120,6 +120,30 @@ export function specialEventCharges(): Record<string, string> {
 }
 
 /**
+ * A whole night's price beside the hourly rate, so nobody has to do the sum.
+ * Always worked from the rate card, never typed. The team is only an example:
+ * it names no guest count, because the planner does that sum (docs/planner.md).
+ */
+export function exampleBooking(): { team: string; standard: string; premium: string | null } {
+  const shift = { start: '18:00', end: '23:00', staff: [{ role: 'Waiting staff', count: 3 }, { role: 'Bar staff', count: 1 }] };
+  const total = (level: 'standard' | 'premium') => formatPriceLine(quoteShift({ ...shift, level })!.total);
+  return {
+    team: '3 waiting staff and 1 bar staff, 6pm to 11pm',
+    standard: total('standard'),
+    premium: PRICING.premiumEnabled ? total('premium') : null,
+  };
+}
+
+/** The same team on New Year's Eve, to 1am, with the surcharge in it. */
+export function newYearsEveExample(): { team: string; standard: string } {
+  const quote = quoteShift({
+    start: '18:00', end: '01:00', finishesNextDay: true, date: '2026-12-31', level: 'standard',
+    staff: [{ role: 'Waiting staff', count: 3 }, { role: 'Bar staff', count: 1 }],
+  })!;
+  return { team: '3 waiting staff and 1 bar staff, 6pm to 1am', standard: formatPriceLine(quote.total) };
+}
+
+/**
  * Every {{TOKEN}} a page may use, and what it becomes. The HTML on disk
  * carries the token; the page that ships carries the value, so search engines
  * and visitors without JavaScript see the real figure.
@@ -150,7 +174,7 @@ export function siteTokens(): Record<string, string> {
     /** "Payment: first booking upfront, then invoices due within 14 days." The rates' line, and /book's. */
     PAYMENT_LINE: paymentLine(),
     DEPOSIT: wholePounds(PRICING.depositGBP),
-    /** "Deposit: £50, refundable, confirms your booking." */
+    /** "Deposit: £50, refundable, confirms your booking and comes off the bill." */
     DEPOSIT_LINE: depositLine(),
     /** "Overruns: billed in 30-minute blocks at the booked rate." */
     OVERRUN_LINE: overrunLine(),
@@ -174,6 +198,7 @@ export function siteTokens(): Record<string, string> {
     FACE_PAINTING_RATE_NUMBER: PRICING.specialEvents.facePainting.toFixed(2),
     CHEF_FROM_RATE: wholePounds(PRICING.chefFromRate),
     CHEF_FROM_RATE_NUMBER: PRICING.chefFromRate.toFixed(2),
+    EVENT_MANAGER_RATE: formatRate(PRICING.eventManagerRate),
     COSTUME_FEE: wholePounds(PRICING.specialEvents.costumeFee),
     CAROLLER_MIN_HOURS_WORD: hoursWord(PRICING.specialEvents.carollerMinimumHours),
     FACE_PAINTING_MIN_HOURS_WORD: hoursWord(PRICING.specialEvents.facePaintingMinimumHours),

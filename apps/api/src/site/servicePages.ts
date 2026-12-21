@@ -23,24 +23,27 @@
  */
 
 /** A role a service page can list. The template prices it from the rate card. */
-export type ServiceRoleKey = 'waiting' | 'premium' | 'bar' | 'foh' | 'runner' | 'kp' | 'chef' | 'cleaner' | 'security';
+export type ServiceRoleKey = 'waiting' | 'premium' | 'bar' | 'foh' | 'runner' | 'kp' | 'chef' | 'cleaner' | 'security' | 'cocktail' | 'manager' | 'crew';
 
 interface ServiceRole {
   name: string;
   /** What they do, in a line. */
   line: string;
-  /** How it's priced: the standard rate, Premium, chefs' from-rate, or per booking. */
-  price: 'standard' | 'premium' | 'chef' | 'quoted';
+  /** How it's priced: the standard rate, Premium, chefs' from-rate, event managers' rate, or per booking. */
+  price: 'standard' | 'premium' | 'chef' | 'manager' | 'quoted';
 }
 
 export const SERVICE_ROLES: Record<ServiceRoleKey, ServiceRole> = {
   waiting: { name: 'Waiting staff', line: 'Receptions, canapés, seated dinners and the clear-down.', price: 'standard' },
   premium: { name: 'Premium staff', line: '{{PREMIUM_DEFINITION}}', price: 'premium' },
   bar: { name: 'Bar staff', line: 'Your drinks list, poured or made to spec. Bar set up, run and cleared.', price: 'standard' },
+  cocktail: { name: 'Cocktail specialists', line: 'Your cocktail menu, made to spec.', price: 'premium' },
   foh: { name: 'Hosts and front of house', line: 'On the door, the guest list and the cloakroom.', price: 'standard' },
   runner: { name: 'Runners', line: 'Food and drinks out, empties back, the floor kept clear.', price: 'standard' },
   kp: { name: 'Kitchen porters', line: 'Wash-up, waste and the kitchen cleared down.', price: 'standard' },
   chef: { name: 'Chefs and cooks', line: 'Prep and service, cooking your menu or your caterer’s.', price: 'chef' },
+  manager: { name: 'Event managers', line: 'One person running the team and the timings on the day.', price: 'manager' },
+  crew: { name: 'Set-up and pack-down crew', line: 'Tables, chairs and kit in before, and out again after.', price: 'quoted' },
   cleaner: { name: 'Cleaners', line: 'Before, during and after. Venue handed back.', price: 'quoted' },
   security: { name: 'Security', line: 'Entry and the door, and guests out safely at the end.', price: 'quoted' },
 };
@@ -96,6 +99,10 @@ export interface ServicePage {
   /** The opening: one or two sentences, what we supply and for whom. HTML. */
   intro: string;
   roles: ServiceRoleKey[];
+  /** The service level the page's standard roles are priced at: weddings are Premium, as in the planner. Standard if absent. */
+  level?: 'premium';
+  /** Example teams by guest count, worked by the planner (site/exampleTeams.ts). */
+  examples?: { event: string; guests: number[] };
   /** The body: a heading and one to three short paragraphs each. HTML, {{TOKENS}} filled. */
   sections: Array<{ heading: string; paragraphs: string[] }>;
   /** Real work this page can point to. Leave it out when there isn't any. */
@@ -124,6 +131,45 @@ export interface ServicePage {
 }
 
 export const SERVICE_PAGES: ServicePage[] = [
+  {
+    slug: 'weddings',
+    crumb: 'Weddings',
+    title: 'Wedding Staff Hire London | VERGO Staffing',
+    description: 'Waiting staff, bar staff and event managers for weddings in London and Birmingham. See example teams and prices for 100, 250 and 450 guests.',
+    h1: 'Wedding staff',
+    intro: 'Waiting staff, bartenders and an event manager for your wedding, in London and Birmingham. From the first drinks to the last table cleared.',
+    roles: ['waiting', 'bar', 'cocktail', 'manager', 'kp', 'chef', 'crew'],
+    level: 'premium',
+    examples: { event: 'wedding', guests: [100, 250, 450] },
+    sections: [
+      {
+        heading: 'The day, start to finish',
+        paragraphs: [
+          'Drinks and canapés after the ceremony, the meal, the bar and the clear-down. Tell us the running order and we’ll plan who’s needed when.',
+          'Working with a caterer or a planner already? The team works to their service plan.',
+        ],
+      },
+      {
+        heading: 'One person in charge',
+        paragraphs: [
+          'An event manager runs the team and the timings, so nobody comes to you with questions. We suggest one from 100 guests.',
+        ],
+      },
+    ],
+    employment: 'line',
+    faqs: [
+      { question: 'How many staff does a wedding need?', answer: 'It depends on the guests, the service style and the venue. The example teams above are a starting point, and we confirm yours in writing.' },
+      { question: 'Why are weddings Premium?', answer: 'A wedding needs people with at least two years’ event experience. You can switch to Standard in the planner if you’d rather.', premiumOnly: true },
+      { question: 'What will they wear?', answer: 'Whatever your dress code says. We have no uniform, and there’s no uniform fee.' },
+      { question: 'What if someone drops out?', answer: '{{NO_SHOW_PROMISE}}' },
+    ],
+    related: ['waiting-staff', 'bar-staff'],
+    cta: 'planner',
+    plannerQuery: 'event=wedding',
+    serviceType: 'Wedding staff hire',
+    areaServed: ['London', 'Birmingham'],
+    confirm: ['Has VERGO staffed a wedding yet? The page makes no claim either way. A line about one, and a photo, would go here and on Our work.'],
+  },
   {
     slug: 'production-catering',
     crumb: 'Production catering',
@@ -211,7 +257,7 @@ export const SERVICE_PAGES: ServicePage[] = [
     description: 'Bar staff and bartenders for private parties, receptions and events in London and Birmingham. Your drinks list, poured or made to spec.',
     h1: 'Bar staff and bartenders',
     intro: 'Bar staff for private parties, receptions and events across London and Birmingham. Your drinks list, poured or made to spec, and the bar set up, run and cleared.',
-    roles: ['bar', 'premium', 'runner'],
+    roles: ['bar', 'cocktail', 'runner'],
     sections: [
       {
         heading: 'Your bar, run properly',
@@ -231,7 +277,7 @@ export const SERVICE_PAGES: ServicePage[] = [
     employment: 'short',
     faqs: [
       { question: 'How many bartenders do I need?', answer: 'It depends on the guest count, the drinks and how fast they’re made: a beer-and-wine bar and a cocktail menu need different teams. Tell us the plan and we’ll advise.' },
-      { question: 'Can your bartenders make cocktails?', answer: 'Yes, to your menu and specs. For a cocktail-led bar, ask for Premium staff at {{PREMIUM_RATE}}/hr.', premiumOnly: true },
+      { question: 'Can your bartenders make cocktails?', answer: 'Yes, to your menu and specs. For a cocktail-led bar, book cocktail specialists at {{PREMIUM_RATE}}/hr.', premiumOnly: true },
       { question: 'What does a bartender cost?', answer: '{{STANDARD_RATE}}/hr per person, with a {{MIN_HOURS_WORD}}-hour minimum. Hours after midnight carry {{UPLIFT_PCT}}% more.' },
       { question: 'What if someone drops out?', answer: '{{NO_SHOW_PROMISE}}' },
     ],

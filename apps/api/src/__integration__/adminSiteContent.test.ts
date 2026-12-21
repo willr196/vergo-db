@@ -71,12 +71,12 @@ test('nothing can be edited before the import, and the import changes nothing on
 test('a rate save is validated, stored in pence, logged, and on the site at once', async () => {
   await imported();
   const standard = (await send('GET', '/')).body.rates.find((r: any) => r.key === 'standard');
-  assert.equal(standard.amountPence, 1900);
+  assert.equal(standard.amountPence, 2100);
   assert.equal(standard.core, true);
 
   const tooLow = await send('PUT', `/rates/${standard.id}`, { ...standard, amountPence: 900 });
   assert.equal(tooLow.statusCode, 400);
-  assert.equal(PRICING.standardRate, 19);
+  assert.equal(PRICING.standardRate, 21);
 
   const ok = await send('PUT', `/rates/${standard.id}`, { ...standard, amountPence: 1975 });
   assert.equal(ok.statusCode, 200, JSON.stringify(ok.body));
@@ -89,7 +89,7 @@ test('a rate save is validated, stored in pence, logged, and on the site at once
 
   // Undo it from the history.
   assert.equal((await send('POST', `/changes/${log!.id}/revert`)).statusCode, 200);
-  assert.equal(PRICING.standardRate, 19);
+  assert.equal(PRICING.standardRate, 21);
 });
 
 test('core rates stay hourly, public and active, and can\'t be deleted; other rates are the admin\'s', async () => {

@@ -8,20 +8,22 @@
 
 export const PRICING = {
   /** Waiting staff, bar staff, kitchen porters, runners, hosts and front of house. */
-  standardRate: 19.00,
+  standardRate: 21.00,
   /**
    * The Premium pool: staff with 2+ years' event experience. Chosen for the
    * whole booking on the quote form. Set premiumEnabled to false to drop the
    * Premium line, card and calculator choice from every page at once.
    */
   premiumEnabled: true,
-  premiumRate: 24.00,
+  premiumRate: 26.00,
   /** Chefs and cooks always start here; the menu, kitchen and hours set the rest. */
   chefFromRate: 24.00,
+  /** One person running the team on the day. The same at either service level. */
+  eventManagerRate: 27.00,
   minimumChargeHours: 4,
   /** Time past the booked hours is billed in blocks of this many minutes. */
   overrunBlockMinutes: 30,
-  /** The refundable deposit that confirms a booking, in whole pounds. Shown with the rates on /hire. */
+  /** The refundable deposit that confirms a booking and comes off its bill, in whole pounds. Shown with the rates on /hire. */
   depositGBP: 50,
   /** Applies to the hours worked after midnight, not to the whole shift. */
   afterMidnightMultiplier: 1.25,
@@ -37,7 +39,7 @@ export const PRICING = {
    * rather than stacking with it.
    */
   newYearsEveMultiplier: 1.50,
-  newYearsEveFromHour: 19,
+  newYearsEveFromHour: 22,
   /** Internal only — never render this on any public page. */
   accountRate: 19.00,
   vatRegistered: false,
@@ -115,8 +117,8 @@ export const ON_COSTS = {
  */
 export const SITE_TERMS = {
   premiumDefinition: "2+ years' event experience. Silver service, cocktails, weddings, high-end corporate.",
-  /** Follows "Chefs from £24/hr;" wherever it shows (site/content.ts seniorRolesLine). */
-  seniorRolesQuoted: 'Managers, cleaners and security quoted per booking.',
+  /** Follows the chef and event manager rates wherever it shows (site/content.ts seniorRolesLine). */
+  seniorRolesQuoted: 'Cleaners and security quoted per booking.',
   paymentTerms: 'First booking upfront, then invoices due within 14 days.',
   cancellation: 'Free 48h+ before. 10% within 48h, 25% within 24h.',
   // No response deadline (owner's decision, November 2026): we confirm in writing, not by a clock.
@@ -160,7 +162,8 @@ export interface ShiftQuoteInput {
   date?: string;
   level?: ServiceLevel;
   /** People per role. Senior roles are listed but priced outside the total. */
-  staff: Array<{ role: string; count: number; senior?: boolean }>;
+  /** rate: the role's own hourly rate (event managers, cocktail specialists), in place of the level's. */
+  staff: Array<{ role: string; count: number; senior?: boolean; rate?: number }>;
 }
 
 export interface ShiftQuote {
@@ -174,7 +177,7 @@ export interface ShiftQuote {
   newYearsEveMinutes: number;
   pricedPeople: number;
   seniorPeople: number;
-  /** people × billed hours × rate, before the uplift. */
+  /** people × billed hours × their rate, before the uplift. */
   base: number;
   /** The extra on the after-midnight or New Year's Eve hours. */
   uplift: number;
@@ -196,7 +199,7 @@ function clockMinutes(value: string): number | null {
  * Prices one shift the way the quote form shows it. Per person: the shift is
  * billed for at least minimumChargeHours, otherwise rounded up to the next
  * overrun block. Hours worked after midnight carry the uplift, or on New
- * Year's Eve the hours from 7pm carry the surcharge instead; the minimum's
+ * Year's Eve the hours from newYearsEveFromHour carry the surcharge instead; the minimum's
  * padding carries neither. Senior roles are left out of the figure.
  *
  * public/pages/js/quote-calc.js is the browser copy of this function; the
@@ -223,8 +226,10 @@ export function quoteShift(input: ShiftQuoteInput): ShiftQuote | null {
   const pricedPeople = input.staff.filter((s) => !s.senior).reduce((n, s) => n + Math.max(0, s.count), 0);
   const seniorPeople = input.staff.filter((s) => s.senior).reduce((n, s) => n + Math.max(0, s.count), 0);
 
-  const base = round2(pricedPeople * (billedMinutes / 60) * rate);
-  const uplift = round2(pricedPeople * rate * (
+  // The whole team for an hour: each person at their role's own rate, or the level's.
+  const teamHour = input.staff.filter((s) => !s.senior).reduce((n, s) => n + Math.max(0, s.count) * (s.rate || rate), 0);
+  const base = round2((billedMinutes / 60) * teamHour);
+  const uplift = round2(teamHour * (
     (afterMidnightMinutes / 60) * (PRICING.afterMidnightMultiplier - 1) +
     (newYearsEveMinutes / 60) * (PRICING.newYearsEveMultiplier - 1)));
   return {

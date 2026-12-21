@@ -1,0 +1,16 @@
+/* Inbox > Website requests: what only this page uses. The rest is admin-shared.css. */
+
+/* Add to board: the check before a job goes on with details missing. */
+#bj-error { padding: 11px 16px; border-radius: 6px; margin-top: 14px; font-size: 0.875rem; }
+#bj-error ul { margin: 6px 0 10px 18px; }
+#bj-error .as-row-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.bj-note { padding: 11px 16px; border-radius: 6px; margin-bottom: 14px; font-size: 0.875rem; }
+.bj-missing { border-color: var(--as-warning) !important; }
+/* Crew picker: a short scrolling list of board people. */
+.bj-crew-list { max-height: 180px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px;
+  padding: 8px 10px; border: 1px solid var(--as-border); border-radius: 6px; }
+.bj-crew-list input:disabled + span { opacity: 0.55; }
+.bj-new-person { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+/* To do / On the board / All, above the cards. */
+.as-tab-count { margin-left: 6px; opacity: 0.7; font-variant-numeric: tabular-nums; }
+.board-ref { display: block; margin-top: 4px; }

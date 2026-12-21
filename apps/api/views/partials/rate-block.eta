@@ -15,6 +15,13 @@
 <% } else { %>
       <p class="rate-headline"><strong><%= it.fmt(it.pricing.standardRate) %></strong> per hour, per person</p>
 <% } %>
+<% if (!compact) { const ex = it.exampleBooking; %>
+      <div class="rate-example">
+        <p class="rate-example-label">What a night comes to</p>
+        <p><%= ex.team %>: <strong><%= ex.standard %></strong><% if (ex.premium) { %>, or <strong><%= ex.premium %></strong> with Premium staff<% } %>.</p>
+        <p class="rate-example-go"><a href="/#plan">Price your own event <span aria-hidden="true">→</span></a></p>
+      </div>
+<% } %>
       <ul class="rate-terms">
 <% it.rateTerms.forEach(function (item) { %>
         <li><%= item %></li>

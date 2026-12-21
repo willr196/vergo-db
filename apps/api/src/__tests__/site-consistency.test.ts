@@ -12,8 +12,9 @@ import { PRICING, SITE_TERMS, formatRate } from '../config/pricing';
 import { renderPublicSource } from '../lib/publicHtml';
 import { renderView, VIEW_ROUTES } from '../site/view';
 import { loadBlog, publishedPosts, renderBlogPage } from '../site/blog';
-import { depositLine, paymentLine, specialEventCharges } from '../site/content';
+import { depositLine, exampleBooking, newYearsEveExample, paymentLine, specialEventCharges } from '../site/content';
 import { SERVICE_PAGES, servicePath } from '../site/servicePages';
+import { exampleTeams } from '../site/exampleTeams';
 
 function setRequiredEnv() {
   process.env.NODE_ENV = 'test';
@@ -270,8 +271,10 @@ const BUDGETS: Record<string, number> = {
   // The Greenroom homepage (brief of 1 Dec 2026): the planner, how it works, what we
   // do, recent work, the founder, reviews and the closing call. Was 220 for the
   // one-button homepage of 30 Nov. 420 until 19 Dec 2026, when the hero gained a
-  // client's line and captioned photos of our work (proof by the button).
-  '/': 440,
+  // client's line and captioned photos of our work (proof by the button); 550 the
+  // same day for the price and pay ticks, "Before you book" (three folded answers
+  // from the terms) and the closing's confirmation line.
+  '/': 550,
   '/hire': 250,
   '/birmingham': 225,
   // The four main role pages: their old budgets (160, 160, 160, 180) plus the
@@ -291,6 +294,8 @@ function mainWords(p: Page): number {
     n.tag === 'form' ||
     n.attrs['data-block'] === 'rates' ||
     n.attrs['data-block'] === 'guarantees' ||
+    // Clients' own words, as many as are ticked in Admin > Site content.
+    n.attrs['data-block'] === 'testimonials' ||
     // Live job-board rows on /work, capped at five.
     n.attrs['data-block'] === 'shifts' ||
     // The "Now booking next year" band, there only once an event's season has passed.
@@ -351,11 +356,16 @@ test('every £ amount on a public page comes from config', () => {
     ...money(PRICING.specialEvents.santa),
     ...money(PRICING.specialEvents.facePainting),
     ...money(PRICING.chefFromRate),
+    ...money(PRICING.eventManagerRate),
     ...money(PRICING.depositGBP),
     ...money(PRICING.specialEvents.costumeFee),
     ...(SITE_TERMS.workerPayLine.match(/£[\d.,]+/g) || []),
+    // Example teams, worked by the planner (site/exampleTeams.ts).
+    ...SERVICE_PAGES.flatMap((s) => (s.examples ? exampleTeams(s.examples.event, s.examples.guests).map((e) => e.price) : [])),
     // Worked from the special-events rates, so they move with them.
     ...Object.values(specialEventCharges()),
+    // The worked examples, under the rates and on the New Year's Eve page: sums done by quoteShift.
+    ...[...Object.values(exampleBooking()), ...Object.values(newYearsEveExample())].flatMap((v) => (v || '').match(/£[\d.,]+/g) || []),
   ]);
   // The cost of employing someone at the 2026/27 statutory floor, worked in the
   // blog posts (which carry the "correct for 2026/27" caveat the lint requires).
@@ -434,6 +444,8 @@ test('every internal link resolves to a page, a file, a redirect or an anchor', 
       else if (LEGACY_REDIRECTS[clean]) target = pages.find((x) => x.url === LEGACY_REDIRECTS[clean]);
       else if (fs.existsSync(path.join(publicDir, clean))) continue;
       else { problems.push(`${p.rel}: ${href}`); continue; }
+      // A share link opens a plan, not a place on the page (planner-engine.js decodeState).
+      if (/^v\d+\./.test(hash || '') && target?.url === '/plan') continue;
       if (hash && target && !idsOn(target).has(hash)) problems.push(`${p.rel}: ${href} (no #${hash})`);
     }
   }

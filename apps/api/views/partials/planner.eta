@@ -3,7 +3,9 @@
   Used by the homepage and /plan (it.planPage).
 
   Without JavaScript this is a plain form of native selects that goes to
-  /plan, which shows the ways to reach us. pages/js/planner.js turns each
+  /plan, which shows the ways to reach us. With it, each blank is drawn from
+  the start as the example it will show (.blank-ph), so the sentence doesn't
+  change size, and the page doesn't jump, when planner.js takes over. pages/js/planner.js turns each
   select into a blank you tap, draws the Call Sheet in [data-sheet] and keeps
   the share link in the address bar. Options come from it.planner (the same
   config the browser gets), so the two can't disagree.
@@ -13,17 +15,18 @@
 */%>
 <% const o = it.planner.options; const ex = o.examples; %>
 <% const rated = it.site.googleRating && it.site.googleReviewCount; %>
-<%/* The hero's review: the first homepage review (one with stars first), its first sentence only, and only if that's short.
-     Real words from Admin > Site content > Reviews; none ticked for the homepage, no line. */%>
-<% const homeReviews = (it.proof && it.proof.testimonials || []).filter(function (t) { return t.showOnHome; }); %>
-<% const heroReview = homeReviews.find(function (t) { return t.stars; }) || homeReviews[0]; %>
-<% const heroQuote = heroReview ? heroReview.quote.split(/(?<=[.!?])\s+/)[0].replace(/^[“"]|[”"]$/g, '') : ''; %>
+<%/* The hero's review, one sentence of it (site/view.ts leadReview). */%>
+<% const heroReview = it.leadReview; %>
+<%/* The pay sentence of the no-show promise (Admin > Site content), so the hero can't promise what the terms don't.
+     It opens "If someone drops out": alone, "you only pay for hours worked" would contradict the minimum charge.
+     No hourly rate up here (owner, 21 Dec 2026): the plan gives the price, /hire the rates. */%>
+<% const paidLine = (String(it.terms.noShowPromise).match(/[^.]*\bpay\b[^.]*\./i) || [''])[0].trim(); %>
 <section class="planner-stage" id="plan" aria-labelledby="planner-title" data-planner<%~ it.planPage ? ' data-plan-page' : '' %>>
   <div class="planner-glow" aria-hidden="true"></div>
   <div class="planner-hero shell" data-planner-hero>
-    <h1 id="planner-title" class="planner-eyebrow">Tell us what you need. We'll make it happen.</h1>
+    <%/* The h1 says plainly what VERGO is; the sentence below is how you ask for it. */%>
+    <h1 id="planner-title" class="planner-eyebrow">Event and hospitality staff in London and Birmingham</h1>
     <form class="planner-form" action="/plan" method="get" data-planner-form data-example-event="<%= ex.eventKey || '' %>">
-      <p class="planner-hint" data-planner-hint><span class="planner-hint-icon" aria-hidden="true"></span>Make it yours.</p>
       <p class="planner-sentence" id="planner-sentence">
         <span class="ps-word">I'm planning</span>
         <span class="blank" data-blank="event">
@@ -35,7 +38,8 @@
 <% }) %>
             <option value="custom">something different</option>
           </select>
-        </span>
+          <span class="blank-btn blank-ph" aria-hidden="true"><%= ex.event %></span>
+        </span><%/* The occasion always ends its line, so the example can cycle (planner.js cycleExample) without moving the rest. */%><br class="ps-br">
         <span class="ps-word">for</span>
         <span class="blank" data-blank="guests">
           <label class="sr-only" for="pl-guests">How many guests</label>
@@ -45,11 +49,13 @@
             <option value="<%= g.key %>"><%= g.phrase %></option>
 <% }) %>
           </select>
+          <span class="blank-btn blank-ph" aria-hidden="true"><%= ex.guests %></span>
         </span>
         <span class="ps-word">guests on</span>
         <span class="blank" data-blank="date">
           <label class="sr-only" for="pl-date">The date</label>
           <input id="pl-date" name="date" type="date">
+          <span class="blank-btn blank-ph" aria-hidden="true"><%= ex.date %></span>
         </span>
         <span class="ps-word">in</span>
         <span class="blank" data-blank="city">
@@ -60,8 +66,8 @@
             <option value="<%= c.key %>"><%= c.phrase %></option>
 <% }) %>
           </select>
-        </span><span class="ps-word">, and I need</span>
-        <span class="blank" data-blank="need">
+          <span class="blank-btn blank-ph" aria-hidden="true"><%= ex.city %></span></span><span class="ps-word ps-tight">, and I need</span>
+        <span class="ps-end"><span class="blank" data-blank="need">
           <label class="sr-only" for="pl-need">Who you need</label>
           <select id="pl-need" name="need">
             <option value="">Choose who you need</option>
@@ -70,22 +76,23 @@
 <% }) %>
             <option value="custom">something different</option>
           </select>
-        </span><span class="ps-word">.</span>
+          <span class="blank-btn blank-ph" aria-hidden="true"><%= ex.need %></span></span><span class="ps-word ps-tight">.</span></span>
       </p>
       <div class="planner-actions">
         <%/* See my plan opens their Call Sheet (or, with nothing chosen yet, the first blank's picker).
              Sending the sheet from there is an enquiry, never a booking. */%>
         <%/* No secondary links under it (owner, 2 Dec 2026): Book staff, Call and WhatsApp are in the header. */%>
-        <button type="submit" class="btn btn-primary planner-go" data-planner-go>See my plan <span aria-hidden="true">→</span></button>
+        <button type="submit" class="btn btn-primary planner-go" data-planner-go aria-describedby="planner-how">See my plan <span aria-hidden="true">→</span></button>
+        <p class="planner-how" id="planner-how">Tap any underlined word to make it yours, then see your team, timings and an estimate straight away. It's a plan, not a booking: nothing to sign.</p>
       </div>
     </form>
     <div class="planner-proof">
-<% if (heroQuote && heroQuote.length <= 120) { %>
+<% if (heroReview) { %>
       <figure class="planner-review">
 <% if (heroReview.stars) { %>
         <p class="planner-review-stars" role="img" aria-label="Rated <%= heroReview.stars %> out of 5 stars"><%~ '&#9733;'.repeat(heroReview.stars) %></p>
 <% } %>
-        <blockquote><p>“<%= heroQuote %>”</p></blockquote>
+        <blockquote><p>“<%= heroReview.line %>”</p></blockquote>
         <figcaption><%= heroReview.name %><% if (heroReview.context) { %>, <%= heroReview.context %><% } %></figcaption>
       </figure>
 <% } %>
@@ -93,9 +100,11 @@
 <% if (rated) { %>
         <li><a href="<%= it.site.googleReviewsUrl %>" target="_blank" rel="noopener"><span aria-hidden="true">★</span> <%= it.site.googleRating %> from <%= it.site.googleReviewCount %> Google reviews</a></li>
 <% } %>
+<% if (paidLine) { %>
+        <li>If someone drops out, <%= paidLine.replace(/^You\b/, 'you') %></li>
+<% } %>
         <li><%= it.t.EMPLOYMENT_SHORT %></li>
         <li>Employers' and public liability insured</li>
-        <li>London · Birmingham</li>
       </ul>
     </div>
 <% if (!it.planPage) { %>
@@ -133,6 +142,8 @@
   </noscript>
 <% } %>
 </section>
+
+<%~ include('/partials/gates') %>
 
 <%/* On phones, after the hero: Call and WhatsApp; with a sheet open, Send plan and WhatsApp. */%>
 <div class="contact-bar" data-contact-bar hidden>

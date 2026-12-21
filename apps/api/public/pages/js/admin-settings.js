@@ -9,16 +9,16 @@
   AdminCore.initTabs('.as-tabs');
 
   var currentUsername = null;
-  AdminCore.checkAuth().then(function (session) {
-    if (session) currentUsername = session.username;
-  });
 
   // ── Admin users list ─────────────────────────────────────
   var allAdmins = [];
 
   async function loadAdmins() {
     try {
-      var data = await get('/api/v1/admin/users');
+      // Who is signed in comes with the list, so your own row never offers Remove.
+      var both = await Promise.all([get('/api/v1/admin/users'), get('/api/v1/auth/session')]);
+      var data = both[0];
+      currentUsername = both[1].username;
       allAdmins = Array.isArray(data) ? data : (data.users || []);
       renderAdmins();
     } catch (e) {

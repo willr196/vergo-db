@@ -143,8 +143,51 @@ model Application {
   cvUploadedAt   DateTime?
   applicant      Applicant         @relation(fields: [applicantId], references: [id])
   roles          ApplicationRole[]
+  cvAssessment   CvAssessment?
 
   @@index([status, createdAt])
+}
+
+/// Claude's read of an application's CV: what experience it shows, scored so
+/// the pipeline can sort by it. A sorting aid, not a decision. The scoring
+/// parameters live in src/config/cvAssessment.ts; the work in
+/// src/services/cvAssessment.ts.
+model CvAssessment {
+  applicationId String      @id
+  application   Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  /// The CV this read. When the application's cvKey changes, it is stale.
+  cvKey         String
+  /// PENDING | DONE | FAILED | UNREADABLE (not a CV, or a format it can't open)
+  status        String      @default("PENDING") @db.VarChar(16)
+  /// 0-100, weighted from `ratings` by the weights in the config.
+  score         Int?
+  /// New | Some | Experienced | Senior, from the score bands in the config.
+  level         String?     @db.VarChar(20)
+  relevantYears Float?
+  /// { [dimension]: { rating: 0-5, reason } }
+  ratings       Json?
+  /// Roles, events, venues, qualifications, highlights, concerns.
+  facts         Json?
+  summary       String?
+  error         String?
+  model         String?     @db.VarChar(60)
+  startedAt     DateTime?
+  assessedAt    DateTime?
+  /// Screening (Inbox > Screening): why Claude suggests rejecting, [{ code, reason }].
+  /// Codes: unreadable | noRelevantExperience | tooVague | poorPresentation.
+  flags          Json?
+  /// Flagged and still RECEIVED: held out of Pipeline until someone reviews it.
+  suggestReject  Boolean    @default(false)
+  /// The person's decision on the suggestion: REJECTED or KEPT. A new read clears it.
+  reviewDecision String?    @db.VarChar(16)
+  reviewedAt     DateTime?
+  reviewedBy     String?    @db.VarChar(100)
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  @@index([status])
+  @@index([score])
+  @@index([suggestReject, reviewedAt])
 }
 
 model AdminUser {
@@ -1841,6 +1884,7 @@ model SchedJob {
   @@index([status, date])
   @@index([invoiceStatus, status, date])
   @@index([seriesId, date])
+  @@index([appJobId])
   @@map("sched_job")
 }
 
@@ -1947,6 +1991,24 @@ enum SchedLeadStage {
   REPLIED
   WON
   LOST
+}
+
+/// Admin > Inbox > To do: the team's own checklist (src/routes/adminTodos.ts).
+model AdminTodo {
+  id        String    @id @default(cuid())
+  title     String    @db.VarChar(500)
+  /// The heading it sits under; "General" when none.
+  section   String    @default("General") @db.VarChar(120)
+  done      Boolean   @default(false)
+  doneAt    DateTime?
+  doneBy    String?   @db.VarChar(100)
+  createdBy String?   @db.VarChar(100)
+  /// Order on the page: sections by their first item, items in order.
+  position  Int       @default(0)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@index([done, position])
 }
 
 /// One attempt at a staff training course (config/training.ts): every

@@ -52,6 +52,7 @@ export type HomeLine = string | { label: string; price: string };
 
 export interface PromoContent {
   key: string;
+  /** The season's name in the header while it's live. Empty: a banner only. */
   navLabel: string;
   bannerText: string;
   href: string;
@@ -124,7 +125,8 @@ export function londonDayEnd(year: number, month: number, day: number): Date {
  * The season, with the windows vergo-site.js used: Christmas's banner 1
  * September to 20 December, with its header item for the same dates; New
  * Year's Eve's banner 1 November to 31 December, beside it. Dated for 2026;
- * next year's dates are set in the admin.
+ * next year's dates are set in the admin. When New Year's Eve ends, the
+ * weddings and summer banner takes over by itself.
  */
 export function defaultPromos(year = 2026): PromoContent[] {
   return [
@@ -156,6 +158,23 @@ export function defaultPromos(year = 2026): PromoContent[] {
       homeCtaHref: '/special-events/new-years-eve',
       startsAt: londonDay(year, 11, 1),
       endsAt: londonDayEnd(year, 12, 31),
+      navStartsAt: null,
+      navEndsAt: null,
+      pageLine: null,
+      pageUntil: null,
+    },
+    {
+      key: `weddings-summer-${year + 1}`,
+      // Banner only: Weddings is in the header all year.
+      navLabel: '',
+      bannerText: `Weddings and summer ${year + 1}: now booking`,
+      href: '/hire/weddings',
+      homeHeading: `Weddings and summer ${year + 1}`,
+      homeLines: [],
+      homeCtaLabel: 'Wedding staff',
+      homeCtaHref: '/hire/weddings',
+      startsAt: londonDay(year + 1, 1, 1),
+      endsAt: londonDayEnd(year + 1, 8, 31),
       navStartsAt: null,
       navEndsAt: null,
       pageLine: null,

@@ -46,7 +46,7 @@ test('the seed copies the site in, once, and the store then reads the database',
   seed();
   seed(); // a second run must not duplicate anything
   assert.equal(await prisma.faq.count({ where: { pageKey: 'special-events/christmas' } }), 3);
-  assert.equal(await prisma.seasonalPromo.count(), 2); // Christmas and New Year's Eve
+  assert.equal(await prisma.seasonalPromo.count(), 3); // Christmas, New Year's Eve, then weddings and summer
   const testimonials = await prisma.testimonial.count();
 
   await refreshContent();
@@ -76,7 +76,7 @@ test('a setting that fails validation keeps its default', async () => {
 
   await refreshContent();
   assert.equal(siteContent().source, 'database');
-  assert.equal(PRICING.standardRate, 19);
+  assert.equal(PRICING.standardRate, 21);
 });
 
 test('an unpublished review drops off the page', async () => {

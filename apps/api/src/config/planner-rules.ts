@@ -27,16 +27,22 @@ export interface PlannerRole {
   /** One person: "waiter". Used in sentences and the WhatsApp summary. */
   one: string;
   pricing: RolePricing;
+  /** A 'standard' role with an hourly rate of its own, whatever the service level: its name in VERGO_CONFIG.rates. */
+  rateKey?: 'eventManagerRate' | 'premiumRate';
 }
 
 /** Every role the planner can put on a sheet. Labels match /hire. */
 export const PLANNER_ROLES: PlannerRole[] = [
   { key: 'waiting', label: 'Waiting staff', one: 'waiting staff', pricing: 'standard' },
   { key: 'bar', label: 'Bar staff', one: 'bar staff', pricing: 'standard' },
+  { key: 'cocktail', label: 'Cocktail specialists', one: 'cocktail specialist', pricing: 'standard', rateKey: 'premiumRate' },
   { key: 'foh', label: 'Hosts and front of house', one: 'host', pricing: 'standard' },
   { key: 'runner', label: 'Runners', one: 'runner', pricing: 'standard' },
   { key: 'kp', label: 'Kitchen porters', one: 'kitchen porter', pricing: 'standard' },
+  { key: 'manager', label: 'Event managers', one: 'event manager', pricing: 'standard', rateKey: 'eventManagerRate' },
   { key: 'chef', label: 'Chefs', one: 'chef', pricing: 'by_vergo' },
+  // No public rate yet (owner to set one): priced per booking.
+  { key: 'crew', label: 'Set-up and pack-down crew', one: 'set-up and pack-down crew', pricing: 'by_vergo' },
   { key: 'cleaner', label: 'Cleaners', one: 'cleaner', pricing: 'by_vergo' },
   { key: 'security', label: 'Security', one: 'security', pricing: 'by_vergo' },
   { key: 'themed', label: 'Themed staff and characters', one: 'themed staff', pricing: 'assessment' },
@@ -53,6 +59,14 @@ export interface PlannerOption {
    * ("christmas"). Shown as the example only while that promo's banner is live.
    */
   season?: string;
+  /** The service level this occasion starts at, matching the Premium line on the rate card. Standard if absent; the visitor can switch. */
+  level?: 'premium';
+}
+
+export interface GuestBand extends PlannerOption {
+  /** The fewest and most guests in the band, for sizing a team. No max: "500+". Neither: no number to work from. */
+  min?: number;
+  max?: number;
 }
 
 export interface NeedOption extends PlannerOption {
@@ -70,7 +84,7 @@ export const PLANNER_OPTIONS = {
   events: [
     { key: 'private_party', phrase: 'a private party', label: 'Private party' },
     { key: 'dinner_party', phrase: 'a dinner party', label: 'Dinner party' },
-    { key: 'wedding', phrase: 'a wedding', label: 'Wedding' },
+    { key: 'wedding', phrase: 'a wedding', label: 'Wedding', level: 'premium' },
     { key: 'corporate', phrase: 'a corporate event', label: 'Corporate event' },
     { key: 'christmas_party', phrase: 'a Christmas party', label: 'Christmas party', season: 'christmas' },
     { key: 'brand_activation', phrase: 'a brand activation', label: 'Brand activation' },
@@ -80,14 +94,14 @@ export const PLANNER_OPTIONS = {
   ] as PlannerOption[],
   /** Bands are never an exact count: "51–100" is shown and sent as a band. */
   guests: [
-    { key: 'u20', phrase: 'under 20', label: 'Under 20' },
-    { key: '20_50', phrase: '20–50', label: '20–50' },
-    { key: '51_100', phrase: '51–100', label: '51–100' },
-    { key: '101_250', phrase: '101–250', label: '101–250' },
-    { key: '251_500', phrase: '251–500', label: '251–500' },
-    { key: '500_plus', phrase: '500+', label: '500+' },
+    { key: 'u20', phrase: 'under 20', label: 'Under 20', min: 1, max: 19 },
+    { key: '20_50', phrase: '20–50', label: '20–50', min: 20, max: 50 },
+    { key: '51_100', phrase: '51–100', label: '51–100', min: 51, max: 100 },
+    { key: '101_250', phrase: '101–250', label: '101–250', min: 101, max: 250 },
+    { key: '251_500', phrase: '251–500', label: '251–500', min: 251, max: 500 },
+    { key: '500_plus', phrase: '500+', label: '500+', min: 500 },
     { key: 'unsure', phrase: 'a number of', label: 'Not sure yet' },
-  ] as PlannerOption[],
+  ] as GuestBand[],
   cities: [
     { key: 'london', phrase: 'London', label: 'London' },
     { key: 'birmingham', phrase: 'Birmingham', label: 'Birmingham' },
@@ -96,7 +110,7 @@ export const PLANNER_OPTIONS = {
   needs: [
     { key: 'right_team', phrase: 'the right team', label: 'The right team', roles: [], adds: null },
     { key: 'waiting', phrase: 'waiting and front of house staff', label: 'Waiting and front of house', roles: ['waiting', 'foh', 'runner'], adds: 'waiting' },
-    { key: 'bar', phrase: 'bar staff', label: 'Bar and cocktails', roles: ['bar'], adds: 'bar' },
+    { key: 'bar', phrase: 'bar staff', label: 'Bar and cocktails', roles: ['bar', 'cocktail'], adds: 'bar' },
     { key: 'kitchen', phrase: 'a kitchen team', label: 'Kitchen (chefs, kitchen porters)', roles: ['chef', 'kp'], adds: 'chef' },
     { key: 'performers', phrase: 'performers', label: 'Performers and entertainment', roles: ['themed'], adds: null },
     { key: 'mixed', phrase: 'a mixed team', label: 'A mixed team', roles: ['waiting', 'bar', 'kp'], adds: null },
@@ -112,6 +126,8 @@ export const PLANNER_OPTIONS = {
 export interface RatioRule {
   /** One person of this role for every N guests. Null: no rule yet, "VERGO to confirm". */
   guestsPerStaff: number | null;
+  /** Only from this many guests: a small wedding doesn't need an event manager. */
+  fromGuests?: number;
 }
 
 export interface PlannerExtra {
@@ -122,17 +138,26 @@ export interface PlannerExtra {
   rateKey: string | null;
 }
 
+export interface TypicalShift { start: string; end: string }
+
 export interface PlannerRules {
-  /** Will flips this to true once he has checked the numbers. While false, no suggested staff numbers appear. */
+  /** The master switch for suggestions. While false, no suggested staff numbers and no assumed times appear. */
   approved: boolean;
   version: number;
   /**
-   * Staff per guest, by event type and role: { corporate: { waiting: { guestsPerStaff: 12 } } }.
-   * "*" applies to every event type without its own entry. Only used when the
-   * visitor asks for "the right team" or "a mixed team", and only with an
-   * exact guest count or a band's lower bound (never its upper one).
+   * Guests per member of staff, by event type and role: { corporate: { waiting: { guestsPerStaff: 20 } } }.
+   * "*" applies to every event type without its own entry. A guest band gives a
+   * range, worked from both its ends ("21–42 waiting staff"). Never used over a
+   * count the visitor set themselves.
    */
   ratios: Record<string, Record<string, RatioRule>>;
+  /** Above this many guests we size the team by hand: no numbers are suggested. */
+  maxGuests: number;
+  /**
+   * The shift an estimate is worked at until the visitor sets their own times,
+   * by event type ("*" for the rest). The sheet always says it was assumed.
+   */
+  typicalShift: Record<string, TypicalShift>;
   /** Minutes the team arrives before the call time. Null: "VERGO to confirm". */
   setupMinutesBeforeStart: number | null;
   breakdownMinutesAfterEnd: number | null;
@@ -143,15 +168,35 @@ export interface PlannerRules {
 }
 
 /**
- * Owner's decision (1 Dec 2026): team sizes and setup times are worked out for
- * each booking, by role, not from fixed ratios. So approved stays false and the
- * ratios stay empty: every sheet says "VERGO to confirm" for team size and setup.
- * Extras and ratios can still be added here later (docs/planner.md).
+ * Owner's decision (21 Dec 2026, replacing 1 Dec's "no fixed ratios"): the
+ * planner suggests a team and a price range from the guest count, so the sheet
+ * gives what the homepage promises. These are starting points, labelled "We
+ * suggest"; the team is still confirmed in writing. Setup times are still
+ * worked out for each booking. How to change a number: docs/planner.md.
  */
 export const PLANNER_RULES: PlannerRules = {
-  approved: false,
-  version: 1,
-  ratios: {},
+  approved: true,
+  version: 2,
+  ratios: {
+    '*': { waiting: { guestsPerStaff: 20 }, bar: { guestsPerStaff: 50 }, kp: { guestsPerStaff: 100 } },
+    private_party: { waiting: { guestsPerStaff: 25 }, bar: { guestsPerStaff: 40 } },
+    dinner_party: { waiting: { guestsPerStaff: 10 }, kp: { guestsPerStaff: 40 } },
+    wedding: { waiting: { guestsPerStaff: 12 }, bar: { guestsPerStaff: 50 }, kp: { guestsPerStaff: 75 }, manager: { guestsPerStaff: 300, fromGuests: 100 } },
+    corporate: { waiting: { guestsPerStaff: 20 }, bar: { guestsPerStaff: 50 }, foh: { guestsPerStaff: 100 }, manager: { guestsPerStaff: 300, fromGuests: 100 } },
+    christmas_party: { waiting: { guestsPerStaff: 20 }, bar: { guestsPerStaff: 40 }, kp: { guestsPerStaff: 100 } },
+    brand_activation: { waiting: { guestsPerStaff: 25 }, bar: { guestsPerStaff: 50 }, foh: { guestsPerStaff: 50 } },
+    exhibition: { foh: { guestsPerStaff: 50 }, waiting: { guestsPerStaff: 50 } },
+    new_years_eve: { waiting: { guestsPerStaff: 20 }, bar: { guestsPerStaff: 40 }, kp: { guestsPerStaff: 100 } },
+    festival: { bar: { guestsPerStaff: 50 }, runner: { guestsPerStaff: 100 }, manager: { guestsPerStaff: 300, fromGuests: 100 } },
+  },
+  maxGuests: 1000,
+  typicalShift: {
+    '*': { start: '18:00', end: '23:00' },
+    wedding: { start: '15:00', end: '23:00' },
+    exhibition: { start: '09:00', end: '17:00' },
+    festival: { start: '12:00', end: '22:00' },
+    new_years_eve: { start: '19:00', end: '01:00' },
+  },
   setupMinutesBeforeStart: null,
   breakdownMinutesAfterEnd: null,
   extras: [],
@@ -183,13 +228,14 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 /**
  * The examples for today: the date (a Saturday, never in the past) and the
  * occasion, which is "a Christmas party" while the Christmas promo's banner
- * is live and the first occasion with no season otherwise. liveSeasons is
+ * is live and the example date is before Christmas Day, and the first
+ * occasion with no season otherwise. liveSeasons is
  * the keys of the promos live now (site/view.ts seasonState().banner).
  */
 export function plannerExamples(todayIso: string, liveSeasons: string[]) {
   const iso = exampleDate(todayIso);
   const d = new Date(`${iso}T12:00:00Z`);
-  const seasonal = PLANNER_OPTIONS.events.find((e) => e.season && SEASON_EXAMPLES.includes(e.season) && liveSeasons.includes(e.season));
+  const seasonal = iso.slice(5) < '12-25' && PLANNER_OPTIONS.events.find((e) => e.season && SEASON_EXAMPLES.includes(e.season) && liveSeasons.includes(e.season));
   const event = seasonal || PLANNER_OPTIONS.events.find((e) => !e.season) || PLANNER_OPTIONS.events[0];
   return {
     ...PLANNER_OPTIONS.examples,

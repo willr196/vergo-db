@@ -133,6 +133,6 @@
     if (a && data) exportCsv();
   });
 
-  AdminCore.checkAuth().then(function (s) { if (s) load().then(AdminCore.stampUpdated); });
+  load().then(AdminCore.stampUpdated);
   AdminCore.onRefresh(function () { return load(); });
 }());

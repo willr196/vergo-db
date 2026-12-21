@@ -11,7 +11,7 @@
   var esc     = AdminCore.escapeHtml;
   var fetch_  = AdminCore.fetchJSON;
   var fmtD    = AdminCore.formatDate;
-  var toast   = function (m, t) { AdminCore.notify(m, t); };
+  var toast   = function (m, t) { AdminCore.toast(m, t); };
 
   var SELECTED_STATUS = AdminApplicant.SELECTED_STATUS;
 
@@ -162,7 +162,7 @@
       render(total);
     } catch (e) {
       document.getElementById('applications-body').innerHTML =
-        '<tr><td colspan="7" class="empty-state">Failed to load: ' + esc(e.message) + '</td></tr>';
+        '<tr><td colspan="8" class="empty-state">Failed to load: ' + esc(e.message) + '</td></tr>';
     }
   }
 
@@ -189,7 +189,7 @@
   }
 
   async function reload() {
-    await Promise.all([load(), loadCounts(), loadStats()]);
+    await Promise.all([load(), loadCounts(), loadStats(), loadCvStatus()]);
   }
 
   function locationCell(app) {
@@ -209,7 +209,7 @@
       total + (total === 1 ? ' candidate' : ' candidates');
 
     if (!rows.length) {
-      tbody.innerHTML = '<tr><td colspan="7" class="empty-state">'
+      tbody.innerHTML = '<tr><td colspan="8" class="empty-state">'
         + (view === 'rejected' ? 'Nothing in the rejected pile' : 'No candidates match these filters')
         + '</td></tr>';
       renderPagination(total);
@@ -230,6 +230,7 @@
           + '</div>'
         + '</td>'
         + '<td>' + AdminApplicant.renderRolePills(app.roles || []) + '</td>'
+        + '<td>' + AdminApplicant.renderExperienceCell(app.experience) + '</td>'
         + '<td>' + locationCell(app) + '</td>'
         + '<td><span class="badge badge-' + esc(AdminApplicant.statusBadgeClass(app.status)) + '">'
           + esc(AdminApplicant.statusLabel(app.status)) + '</span></td>'
@@ -245,25 +246,7 @@
   function renderPagination(total) {
     var el = document.getElementById('app-pagination');
     if (!el) return;
-    if (totalPages <= 1) { el.innerHTML = ''; return; }
-
-    var buttons = '';
-    for (var p = 1; p <= totalPages; p++) {
-      if (p === 1 || p === totalPages || Math.abs(p - page) <= 1) {
-        buttons += '<button data-action="goto-page" data-page="' + p + '"'
-          + (p === page ? ' class="active"' : '') + '>' + p + '</button>';
-      } else if (Math.abs(p - page) === 2) {
-        buttons += '<span class="text-muted" style="padding:0 4px">…</span>';
-      }
-    }
-
-    el.innerHTML = '<span class="as-pagination-info">Page ' + page + ' of ' + totalPages
-      + ' · ' + total + ' total</span>'
-      + '<span class="as-pagination-controls">'
-      + '<button data-action="prev-page"' + (page === 1 ? ' disabled' : '') + '>Prev</button>'
-      + buttons
-      + '<button data-action="next-page"' + (page === totalPages ? ' disabled' : '') + '>Next</button>'
-      + '</span>';
+    el.innerHTML = AdminCore.paginationHtml(page, totalPages, total, 'goto-page');
   }
 
   // ── Filters ──────────────────────────────────────────────
@@ -321,7 +304,8 @@
 
   function sortBy(col) {
     if (sort.col === col) sort.dir = sort.dir === 'asc' ? 'desc' : 'asc';
-    else { sort.col = col; sort.dir = 'asc'; }
+    // Experience reads best strongest first; everything else A to Z.
+    else { sort.col = col; sort.dir = col === 'experience' ? 'desc' : 'asc'; }
     page = 1;
     load();
   }
@@ -402,6 +386,55 @@
     }
   }
 
+  // ── Reading CVs ──────────────────────────────────────────
+  // Claude reads each pipeline CV and scores the experience it shows
+  // (src/services/cvAssessment.ts), for the Experience column. New
+  // applications are read as they arrive; this button catches up the rest.
+  var cvPoll = null;
+  var cvWasReading = false;
+
+  async function loadCvStatus() {
+    var btn = document.getElementById('cv-read-btn');
+    var label = document.getElementById('cv-read-status');
+    if (!btn || !label) return;
+    try {
+      var s = await fetch_('/api/v1/applications/cv-assessments/status');
+      var toRead = (s.notAssessed || 0) + (s.failed || 0);
+      btn.classList.toggle('d-none', !s.configured || toRead === 0 || s.reading > 0);
+      btn.textContent = 'Read ' + toRead + (toRead === 1 ? ' CV' : ' CVs');
+      btn.dataset.count = String(toRead);
+      // Flagged CVs wait in Inbox > Screening, not here; say how many.
+      label.innerHTML = (s.reading > 0 ? esc('Reading ' + s.reading + (s.reading === 1 ? ' CV…' : ' CVs…')) + ' ' : '')
+        + (s.flagged > 0 ? '<a class="btn-link" href="/admin-screening">' + s.flagged + ' in Screening</a>' : '');
+
+      clearTimeout(cvPoll);
+      if (s.reading > 0) cvPoll = setTimeout(loadCvStatus, 5000);
+      if (s.reading > 0 || cvWasReading) load(); // scores land as they're read
+      cvWasReading = s.reading > 0;
+    } catch (e) {
+      label.textContent = '';
+    }
+  }
+
+  async function readCvs(btn) {
+    var count = parseInt(btn.dataset.count || '0', 10);
+    if (!count) return;
+    var ok = await AdminCore.confirm(
+      'Claude will read ' + count + (count === 1 ? ' CV' : ' CVs') + ' and score the experience each shows. '
+      + 'It costs about 5p a CV on the Anthropic account.\n\nThe score helps sort the list; read the CV before deciding.',
+      { ok: 'Read ' + count + (count === 1 ? ' CV' : ' CVs') });
+    if (!ok) return;
+    try {
+      var data = await AdminCore.withLoading(btn, function () {
+        return fetch_('/api/v1/applications/cv-assessments/run', { method: 'POST' });
+      });
+      toast('Reading ' + data.queued + (data.queued === 1 ? ' CV' : ' CVs'), 'success');
+      await loadCvStatus();
+    } catch (e) {
+      toast('Couldn\'t start: ' + e.message, 'error');
+    }
+  }
+
   // ── CSV ──────────────────────────────────────────────────
   async function exportCsv(btn) {
     try {
@@ -426,6 +459,8 @@
           Roles: (a.roles || []).map(function (r) { return typeof r === 'string' ? r : r.name; }).join('; '),
           Postcode: a.postcode,
           Status: AdminApplicant.statusLabel(a.status),
+          'Experience score': a.experience && a.experience.status === 'DONE' ? a.experience.score : '',
+          'Experience level': a.experience && a.experience.status === 'DONE' ? a.experience.level : '',
           Applied: fmtD(a.createdAt)
         };
       }), 'candidates');
@@ -453,8 +488,7 @@
     if (action === 'bulk-group-remove')  return bulkGroup('remove', el);
     if (action === 'bulk-clear')         { selectedIds.clear(); updateBulkBar(); render(rows.length); return; }
     if (action === 'export-csv')         return exportCsv(el);
-    if (action === 'prev-page')          { page--; return load(); }
-    if (action === 'next-page')          { page++; return load(); }
+    if (action === 'read-cvs')           return readCvs(el);
     if (action === 'goto-page')          { page = parseInt(el.dataset.page, 10); return load(); }
   });
 
@@ -514,23 +548,45 @@
     applyFilters();
   });
 
+  // The figures refresh by themselves only while someone is using the page. Left
+  // open in a background tab they would never let the 30-minute logout happen,
+  // nor the database sleep.
+  function keepStatsFresh() {
+    var lastUsed = Date.now();
+    var lastLoaded = Date.now();
+    ['pointerdown', 'keydown', 'wheel'].forEach(function (type) {
+      window.addEventListener(type, function () { lastUsed = Date.now(); }, { passive: true });
+    });
+    function refresh() {
+      if (document.hidden || Date.now() - lastLoaded < REFRESH_INTERVAL) return;
+      lastLoaded = Date.now();
+      loadStats();
+    }
+    setInterval(function () {
+      if (Date.now() - lastUsed < 2 * REFRESH_INTERVAL) refresh();
+    }, REFRESH_INTERVAL);
+    document.addEventListener('visibilitychange', refresh);
+  }
+
   // ── Init ─────────────────────────────────────────────────
   async function init() {
-    var session = await AdminCore.checkAuth();
-    if (!session) return;
-
-    await AdminGroups.load();
-    refreshBulkGroups();
-    await AdminApplicant.init({ onChange: reload });
-    await Promise.all([reload(), AdminCore.loadRoleOptions(document.getElementById('filter-role'), 'pipeline')]);
+    await Promise.all([
+      reload(),
+      AdminCore.loadRoleOptions(document.getElementById('filter-role'), 'pipeline'),
+      // The drawer lists the groups, so it waits for them.
+      AdminGroups.load().then(function () {
+        refreshBulkGroups();
+        return AdminApplicant.init({ onChange: reload });
+      })
+    ]);
     window.addEventListener('admin-groups-changed', function () {
       // A deleted group can't stay as the filter.
       if (filters.group && !AdminGroups.byId(filters.group)) filters.group = '';
       refreshBulkGroups();
       reload();
     });
-    setInterval(loadStats, REFRESH_INTERVAL);
+    keepStatsFresh();
   }
 
-  window.addEventListener('load', init);
+  init();
 }());

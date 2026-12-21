@@ -38,13 +38,80 @@ function decodedLink(fragment: string): string {
   return Buffer.from(raw, 'base64').toString('utf8');
 }
 
-test('the config the browser gets carries the planner, with no rules approved', () => {
+test('the config the browser gets carries the planner and its suggestion rules', () => {
   const cfg = config();
-  assert.equal(cfg.planner.rules.approved, false);
-  assert.equal(PLANNER_RULES.approved, false, 'v1 launches with no approved rules');
+  assert.equal(cfg.planner.rules.approved, true);
   assert.ok(cfg.planner.options.events.length >= 9);
   assert.ok(cfg.planner.roles.some((r: { key: string }) => r.key === 'bar'));
   assert.equal(cfg.rates.vatRegistered, PRICING.vatRegistered);
+  // Every ratio is for a real role, and every occasion it names is one you can pick.
+  const roles = cfg.planner.roles.map((r: { key: string }) => r.key);
+  const events = ['*', ...cfg.planner.options.events.map((e: { key: string }) => e.key)];
+  for (const [event, ratios] of Object.entries(PLANNER_RULES.ratios)) {
+    assert.ok(events.includes(event), event);
+    for (const key of Object.keys(ratios as object)) assert.ok(roles.includes(key), `${event}: ${key}`);
+  }
+  // A role with its own rate names one the config carries.
+  for (const r of cfg.planner.roles) if (r.rateKey) assert.ok(cfg.rates[r.rateKey] > 0, r.key);
+});
+
+type Line = { key: string; count: number; max: number | null; source: string };
+
+test('a wedding for 251 to 500 guests gets a team and a price range at Premium, straight away (owner, 21 Dec 2026)', () => {
+  const sheet = sheetFor({ event: 'wedding', guests: { band: '251_500' } });
+  const waiting = sheet.team.find((t: Line) => t.key === 'waiting');
+  assert.deepEqual([waiting.count, waiting.max, waiting.source], [Math.ceil(251 / 12), Math.ceil(500 / 12), 'we_suggest']);
+  assert.ok(sheet.team.some((t: Line) => t.key === 'bar') && sheet.team.some((t: Line) => t.key === 'manager'));
+  assert.equal(sheet.level, 'premium');
+  assert.equal(sheet.estimate.state, 'priced');
+  assert.match(sheet.estimate.text, /^£[\d,]+–£[\d,]+$/);
+  assert.ok(sheet.estimate.amountMax > sheet.estimate.amount);
+
+  // Both ends are the calculator's: the smaller team and the larger, over the hours it says it assumed.
+  const shift = config().planner.rules.typicalShift.wedding;
+  const price = (n: 'count' | 'max') => calc.quoteShift({
+    start: shift.start, end: shift.end, level: 'premium',
+    staff: sheet.team.map((t: Line & { rate?: number }) => ({ role: t.key, count: t[n], rate: t.rate })),
+  }, config().rates).total;
+  assert.equal(sheet.estimate.amount, price('count'));
+  assert.equal(sheet.estimate.amountMax, price('max'));
+
+  // An exact number narrows it to one price, and one team.
+  const exact = sheetFor({ event: 'wedding', guests: { exact: 300 } });
+  assert.ok(exact.team.every((t: Line) => t.count === t.max));
+  assert.doesNotMatch(exact.estimate.text, /–| to /);
+});
+
+test('every occasion and guest band gives a team and a figure, bar the open-ended one, "not sure" and a custom brief', () => {
+  const cfg = config();
+  for (const event of cfg.planner.options.events) {
+    if (event.key === 'custom') continue;
+    for (const band of cfg.planner.options.guests) {
+      if (band.key === 'unsure') continue;
+      const sheet = sheetFor({ event: event.key, guests: { band: band.key } });
+      assert.ok(sheet.team.length, `${event.key} ${band.key}: a team`);
+      assert.ok(sheet.team.every((t: Line) => t.count >= 1 && (t.max === null || t.max >= t.count)), `${event.key} ${band.key}`);
+      if (sheet.estimate.state === 'priced') assert.ok(sheet.estimate.amount > 0, `${event.key} ${band.key}: a figure`);
+      else assert.equal(band.max, null, `${event.key} ${band.key}: ${sheet.estimate.state}`);
+    }
+  }
+});
+
+test('weddings start at Premium and nothing else does; the visitor can switch', () => {
+  const guests = { band: '51_100' };
+  assert.equal(sheetFor({ event: 'wedding', guests }).level, 'premium');
+  assert.equal(sheetFor({ event: 'wedding', guests, level: 'standard' }).level, 'standard');
+  for (const event of ['private_party', 'corporate', 'christmas_party']) assert.equal(sheetFor({ event, guests }).level, 'standard', event);
+});
+
+test('event managers and cocktail specialists are priced at their own rate; set-up crew are left to us', () => {
+  const role = (key: string) => sheetFor({ roles: [{ key, count: 1, source: 'you_asked' }], start: '18:00', end: '23:00' });
+  assert.equal(role('manager').estimate.amount, 5 * PRICING.eventManagerRate);
+  assert.equal(role('cocktail').estimate.amount, 5 * PRICING.premiumRate);
+  assert.equal(role('crew').team[0].amount, null);
+  const mixed = sheetFor({ roles: [{ key: 'waiting', count: 2, source: 'you_asked' }, { key: 'manager', count: 1, source: 'you_asked' }], start: '18:00', end: '23:00' });
+  assert.equal(mixed.estimate.amount, 5 * (2 * PRICING.standardRate + PRICING.eventManagerRate));
+  assert.ok(mixed.estimate.notes.some((n: string) => /event managers at their own rate/.test(n)));
 });
 
 test('a team the visitor sets is used exactly as given and priced by the calculator (4-hour minimum)', () => {
@@ -68,7 +135,7 @@ test('an unpriced line makes the figure a subtotal; "total" only when every line
   assert.match(sheet.estimate.excludes, /chefs/);
   const chef = sheet.team.find((t: { key: string }) => t.key === 'chef');
   assert.equal(chef.amount, null, 'a role with no hourly public rate never gets a figure');
-  // Setup is "VERGO to confirm" while no rule is approved, so even an all-staff plan stays a subtotal.
+  // Setup is "VERGO to confirm" while no set-up rule is set, so even an all-staff plan stays a subtotal.
   assert.equal(sheetFor({ roles: [{ key: 'bar', count: 2, source: 'you_asked' }], start: '18:00', end: '23:00' }).estimate.label, 'Estimated subtotal');
 });
 
@@ -88,7 +155,7 @@ test('after midnight and New Year\'s Eve carry their uplift, and say so in words
   assert.ok(late.estimate.amount > plain.estimate.amount);
 
   const nye = sheetFor({ date: '2026-12-31', roles: [{ key: 'waiting', count: 1, source: 'you_asked' }], start: '18:00', end: '23:00' });
-  assert.ok(nye.estimate.notes.some((n: string) => /New Year's Eve rate from 7pm/.test(n)));
+  assert.ok(nye.estimate.notes.some((n: string) => /New Year's Eve rate from 10pm/.test(n)));
 });
 
 test('nothing chosen still gives a sheet: what is missing, in one group, and no figure', () => {
@@ -101,8 +168,10 @@ test('nothing chosen still gives a sheet: what is missing, in one group, and no 
   assert.ok(sheet.notProvided.includes('Food and drink'));
 });
 
-test('with no approved rule, "the right team" suggests no numbers: team size is VERGO to confirm', () => {
-  const sheet = sheetFor({ event: 'christmas_party', guests: { band: '51_100' }, city: 'london', need: 'right_team' });
+test('with the rules switched off, "the right team" suggests no numbers: team size is VERGO to confirm', () => {
+  const cfg = config();
+  cfg.planner.rules = { ...cfg.planner.rules, approved: false };
+  const sheet = sheetFor({ event: 'christmas_party', guests: { band: '51_100' }, city: 'london', need: 'right_team' }, cfg);
   assert.deepEqual(sheet.team, []);
   assert.equal(sheet.teamToConfirm, true);
   assert.equal(sheet.setup.source, 'vergo_to_confirm');
@@ -125,8 +194,8 @@ test('an approved ratio suggests a team; the visitor\'s own team is never added 
   const removed = sheetFor({ guests: { band: '51_100' }, need: 'right_team', dismissed: ['waiting'] }, cfg);
   assert.deepEqual(removed.team, []);
 
-  // A band is never its top: 51–100 works from 51.
-  assert.equal(suggested.team[0].count, Math.ceil(51 / 20));
+  // A band is a range: the team for 51 guests up to the team for 100.
+  assert.deepEqual([suggested.team[0].count, suggested.team[0].max], [Math.ceil(51 / 20), Math.ceil(100 / 20)]);
 });
 
 test('a placeholder the visitor never picked is not a requirement', () => {
@@ -277,7 +346,7 @@ test('choosing a need that stands for one role puts that role on as 1, "you aske
   }
 });
 
-test('bar staff, then 18:00 to 23:00: 1 bar staff and a £95 estimated subtotal at Standard (acceptance)', () => {
+test('bar staff, then 18:00 to 23:00: 1 bar staff and a £105 estimated subtotal at Standard (acceptance)', () => {
   const cfg = config();
   const s = engine.chooseNeed(state(), 'bar', cfg);
   s.start = '18:00';
@@ -287,7 +356,7 @@ test('bar staff, then 18:00 to 23:00: 1 bar staff and a £95 estimated subtotal 
   assert.equal(sheet.level, 'standard');
   assert.equal(sheet.estimate.label, 'Estimated subtotal');
   assert.equal(sheet.estimate.amount, 5 * PRICING.standardRate);
-  assert.equal(sheet.estimate.text, '£95', 'at the current Standard rate');
+  assert.equal(sheet.estimate.text, '£105', 'at the current Standard rate');
 });
 
 test('payment terms are one value: the sheet, /hire and /book all read SITE_TERMS.paymentTerms (fix 5)', () => {
@@ -336,6 +405,9 @@ test('the example occasion is Christmas only while the Christmas banner is live'
   const { plannerExamples } = require('../config/planner-rules');
   assert.equal(plannerExamples('2026-12-09', ['christmas', 'new-years-eve']).event, 'a Christmas party');
   assert.equal(plannerExamples('2026-12-26', ['new-years-eve']).event, 'a private party');
+  // Banner still up, but the example date has reached Sat 26 Dec: nobody plans a Christmas party for Boxing Day.
+  assert.equal(plannerExamples('2026-12-16', ['christmas']).event, 'a Christmas party');
+  assert.equal(plannerExamples('2026-12-17', ['christmas']).event, 'a private party');
   assert.equal(plannerExamples('2027-03-01', []).event, 'a private party');
   // The page names the example, so the browser shows the same one.
   const { seasonState } = require('../site/view');

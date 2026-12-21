@@ -20,7 +20,7 @@
   var r = cfg.rules;
   var roleName = {};
   cfg.roles.forEach(function (x) { roleName[x.key] = x.label; });
-  var eventName = { '*': 'Every event' };
+  var eventName = { '*': 'Anything not listed' };
   cfg.options.events.forEach(function (e) { eventName[e.key] = e.label; });
 
   var ratios = [];
@@ -32,8 +32,13 @@
   });
 
   var html = '';
-  html += row('Team sizes', r.approved ? 'Suggested from the rules below.' : 'Set for each booking by role (your decision, 1 Dec 2026). Every sheet says "VERGO to confirm" and we size the team when we reply.', false);
+  html += row('Team sizes', r.approved ? 'Suggested from the rules below.' : 'Off. Every sheet says "VERGO to confirm" and we size the team when we reply.', false);
   if (ratios.length) html += row('Staff per guest', ratios.join('<br>'), false);
+  if (r.approved && r.maxGuests) html += row('Sized by hand', 'Above ' + r.maxGuests + ' guests.', false);
+  if (r.approved && r.typicalShift) html += row('Hours priced until they set times', Object.keys(r.typicalShift).map(function (ev) {
+    return esc(ev === '*' ? 'Everything else' : eventName[ev] || ev) + ': ' + esc(r.typicalShift[ev].start) + ' to ' + esc(r.typicalShift[ev].end);
+  }).join('<br>'), false);
+  html += row('Starts at Premium', cfg.options.events.filter(function (e) { return e.level === 'premium'; }).map(function (e) { return esc(e.label); }).join(', ') || 'None.', false);
   html += row('Setup before the call time', r.setupMinutesBeforeStart != null ? r.setupMinutesBeforeStart + ' minutes' : 'Per booking: "VERGO to confirm".', false);
   html += row('Breakdown after the finish', r.breakdownMinutesAfterEnd != null ? r.breakdownMinutesAfterEnd + ' minutes' : 'Per booking: "VERGO to confirm".', false);
   html += row('Extras on request', (r.extras || []).length ? r.extras.map(function (x) { return esc(x.label) + (x.rateKey ? ' (rate: ' + esc(x.rateKey) + ')' : ' (priced on request)'); }).join('<br>') : 'None listed, so the sheet offers no extras.', false);

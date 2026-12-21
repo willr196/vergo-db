@@ -87,7 +87,7 @@
         + (p.staff.payrollReference ? ' <span class="text-muted fs-sm">payroll ref ' + esc(p.staff.payrollReference) + '</span>' : '') + '</span></label>'
         + '<span><span class="text-muted fs-sm">' + p.shifts.length + ' shift' + (p.shifts.length === 1 ? '' : 's') + ', ' + esc(String(p.hours)) + 'h paid · </span><strong class="pay-owed">' + P.money(p.total) + '</strong></span>'
         + '</div>'
-        + '<table><thead><tr><th class="checkbox-col"></th><th>Date</th><th>Job</th><th>Role</th><th class="num">Hours</th><th class="num">Rate</th><th class="num">Pay</th></tr></thead><tbody>'
+        + '<table class="as-cards"><thead><tr><th class="checkbox-col"></th><th>Date</th><th>Job</th><th>Role</th><th class="num">Hours</th><th class="num">Rate</th><th class="num">Pay</th></tr></thead><tbody>'
         + p.shifts.map(function (s) {
           return '<tr>'
             + '<td class="checkbox-col"><input type="checkbox" data-shift="' + esc(s.id) + '" aria-label="Pay ' + esc(p.staff.name) + ' for ' + esc(s.date) + '"></td>'
@@ -101,6 +101,7 @@
         }).join('')
         + '</tbody></table></div>';
     }).join('');
+    document.querySelectorAll('#run-body table').forEach(AdminCore.labelCards);
     syncBoxes();
   }
 
@@ -176,6 +177,6 @@
     }
   });
 
-  AdminCore.checkAuth().then(function (s) { if (s) load().then(AdminCore.stampUpdated); });
+  load().then(AdminCore.stampUpdated);
   AdminCore.onRefresh(function () { return load(); });
 }());

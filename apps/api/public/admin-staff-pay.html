@@ -50,7 +50,7 @@
 
       <!-- Hired in the pipeline, never sent a login: not on the roster until they are -->
       <section class="pay-section pay-hired d-none" id="hired-section" aria-labelledby="hired-title">
-        <h3 id="hired-title">Hired, no login yet</h3>
+        <h2 id="hired-title">Hired, no login yet</h2>
         <p class="text-muted fs-sm" style="margin:-4px 0 10px">Send a login and they join the list below, ready for documents and shifts.</p>
         <div id="hired-list" class="pay-asks"></div>
       </section>
@@ -102,7 +102,7 @@
             <button class="btn btn-ghost btn-sm" data-action="export-csv">&darr; CSV</button>
           </div>
         </div>
-        <table>
+        <table class="as-cards">
           <thead>
             <tr>
               <th data-sort="name">Name <span class="sort-icon">&#8597;</span></th>
@@ -114,7 +114,7 @@
             </tr>
           </thead>
           <tbody id="staff-body">
-            <tr><td colspan="6" class="loading"><div class="as-skeleton" style="margin:auto;max-width:200px"></div></td></tr>
+            <tr><td colspan="6" class="loading"><div class="as-skeleton"></div></td></tr>
           </tbody>
         </table>
       </div>

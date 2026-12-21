@@ -41,7 +41,7 @@
     if (dateTo)   params.set('dateTo', dateTo);
 
     document.getElementById('quotes-tbody').innerHTML =
-      '<tr><td colspan="9" class="loading"><div class="as-skeleton" style="margin:auto;max-width:200px"></div></td></tr>';
+      '<tr><td colspan="9" class="loading"><div class="as-skeleton"></div></td></tr>';
 
     try {
       var data = await get('/api/v1/admin/quotes?' + params.toString());
@@ -101,7 +101,7 @@
         + '<td>' + esc(q.budget || amount) + '</td>'
         + '<td><span class="badge badge-' + esc(q.status) + '">' + esc(q.status) + '</span></td>'
         + '<td>' + fmtD(q.createdAt) + '</td>'
-        + '<td><div style="display:flex;gap:6px;flex-wrap:wrap">'
+        + '<td><div class="as-row-actions">'
         + '<button class="btn btn-ghost btn-sm" data-action="view-quote" data-id="' + esc(q.id) + '">View</button>'
         + '<button class="btn btn-ghost btn-sm" data-action="update-status" data-id="' + esc(q.id) + '">Status</button>'
         + (client.email ? '<a class="btn btn-ghost btn-sm" href="mailto:' + esc(client.email) + '">Email</a>' : '')
@@ -113,19 +113,7 @@
   function renderPagination(pag) {
     var el = document.getElementById('quotes-pagination');
     if (!el) return;
-    var total = pag.total || 0;
-    var pages = pag.pages || 1;
-    if (pages <= 1) { el.innerHTML = ''; return; }
-    var info = '<span class="as-pagination-info">Page ' + currentPage + ' of ' + pages + ' (' + total + ')</span>';
-    var btns = '<div class="as-pagination-controls">'
-      + '<button ' + (currentPage <= 1 ? 'disabled' : '') + ' data-action="prev-page">&#8249; Prev</button>';
-    var start = Math.max(1, currentPage - 2);
-    var end   = Math.min(pages, start + 4);
-    for (var i = start; i <= end; i++) {
-      btns += '<button ' + (i === currentPage ? 'class="active"' : '') + ' data-action="goto-page" data-page="' + i + '">' + i + '</button>';
-    }
-    btns += '<button ' + (currentPage >= pages ? 'disabled' : '') + ' data-action="next-page">Next &#8250;</button></div>';
-    el.innerHTML = info + btns;
+    el.innerHTML = AdminCore.paginationHtml(currentPage, pag.pages, pag.total, 'goto-page');
   }
 
   // ── Quote detail modal ─────────────────────────────────
@@ -226,8 +214,6 @@
       currentPage = 1;
       return loadQuotes();
     }
-    if (action === 'prev-page')      { currentPage--; return loadQuotes(); }
-    if (action === 'next-page')      { currentPage++; return loadQuotes(); }
     if (action === 'goto-page')      { currentPage = parseInt(el.dataset.page, 10); return loadQuotes(); }
     if (action === 'view-quote')     return openQuoteModal(el.dataset.id);
     if (action === 'update-status')  { document.getElementById('quote-modal').classList.add('d-none'); return openStatusModal(el.dataset.id); }
@@ -291,12 +277,10 @@
 
   // ── Init ─────────────────────────────────────────────
   async function init() {
-    var session = await AdminCore.checkAuth();
-    if (!session) return;
     await Promise.all([loadStats(), loadQuotes()]);
     AdminCore.stampUpdated();
   }
   AdminCore.onRefresh(function () { return Promise.all([loadStats(), loadQuotes()]); });
 
-  window.addEventListener('load', init);
+  init();
 }());

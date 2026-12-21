@@ -14,9 +14,10 @@
  *   date       'YYYY-MM-DD' | 'tbc' | null
  *   city       option key | null
  *   need       option key | 'custom' | null        needText   free text (custom)
- *   roles      [{ key, count, source }]            source: you_asked | we_suggest
+ *   roles      [{ key, count, source, auto }]      source: you_asked | we_suggest;
+ *              auto: put on as 1 by choosing a need, not counted by the visitor
  *   dismissed  role keys whose suggestion was removed
- *   start, end 'HH:MM' | null                      level 'standard' | 'premium'
+ *   start, end 'HH:MM' | null                      level 'standard' | 'premium' | null (the occasion's own)
  *   extras     extra keys                          idea  free text
  *   followUps  { when, people, budget, where }     free text / band keys
  *
@@ -103,9 +104,16 @@
     return String(text || '').replace(/\s+/g, ' ').trim().slice(0, max || 600);
   }
 
-  function bandLowerBound(key) {
-    var m = /^(\d+)/.exec(key === 'u20' ? '' : String(key || ''));
-    return m ? Number(m[1]) : null;
+  /** "£5,208", "£5,208–£9,912", or "From £5,208" when there's no top. */
+  function moneyRange(low, high) {
+    if (high === null) return 'From ' + money(low);
+    return high > low ? money(low) + '–' + money(high) : money(low);
+  }
+
+  /** A line's count as shown: "4", "21–42", "42+". */
+  function countText(t) {
+    if (t.max === null) return t.count + '+';
+    return t.max > t.count ? t.count + '–' + t.max : String(t.count);
   }
 
   /* --------------------------------------------------------------- state */
@@ -114,7 +122,7 @@
     return {
       event: null, eventText: '', guests: null, date: null, city: null,
       need: null, needText: '', roles: [], dismissed: [],
-      start: null, end: null, level: 'standard', extras: [],
+      start: null, end: null, level: null, extras: [],
       idea: '', followUps: { when: '', people: '', budget: '', where: '' }
     };
   }
@@ -159,42 +167,70 @@
     state.needText = '';
     var counted = state.roles.some(function (r) { return group.indexOf(r.key) !== -1 && r.count > 0; });
     if (need.adds && find(cfg.planner.roles, need.adds) && !counted) {
-      state.roles.push({ key: need.adds, count: 1, source: 'you_asked' });
+      state.roles.push({ key: need.adds, count: 1, source: 'you_asked', auto: true });
       state.dismissed = (state.dismissed || []).filter(function (k) { return k !== need.adds; });
     }
     return state;
   }
 
-  /** The count a ratio may be worked from: an exact number, or a band's lower bound. Never a band's top. */
-  function guestBasis(state) {
+  /** The guests a team may be sized for: { min, max }, max null for "500+". Null with no number to work from. */
+  function guestRange(state, cfg) {
     if (!state.guests) return null;
-    if (state.guests.exact) return state.guests.exact;
-    return bandLowerBound(state.guests.band);
+    if (state.guests.exact) return { min: state.guests.exact, max: state.guests.exact };
+    var band = find(cfg.planner.options.guests, state.guests.band);
+    return band && band.min ? { min: band.min, max: band.max || null } : null;
   }
 
   /**
-   * The roles on the sheet. What the visitor set is used exactly as given.
-   * Suggestions are added only when they asked for "the right team" or "a
-   * mixed team", only from an approved rule, and never for a role they set
-   * themselves or removed.
+   * The team we'd suggest, by role key, from the approved ratios. A sentence
+   * left at "the right team" gets the occasion's whole team; a need that names
+   * its roles gets only those. A guest band gives a range from both its ends.
+   */
+  function suggestionsFor(state, cfg) {
+    var p = cfg.planner;
+    var rules = p.rules;
+    var range = guestRange(state, cfg);
+    var out = {};
+    if (!rules.approved || !range || range.min > (rules.maxGuests || Infinity) || isCustom(state)) return out;
+    var all = rules.ratios['*'] || {};
+    var byEvent = rules.ratios[state.event] || all;
+    var need = find(p.options.needs, state.need);
+    var keys = need && need.roles.length ? need.roles : Object.keys(byEvent);
+    keys.forEach(function (key) {
+      var rule = byEvent[key] || all[key];
+      if (!rule || !rule.guestsPerStaff || !find(p.roles, key)) return;
+      if (rule.fromGuests && range.min < rule.fromGuests) return;
+      if ((state.dismissed || []).indexOf(key) !== -1) return;
+      var staff = function (guests) { return Math.max(1, Math.ceil(guests / rule.guestsPerStaff)); };
+      out[key] = { key: key, count: staff(range.min), max: range.max === null ? null : staff(range.max), source: 'we_suggest' };
+    });
+    return out;
+  }
+
+  /** The service level: the visitor's choice, or the one their occasion starts at (weddings are Premium). */
+  function levelFor(state, cfg) {
+    if (!cfg.rates.premiumEnabled) return 'standard';
+    if (state.level) return state.level;
+    var event = find(cfg.planner.options.events, state.event);
+    return (event && event.level) || 'standard';
+  }
+
+  /**
+   * The roles on the sheet. What the visitor counted is used exactly as given;
+   * suggestions fill in the roles they haven't counted or removed.
    */
   function teamFor(state, cfg) {
     var p = cfg.planner;
-    var given = (state.roles || []).filter(function (r) { return find(p.roles, r.key); });
-    var out = given.map(function (r) { return { key: r.key, count: r.count, source: r.source === 'we_suggest' ? 'we_suggest' : 'you_asked' }; });
-    // An unchosen need is a placeholder, not "the right team": no suggestions for it.
-    var wantsHelp = state.need === 'right_team' || state.need === 'mixed';
-    var rules = p.rules;
-    if (!wantsHelp || !rules.approved) return out.filter(function (r) { return r.source === 'you_asked' || rules.approved; });
-    var basis = guestBasis(state);
-    if (!basis) return out;
-    var byEvent = rules.ratios[state.event] || rules.ratios['*'] || {};
-    Object.keys(byEvent).forEach(function (roleKey) {
-      var rule = byEvent[roleKey];
-      if (!rule || !rule.guestsPerStaff || !find(p.roles, roleKey)) return;
-      if ((state.dismissed || []).indexOf(roleKey) !== -1) return;
-      if (out.some(function (r) { return r.key === roleKey; })) return;
-      out.push({ key: roleKey, count: Math.max(1, Math.ceil(basis / rule.guestsPerStaff)), source: 'we_suggest' });
+    var suggested = suggestionsFor(state, cfg);
+    var out = [];
+    // In the roles' own order, so a line doesn't jump when its count is changed.
+    p.roles.forEach(function (role) {
+      var r = find(state.roles, role.key);
+      // A 1 that only stands for "bar staff" gives way to a number worked from the guests.
+      if (r && r.auto && suggested[role.key]) r = null;
+      if (r && r.source === 'we_suggest' && !p.rules.approved) return;
+      if (r) out.push({ key: r.key, count: r.count, max: r.count, source: r.source === 'we_suggest' ? 'we_suggest' : 'you_asked' });
+      else if (suggested[role.key]) out.push(suggested[role.key]);
     });
     return out;
   }
@@ -230,38 +266,58 @@
     var team = teamFor(state, cfg).map(function (r) {
       var role = find(p.roles, r.key);
       return {
-        key: r.key, label: role.label, one: role.one, count: r.count, source: r.source,
+        key: r.key, label: role.label, one: role.one, count: r.count, max: r.max, source: r.source,
         type: role.pricing === 'assessment' ? 'assessment' : 'provided',
-        pricing: role.pricing, amount: null
+        pricing: role.pricing, rate: (role.rateKey && cfg.rates[role.rateKey]) || undefined, amount: null, amountMax: null
       };
     });
-    // Roles the visitor's need brings up but hasn't counted yet: shown to count, never priced.
+    // Roles the visitor's need brings up, to count: only while the team is empty.
+    // Once there is a team, the rest are under "Add a role".
     var pending = [];
-    if (need && need.roles.length) {
+    if (need && need.roles.length && !team.length) {
       need.roles.forEach(function (key) {
         if (team.some(function (t) { return t.key === key; })) return;
+        if ((state.dismissed || []).indexOf(key) !== -1) return; // They took it off.
         var role = find(p.roles, key);
         if (role) pending.push({ key: key, label: role.label, type: role.pricing === 'assessment' ? 'assessment' : 'provided', source: 'vergo_to_confirm' });
       });
     }
     var teamToConfirm = !team.length && !pending.length && !custom;
+    var guests = guestRange(state, cfg);
+    // What would settle the team: their guest numbers, us (too big to size by rule), or roles they add.
+    var teamNeeds = !teamToConfirm ? null : !p.rules.approved || (guests && guests.min > p.rules.maxGuests) ? 'vergo' : guests ? 'roles' : 'guests';
 
-    // Prices: only standard-rate roles, only with both times, only through the calculator.
+    // Prices: only standard-rate roles, only through the calculator. Until they set
+    // their times, worked at the occasion's typical shift, and the sheet says so.
     var times = Boolean(clockMinutes(state.start) !== null && clockMinutes(state.end) !== null && state.start !== state.end);
     var endsNextDay = times && clockMinutes(state.end) <= clockMinutes(state.start);
-    var level = cfg.rates.premiumEnabled && state.level === 'premium' ? 'premium' : 'standard';
+    var level = levelFor(state, cfg);
+    var shift = times ? { start: state.start, end: state.end, assumed: false } : null;
+    if (!shift && !state.start && !state.end && p.rules.approved) {
+      var typical = p.rules.typicalShift && (p.rules.typicalShift[state.event] || p.rules.typicalShift['*']);
+      if (typical) shift = { start: typical.start, end: typical.end, assumed: true };
+    }
+    // A New Year's Eve party with no date yet is still on New Year's Eve.
+    var priceDate = isDate(state.date) ? state.date : state.event === 'new_years_eve' ? String(today).slice(0, 4) + '-12-31' : undefined;
     var priced = team.filter(function (t) { return t.pricing === 'standard' && t.count > 0; });
     var quote = null;
-    if (times && priced.length && !custom) {
-      var input = function (staff) {
-        return { start: state.start, end: state.end, finishesNextDay: endsNextDay, date: isDate(state.date) ? state.date : undefined, level: level, staff: staff };
+    var open = priced.some(function (t) { return t.max === null; });
+    var ranged = open || priced.some(function (t) { return t.max > t.count; });
+    var highTotal = null;
+    if (shift && priced.length && !custom) {
+      var quoteFor = function (staff) {
+        return calc.quoteShift({
+          start: shift.start, end: shift.end, finishesNextDay: clockMinutes(shift.end) <= clockMinutes(shift.start),
+          date: priceDate, level: level, staff: staff
+        }, cfg.rates);
       };
-      quote = calc.quoteShift(input(priced.map(function (t) { return { role: t.key, count: t.count }; })), cfg.rates);
+      var staffAt = function (field) { return function (t) { return { role: t.key, count: t[field], rate: t.rate }; }; };
+      quote = quoteFor(priced.map(staffAt('count')));
       if (quote) {
-        team.forEach(function (t) {
-          if (t.pricing !== 'standard' || !t.count) return;
-          var one = calc.quoteShift(input([{ role: t.key, count: t.count }]), cfg.rates);
-          t.amount = one ? one.total : null;
+        if (!open) highTotal = quoteFor(priced.map(staffAt('max'))).total;
+        priced.forEach(function (t) {
+          t.amount = quoteFor([staffAt('count')(t)]).total;
+          t.amountMax = t.max === null ? null : quoteFor([staffAt('max')(t)]).total;
         });
       }
     }
@@ -297,17 +353,25 @@
       var unpricedTeam = team.filter(function (t) { return t.pricing !== 'standard' && t.count > 0; });
       var complete = !unpricedTeam.length && !pending.length && setup.type !== 'to_confirm' && !extras.some(function (x) { return x.chosen; });
       var notes = [];
+      if (shift.assumed) notes.push('Worked for ' + shift.start + ' to ' + shift.end + ' until you set your own times above.');
+      if (team.some(function (t) { return t.source === 'we_suggest'; })) notes.push('Team suggested from your guest numbers. Change anything that isn\'t right.');
+      if (level === 'premium' && !state.level) notes.push(event.label + 's are priced at our Premium rate. You can switch to Standard.');
+      var ownRate = priced.filter(function (t) { return t.rate && t.rate !== quote.rate; }).map(function (t) { return t.label.toLowerCase(); });
+      if (ownRate.length) notes.push('Includes ' + ownRate.join(' and ') + ' at their own rate.');
       if (quote.afterMidnightMinutes > 0) notes.push('Includes the after-midnight rate from 00:00.');
       if (quote.newYearsEveMinutes > 0) notes.push('Includes the New Year\'s Eve rate from ' + (cfg.rates.newYearsEveFromHour > 12 ? (cfg.rates.newYearsEveFromHour - 12) + 'pm' : cfg.rates.newYearsEveFromHour + 'am') + '.');
       if (quote.billedMinutes > quote.workedMinutes && quote.billedMinutes === cfg.rates.minimumHours * 60) notes.push(cfg.rates.minimumHours + '-hour minimum applied.');
-      var covers = priced.map(function (t) { return t.count + ' ' + t.label.toLowerCase(); }).join(', ');
+      var covers = priced.map(function (t) { return countText(t) + ' ' + t.label.toLowerCase(); }).join(', ');
       var excludes = unpricedTeam.map(function (t) { return t.label.toLowerCase(); })
         .concat(pending.map(function (t) { return t.label.toLowerCase(); }));
       estimate = {
         state: 'priced',
         amount: quote.total,
-        text: money(quote.total),
-        label: complete ? 'Estimated total' : 'Estimated subtotal',
+        amountMax: highTotal,
+        ranged: ranged,
+        assumedTimes: shift.assumed,
+        text: moneyRange(quote.total, highTotal),
+        label: ranged ? 'Estimated price range' : complete ? 'Estimated total' : 'Estimated subtotal',
         covers: 'Covers ' + covers + ', ' + (level === 'premium' ? 'Premium' : 'Standard') + ' rate, ' + formatHours(quote.billedMinutes) + ' each.',
         excludes: excludes.length ? 'Not included: ' + excludes.join(', ') + '.' : '',
         notes: notes,
@@ -317,6 +381,8 @@
       estimate = { state: 'needs_times' };
     } else if (anyStandard) {
       estimate = { state: 'needs_counts' };
+    } else if (teamNeeds === 'guests' && hasAnything(state)) {
+      estimate = { state: 'needs_guests' };
     }
 
     return {
@@ -327,6 +393,7 @@
       team: team,
       pending: pending,
       teamToConfirm: teamToConfirm,
+      teamNeeds: teamNeeds,
       times: { start: state.start, end: state.end, endsNextDay: endsNextDay, set: times },
       setup: setup,
       extras: extras,
@@ -389,11 +456,11 @@
     if (state.city) s.c = state.city;
     if (state.need) s.n = state.need === 'custom' ? 'custom' : state.need;
     var roles = (state.roles || []).filter(function (r) { return r.count > 0; });
-    if (roles.length) s.r = roles.map(function (r) { return [r.key, r.count, r.source === 'we_suggest' ? 1 : 0]; });
+    if (roles.length) s.r = roles.map(function (r) { return [r.key, r.count, r.source === 'we_suggest' ? 1 : r.auto ? 2 : 0]; });
     if ((state.dismissed || []).length) s.x = state.dismissed.slice();
     if (state.start) s.s = state.start;
     if (state.end) s.f = state.end;
-    if (state.level === 'premium') s.l = 'p';
+    if (state.level) s.l = state.level === 'premium' ? 'p' : 's';
     if ((state.extras || []).length) s.o = state.extras.slice();
     return FORMAT + '.' + b64urlEncode(JSON.stringify(s));
   }
@@ -423,13 +490,16 @@
         var n = Number(r[1]);
         if (!Number.isInteger(n) || n < 1 || n > o.limits.roleCountMax) return;
         if (state.roles.some(function (x) { return x.key === r[0]; })) return;
-        state.roles.push({ key: r[0], count: n, source: r[2] === 1 ? 'we_suggest' : 'you_asked' });
+        var role = { key: r[0], count: n, source: r[2] === 1 ? 'we_suggest' : 'you_asked' };
+        if (r[2] === 2) role.auto = true;
+        state.roles.push(role);
       });
     }
     if (Array.isArray(s.x)) state.dismissed = s.x.filter(function (k) { return find(p.roles, k); });
     if (clockMinutes(s.s) !== null) state.start = s.s;
     if (clockMinutes(s.f) !== null) state.end = s.f;
     if (s.l === 'p' && cfg.rates.premiumEnabled) state.level = 'premium';
+    if (s.l === 's') state.level = 'standard';
     if (Array.isArray(s.o)) state.extras = s.o.filter(function (k) { return find(p.rules.extras, k); });
     return state;
   }
@@ -471,11 +541,13 @@
       if (sheet.times.endsNextDay) payload.shiftEndsNextDay = true;
     }
     payload.serviceLevel = sheet.level === 'premium' ? 'PREMIUM' : 'STANDARD';
-    var counted = sheet.team.filter(function (t) { return t.count > 0; });
+    // A range is not a headcount: it goes in the message, never in the number fields.
+    var ranged = sheet.team.some(function (t) { return t.max !== t.count; });
+    var counted = ranged ? [] : sheet.team.filter(function (t) { return t.count > 0; });
     var headcount = counted.reduce(function (n, t) { return n + t.count; }, 0);
     if (headcount >= 1) payload.staffNeeded = Math.min(500, headcount);
     if (counted.length) payload.staffByRole = counted.slice(0, 20).map(function (t) { return { role: t.label, count: Math.min(500, t.count) }; });
-    if (sheet.estimate && sheet.estimate.state === 'priced') payload.estimatedTotal = sheet.estimate.amount;
+    if (sheet.estimate && sheet.estimate.state === 'priced' && !sheet.estimate.ranged && !sheet.estimate.assumedTimes) payload.estimatedTotal = sheet.estimate.amount;
     var venue = clean(c.venue, 200);
     var dress = clean(c.dressCode, 200);
     if (venue) payload.venue = venue;
@@ -500,8 +572,8 @@
     if (sheet.team.length || sheet.pending.length) {
       lines.push('', 'TEAM');
       sheet.team.forEach(function (t) {
-        var price = t.pricing === 'standard' ? (t.amount != null ? money(t.amount) : 'add times for a price') : t.pricing === 'by_vergo' ? 'priced by VERGO' : 'needs assessment';
-        lines.push('- ' + t.count + ' x ' + t.label + ' [' + SOURCE_MARK[t.source] + '] ' + price);
+        var price = t.pricing === 'standard' ? (t.amount != null ? moneyRange(t.amount, t.amountMax) : 'add times for a price') : t.pricing === 'by_vergo' ? 'priced by VERGO' : 'needs assessment';
+        lines.push('- ' + countText(t) + ' x ' + t.label + ' [' + SOURCE_MARK[t.source] + '] ' + price);
       });
       sheet.pending.forEach(function (t) { lines.push('- ' + t.label + ': how many [VERGO to confirm]'); });
     } else if (sheet.teamToConfirm) {
@@ -512,7 +584,7 @@
     if (chosen.length) lines.push('On request: ' + chosen.map(function (x) { return x.label; }).join(', '));
     if (sheet.assessment.length) lines.push('Needs assessment: ' + sheet.assessment.join(', '));
     if (sheet.estimate && sheet.estimate.state === 'priced') {
-      lines.push(sheet.estimate.label + ': ' + sheet.estimate.text + ' (' + sheet.estimate.covers + (sheet.estimate.excludes ? ' ' + sheet.estimate.excludes : '') + ')');
+      lines.push(sheet.estimate.label + ': ' + sheet.estimate.text + ' (' + sheet.estimate.covers + (sheet.estimate.excludes ? ' ' + sheet.estimate.excludes : '') + (sheet.estimate.assumedTimes ? ' No times given: ' + sheet.estimate.notes[0] : '') + ')');
     }
     if (sheet.toConfirm.length) lines.push('Still to confirm: ' + sheet.toConfirm.join(', '));
 
@@ -540,7 +612,7 @@
   function whatsappText(state, sheet, link) {
     var parts = ['Hi VERGO, here\'s my plan'];
     if (sheet.headline) parts[0] += ': ' + sheet.headline;
-    var team = sheet.team.filter(function (t) { return t.count > 0; }).map(function (t) { return t.count + ' ' + t.label.toLowerCase(); });
+    var team = sheet.team.filter(function (t) { return t.count > 0; }).map(function (t) { return countText(t) + ' ' + t.label.toLowerCase(); });
     if (team.length) parts.push('Team: ' + team.join(', '));
     if (sheet.times.set) parts.push('Call ' + state.start + ' to ' + state.end);
     if (link) parts.push(link);
@@ -555,6 +627,9 @@
     hasAnything: hasAnything,
     blankToOpen: blankToOpen,
     chooseNeed: chooseNeed,
+    teamFor: teamFor,
+    countText: countText,
+    moneyRange: moneyRange,
     buildSheet: buildSheet,
     encodeState: encodeState,
     decodeState: decodeState,

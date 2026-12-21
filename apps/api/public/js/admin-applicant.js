@@ -26,7 +26,7 @@
   var fetch_   = AdminCore.fetchJSON;
   var fmtDt    = AdminCore.formatDateTime;
   var fmtD     = AdminCore.formatDate;
-  var notify   = function (m, t) { AdminCore.notify(m, t); };
+  var notify   = function (m, t) { AdminCore.toast(m, t); };
   var toast    = notify;
 
   // Assembled at runtime so the literal does not appear in the source; the DB
@@ -387,6 +387,8 @@
       + '<div class="detail-row"><span class="detail-label">Postcode</span><span class="detail-value">' + esc(applicant.postcode || '-') + '</span></div>'
       + '<div class="detail-row"><span class="detail-label">Availability</span><span class="detail-value">' + esc(applicant.availability || '-') + '</span></div>'
       + '</div>'
+      // What the CV shows comes first: it's the first question about a candidate.
+      + '<div class="drawer-section mb-2" id="cv-assessment-section">' + renderCvAssessment(detail) + '</div>'
       + '<div class="drawer-section mb-2" id="rtw-section">'
       + '<div class="drawer-section-header"><span class="detail-label">Right to work</span></div>'
       + '<div class="drawer-loading">Loading right-to-work status…</div>'
@@ -466,6 +468,149 @@
     wireDrawerNotesAutoSave(detail.id, notesValue);
     loadRightToWork(applicant.id, detail.status);
     loadSchedule(applicant.id);
+    watchCvAssessment(detail);
+  }
+
+  // ── Experience from the CV ───────────────────────────────
+  // Claude's read of the CV (src/services/cvAssessment.ts): a score to sort
+  // Pipeline by, and the evidence behind it. A sorting aid; the CV decides.
+  function cvList(label, items) {
+    if (!items || !items.length) return '';
+    return '<div class="cv-facts-row"><span class="detail-label">' + esc(label) + '</span>'
+      + '<span class="detail-value">' + items.map(esc).join(' · ') + '</span></div>';
+  }
+
+  function renderCvAssessment(detail) {
+    var a = detail.cvAssessment;
+    var reassess = '<button class="btn btn-ghost btn-sm" data-action="reassess-cv" data-app-id="' + esc(detail.id) + '">'
+      + (a ? 'Read again' : 'Read CV') + '</button>';
+    var head = function (meta) {
+      return '<div class="drawer-section-header"><span class="detail-label">Experience from CV</span>'
+        + '<span class="drawer-meta">' + meta + '</span></div>';
+    };
+
+    if (!a) return head('') + '<p class="drawer-copy text-muted">Not read yet.</p><div class="drawer-inline-actions">' + reassess + '</div>';
+    // Flagged in Screening and not decided yet: say why, and offer Keep.
+    var flagged = a.suggestReject && !a.reviewedAt && (a.flags || []).length
+      ? '<div class="cv-flagged"><span class="detail-label">Flagged to reject</span>'
+        + (a.flags || []).map(function (f) {
+          return '<div><span class="badge badge-warning">' + esc(f.label) + '</span>'
+            + (f.reason && f.reason !== f.label ? ' <span class="text-muted fs-sm">' + esc(f.reason) + '</span>' : '') + '</div>';
+        }).join('')
+        + '<div class="drawer-inline-actions"><button class="btn btn-ghost btn-sm" data-action="keep-flagged" data-app-id="' + esc(detail.id) + '">Keep: move to Pipeline</button></div>'
+        + '</div>'
+      : (a.reviewDecision ? '<p class="drawer-meta">Screening: ' + (a.reviewDecision === 'KEPT' ? 'kept' : 'rejected') + (a.reviewedBy ? ' by ' + esc(a.reviewedBy) : '') + (a.reviewedAt ? ', ' + fmtD(a.reviewedAt) : '') + '</p>' : '');
+    if (a.status === 'PENDING') return head('') + '<p class="drawer-copy text-muted">Claude is reading this CV…</p>';
+    if (a.status === 'FAILED' || a.status === 'UNREADABLE') {
+      return head('') + flagged
+        + '<p class="drawer-copy text-muted">' + esc(a.status === 'FAILED' ? 'Couldn\'t read it: ' + (a.error || 'unknown error') : (a.error || 'Couldn\'t read this file.')) + '</p>'
+        + '<div class="drawer-inline-actions">' + reassess + '</div>';
+    }
+
+    var f = a.facts || {};
+    var years = a.relevantYears != null ? ' · ' + a.relevantYears + (a.relevantYears === 1 ? ' year' : ' years') + ' relevant' : '';
+    var ratings = (a.ratings || []).map(function (r) {
+      var pct = r.rating == null ? 0 : (r.rating / 5) * 100;
+      return '<div class="cv-rating" title="' + esc(r.reason || '') + '">'
+        + '<span class="cv-rating-label">' + esc(r.label) + '</span>'
+        + '<span class="cv-rating-bar"><span style="width:' + pct + '%"></span></span>'
+        + '<span class="cv-rating-value">' + (r.rating == null ? '-' : r.rating) + '/5</span>'
+        + '</div>';
+    }).join('');
+    var roleScore = {};
+    (a.roleScores || []).forEach(function (r) { roleScore[r.role] = r.score; });
+    var roles = (f.roles || []).map(function (r) {
+      return r.role + (roleScore[r.role] != null ? ' ' + roleScore[r.role] + '/100' : '') + ': '
+        + r.years + (r.years === 1 ? ' yr' : ' yrs') + (r.evidence ? ' (' + r.evidence + ')' : '');
+    });
+
+    return head(a.assessedAt ? 'Read ' + fmtD(a.assessedAt) : '')
+      + flagged
+      + '<div class="cv-score"><strong>' + esc(String(a.score)) + '</strong><span>/100 · ' + esc(a.level || '') + esc(years) + '</span></div>'
+      + (a.stale ? '<p class="drawer-copy text-muted">Read from an earlier CV. Read again to update.</p>' : '')
+      + (a.summary ? '<p class="drawer-copy">' + esc(a.summary) + '</p>' : '')
+      + '<div class="cv-ratings">' + ratings + '</div>'
+      + '<div class="cv-facts">'
+      + cvList('By role', roles)
+      + cvList('Events', f.eventTypes)
+      + cvList('Venues', f.venues)
+      + cvList('Qualifications', f.qualifications)
+      + cvList('Skills', f.skills)
+      + cvList('Strengths', f.highlights)
+      + cvList('Gaps', f.concerns)
+      + '</div>'
+      + '<p class="drawer-meta">Read by Claude to help sort the list. Check the CV before deciding.</p>'
+      + '<div class="drawer-inline-actions">' + reassess + '</div>';
+  }
+
+  // While a CV is being read, check back and redraw just this section, so
+  // notes being typed elsewhere in the drawer are left alone.
+  var cvWatch = null;
+  function watchCvAssessment(detail) {
+    clearTimeout(cvWatch);
+    if (!detail.cvAssessment || detail.cvAssessment.status !== 'PENDING') return;
+    var appId = detail.id;
+    var tries = 0;
+    var tick = async function () {
+      if (activeDrawerAppId !== appId || ++tries > 40) return;
+      try {
+        var fresh = await fetch_('/api/v1/applications/' + appId);
+        if (activeDrawerAppId !== appId) return;
+        applicationDetails[appId] = fresh;
+        var section = document.getElementById('cv-assessment-section');
+        if (section) section.innerHTML = renderCvAssessment(fresh);
+        if (fresh.cvAssessment && fresh.cvAssessment.status === 'PENDING') cvWatch = setTimeout(tick, 4000);
+        else onChange();
+      } catch (e) {
+        cvWatch = setTimeout(tick, 8000);
+      }
+    };
+    cvWatch = setTimeout(tick, 4000);
+  }
+
+  async function reassessCv(appId, btn) {
+    try {
+      var data = await AdminCore.withLoading(btn, function () {
+        return fetch_('/api/v1/applications/' + appId + '/cv-assessment', { method: 'POST' });
+      });
+      var detail = applicationDetails[appId];
+      if (detail && activeDrawerAppId === appId) {
+        detail.cvAssessment = data.assessment;
+        var section = document.getElementById('cv-assessment-section');
+        if (section) section.innerHTML = renderCvAssessment(detail);
+        watchCvAssessment(detail);
+      }
+    } catch (e) {
+      notify('Couldn\'t start reading the CV: ' + e.message, 'error');
+    }
+  }
+
+  async function keepFlagged(appId, btn) {
+    try {
+      await AdminCore.withLoading(btn, function () {
+        return fetch_('/api/v1/applications/cv-assessments/screening/keep', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids: [appId] })
+        });
+      });
+      notify('Kept: back in Pipeline', 'success');
+      await refreshOpenDrawer(appId);
+      await onChange();
+    } catch (e) {
+      notify('Keep failed: ' + e.message, 'error');
+    }
+  }
+
+  // The list's Experience cell, from the list API's `experience` summary.
+  function renderExperienceCell(experience) {
+    var e = experience;
+    if (!e) return '<span class="text-muted">-</span>';
+    if (e.status === 'PENDING') return '<span class="text-muted fs-sm">Reading…</span>';
+    if (e.status !== 'DONE') return '<span class="text-muted fs-sm" title="' + esc(e.error || '') + '">'
+      + (e.status === 'UNREADABLE' ? 'Can\'t read' : 'Failed') + '</span>';
+    return '<div class="as-stack" title="' + esc(e.summary || '') + '">'
+      + '<span class="cv-score-cell">' + esc(String(e.score)) + ' <span class="text-muted fs-sm">' + esc(e.level || '') + '</span></span>'
+      + (e.relevantYears != null ? '<span class="text-muted fs-sm">' + esc(String(e.relevantYears)) + ' yrs</span>' : '')
+      + '</div>';
   }
 
   // ── Jobs and days worked ─────────────────────────────────
@@ -765,7 +910,7 @@
   // button, beside a hired person's name in the drawer and the Staff list,
   // sends the welcome email that asks for their right-to-work evidence.
   function renderHireEmailButton(applicantId, name) {
-    return '<button type="button" class="btn btn-primary btn-sm" data-action="resend-rtw-request" data-applicant-id="'
+    return '<button type="button" class="btn btn-ghost btn-sm" data-action="resend-rtw-request" data-applicant-id="'
       + esc(applicantId) + '" data-name="' + esc(name || '') + '" title="Send the welcome email asking for right-to-work evidence">Email</button>';
   }
 
@@ -891,7 +1036,7 @@
       closeDrawer();
       await onChange();
     } catch (e) {
-      AdminCore.notify(e.message, 'error', 9000);
+      AdminCore.toast(e.message, 'error', 9000);
     }
   }
 
@@ -1154,6 +1299,8 @@
     if (action === 'delete-application') return deleteApplication(el.dataset.appId);
     if (action === 'delete-person')      return deletePerson(el.dataset.appId);
     if (action === 'save-notes')         return saveNotes(el.dataset.appId);
+    if (action === 'reassess-cv')        return reassessCv(el.dataset.appId, el);
+    if (action === 'keep-flagged')       return keepFlagged(el.dataset.appId, el);
     if (action === 'open-rtw-modal')     return openRtwModal(el.dataset.applicantId);
     if (action === 'close-rtw-modal')    return AdminCore.closeModal('rtw-modal');
     if (action === 'submit-rtw-check')   return submitRtwCheck(el);
@@ -1239,6 +1386,7 @@
     renderStatusActions: renderStatusActions,
     renderRowActions: renderRowActions,
     renderRolePills: renderRolePills,
+    renderExperienceCell: renderExperienceCell,
     renderHireEmailButton: renderHireEmailButton,
   };
 }());

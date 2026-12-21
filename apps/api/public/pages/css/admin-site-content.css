@@ -27,8 +27,8 @@
   font-size: 0.9rem;
   line-height: 1.45;
 }
-.sc-preview-block h3 { color: #1F5C45; font-size: 0.75rem; letter-spacing: 0.12em; text-transform: uppercase; margin: 0 0 8px; }
-.sc-preview-block h4 { margin: 10px 0 4px; font-size: 0.9rem; }
+.sc-preview-block h2 { color: #1F5C45; font-size: 0.75rem; letter-spacing: 0.12em; text-transform: uppercase; margin: 0 0 8px; }
+.sc-preview-block h3 { margin: 10px 0 4px; font-size: 0.9rem; }
 .sc-preview-block p { margin: 0 0 6px; }
 .sc-preview-block ul { margin: 6px 0 0; padding-left: 18px; }
 

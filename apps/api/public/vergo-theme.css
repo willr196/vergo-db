@@ -15,9 +15,13 @@
  *     --vg-link-on-paper there). Never pink. The accent does not change by
  *     season; a campaign colour belongs in campaign graphics only.
  *
- * Contrast (WCAG): accent on green 7.83:1, ink on accent 12.26:1, paper on
- * green 11.34:1, sage on green 6.88:1, link-on-paper on paper 4.87:1.
- * Accent on paper is 1.45:1: never.
+ * The default (8 Dec 2026) is the muted set: a softer green, a calmer
+ * emerald and a foggy white. ?palette=emerald brings back the brighter
+ * 1 Dec accent for comparison.
+ *
+ * Contrast (WCAG): accent on green 6.63:1, ink on accent 10.82:1, paper on
+ * green 10.27:1, sage on green 6.51:1, link-on-paper on paper 5.50:1.
+ * Accent on paper is 1.55:1: never.
  */
 
 /* Fonts: self-hosted (the CSP allows no font host), latin subset, SIL OFL.
@@ -54,27 +58,71 @@
   src: url('/fonts/jetbrains-mono-500-latin.woff2') format('woff2');
 }
 
+/* Stand-ins sized to the real fonts, so nothing moves when they arrive.
+   Until the woff2 loads, text draws in a font already on the device; left
+   as it is, Georgia is a third wider than Instrument Serif, the planner
+   sentence wraps onto extra lines, and the page jumps when the real font
+   swaps in (Google's layout shift score went to 0.26-0.51, "poor"). Each
+   face below scales a system font to the real one's width (size-adjust)
+   and line height (ascent/descent). Measured in Chrome, 8 Dec 2026:
+   Instrument Serif against Times New Roman (checked on the planner's own sentence: the same width to the pixel at 100px), Inter against Arial. Android
+   has neither, so Noto Serif and Roboto get their own lines (estimated
+   from Georgia's and Arial's widths). */
+@font-face {
+  font-family: 'Instrument Serif Fallback';
+  src: local('Times New Roman'), local('TimesNewRomanPSMT'), local('Times'), local('Liberation Serif'), local('Tinos');
+  size-adjust: 83.5%;
+  ascent-override: 118.6%;
+  descent-override: 37.1%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Instrument Serif Fallback Android';
+  src: local('Noto Serif'), local('NotoSerif'), local('Droid Serif');
+  size-adjust: 75.6%;
+  ascent-override: 131%;
+  descent-override: 41%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Inter Fallback';
+  src: local('Arial'), local('ArialMT'), local('Helvetica'), local('Liberation Sans'), local('Arimo');
+  size-adjust: 106.8%;
+  ascent-override: 90.8%;
+  descent-override: 22.6%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Inter Fallback Android';
+  src: local('Roboto');
+  size-adjust: 106.8%;
+  ascent-override: 90.8%;
+  descent-override: 22.6%;
+  line-gap-override: 0%;
+}
+
 :root {
   /* Greenroom: the brand ground. Hero, header, Call Sheet, footer. */
-  --vg-green: #0C3B2E;
+  --vg-green: #173D33;
   /* Depth: footer, curtain, sheet shadows. */
-  --vg-green-deep: #06281F;
+  --vg-green-deep: #0E2A23;
   /* A step up from green, for raised panels on green. */
-  --vg-green-raised: #114636;
+  --vg-green-raised: #1D483D;
   /* The one spark. */
-  --vg-accent: #35E89A;
-  --vg-accent-hover: #6DF0B6;
-  --vg-accent-rgb: 53, 232, 154;
+  --vg-accent: #5ED6A2;
+  --vg-accent-hover: #8BE2BC;
+  --vg-accent-rgb: 94, 214, 162;
   --vg-accent-ink: #0B0B16;
   --vg-ink: #0B0B16;
-  --vg-paper: #F5F4EE;
+  /* Fog: a cool, slightly grey white. */
+  --vg-paper: #ECEEEB;
   --vg-paper-line: rgba(11, 11, 22, 0.14);
-  --vg-sage: #A9C7BA;
-  --vg-link-on-paper: #0E7A4F;
-  --vg-line-on-green: rgba(245, 244, 238, 0.14);
-  --vg-line-on-green-strong: rgba(245, 244, 238, 0.28);
-  --vg-wash-on-green: rgba(245, 244, 238, 0.06);
-  --vg-shadow: rgba(3, 20, 15, 0.55);
+  --vg-sage: #AEC4BA;
+  --vg-link-on-paper: #1F6B4E;
+  --vg-line-on-green: rgba(236, 238, 235, 0.14);
+  --vg-line-on-green-strong: rgba(236, 238, 235, 0.28);
+  --vg-wash-on-green: rgba(236, 238, 235, 0.06);
+  --vg-shadow: rgba(6, 20, 16, 0.55);
   --vg-error: #FFB4A8;
   --vg-error-on-paper: #A3261B;
   --vg-focus: #FFE38A;
@@ -84,10 +132,10 @@
   --vg-amber: #D9A441;
 
   /* Headlines: a high-contrast serif, the voice of a hospitality firm. */
-  --vg-font-display: 'Instrument Serif', 'Iowan Old Style', Georgia, 'Times New Roman', serif;
-  --vg-font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --vg-font-display: 'Instrument Serif', 'Instrument Serif Fallback', 'Instrument Serif Fallback Android', 'Iowan Old Style', Georgia, 'Times New Roman', serif;
+  --vg-font-body: 'Inter', 'Inter Fallback', 'Inter Fallback Android', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   /* Small capitals labels, prices, phone numbers: Inter, not a typewriter face. */
-  --vg-font-label: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --vg-font-label: 'Inter', 'Inter Fallback', 'Inter Fallback Android', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --vg-font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
 
   /* The type scale. Tune sizes here, not in components. */
@@ -112,7 +160,8 @@
   --vg-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
-/* Presets: the green stays, only the accent changes. ?palette=<name> to try one. */
+/* Presets: the green stays, only the accent changes. ?palette=<name> to try one.
+   emerald is the brighter accent the site launched with on 1 Dec. */
 [data-palette="emerald"] {
   --vg-accent: #35E89A;
   --vg-accent-hover: #6DF0B6;

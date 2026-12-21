@@ -63,6 +63,10 @@
 }
 .svc-alt:hover, .svc-alt:focus-visible { text-decoration-color: currentColor; }
 
+.svc-assure { display: flex; flex-wrap: wrap; gap: 8px 28px; margin: 24px 0 0; padding: 0; list-style: none; font-size: 15px; line-height: 1.4; color: var(--text); }
+.svc-assure li { position: relative; padding-left: 24px; }
+.svc-assure li::before { content: "✓"; content: "✓" / ""; position: absolute; left: 0; font-weight: 700; color: var(--accent); }
+
 /* What's included: the roles as Call Sheet rows, price on the right. */
 .svc-included { padding-block: 0 clamp(56px, 8vw, 104px); }
 .svc-included > .cs-label { margin-bottom: 14px; }
@@ -84,6 +88,7 @@
   color: var(--accent);
   white-space: nowrap;
 }
+.on-paper .svc-role-price { color: var(--vg-link-on-paper); } /* the emerald is 1.6:1 on Paper */
 .svc-role-line { grid-column: 1 / -1; max-width: 62ch; color: var(--text-secondary); }
 @media (min-width: 800px) {
   .svc-role { grid-template-columns: minmax(200px, 17rem) 1fr auto; align-items: baseline; }
@@ -125,3 +130,14 @@
 .svc-work { padding-top: 20px; border-top: 1px solid var(--hairline); }
 .svc-read .faq-list { margin-top: 0; }
 .svc-related { margin-top: clamp(48px, 6vw, 80px); padding-top: 24px; border-top: 1px solid var(--hairline); font-size: var(--vg-step-1); }
+
+/* Example teams (weddings): three plans side by side, stacked on a phone. */
+.svc-examples { padding-bottom: clamp(48px, 7vw, 88px); }
+.svc-example-list { display: grid; gap: 16px; margin: 0; padding: 0; list-style: none; }
+@media (min-width: 800px) { .svc-example-list { grid-template-columns: repeat(3, 1fr); } }
+.svc-example { display: flex; flex-direction: column; padding: clamp(18px, 2.5vw, 26px); border: 1px solid var(--hairline); border-radius: var(--radius); background: var(--surface); }
+.svc-example-guests { margin: 0 0 14px; font-family: var(--vg-font-display); font-weight: 400; font-size: var(--vg-step-3); line-height: 1.05; }
+.svc-example-team { margin: 0 0 18px; padding: 0; list-style: none; color: var(--text-secondary); line-height: 1.7; }
+.svc-example-price { margin: auto 0 0; padding-top: 14px; border-top: 1px solid var(--hairline-soft); color: var(--text-secondary); }
+.svc-example-price strong { display: block; font-family: var(--vg-font-display); font-weight: 400; font-size: var(--vg-step-2); line-height: 1.2; color: var(--accent); }
+.svc-example-go { margin: 10px 0 0; }

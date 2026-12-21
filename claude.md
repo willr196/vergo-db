@@ -23,9 +23,11 @@ Monorepo with three apps:
 - TypeScript throughout (mobile), ES modules
 - Mobile uses Zustand stores in `src/store/`
 - API responses: web returns raw JSON, mobile wraps in `{ ok: true, ... }`
-- Theme (public site, "Greenroom", from 1 Dec 2026): green ground (#0C3B2E,
-  deep #06281F), one emerald accent (#35E89A, ink #0B0B16), Paper (#F5F4EE)
-  for light sections; Unbounded / Inter / JetBrains Mono, self-hosted. Every
+- Theme (public site, "Greenroom", from 1 Dec 2026; muted 8 Dec): green ground
+  (#173D33, deep #0E2A23), one soft emerald accent (#5ED6A2, ink #0B0B16),
+  foggy Paper (#ECEEEB) for light sections. Type (from 7 Dec 2026): Instrument Serif for headlines
+  (one weight; keep it 24px and up), Inter for text, labels and prices
+  (--vg-font-label), self-hosted; buttons softly squared, not pills. Every
   colour and type size is a --vg-* token in public/vergo-theme.css (loaded
   before vergo-site.css, whose old names point at them); no hex in components.
   ?palette=mint|ice tries an accent preset. The Christmas page keeps its own
@@ -50,13 +52,15 @@ Monorepo with three apps:
 ## Admin Panel
 - Location: apps/api/public/
 - Five sections, each page a tab in one (SECTIONS in public/js/admin-nav.js):
-  Inbox (admin-requests, admin-job-applications, admin-quotes, admin-clients),
+  Inbox (admin-requests, admin-job-applications, admin-screening = CVs Claude flagged,
+  a person decides, admin-quotes, admin-clients, admin-todo = the team's checklist),
   Board (/scheduling/, admin-jobs), People (admin = pipeline, admin-staff-pay =
   the one Staff list, each row opening admin-staff-profile, admin-pay-run,
   admin-hours = who worked: board crew + Ops shifts, gaps, log hours onto the board;
   admin-staff is the old directory, off the tabs, linked from Staff),
   Ops (/ops, admin-bookings, admin-sheets = Google Sheets read in, see
-  docs/VERGO-OPS.md), Settings (admin-site-content, admin-comms, admin-settings).
+  docs/VERGO-OPS.md), Settings (admin-site-content, admin-comms = push,
+  broadcast and the Monday email (src/services/weeklyDigest.ts), admin-settings).
   A new page goes into a section, not onto the sidebar. Login lands on Inbox.
 - Staff pay: a shift is a Booking row on an Ops booking; no separate Shift table.
   Pay = max(hours, minimum) x the rate copied onto the shift (src/ops/staffPay.ts),
@@ -72,6 +76,12 @@ Monorepo with three apps:
   on a dialog's final step); <title> = the tab's label; body class="as-panel".
   Don't hand-version asset links: admin pages are served with content-hash
   ?v= stamps (versionAssetUrls in src/index.ts).
+- Admin pages load straight away: the server already sends signed-out visitors to
+  login and the API's 401 does the rest, so no session check first, and loads that
+  don't need each other run together. The sidebar's counts are one call
+  (/api/v1/admin/stats/sidebar). List tables take class="as-cards" (cards on a
+  phone, AdminCore.labelCards), row buttons go in .as-row-actions, long to-do
+  lists fold with AdminCore.foldList. adminPages.test.ts checks the house rules.
 - The Scheduling board (/scheduling/) is still a separate data set; Ops >
   Import brings it across (src/ops/boardImport.ts). See docs/VERGO-SCHEDULING.md.
 - Admin > Jobs listings come from the board (Job.schedSynced) or from an Ops

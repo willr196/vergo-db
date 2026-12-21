@@ -14,8 +14,12 @@
     { label: 'Inbox', icon: '📥', tabs: [
       { href: '/admin-requests',         label: 'Website requests' },
       { href: '/admin-job-applications', label: 'Job applications' },
+      // CVs Claude flags to reject, held out of Pipeline until someone decides.
+      { href: '/admin-screening',        label: 'Screening' },
       { href: '/admin-quotes',           label: 'App requests' },
       { href: '/admin-clients',          label: 'Client sign-ups' },
+      // The team's own checklist; the sidebar shows how many are open.
+      { href: '/admin-todo',             label: 'To do' },
     ] },
     { label: 'Board', icon: '🗓️', tabs: [
       { href: '/scheduling/',            label: 'Scheduling board' },
@@ -79,11 +83,13 @@
     + '<div class="as-logo-wrap"><a href="/admin-requests">VERGO</a><span class="as-logo-sub">Admin Panel</span></div>'
     + '<nav class="as-nav">' + buildNav() + '</nav>'
     + '<div class="as-sidebar-footer">'
+    + '<a href="/admin-requests?waiting=1" class="as-todo-link as-waiting-link d-none" id="as-waiting-link">No reply <span class="as-count" id="as-waiting-count"></span></a>'
+    + '<a href="/admin-todo" class="as-todo-link d-none" id="as-todo-link">To do <span class="as-count" id="as-todo-count"></span></a>'
     + '<button id="as-logout-btn" class="as-logout-btn">Logout</button>'
     + '</div></div>'
     + '<div id="as-overlay"></div>'
-    + '<div id="as-session-warning">Session expiring in 10 minutes. '
-    + '<button data-action="extend-session" style="background:none;border:none;text-decoration:underline;cursor:pointer;font-weight:700;font-family:inherit">click to extend</button>'
+    + '<div id="as-session-warning">You will be logged out soon. '
+    + '<button type="button" data-action="extend-session">Stay logged in</button>'
     + '</div>'
     + '<div id="as-toast"></div>';
 
@@ -91,6 +97,28 @@
 
   var topbar = document.querySelector('.as-topbar');
   if (topbar) topbar.insertAdjacentHTML('afterend', buildTabs());
+
+  // ── The sidebar's two counts ───────────────────────────
+  // One small read per page: open to-dos, and website enquiries still New a day
+  // on (src/services/inboxWaiting.ts), so both are in view wherever you are.
+  // The To do page calls AdminNav.setTodoCount as it changes.
+  function setTodoCount(open) {
+    var link = document.getElementById('as-todo-link');
+    var count = document.getElementById('as-todo-count');
+    if (!link || !count) return;
+    count.textContent = open > 0 ? String(open) + ' open' : '';
+    link.classList.toggle('d-none', !(open > 0));
+  }
+  window.AdminNav = window.AdminNav || {};
+  window.AdminNav.setTodoCount = setTodoCount;
+  AdminCore.fetchJSON('/api/v1/admin/stats/sidebar')
+    .then(function (d) {
+      setTodoCount(d.openTodos);
+      if (!(d.waiting > 0)) return;
+      document.getElementById('as-waiting-count').textContent = d.waiting + ' waiting';
+      document.getElementById('as-waiting-link').classList.remove('d-none');
+    })
+    .catch(function () {});
 
   // ── Mobile menu toggle ─────────────────────────────────
   var sidebar = document.getElementById('admin-sidebar');
@@ -151,6 +179,8 @@
     if (tabs.scrollWidth > tabs.clientWidth) tabs.scrollLeft += activeTab.getBoundingClientRect().left - tabs.getBoundingClientRect().left - (tabs.clientWidth - activeTab.offsetWidth) / 2;
   }
 
+  document.querySelectorAll('table.as-cards').forEach(AdminCore.labelCards);
+
   // Logout button
   var logoutBtn = document.getElementById('as-logout-btn');
   if (logoutBtn) {
@@ -179,8 +209,6 @@
           ? 'You will be logged out in ' + Math.ceil(left / 60000) + ' minutes. '
           : 'You will be logged out in under a minute. ';
       }
-      var stay = el.querySelector('[data-action="extend-session"]');
-      if (stay) stay.textContent = 'Stay logged in';
       el.style.display = 'block';
     }, 15000);
     return timer;

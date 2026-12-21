@@ -36,8 +36,8 @@
   ]
 }) %>
     <section class="page-hero-plain shell">
-      <span class="eyebrow">About</span>
-      <h1>About VERGO</h1>
+      <span class="eyebrow">About VERGO</span>
+      <h1>The right person, not whoever’s free</h1>
       <p class="lede">London event staff, picked and briefed by the founder. Now taking bookings in <a href="/birmingham">Birmingham</a>.</p>
     </section>
 

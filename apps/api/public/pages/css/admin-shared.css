@@ -7,6 +7,9 @@
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
 
+/* The browser's own parts (date pickers, scrollbars, menus) in their dark version. */
+:root { color-scheme: dark; }
+
 :root {
   --as-sidebar: 220px;
   --as-bg: #0e0e0e;
@@ -74,17 +77,6 @@ body {
 }
 
 .as-nav { flex: 1; padding: 10px 0; }
-.as-nav-group {
-  padding: 14px 18px 6px;
-  font-size: 0.72rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 1px;
-  color: var(--as-muted);
-  opacity: 0.65;
-}
-.as-nav-group:first-child { padding-top: 4px; }
-
 .as-nav-link {
   display: flex;
   align-items: center;
@@ -226,6 +218,7 @@ body.as-panel .as-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: tou
   font-weight: 600;
   z-index: 9999;
 }
+#as-session-warning button { background: none; border: none; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
 
 /* ── Toast notifications ───────────────────────────── */
 #as-toast {
@@ -326,7 +319,6 @@ body.as-panel .as-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: tou
   font-size: 0.875rem;
 }
 .as-alert-item:last-child { border-bottom: none; }
-.as-alert-icon { font-size: 1rem; flex-shrink: 0; margin-top: 1px; }
 .as-alert-text { flex: 1; }
 
 /* ── Needs-attention panel ─────────────────────────── */
@@ -472,8 +464,6 @@ body.as-panel .as-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: tou
 .btn-danger:hover { filter: brightness(1.1); }
 .btn-warning   { background: var(--as-warning); color: #1a1a1a; }
 .btn-warning:hover { filter: brightness(1.1); }
-.btn-info      { background: var(--as-info); color: #fff; }
-.btn-info:hover { filter: brightness(1.1); }
 .btn-ghost     { background: transparent; color: var(--as-muted); border: 1px solid var(--as-border); }
 .btn-ghost:hover { color: var(--as-text); border-color: var(--as-muted); }
 /* Routine-but-destructive, e.g. rejecting one applicant of many. Reads as an
@@ -512,11 +502,11 @@ th {
   letter-spacing: 0.5px;
   color: var(--as-muted);
   border-bottom: 1px solid var(--as-border);
-  cursor: pointer;
-  user-select: none;
   white-space: nowrap;
 }
-th:hover { color: var(--as-text); }
+/* Only a column you can sort by looks like something to press. */
+th[data-sort] { cursor: pointer; user-select: none; }
+th[data-sort]:hover { color: var(--as-text); }
 th.sorted { color: var(--as-gold); }
 th .sort-icon { margin-left: 3px; opacity: 0.4; font-size: 0.6rem; }
 th.sorted .sort-icon { opacity: 1; }
@@ -527,6 +517,8 @@ td {
   border-bottom: 1px solid rgba(255,255,255,0.04);
   vertical-align: middle;
 }
+/* On a tablet the tables fit by giving up some space between columns. */
+@media (min-width: 701px) and (max-width: 1200px) { th, td { padding-left: 6px; padding-right: 6px; } }
 tr:last-child td { border-bottom: none; }
 tr:hover td { background: var(--as-hover); }
 
@@ -544,6 +536,7 @@ td.loading, td.empty-state {
   height: 13px;
   width: 80%;
 }
+td.loading .as-skeleton { margin: auto; max-width: 200px; }
 @keyframes asSkeleton {
   0%   { background-position: 200% 0; }
   100% { background-position: -200% 0; }
@@ -564,10 +557,10 @@ td.loading, td.empty-state {
 .badge-RECEIVED, .badge-NEW      { background: var(--as-info-bg);    color: var(--as-info); }
 .badge-REVIEWING, .badge-PENDING, .badge-CONTACTED { background: var(--as-warning-bg); color: var(--as-warning); }
 .badge-SELECTED, .badge-APPROVED, .badge-QUOTED, .badge-CONFIRMED { background: var(--as-success-bg); color: var(--as-success); }
-.badge-REJECTED, .badge-CANCELLED, .badge-LOST, .badge-SUSPENDED, .badge-DECLINED { background: var(--as-error-bg); color: var(--as-error); }
+.badge-REJECTED, .badge-NO_SHOW, .badge-LOST, .badge-SUSPENDED, .badge-DECLINED { background: var(--as-error-bg); color: var(--as-error); }
 .badge-HIRED, .badge-COMPLETED, .badge-BOOKED, .badge-ACCEPTED { background: var(--as-hired-bg); color: var(--as-hired); }
 .badge-UPCOMING { background: var(--as-info-bg); color: var(--as-info); }
-.badge-DRAFT    { background: rgba(107,114,128,0.2); color: #6b7280; }
+.badge-DRAFT, .badge-CANCELLED { background: rgba(107,114,128,0.2); color: #9ca3af; }
 /* Semantic variants, for badges whose text is a message rather than a status code. */
 .badge-success { background: var(--as-success-bg); color: var(--as-success); }
 .badge-warning { background: var(--as-warning-bg); color: var(--as-warning); }
@@ -577,17 +570,6 @@ td.loading, td.empty-state {
 .badge-success, .badge-warning, .badge-danger, .badge-muted {
   text-transform: none;
   letter-spacing: 0;
-}
-.role-pill {
-  display: inline-flex;
-  align-items: center;
-  padding: 2px 8px;
-  margin: 2px;
-  background: var(--as-gold-bg);
-  color: var(--as-gold);
-  border-radius: 5px;
-  font-size: 0.7rem;
-  font-weight: 500;
 }
 .applicant-link {
   background: none;
@@ -793,7 +775,7 @@ textarea { resize: vertical; min-height: 80px; }
 }
 .as-drawer-title { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .as-name-line { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.as-drawer-close { background: none; border: none; color: var(--as-muted); font-size: 1.2rem; cursor: pointer; }
+.as-drawer-close { background: none; border: none; color: var(--as-muted); font-size: 1.2rem; cursor: pointer; min-width: 40px; min-height: 40px; margin: -8px -10px -8px 0; }
 .as-drawer-body  { flex: 1; overflow-y: auto; padding: 18px; }
 .as-drawer-footer { padding: 12px 18px; border-top: 1px solid var(--as-border); display: flex; gap: 8px; flex-wrap: wrap; }
 .drawer-section {
@@ -938,10 +920,6 @@ textarea { resize: vertical; min-height: 80px; }
 .tab-content { display: none; }
 .tab-content.active { display: block; }
 
-/* ── Two-column grid ─────────────────────────────────── */
-.col-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
-.col-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; }
-
 /* ── Utilities ───────────────────────────────────────── */
 .d-none   { display: none !important; }
 .hidden   { display: none !important; }
@@ -949,8 +927,6 @@ textarea { resize: vertical; min-height: 80px; }
 .text-gold    { color: var(--as-gold); }
 .text-success { color: var(--as-success); }
 .text-error   { color: var(--as-error); }
-.text-warning { color: var(--as-warning); }
-.text-hired   { color: var(--as-hired); }
 .mb-1 { margin-bottom: 8px; }
 .mb-2 { margin-bottom: 16px; }
 .mb-3 { margin-bottom: 24px; }
@@ -969,6 +945,11 @@ textarea { resize: vertical; min-height: 80px; }
 
 /* ── Per-row action buttons ──────────────────────────── */
 .as-row-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+/* On a full-size screen a row's buttons stay on one line, so rows stay one height. */
+@media (min-width: 1360px) { td .as-row-actions { flex-wrap: nowrap; } }
+
+/* The "Show all 28" button under a folded list (AdminCore.foldList). */
+.as-fold { justify-self: start; margin-top: 2px; }
 
 /* ── Inline checkbox + label ─────────────────────────── */
 .as-check {
@@ -981,9 +962,6 @@ textarea { resize: vertical; min-height: 80px; }
   line-height: 1.45;
 }
 .as-check input[type="checkbox"] { margin-top: 2px; flex-shrink: 0; }
-
-/* ── Divider ─────────────────────────────────────────── */
-.as-divider { border: none; border-top: 1px solid var(--as-border); margin: 24px 0; }
 
 /* ── Checkbox column ─────────────────────────────────── */
 .checkbox-col { width: 40px; padding: 8px 6px; text-align: center; }
@@ -1024,7 +1002,6 @@ input[type="checkbox"] { cursor: pointer; accent-color: var(--as-gold); }
   #admin-sidebar.open { transform: translateX(0); box-shadow: 4px 0 24px rgba(0,0,0,0.5); }
   .as-main { margin-left: 0; }
   #as-menu-btn { display: flex; }
-  .col-2, .col-3 { grid-template-columns: 1fr; }
   .as-content { padding: 16px; }
   .kpi-grid { grid-template-columns: repeat(2, 1fr); }
 }
@@ -1119,8 +1096,7 @@ body::before {
 }
 
 .as-topbar-title,
-.as-section-title,
-.section-title {
+.as-section-title {
   font-family: "Cormorant Garamond", Georgia, serif;
   letter-spacing: -0.03em;
 }
@@ -1137,8 +1113,7 @@ body::before {
 .as-alert-panel,
 .as-attention,
 .as-filters,
-.as-table-wrap,
-.market-card {
+.as-table-wrap {
   background: linear-gradient(180deg, rgba(27, 22, 18, 0.92), rgba(18, 15, 12, 0.96));
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 18px;
@@ -1387,8 +1362,7 @@ tbody tr:hover {
    tabular lining numerals so columns of counts line up. */
 body.as-panel { font-family: 'DM Sans', 'Inter', system-ui, sans-serif; }
 body.as-panel .kpi-value,
-body.as-panel .stat-card strong,
-body.as-panel .as-badge-count {
+body.as-panel .stat-card strong {
   font-family: 'DM Sans', system-ui, sans-serif;
   font-weight: 600;
   font-variant-numeric: lining-nums tabular-nums;
@@ -1416,3 +1390,85 @@ body.as-panel .kpi-value { font-size: 2rem; line-height: 1.15; }
 .kpi-card .kpi-value.is-zero { color: var(--as-muted); }
 .kpi-card.kpi-hired .kpi-value { color: var(--as-hired); }
 .kpi-card.kpi-hired { border-color: rgba(32,201,151,0.3); }
+
+/* ── Experience from CV (applicant drawer + Pipeline column) ── */
+.cv-score { display: flex; align-items: baseline; gap: 6px; }
+.cv-score strong { font-size: 1.75rem; color: var(--as-gold); line-height: 1; }
+.cv-score span { color: var(--as-muted); font-size: 0.875rem; }
+.cv-score-cell { font-weight: 600; color: var(--as-gold); white-space: nowrap; }
+.cv-ratings { display: grid; gap: 6px; }
+.cv-rating { display: grid; grid-template-columns: minmax(0, 1fr) 90px 34px; align-items: center; gap: 10px; font-size: 0.8rem; }
+.cv-rating-label { color: var(--as-text); }
+.cv-rating-bar { height: 6px; border-radius: 3px; background: rgba(255,255,255,0.08); overflow: hidden; }
+.cv-rating-bar span { display: block; height: 100%; background: var(--as-gold); }
+.cv-rating-value { color: var(--as-muted); text-align: right; }
+.cv-facts { display: grid; gap: 6px; }
+.cv-facts-row { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 10px; font-size: 0.85rem; }
+
+/* ── Inbox > Screening ── */
+.sc-why { display: grid; gap: 6px; }
+.sc-actions { white-space: nowrap; }
+.sc-actions .btn + .btn { margin-left: 4px; }
+.cv-flagged { display: grid; gap: 6px; padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(245,158,11,0.3); background: var(--as-warning-bg); }
+
+/* ── To do (sidebar link + Inbox > To do) ── */
+.as-todo-link { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; padding: 9px 12px; border-radius: 6px; border: 1px solid rgba(212,175,55,0.25); background: var(--as-gold-bg); color: var(--as-gold); font-size: 0.85rem; text-decoration: none; }
+.as-todo-link:hover { border-color: var(--as-gold); }
+.as-todo-link .as-count { width: auto; padding: 0 8px; }
+.td-section { margin-bottom: 18px; }
+.td-section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 0 0 8px; }
+.td-section-head h2 { margin: 0; font-size: 0.8rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--as-muted); font-weight: 600; }
+.td-list { list-style: none; margin: 0; padding: 0; border: 1px solid rgba(255,255,255,0.06); border-radius: 12px; overflow: hidden; }
+.td-item { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: start; gap: 12px; padding: 11px 14px; border-top: 1px solid rgba(255,255,255,0.05); }
+.td-item:first-child { border-top: 0; }
+.td-item input[type=checkbox] { width: 17px; height: 17px; margin-top: 2px; accent-color: var(--as-gold); cursor: pointer; }
+.td-title { display: block; width: 100%; padding: 0; border: 0; background: none; font: inherit; text-align: left; color: var(--as-text); line-height: 1.5; cursor: text; overflow-wrap: anywhere; }
+.td-item.done .td-title { color: var(--as-muted); text-decoration: line-through; }
+.td-meta { display: block; font-size: 0.75rem; color: var(--as-muted); margin-top: 2px; }
+.td-actions { display: flex; gap: 4px; opacity: 0.5; }
+.td-item:hover .td-actions, .td-item:focus-within .td-actions { opacity: 1; }
+.td-done-toggle { margin-top: 8px; }
+/* Sidebar: website enquiries with no reply for a day (admin-nav.js). */
+.as-waiting-link { border-color: rgba(239,68,68,0.35); background: var(--as-error-bg); color: var(--as-error); }
+.as-waiting-link:hover { border-color: var(--as-error); }
+
+/* ── Tables on a phone ──
+   A table marked "as-cards" shows each row as a card: the first cell is the
+   title, the rest sit under it beside their column's name (data-label, set by
+   admin-nav.js from the header row), and the buttons are in reach without
+   scrolling sideways. Headers you can sort by stay, as a row above the cards. */
+@media (max-width: 700px) {
+  .as-table-wrap:has(> .as-cards) { padding: 6px 14px; }
+  .as-table-wrap:has(> .as-cards) > .as-table-toolbar { padding: 11px 0; }
+  table.as-cards, .as-cards > tbody, .as-cards > tbody > tr, .as-cards > tbody > tr > td { display: block; }
+  .as-cards > thead:not(:has(th[data-sort], input)) { display: none; }
+  .as-cards > thead { display: block; position: static; background: none; }
+  .as-cards > thead > tr { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; }
+  .as-cards > thead th { border: 0; background: none; padding: 12px 12px 12px 0; }
+  .as-cards > thead th:not([data-sort], :has(input)) { display: none; }
+  .as-cards > thead th.checkbox-col { order: 1; width: auto; margin-left: auto; padding-right: 0; display: flex; align-items: center; gap: 8px; }
+  .as-cards > thead th.checkbox-col::before { content: 'All'; }
+  .as-cards > thead th.checkbox-col input { width: 20px; height: 20px; }
+  .as-cards > tbody > tr { position: relative; padding: 14px 0; border-bottom: 1px solid var(--as-border); }
+  .as-cards > tbody > tr:last-child { border-bottom: 0; }
+  .as-cards > tbody > tr:hover, .as-cards > tbody > tr:hover > td { background: none; }
+  .as-cards > tbody > tr > td { position: relative; border: 0; padding: 4px 0 4px 104px; text-align: left; min-height: 28px; overflow-wrap: anywhere; }
+  .as-cards > tbody > tr > td::before {
+    content: attr(data-label); position: absolute; left: 0; top: 6px; width: 96px;
+    font-size: 0.75rem; color: var(--as-muted);
+  }
+  .as-cards > tbody > tr > td:first-child, .as-cards > tbody > tr > td.checkbox-col + td { padding: 0 44px 6px 0; }
+  .as-cards > tbody > tr > td:first-child::before, .as-cards > tbody > tr > td.checkbox-col + td::before { content: none; }
+  .as-cards > tbody > tr > td.checkbox-col { position: absolute; top: 8px; right: 0; width: 40px; padding: 8px 0 0; text-align: right; z-index: 1; }
+  .as-cards > tbody > tr > td.checkbox-col input { width: 20px; height: 20px; }
+  .as-cards > tbody > tr > td[data-label="Actions"], .as-cards > tbody > tr > td[data-label=""]:last-child { padding: 8px 0 0; }
+  .as-cards > tbody > tr > td[data-label="Actions"]::before { content: none; }
+  .as-cards > tbody > tr > td.as-blank { display: none; }
+  .as-cards > tbody > tr > td[colspan] { padding: 36px 0; text-align: center; }
+  .as-cards > tbody > tr > td[colspan]::before { content: none; }
+  .as-cards .as-row-actions { justify-content: flex-start; }
+  .as-cards .as-stack { align-items: flex-start; }
+  .as-cards .btn-sm { padding: 8px 13px; }
+  .as-cards .applicant-link { padding: 4px 0; }
+  .btn-link { padding: 10px 6px; }
+}

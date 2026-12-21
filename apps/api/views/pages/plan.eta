@@ -11,6 +11,8 @@
     "canonical": "/plan"
   },
   styles: ["/pages/css/planner.css"],
+  // The planner sentence must not re-wrap as the fonts land (partials/head.eta).
+  preloadFonts: true,
   scripts: ["/pages/js/quote-calc.js", "/pages/js/planner-engine.js", "/pages/js/planner.js"],
   bodyClass: "page-plan"
 }) %>
