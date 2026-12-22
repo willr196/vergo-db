@@ -1,5 +1,5 @@
 /**
- * The homepage and /plan: the planner sentence, its blanks, the gates, the
+ * The homepage and /plan: the planner sentence, its blanks, the
  * Call Sheet, and the homepage's editorial sections. Colours and sizes are
  * tokens from vergo-theme.css only.
  */
@@ -211,78 +211,26 @@
 .planner-go span { transition: transform 0.2s var(--vg-ease); }
 .planner-go:hover span { transform: translateX(4px); }
 
-/* Under the button: a client's words and the plain facts, then our own photos.
-   Proof where the decision is made, not four screens down. */
-.planner-proof {
-  display: grid;
-  gap: 18px;
-  padding-top: 22px;
-  border-top: 1px solid var(--vg-line-on-green);
-}
-@media (min-width: 900px) {
-  .planner-proof { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: center; column-gap: 48px; }
-  .planner-proof > .planner-trust:only-child { grid-column: 1 / -1; }
-}
-.planner-review { margin: 0; display: grid; gap: 8px; }
-.planner-review-stars { margin: 0; font-size: 16px; letter-spacing: 0.18em; color: var(--vg-accent); }
-.planner-review blockquote { margin: 0; }
-.planner-review blockquote p {
-  margin: 0;
-  font-family: var(--vg-font-display);
-  font-size: clamp(24px, 2.3vw, 32px);
-  line-height: 1.12;
-  color: var(--vg-paper);
-}
-.planner-review figcaption { font-family: var(--vg-font-label); font-size: 14px; color: var(--vg-sage); }
-.planner-trust {
-  display: grid;
-  gap: 10px;
-  margin: 0;
+/* How it works ends with the Google rating and the plain facts, then the way to start. */
+.gr-trust {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 36px;
+  margin: 44px 0 0;
   padding: 0;
   list-style: none;
   font-family: var(--vg-font-label);
   font-size: 15px;
   line-height: 1.4;
-  color: var(--vg-paper);
+  color: var(--vg-ink);
 }
-.planner-trust li { position: relative; padding-left: 28px; }
-.planner-trust li::before {
-  content: "✓";
-  position: absolute;
-  left: 0;
-  top: 0;
-  font-weight: 700;
-  color: var(--vg-accent);
-}
-.planner-trust a { color: var(--vg-paper); }
-
-/* Our people at work: five photos in a row, a swipe on phones. */
-.planner-reel {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  gap: 12px;
-  margin-top: 6px;
-}
-.planner-reel:focus-visible { outline: 2px solid var(--vg-focus); outline-offset: 4px; }
-.planner-reel-photo { position: relative; }
-.planner-reel-photo picture { aspect-ratio: 4 / 3; background: var(--vg-green-raised); }
-.planner-reel-photo img { transition: transform 0.6s var(--vg-ease); }
-.planner-reel-photo:hover img { transform: scale(1.04); }
-.planner-reel-photo figcaption {
-  position: absolute;
-  inset: auto 0 0 0;
-  margin: 0;
-  padding: 28px 12px 10px;
-  border-radius: 0 0 var(--vg-radius) var(--vg-radius);
-  background: linear-gradient(to top, color-mix(in srgb, var(--vg-green-deep) 88%, transparent), transparent);
-  font-size: 13px;
-  color: var(--vg-paper);
-}
-@media (prefers-reduced-motion: reduce) { .planner-reel-photo img { transition: none; } .planner-reel-photo:hover img { transform: none; } }
-
-/* How it works ends on the way to start. */
-.gr-steps-go { margin: 40px 0 0; }
+.gr-trust li { position: relative; padding-left: 24px; }
+.gr-trust li::before { content: "✓"; position: absolute; left: 0; top: 0; font-weight: 700; color: var(--vg-link-on-paper); }
+/* The rating leads with Google's G in place of the tick. */
+.gr-trust li.gr-trust-google { padding-left: 0; }
+.gr-trust li.gr-trust-google::before { content: none; }
+.gr-trust a { color: var(--vg-ink); }
+.gr-steps-go { margin: 32px 0 0; }
 .planner-note { margin: 0 0 8px; padding: 12px 16px; border-left: 2px solid var(--vg-accent); background: var(--vg-wash-on-green); color: var(--vg-paper); }
 .planner-noscript p { margin: 0 0 40px; padding: 16px 18px; border: 1px solid var(--vg-line-on-green-strong); border-radius: var(--vg-radius); }
 
@@ -406,64 +354,6 @@
 .step-btn:hover:not([disabled]) { color: var(--vg-accent); }
 .step-btn[disabled] { opacity: 0.35; cursor: default; }
 .step-count { min-width: 2ch; text-align: center; white-space: nowrap; font-family: var(--vg-font-label); font-size: 16px; }
-
-/* -------------------------------------------------------------- the gates */
-
-/* Two iron leaves (partials/gates.eta). They open once a visit on arriving at
-   the homepage (.gates-arrive on <html>, set before paint by palette.js), and
-   shut then open between See my plan and the Call Sheet (.is-playing, from
-   planner.js). Under the header, so the way to call or book is never covered.
-   Everything is a transform over the page: nothing beneath moves. */
-.gates {
-  --gate-iron: color-mix(in srgb, var(--vg-sage) 62%, var(--vg-green-deep));
-  position: fixed;
-  inset: 0;
-  z-index: 99;
-  display: none;
-  overflow: hidden;
-  pointer-events: none;
-  perspective: max(900px, 120vw);
-}
-/* The season banner sits above the header: it stays lit too. */
-.page-home .season-banner { position: relative; z-index: 100; }
-.gates-defs { position: absolute; }
-.gates-walk, .gates-leaf { position: absolute; inset: 0; }
-.gates-walk { transform-style: preserve-3d; }
-.gates-leaf { width: 50%; will-change: transform; }
-.gates-leaf--l { transform-origin: 0 50%; }
-.gates-leaf--r { left: 50%; transform-origin: 100% 50%; }
-/* What's behind the bars: dusk on arriving, so the sentence shows through;
-   solid when the page changes behind it. */
-.gates-leaf::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(var(--vg-green-deep), var(--vg-green) 50%, var(--vg-green-deep));
-  opacity: 0.8;
-}
-.gates.is-playing .gates-leaf::before { opacity: 1; }
-.gates-iron { position: absolute; inset: 0; width: 100%; height: 100%; }
-.gates-leaf--l .gates-iron { transform: scaleX(-1); }
-.gi-fill { fill: var(--gate-iron); }
-.gi-back { fill: var(--vg-green-deep); }
-.gi-tip { fill: var(--vg-accent); }
-.gi-line { fill: none; stroke: var(--gate-iron); stroke-width: 3; stroke-linecap: round; }
-.gi-line--bold { stroke-width: 4; }
-.gi-ring { fill: none; stroke: var(--vg-accent); stroke-width: 4; }
-
-/* The leaves swing away from you as you walk through. planner.js uses the
-   same three moves for See my plan. */
-@keyframes gate-l { from { transform: rotateY(0); } to { transform: rotateY(82deg); } }
-@keyframes gate-r { from { transform: rotateY(0); } to { transform: rotateY(-82deg); } }
-@keyframes gate-walk { from { transform: translateZ(0); } to { transform: translateZ(62vw); } }
-@keyframes gates-gone { to { visibility: hidden; } }
-@media (prefers-reduced-motion: no-preference) {
-  .gates.is-playing { display: block; }
-  .gates-arrive .gates { display: block; animation: gates-gone 0s 2s forwards; }
-  .gates-arrive .gates-leaf--l { animation: gate-l 1.5s 0.45s cubic-bezier(0.6, 0, 0.25, 1) both; }
-  .gates-arrive .gates-leaf--r { animation: gate-r 1.5s 0.45s cubic-bezier(0.6, 0, 0.25, 1) both; }
-  .gates-arrive .gates-walk { animation: gate-walk 1.3s 0.65s cubic-bezier(0.6, 0, 0.4, 1) both; }
-}
 
 /* ------------------------------------------------------------ the sheet */
 
@@ -776,21 +666,6 @@ em { font-style: normal; color: var(--vg-accent); }
   /* The hero: the sentence owns the screen. */
   .planner-eyebrow { font-size: 11.5px; letter-spacing: 0.12em; }
   .planner-eyebrow::before { flex-basis: 20px; }
-  .planner-proof { gap: 16px; padding-top: 18px; }
-  .planner-trust { gap: 8px; font-size: 14px; }
-  /* The photos run off the edge so it's plain there are more to swipe. */
-  .planner-reel {
-    grid-auto-columns: 46vw;
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
-    scrollbar-width: none;
-    margin-inline: -20px;
-    padding-inline: 20px;
-    scroll-padding-inline: 20px;
-  }
-  .planner-reel::-webkit-scrollbar { display: none; }
-  .planner-reel-photo { scroll-snap-align: start; }
-  .planner-reel-photo picture { aspect-ratio: 4 / 5; }
   .gr-steps-go { margin-top: 28px; }
   .gr-steps-go .btn { width: 100%; }
 
@@ -928,7 +803,7 @@ em { font-style: normal; color: var(--vg-accent); }
 @media print {
   @page { margin: 14mm; }
   body { background: #fff !important; color: #000 !important; }
-  .site-header, .season-banner, .site-footer, .planner-hero, .contact-bar, .gates, .blank-pop, .blank-pop-backdrop,
+  .site-header, .season-banner, .site-footer, .planner-hero, .contact-bar, .blank-pop, .blank-pop-backdrop,
   .sheet-actions, .sheet-head-actions, .cs-send, .cs-add, .cs-remove, .stepper .step-btn, .cs-level, .skip-link,
   main > :not(.planner-stage), [data-vergo-consent], .vergo-consent { display: none !important; }
   .planner-stage, .sheet-stage { background: #fff !important; padding: 0 !important; }
@@ -972,6 +847,45 @@ em { font-style: normal; color: var(--vg-accent); }
 /* The early-booking discount, its own line under the figure. */
 .cs-discount { color: var(--vg-accent); font-weight: 600; }
 
-/* The Google rating leads with Google's G in place of the tick. */
-.planner-trust li.planner-trust-google { padding-left: 0; }
-.planner-trust li.planner-trust-google::before { content: none; }
+/* ------------------------------------------------- the opening, set fine */
+
+/* Owner, 22 Dec 2026: the planner "more elegant", opening behind curtains like
+   /book's card. Centred like an invitation: the line that says what we are
+   between two rules, a small diamond, the sentence, then See my plan. A fine
+   double frame on wider screens. Nothing else up here: the rating and the
+   plain facts sit under How it works, the reviews and photos further down. */
+.planner-hero {
+  justify-items: center;
+  align-content: center;
+  text-align: center;
+  min-height: clamp(460px, 74svh, 820px);
+}
+.planner-eyebrow { justify-content: center; }
+.planner-eyebrow::after { content: ""; flex: 0 0 28px; height: 2px; background: var(--vg-accent); }
+.planner-ornament { display: flex; align-items: center; justify-content: center; gap: 14px; width: min(220px, 60%); margin: 0 auto clamp(4px, 1.4vh, 16px); }
+.planner-ornament::before, .planner-ornament::after { content: ""; flex: 1; height: 1px; background: var(--vg-line-on-green-strong); }
+.planner-ornament span { width: 7px; height: 7px; transform: rotate(45deg); background: var(--vg-accent); }
+.planner-sentence { text-wrap: balance; max-width: 30ch; margin-inline: auto; }
+.planner-actions { flex-direction: column; justify-content: center; gap: 16px; }
+.planner-how { flex: none; text-align: center; }
+@media (min-width: 760px) {
+  .planner-hero { padding-block: clamp(56px, 9vh, 112px); }
+  .planner-hero::before {
+    content: "";
+    position: absolute;
+    inset: clamp(14px, 2.4vh, 28px) clamp(8px, 1.4vw, 20px);
+    border: 1px solid var(--vg-line-on-green-strong);
+    border-radius: var(--vg-radius);
+    box-shadow: inset 0 0 0 7px var(--vg-green), inset 0 0 0 8px var(--vg-line-on-green);
+    pointer-events: none;
+  }
+}
+@media (min-width: 1600px) {
+  /* Beside the call sheet preview, the frame holds the sentence's column only. */
+  .planner-hero::before { right: calc(250px + 28px); }
+}
+@media (max-width: 640px) {
+  .planner-eyebrow::after { flex-basis: 20px; }
+  .planner-hero { min-height: 0; }
+  .planner-go { width: 100%; }
+}

@@ -6,7 +6,7 @@
     "ogImage": "/images/og/home.jpg",
     "canonical": "/"
   },
-  styles: ["/pages/css/planner.css"],
+  styles: ["/pages/css/planner.css", "/pages/css/curtains.css"],
   // The planner sentence must not re-wrap as the fonts land (partials/head.eta).
   preloadFonts: true,
   scripts: ["/pages/js/quote-calc.js", "/pages/js/planner-engine.js", "/pages/js/planner.js"],
@@ -77,6 +77,21 @@
             <p>Your team arrives briefed, and you deal with one person throughout.</p>
           </li>
         </ol>
+<%/* Under the steps: the Google rating and the plain facts (they sat under See my plan until the owner cleared the top, 22 Dec 2026).
+     The pay sentence comes from the no-show promise (Admin > Site content), so it can't promise what the terms don't.
+     It opens "If someone drops out": alone, "you only pay for hours worked" would contradict the minimum charge. */%>
+<% const rated = it.site.googleRating && it.site.googleReviewCount; %>
+<% const paidLine = (String(it.terms.noShowPromise).match(/[^.]*\bpay\b[^.]*\./i) || [''])[0].trim(); %>
+        <ul class="gr-trust" aria-label="Why book with us">
+<% if (rated) { %>
+          <li class="gr-trust-google"><a href="<%= it.site.googleReviewsUrl %>" target="_blank" rel="noopener"><%~ include('/partials/google-g') %><%= it.site.googleRating %> <span class="g-star" aria-hidden="true">★</span> from <%= it.site.googleReviewCount %> Google reviews</a></li>
+<% } %>
+<% if (paidLine) { %>
+          <li>If someone drops out, <%= paidLine.replace(/^You\b/, 'you') %></li>
+<% } %>
+          <li><%= it.t.EMPLOYMENT_SHORT %></li>
+          <li>Employers' and public liability insured</li>
+        </ul>
         <p class="gr-steps-go"><a href="#plan" class="btn btn-primary" data-enquire>Start my plan <span aria-hidden="true">↑</span></a></p>
       </div>
     </section>

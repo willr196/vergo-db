@@ -14,18 +14,12 @@
   sends nothing, shows nothing on the sheet and is not in the link.
 */%>
 <% const o = it.planner.options; const ex = o.examples; %>
-<% const rated = it.site.googleRating && it.site.googleReviewCount; %>
-<%/* The hero's review, one sentence of it (site/view.ts leadReview). */%>
-<% const heroReview = it.leadReview; %>
-<%/* The pay sentence of the no-show promise (Admin > Site content), so the hero can't promise what the terms don't.
-     It opens "If someone drops out": alone, "you only pay for hours worked" would contradict the minimum charge.
-     No hourly rate up here (owner, 21 Dec 2026): the plan gives the price, /hire the rates. */%>
-<% const paidLine = (String(it.terms.noShowPromise).match(/[^.]*\bpay\b[^.]*\./i) || [''])[0].trim(); %>
 <section class="planner-stage" id="plan" aria-labelledby="planner-title" data-planner<%~ it.planPage ? ' data-plan-page' : '' %>>
   <div class="planner-glow" aria-hidden="true"></div>
   <div class="planner-hero shell" data-planner-hero>
     <%/* The h1 says plainly what VERGO is; the sentence below is how you ask for it. */%>
     <h1 id="planner-title" class="planner-eyebrow">Event and hospitality staff in London and Birmingham</h1>
+    <div class="planner-ornament" aria-hidden="true"><span></span></div>
     <form class="planner-form" action="/plan" method="get" data-planner-form data-example-event="<%= ex.eventKey || '' %>">
       <p class="planner-sentence" id="planner-sentence">
         <span class="ps-word">I'm planning</span>
@@ -86,41 +80,6 @@
         <p class="planner-how" id="planner-how">Tap any underlined word to make it yours, then see your team, timings and an estimate straight away. It's a plan, not a booking: nothing to sign.</p>
       </div>
     </form>
-    <div class="planner-proof">
-<% if (heroReview) { %>
-      <figure class="planner-review">
-<% if (heroReview.stars) { %>
-        <p class="planner-review-stars" role="img" aria-label="Rated <%= heroReview.stars %> out of 5 stars"><%~ '&#9733;'.repeat(heroReview.stars) %></p>
-<% } %>
-        <blockquote><p>“<%= heroReview.line %>”</p></blockquote>
-        <figcaption><% if (/google/i.test(heroReview.context || '')) { %><%~ include('/partials/google-g') %><% } %><%= heroReview.name %><% if (heroReview.context) { %>, <%= heroReview.context %><% } %></figcaption>
-      </figure>
-<% } %>
-      <ul class="planner-trust" aria-label="Why book with us">
-<% if (rated) { %>
-        <li class="planner-trust-google"><a href="<%= it.site.googleReviewsUrl %>" target="_blank" rel="noopener"><%~ include('/partials/google-g') %><%= it.site.googleRating %> <span class="g-star" aria-hidden="true">★</span> from <%= it.site.googleReviewCount %> Google reviews</a></li>
-<% } %>
-<% if (paidLine) { %>
-        <li>If someone drops out, <%= paidLine.replace(/^You\b/, 'you') %></li>
-<% } %>
-        <li><%= it.t.EMPLOYMENT_SHORT %></li>
-        <li>Employers' and public liability insured</li>
-      </ul>
-    </div>
-<% if (!it.planPage) { %>
-    <%/* Our own people at work (site/workPhotos.ts; the photos the recent-work cards below don't use). A row on wide screens, a swipe on phones. */%>
-    <div class="planner-reel" role="region" aria-label="Photos of our work" tabindex="0">
-<% const reel = [
-     { name: 'stand-host', alt: 'VERGO host welcoming a visitor to a trade show stand', caption: 'Front of house', position: 'center 35%' },
-     { name: 'corporate-reception', alt: 'Drinks and canapés set out at a corporate reception in London', caption: 'Corporate reception', position: 'center 50%' },
-     { name: 'trade-show-crew', alt: 'VERGO event staff at a trade show', caption: 'Trade show', position: 'center 40%' },
-     { name: 'halloween-makeup-artist', alt: 'Makeup artist adding zombie makeup to a VERGO scare actor in costume', caption: 'Halloween', position: 'center 30%' },
-     { name: 'trade-show-host', alt: 'VERGO host talking with a visitor at a trade show stand', caption: 'Stand host', position: 'center 30%' }
-   ]; reel.forEach(function (ph) { %>
-      <%~ include('/partials/work-photo', { workPhoto: it.workPhoto, name: ph.name, alt: ph.alt, position: ph.position, caption: ph.caption, sizes: '(min-width: 1000px) 260px, 44vw', cls: 'planner-reel-photo' }) %>
-<% }) %>
-    </div>
-<% } %>
     <%/* A ticket that fills in as the blanks are chosen. Decorative; the sentence is the real control. */%>
     <aside class="planner-ticket" aria-hidden="true" data-ticket hidden>
       <p class="ticket-label">Your call sheet</p>
@@ -143,7 +102,7 @@
 <% } %>
 </section>
 
-<%~ include('/partials/gates') %>
+<%~ include('/partials/curtains') %>
 
 <%/* On phones, after the hero: Call and WhatsApp; with a sheet open, Send plan and WhatsApp. */%>
 <div class="contact-bar" data-contact-bar hidden>

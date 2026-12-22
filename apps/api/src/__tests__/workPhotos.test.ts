@@ -122,25 +122,18 @@ test('the photos stay off the pages that do not show them', () => {
   assert.doesNotMatch(html, /stand-host|corporate-reception|halloween-makeup|trade-show-host|halloween-reaper/);
 });
 
-test('the homepage hero shows five captioned photos of our work, none the recent-work cards use, and /plan none', () => {
-  const html = renderView('index', { path: '/' });
-  const reel = html.slice(html.indexOf('class="planner-reel"'), html.indexOf('data-ticket'));
-  const imgs = [...reel.matchAll(/<img src="\/images\/work\/([a-z-]+)-800\.jpg"[^>]*>/g)];
-  assert.deepEqual(imgs.map((m) => m[1]), ['stand-host', 'corporate-reception', 'trade-show-crew', 'halloween-makeup-artist', 'trade-show-host']);
-  for (const [tag] of imgs) {
-    assert.match(tag, /loading="lazy"/);
-    assert.match(tag, / alt="[^"]{10,}"/);
+test('the planner opens with no photos and no review (owner, 22 Dec 2026: cleared from the top)', () => {
+  for (const [page, path] of [['index', '/'], ['plan', '/plan']] as const) {
+    const html = renderView(page, { path });
+    const hero = html.slice(html.indexOf('data-planner-hero'), html.indexOf('data-ticket'));
+    assert.doesNotMatch(hero, /<img|<blockquote|planner-reel|planner-review/, page);
   }
-  assert.equal((reel.match(/<figcaption>/g) || []).length, 5);
-  // In the hero, after See my plan.
-  assert.ok(html.indexOf('data-planner-go') < html.indexOf('class="planner-reel"'));
-  assert.ok(html.indexOf('class="planner-reel"') < html.indexOf('class="planner-ticket"'));
-  assert.doesNotMatch(renderView('plan', { path: '/plan' }), /planner-reel/);
 });
 
-test("the hero's review line is the opening of a review the homepage shows, never words of its own", () => {
+test("the one-line review beside a decision is the opening of a review the homepage shows, never words of its own", () => {
   const html = renderView('index', { path: '/' });
-  const fig = html.slice(html.indexOf('class="planner-review"'), html.indexOf('</figure>', html.indexOf('class="planner-review"')));
+  const page = renderView('our-work', { path: '/our-work' });
+  const fig = page.slice(page.indexOf('class="lead-review"'), page.indexOf('</figure>', page.indexOf('class="lead-review"')));
   const quote = (fig.match(/<blockquote><p>“([^”]+)”<\/p><\/blockquote>/) || [])[1];
   assert.ok(quote && quote.length <= 120, 'a short line in the hero');
   const reviews = html.slice(html.indexOf('class="gr-reviews-list"'));

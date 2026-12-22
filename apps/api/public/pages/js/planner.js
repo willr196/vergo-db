@@ -1,5 +1,5 @@
 /**
- * The planner on the homepage and /plan: the sentence's blanks, the gates,
+ * The planner on the homepage and /plan: the sentence's blanks, the curtains,
  * the Call Sheet and everything done on it (edit, share, print, WhatsApp,
  * send). The logic (what goes on the sheet, prices, the link, the enquiry)
  * is pages/js/planner-engine.js; this file only draws it and listens.
@@ -980,55 +980,60 @@
 
   /* --------------------------------------------- opening and closing */
 
-  // The gates (partials/gates.eta): shut over the sentence, swap what's behind
-  // them, then open onto the Call Sheet. The moves match gate-* in planner.css.
-  var gates = document.querySelector('[data-gates]');
-  var gatesShut = false;
-  function moveGates(opening, ms) {
+  // The curtains (partials/curtains.eta): close over the sentence, swap
+  // what's behind them, then part onto the Call Sheet. The moves match
+  // curtain-l, curtain-r and pelmet-up in pages/css/curtains.css.
+  var curtains = document.querySelector('[data-curtains]');
+  var curtainsShut = false;
+  function moveCurtains(opening, ms) {
     var parts = [
-      ['.gates-leaf--l', 'rotateY(0deg)', 'rotateY(82deg)'],
-      ['.gates-leaf--r', 'rotateY(0deg)', 'rotateY(-82deg)'],
-      ['.gates-walk', 'translateZ(0)', 'translateZ(62vw)']
+      ['.curtain--l', 'translateX(-3%) scaleX(0.12)'],
+      ['.curtain--r', 'translateX(3%) scaleX(0.12)'],
+      ['.curtain-pelmet', 'translateY(-130%)']
     ];
     return parts.map(function (p) {
-      var frames = [{ transform: p[1] }, { transform: p[2] }];
-      return $(p[0], gates).animate(opening ? frames : frames.reverse(),
-        { duration: ms, easing: opening ? 'cubic-bezier(0.6, 0, 0.3, 1)' : 'cubic-bezier(0.3, 0, 0.3, 1)', fill: 'both' });
+      // Drawn in from out of sight, so the gathered drapes never sit at the edges.
+      var frames = [{ transform: p[1], opacity: 0 }, { transform: p[1], opacity: 1, offset: 0.08 }, { transform: 'none', opacity: 1 }];
+      return $(p[0], curtains).animate(opening ? frames.slice().reverse() : frames,
+        { duration: ms, easing: opening ? 'cubic-bezier(0.7, 0, 0.25, 1)' : 'cubic-bezier(0.4, 0, 0.3, 1)', fill: 'both' });
     });
   }
-  function playGates(swap) {
-    if (reduced || !gates || !gates.animate) { swap(); return; }
+  function playCurtains(swap) {
+    if (reduced || !curtains || !curtains.animate) { swap(); return; }
     endArrival();
-    gatesShut = true;
-    gates.classList.add('is-playing');
-    var shut = moveGates(false, 480);
+    curtainsShut = true;
+    curtains.classList.add('is-playing');
+    var shut = moveCurtains(false, 620);
     shut[0].onfinish = function () {
-      gatesShut = false;
+      curtainsShut = false;
       swap();
-      var open = moveGates(true, 1100);
+      var open = moveCurtains(true, 1300);
       shut.forEach(function (a) { a.cancel(); });
       open[0].onfinish = function () {
-        gates.classList.remove('is-playing');
+        curtains.classList.remove('is-playing');
         open.forEach(function (a) { a.cancel(); });
       };
     };
   }
 
-  // Arriving: the gates open by themselves (planner.css). Any tap, key or
+  // Arriving: the curtains part by themselves (curtains.css). Any tap, key or
   // scroll hurries them, and the tap still lands on what it was aimed at.
   var HURRY = ['pointerdown', 'keydown', 'wheel', 'touchmove'];
   function hurryArrival() {
-    if (!gates || !gates.getAnimations) { endArrival(); return; }
-    gates.getAnimations({ subtree: true }).forEach(function (a) { a.playbackRate = 4; });
+    if (!curtains || !curtains.getAnimations) { endArrival(); return; }
+    curtains.getAnimations({ subtree: true }).forEach(function (a) { a.playbackRate = 4; });
+    document.querySelectorAll('main > :not(.curtains)').forEach(function (el) {
+      if (el.getAnimations) el.getAnimations().forEach(function (a) { a.playbackRate = 4; });
+    });
   }
   function endArrival() {
-    document.documentElement.classList.remove('gates-arrive');
+    document.documentElement.classList.remove('curtains-arrive');
     HURRY.forEach(function (t) { window.removeEventListener(t, hurryArrival); });
   }
   function watchArrival() {
-    if (!gates || !document.documentElement.classList.contains('gates-arrive')) return;
+    if (!curtains || !document.documentElement.classList.contains('curtains-arrive')) return;
     if (reduced) { endArrival(); return; }
-    gates.addEventListener('animationend', function (e) { if (e.animationName === 'gates-gone') endArrival(); });
+    curtains.addEventListener('animationend', function (e) { if (e.animationName === 'curtains-gone') endArrival(); });
     HURRY.forEach(function (t) { window.addEventListener(t, hurryArrival, { passive: true }); });
   }
 
@@ -1038,7 +1043,7 @@
     sheetOpen = true;
     printedOnce = Boolean(opts.instant);
     function swap() {
-      if (!sheetOpen) return; // Back was pressed while the gates were closing.
+      if (!sheetOpen) return; // Back was pressed while the curtains were closing.
       hero.hidden = true;
       stage.hidden = false;
       root.classList.add('has-sheet');
@@ -1048,13 +1053,13 @@
       if (head) head.focus({ preventScroll: true });
       announce('Your plan is ready.');
     }
-    if (opts.instant) swap(); else playGates(swap);
+    if (opts.instant) swap(); else playCurtains(swap);
   }
 
   var BLANK_PROMPTS = { event: 'Choose what you\'re planning', guests: 'Choose how many guests', date: 'Choose the date', city: 'Choose where', need: 'Choose who you need' };
 
   function generate() {
-    if (gatesShut) return; // A double tap on See my plan.
+    if (curtainsShut) return; // A double tap on See my plan.
     // What they picked in the native controls before this script ran (or with it slow to load).
     readNativeControls();
     // Nothing chosen yet: the words in the sentence are only examples, so open the first picker instead of an empty sheet.

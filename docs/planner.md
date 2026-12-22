@@ -22,11 +22,16 @@ The payment line on the sheet is `SITE_TERMS.paymentTerms` (Admin > Site
 content > Terms), the same value that /hire's rate block and /book show as
 "Payment: ...". The rate block's deposit line comes from `PRICING.depositGBP`.
 
-The **gates** open onto the sentence the first time a visit reaches the homepage
-(about two seconds; any tap, key or scroll hurries them), and swing shut and
-open again between See my plan and the Call Sheet. They never play under
+The **curtains** (owner, 22 Dec 2026, in place of the iron gates) part onto the
+sentence the first time a visit reaches the homepage, and onto /book the same
+way (about three seconds; any tap, key or scroll hurries them), and close and
+part again between See my plan and the Call Sheet. They never play under
 reduced motion, or for a link into a plan. To see the arrival again, open the
 site in a new tab.
+
+The opening is the sentence and See my plan alone, centred in a fine double
+frame. The Google rating and the plain facts sit under How it works; the
+reviews and photos further down.
 
 A Call Sheet is a plan, not a booking. Nothing is reserved, charged or promised
 until VERGO confirms it in writing.
@@ -39,8 +44,8 @@ until VERGO confirms it in writing.
 | What each blank offers, the roles, the rules | `apps/api/src/config/planner-rules.ts` |
 | Prices | `apps/api/src/config/pricing.ts` and Admin > Site content > Rates (never in the planner) |
 | The logic: sheet, prices, share link, enquiry | `apps/api/public/pages/js/planner-engine.js` (tested by `src/__tests__/planner.test.ts`) |
-| Drawing it, the gates, sending | `apps/api/public/pages/js/planner.js` |
-| The gates: the ironwork, and when they open on arrival | `apps/api/views/partials/gates.eta`, `public/pages/js/palette.js`; timing in `planner.css` ("the gates") |
+| Drawing it, the curtains, sending | `apps/api/public/pages/js/planner.js` |
+| The curtains: the drapes, and when they part on arrival | `apps/api/views/partials/curtains.eta`, `public/pages/js/palette.js`; drawing and timing in `public/pages/css/curtains.css` |
 | The sentence and its no-JavaScript form | `apps/api/views/partials/planner.eta` |
 | The homepage, and `/plan` | `apps/api/views/pages/index.eta`, `views/pages/plan.eta` |
 | Styles for both | `apps/api/public/pages/css/planner.css` |

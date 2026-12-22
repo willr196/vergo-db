@@ -27,24 +27,19 @@ document.documentElement.classList.add('js');
   } catch (e) { /* ignore */ }
   if (chosen && PALETTES.indexOf(chosen) !== -1) document.documentElement.setAttribute('data-palette', chosen);
 
-  // The gates open onto the planner the first time a visit reaches the homepage
-  // (planner.css, "the gates"). Decided here, before paint, so the page never
-  // shows and then gets covered. Not for a link into a plan or a preset blank,
-  // and not where storage is blocked: they'd play on every page view.
+  // The curtains part onto the homepage and onto /book the first time a visit
+  // reaches each (pages/css/curtains.css). Decided here, before paint, so the
+  // page never shows and then gets covered. On the homepage, not for a link
+  // into a plan or a preset blank; nowhere where storage is blocked, or they'd
+  // play on every page view.
   try {
     var loc = window.location;
-    if (loc.pathname === '/' && store && !store.getItem('vergo-gates')) {
-      store.setItem('vergo-gates', '1');
-      if (!loc.hash && !/[?&](event|guests|date|city|need)=/.test(loc.search)) document.documentElement.classList.add('gates-arrive');
-    }
-  } catch (e) { /* ignore */ }
-
-  // The curtains part onto /book the first time a visit reaches it
-  // (pages/css/book.css). Decided here for the same reason as the gates.
-  try {
-    if (window.location.pathname === '/book' && store && !store.getItem('vergo-curtains')) {
-      store.setItem('vergo-curtains', '1');
-      document.documentElement.classList.add('curtains-arrive');
+    var key = loc.pathname === '/' ? 'vergo-curtains-home' : loc.pathname === '/book' ? 'vergo-curtains' : '';
+    if (key && store && !store.getItem(key)) {
+      store.setItem(key, '1');
+      if (key === 'vergo-curtains' || (!loc.hash && !/[?&](event|guests|date|city|need)=/.test(loc.search))) {
+        document.documentElement.classList.add('curtains-arrive');
+      }
     }
   } catch (e) { /* ignore */ }
 })();

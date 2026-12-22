@@ -7,7 +7,7 @@
     "robots": "noindex",
     "canonical": "/book"
   },
-  styles: ["/pages/css/book.css"],
+  styles: ["/pages/css/curtains.css", "/pages/css/book.css"],
   bodyClass: "page-book",
   scripts: ["/pages/js/quote-calc.js", "/pages/js/book.js"],
   header: {"focused":"1","back":"/","label":"← Home"}

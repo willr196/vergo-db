@@ -1,9 +1,12 @@
 <%/*
-  The curtains: two velvet drapes under a pelmet that part onto /book the
-  first time a visit reaches it (owner, 22 Dec 2026). Decoration only: hidden
-  from screen readers, never takes a tap, and not shown at all under reduced
-  motion. When it plays: pages/js/palette.js (decided before paint); any tap
-  or key hurries it (pages/js/book.js). Drawn in pages/css/book.css.
+  The curtains: two velvet drapes under a pelmet that part onto the homepage
+  planner and onto /book the first time a visit reaches each, and close and
+  part again between See my plan and the Call Sheet (owner, 22 Dec 2026, in
+  place of the iron gates). Decoration only: hidden from screen readers, never
+  takes a tap, and not shown at all under reduced motion. When it plays:
+  pages/js/palette.js (arriving, decided before paint), pages/js/planner.js
+  (See my plan, and hurrying on the homepage), pages/js/book.js (hurrying on
+  /book). Drawn in pages/css/curtains.css.
 */%>
 <div class="curtains" data-curtains aria-hidden="true">
   <div class="curtain curtain--l"></div>

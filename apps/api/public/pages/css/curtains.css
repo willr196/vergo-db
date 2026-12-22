@@ -1,0 +1,67 @@
+/*
+ * The curtains (partials/curtains.eta): velvet drapes under a pelmet that part
+ * onto the homepage planner and onto /book the first time a visit reaches each
+ * (owner, 22 Dec 2026, in place of the iron gates), and close and part again
+ * between See my plan and the Call Sheet. Over everything, header included,
+ * for a moment; never takes a tap. Not shown at all under reduced motion.
+ * Arriving: .curtains-arrive on <html> (palette.js, before paint). See my
+ * plan: .is-playing (planner.js, the same moves as curtain-l and curtain-r).
+ * Every colour is a --vg-* token.
+ */
+
+.curtains { display: none; position: fixed; inset: 0; z-index: 1000; pointer-events: none; overflow: hidden; }
+.curtain {
+  position: absolute; top: 0; bottom: 0; width: 51%;
+  background:
+    /* Light from the top of the stage, shade at the floor. */
+    radial-gradient(140% 55% at 50% -5%, color-mix(in srgb, var(--vg-sage) 16%, transparent), transparent 62%),
+    linear-gradient(to bottom, transparent 58%, color-mix(in srgb, var(--vg-ink) 60%, transparent)),
+    /* The folds of the velvet. */
+    repeating-linear-gradient(90deg,
+      color-mix(in srgb, var(--vg-green-deep) 62%, var(--vg-ink)) 0,
+      var(--vg-green-deep) 16px,
+      color-mix(in srgb, var(--vg-green-raised) 78%, var(--vg-sage)) 40px,
+      var(--vg-green) 56px,
+      color-mix(in srgb, var(--vg-green-deep) 62%, var(--vg-ink)) 84px);
+  will-change: transform;
+}
+.curtain--l { left: 0; transform-origin: 0 50%; box-shadow: inset -18px 0 28px -14px color-mix(in srgb, var(--vg-ink) 70%, transparent); }
+.curtain--r { right: 0; transform-origin: 100% 50%; box-shadow: inset 18px 0 28px -14px color-mix(in srgb, var(--vg-ink) 70%, transparent); }
+
+/* The pelmet across the top: swags hanging under it, a fine line of the accent, the name. */
+.curtain-pelmet {
+  position: absolute; inset: 0 0 auto; height: clamp(64px, 11vh, 108px);
+  background: linear-gradient(to bottom, var(--vg-green-deep), color-mix(in srgb, var(--vg-green-deep) 70%, var(--vg-green)));
+  border-bottom: 1px solid color-mix(in srgb, var(--vg-accent) 55%, transparent);
+  box-shadow: 0 10px 30px var(--vg-shadow);
+  display: grid; place-items: center;
+  will-change: transform;
+}
+.curtain-pelmet::before {
+  content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 26px;
+  background: radial-gradient(ellipse 50% 100% at 50% 0, color-mix(in srgb, var(--vg-green-deep) 70%, var(--vg-green)) 0 96%, transparent 100%) 0 0 / 132px 26px repeat-x;
+  filter: drop-shadow(0 6px 8px var(--vg-shadow));
+}
+.curtain-pelmet::after {
+  content: 'VERGO';
+  font-family: var(--vg-font-display); font-size: clamp(1.75rem, 1.2rem + 2vw, 2.75rem);
+  letter-spacing: 0.42em; padding-left: 0.42em; color: color-mix(in srgb, var(--vg-paper) 86%, transparent);
+}
+
+@keyframes curtain-l { 0% { transform: none; } 14% { transform: translateX(-1.5%) scaleX(0.985); } 100% { transform: translateX(-3%) scaleX(0.12); } }
+@keyframes curtain-r { 0% { transform: none; } 14% { transform: translateX(1.5%) scaleX(0.985); } 100% { transform: translateX(3%) scaleX(0.12); } }
+@keyframes curtain-fade { to { opacity: 0; } }
+@keyframes pelmet-up { to { transform: translateY(-130%); } }
+@keyframes curtains-gone { to { visibility: hidden; } }
+@keyframes curtains-rise { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: no-preference) {
+  .curtains.is-playing { display: block; }
+  .curtains-arrive .curtains { display: block; animation: curtains-gone 0s 3.3s forwards; }
+  .curtains-arrive .curtain--l { animation: curtain-l 1.7s 0.8s cubic-bezier(0.7, 0, 0.25, 1) both, curtain-fade 0.6s 2.6s ease-in forwards; }
+  .curtains-arrive .curtain--r { animation: curtain-r 1.7s 0.8s cubic-bezier(0.7, 0, 0.25, 1) both, curtain-fade 0.6s 2.6s ease-in forwards; }
+  .curtains-arrive .curtain-pelmet { animation: pelmet-up 0.8s 2.2s cubic-bezier(0.6, 0, 0.3, 1) both; }
+  /* What the curtains open onto rises into place as they part (not the curtains themselves). */
+  .curtains-arrive main > :not(.curtains) { animation: curtains-rise 1s 1.5s var(--vg-ease) both; }
+}
+@media print { .curtains { display: none !important; } }
