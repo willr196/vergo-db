@@ -858,7 +858,10 @@ em { font-style: normal; color: var(--vg-accent); }
   justify-items: center;
   align-content: center;
   text-align: center;
-  min-height: clamp(460px, 74svh, 820px);
+  /* The whole first screen under the header, so no white shows until you scroll.
+     --stage-top: the header (and season banner) height, measured by planner.js;
+     the fallback is the header and banner on a laptop. */
+  min-height: max(460px, calc(100svh - var(--stage-top, 128px)));
 }
 .planner-eyebrow { justify-content: center; }
 .planner-eyebrow::after { content: ""; flex: 0 0 28px; height: 2px; background: var(--vg-accent); }
@@ -886,6 +889,6 @@ em { font-style: normal; color: var(--vg-accent); }
 }
 @media (max-width: 640px) {
   .planner-eyebrow::after { flex-basis: 20px; }
-  .planner-hero { min-height: 0; }
+  .planner-hero { min-height: max(420px, calc(100svh - var(--stage-top, 64px))); }
   .planner-go { width: 100%; }
 }

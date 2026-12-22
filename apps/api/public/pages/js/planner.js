@@ -38,6 +38,19 @@
     O = options;
   })();
   var hero = root.querySelector('[data-planner-hero]');
+  // The green opening fills the first screen under the header (and the season
+  // banner while it shows), so the white only comes in as you scroll
+  // (planner.css, --stage-top). Measured again when either changes size.
+  function measureTop() {
+    var top = Math.max(0, Math.round(root.getBoundingClientRect().top + window.scrollY));
+    document.documentElement.style.setProperty('--stage-top', top + 'px');
+  }
+  measureTop();
+  window.addEventListener('resize', measureTop);
+  if (window.ResizeObserver) {
+    var ro = new ResizeObserver(measureTop);
+    document.querySelectorAll('.site-header, .season-banner').forEach(function (el) { ro.observe(el); });
+  }
   var stage = root.querySelector('[data-sheet]');
   var live = root.querySelector('[data-planner-live]');
   var ticket = root.querySelector('[data-ticket]');

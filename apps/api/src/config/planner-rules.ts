@@ -125,7 +125,8 @@ export const PLANNER_OPTIONS = {
     { key: 'bar', phrase: 'bar staff', label: 'Bar and cocktails', roles: ['bar', 'cocktail'], adds: 'bar' },
     { key: 'kitchen', phrase: 'a kitchen team', label: 'Kitchen (chefs, kitchen porters)', roles: ['chef', 'kp'], adds: 'chef' },
     { key: 'performers', phrase: 'performers', label: 'Performers and entertainment', roles: ['themed'], adds: null },
-    { key: 'mixed', phrase: 'a mixed team', label: 'A mixed team', roles: ['waiting', 'bar', 'kp'], adds: null },
+    // Every role (owner, 22 Dec 2026: "we need more of the options").
+    { key: 'mixed', phrase: 'a mixed team', label: 'A mixed team', roles: ['waiting', 'bar', 'cocktail', 'barista', 'foh', 'runner', 'kp', 'manager', 'chef', 'crew', 'cleaner', 'security', 'themed'], adds: null },
   ] as NeedOption[],
   /** How the food is served: it sizes the waiting staff (RatioRule seated/buffet). Asked on the sheet. */
   styles: [
