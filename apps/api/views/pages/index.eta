@@ -179,12 +179,12 @@
             <p class="gr-review-stars" role="img" aria-label="Rated <%= t.stars %> out of 5 stars"><%~ '&#9733;'.repeat(t.stars) %></p>
 <% } %>
             <blockquote><p><%= t.quote %></p></blockquote>
-            <figcaption><span class="cs-label"><%= t.context %></span> <%= t.name %></figcaption>
+            <figcaption><span class="cs-label"><% if (/google/i.test(t.context || '')) { %><%~ include('/partials/google-g') %><% } %><%= t.context %></span> <%= t.name %></figcaption>
           </figure>
 <% }) %>
         </div>
 <% if (it.site.googleReviewsUrl) { %>
-        <a class="gr-more" href="<%= it.site.googleReviewsUrl %>" target="_blank" rel="noopener">Read our Google reviews <span aria-hidden="true">→</span></a>
+        <a class="gr-more" href="<%= it.site.googleReviewsUrl %>" target="_blank" rel="noopener"><%~ include('/partials/google-g') %>Read our Google reviews <span aria-hidden="true">→</span></a>
 <% } %>
       </div>
     </section>

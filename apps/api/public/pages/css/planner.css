@@ -971,3 +971,7 @@ em { font-style: normal; color: var(--vg-accent); }
 
 /* The early-booking discount, its own line under the figure. */
 .cs-discount { color: var(--vg-accent); font-weight: 600; }
+
+/* The Google rating leads with Google's G in place of the tick. */
+.planner-trust li.planner-trust-google { padding-left: 0; }
+.planner-trust li.planner-trust-google::before { content: none; }

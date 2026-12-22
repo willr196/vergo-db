@@ -130,6 +130,11 @@
   --vg-premium-accent: #E2C98F;
   /* Staff area only: a pending shift dot, a fair password. */
   --vg-amber: #D9A441;
+  /* Google's own colours, only for its G beside our Google reviews (partials/google-g.eta). */
+  --vg-google-blue: #4285F4;
+  --vg-google-red: #EA4335;
+  --vg-google-yellow: #FBBC05;
+  --vg-google-green: #34A853;
 
   /* Headlines: a high-contrast serif, the voice of a hospitality firm. */
   --vg-font-display: 'Instrument Serif', 'Instrument Serif Fallback', 'Instrument Serif Fallback Android', 'Iowan Old Style', Georgia, 'Times New Roman', serif;

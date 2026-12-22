@@ -11,7 +11,7 @@
 <% }) %>
       </div>
 <% if (it.site.googleReviewsUrl) { %>
-      <a class="testimonials-more" href="<%= it.site.googleReviewsUrl %>" target="_blank" rel="noopener">Read our Google reviews &rarr;</a>
+      <a class="testimonials-more" href="<%= it.site.googleReviewsUrl %>" target="_blank" rel="noopener"><%~ include('/partials/google-g') %>Read our Google reviews &rarr;</a>
 <% } %>
     </section>
 <% } %>

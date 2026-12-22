@@ -3,7 +3,7 @@
 <section class="trust-strip" aria-label="Why book with us">
       <ul class="trust-strip-list shell">
 <% if (it.site.googleReviewsUrl) { %>
-        <li><a href="<%= it.site.googleReviewsUrl %>" target="_blank" rel="noopener">Google reviews</a></li>
+        <li><a href="<%= it.site.googleReviewsUrl %>" target="_blank" rel="noopener"><%~ include('/partials/google-g') %>Google reviews</a></li>
 <% } %>
         <li>Right to work checked</li>
         <li>Employers' and public liability insured<%= insurers.length ? ' (' + insurers.join(', ') + ')' : '' %></li>

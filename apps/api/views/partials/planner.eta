@@ -93,12 +93,12 @@
         <p class="planner-review-stars" role="img" aria-label="Rated <%= heroReview.stars %> out of 5 stars"><%~ '&#9733;'.repeat(heroReview.stars) %></p>
 <% } %>
         <blockquote><p>“<%= heroReview.line %>”</p></blockquote>
-        <figcaption><%= heroReview.name %><% if (heroReview.context) { %>, <%= heroReview.context %><% } %></figcaption>
+        <figcaption><% if (/google/i.test(heroReview.context || '')) { %><%~ include('/partials/google-g') %><% } %><%= heroReview.name %><% if (heroReview.context) { %>, <%= heroReview.context %><% } %></figcaption>
       </figure>
 <% } %>
       <ul class="planner-trust" aria-label="Why book with us">
 <% if (rated) { %>
-        <li><a href="<%= it.site.googleReviewsUrl %>" target="_blank" rel="noopener"><span aria-hidden="true">★</span> <%= it.site.googleRating %> from <%= it.site.googleReviewCount %> Google reviews</a></li>
+        <li class="planner-trust-google"><a href="<%= it.site.googleReviewsUrl %>" target="_blank" rel="noopener"><%~ include('/partials/google-g') %><%= it.site.googleRating %> <span class="g-star" aria-hidden="true">★</span> from <%= it.site.googleReviewCount %> Google reviews</a></li>
 <% } %>
 <% if (paidLine) { %>
         <li>If someone drops out, <%= paidLine.replace(/^You\b/, 'you') %></li>

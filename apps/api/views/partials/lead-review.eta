@@ -10,6 +10,6 @@
           <p class="lead-review-stars" role="img" aria-label="Rated <%= it.review.stars %> out of 5 stars"><%~ '&#9733;'.repeat(it.review.stars) %></p>
 <% } %>
           <blockquote><p>“<%= it.review.line %>”</p></blockquote>
-          <figcaption><%= it.review.name %><% if (it.review.context) { %>, <%= it.review.context %><% } %></figcaption>
+          <figcaption><% if (/google/i.test(it.review.context || '')) { %><%~ include('/partials/google-g') %><% } %><%= it.review.name %><% if (it.review.context) { %>, <%= it.review.context %><% } %></figcaption>
         </figure>
 <% } %>

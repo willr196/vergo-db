@@ -87,7 +87,7 @@ test("New Year's Eve is priced: the usual rates, the surcharge and a worked nigh
 });
 
 test('the homepage gives the Google rating with its count', () => {
-  assert.match(strip(renderView('index', { path: '/' })), /5\.0 from 3 Google reviews/);
+  assert.match(strip(renderView('index', { path: '/' })), /5\.0 (★ )?from 3 Google reviews/); // The star is Google yellow, beside its G.
 });
 
 test('no page pushes with a countdown, a fake queue or made-up scarcity', () => {

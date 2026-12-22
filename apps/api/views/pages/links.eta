@@ -21,7 +21,7 @@
         <li><a class="btn btn-secondary btn-block" href="/hire">Staff &amp; prices</a></li>
         <li><a class="btn btn-secondary btn-block" href="/work">Work for us</a></li>
 <% if (it.site.googleReviewsUrl) { %>
-        <li><a class="btn btn-secondary btn-block" href="<%= it.site.googleReviewsUrl %>" target="_blank" rel="noopener">Our Google reviews</a></li>
+        <li><a class="btn btn-secondary btn-block" href="<%= it.site.googleReviewsUrl %>" target="_blank" rel="noopener"><%~ include('/partials/google-g') %>Our Google reviews</a></li>
 <% } %>
       </ul>
       <p class="links-call"><a href="tel:<%= it.site.phoneE164 %>">Call <%= it.site.phoneDisplay %></a></p>

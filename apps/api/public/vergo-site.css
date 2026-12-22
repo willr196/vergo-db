@@ -2064,3 +2064,26 @@ details.staff-terms[open] > summary { margin-bottom: 12px; }
 @media (max-width: 768px) and (prefers-reduced-motion: reduce) {
   .site-header { transition: none; }
 }
+
+/* Google's G on a light disc, beside a Google reviews link or a quote from one (partials/google-g.eta). */
+.g-mark {
+  display: inline-grid; place-items: center; flex: none;
+  width: 1.35em; height: 1.35em; margin-right: 0.45em; vertical-align: -0.32em;
+  border-radius: 50%; background: var(--vg-paper);
+  box-shadow: 0 1px 2px var(--vg-shadow);
+}
+.g-mark svg { width: 66%; height: 66%; display: block; }
+.g-mark .g-b { fill: var(--vg-google-blue); }
+.g-mark .g-r { fill: var(--vg-google-red); }
+.g-mark .g-y { fill: var(--vg-google-yellow); }
+.g-mark .g-g { fill: var(--vg-google-green); }
+.btn .g-mark { margin-right: 0.55em; }
+
+/* The footer's contact links each lead with an icon, the same width as Google's G, so the words line up. */
+.footer-col--contact .footer-links a { display: inline-flex; align-items: center; gap: 0.55em; }
+.footer-col--contact .footer-links .g-mark { margin-right: 0; vertical-align: 0; }
+.f-icon { display: inline-grid; place-items: center; flex: none; width: 1.35em; height: 1.35em; color: var(--vg-sage); }
+.f-icon svg { width: 100%; height: 100%; display: block; }
+.footer-col--contact .footer-links a:hover .f-icon, .footer-col--contact .footer-links a:focus-visible .f-icon { color: currentColor; }
+/* Google's own star colour beside the rating. */
+.g-star { color: var(--vg-google-yellow); }
