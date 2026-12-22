@@ -768,6 +768,8 @@ export const LEGACY_REDIRECTS: Record<string, string> = {
   '/temporary-bar-staff-london': '/hire/bar-staff',
   '/kitchen-porters-london': '/hire/kitchen-porters',
   '/wedding-staff-london': '/hire/weddings',
+  '/weddings': '/hire/weddings',
+  '/wedding': '/hire/weddings',
   '/front-of-house-staff-london': '/hire#front-of-house',
   '/corporate-event-staff-london': '/hire/corporate-events',
   '/event-chefs-london': '/hire#event-chefs',

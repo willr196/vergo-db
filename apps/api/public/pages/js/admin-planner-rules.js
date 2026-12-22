@@ -26,8 +26,10 @@
   var ratios = [];
   Object.keys(r.ratios || {}).forEach(function (ev) {
     Object.keys(r.ratios[ev]).forEach(function (role) {
-      var n = r.ratios[ev][role] && r.ratios[ev][role].guestsPerStaff;
-      ratios.push(esc(eventName[ev] || ev) + ', ' + esc(roleName[role] || role) + ': ' + (n ? 'one per ' + n + ' guests' : '<em>not set</em>'));
+      var rule = r.ratios[ev][role] || {};
+      var n = rule.guestsPerStaff;
+      var alt = rule.seated ? '; seated meal, one per ' + rule.seated : rule.buffet ? '; buffet, one per ' + rule.buffet : '';
+      ratios.push(esc(eventName[ev] || ev) + ', ' + esc(roleName[role] || role) + ': ' + (n ? 'one per ' + n + ' guests' + alt : '<em>not set</em>'));
     });
   });
 

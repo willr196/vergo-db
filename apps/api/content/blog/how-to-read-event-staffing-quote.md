@@ -66,7 +66,7 @@ Use this as a checklist. Send every agency the same questions, and put the answe
 
 Some agencies add booking or admin fees on top of the hourly rate. We have heard of them rather than seen them on a quote ourselves, so we can't tell you what they usually come to. That is exactly why the question is worth asking. A fee you haven't been told about is the one that turns the cheaper quote into the dearer one.
 
-Ask for every charge that could appear on the invoice, in writing, before you book. Booking fees, admin fees, uniform charges, travel, and anything charged per booking rather than per hour. If the answer is that there are none, ask for that in writing too. Our [published rates and terms](/hire) set out everything that can appear on our invoice.
+Ask for every charge that could appear on the invoice, in writing, before you book. Booking fees, admin fees, uniform charges, travel, and anything charged per booking rather than per hour. If the answer is that there are none, ask for that in writing too. Our [published rates and terms](/hire) set out how we charge, and we'll put the full cost in writing before you book.
 
 ## Why do staffing agencies charge a minimum number of hours?
 

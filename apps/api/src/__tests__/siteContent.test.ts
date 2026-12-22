@@ -28,7 +28,7 @@ test('the defaults are today\'s values', () => {
   assert.equal(s.rates.afterMidnightUpliftPct, 25);
   assert.deepEqual(
     defaultRates().map((r: { key: string; amountPence: number }) => [r.key, r.amountPence]),
-    [['standard', 2100], ['premium', 2600], ['themed_hospitality', 2500], ['character_performer', 2600], ['santa_claus', 3500], ['makeup_artist', 3500], ['face_painting', 5500], ['event_chef', 2400], ['event_manager', 2700]],
+    [['standard', 2100], ['premium', 2600], ['themed_hospitality', 2500], ['character_performer', 2600], ['santa_claus', 3500], ['makeup_artist', 3500], ['face_painting', 5500], ['event_chef', 2800], ['event_manager', 3200], ['barista', 2200]],
   );
   assert.equal(s.contact.phoneDisplay, SITE.phoneDisplay);
   for (const key of Object.keys(SETTING_SCHEMAS)) {
@@ -88,7 +88,7 @@ test('only active, public rates reach the tokens and the public API', () => {
     { ...base, key: 'grotto', label: 'Grotto build', amountPence: null, unit: 'quote', visibility: 'public' },
   ]);
   const keys = publicRateList().map((r: { key: string }) => r.key);
-  assert.deepEqual(keys, ['standard', 'premium', 'themed_hospitality', 'character_performer', 'santa_claus', 'makeup_artist', 'face_painting', 'event_chef', 'event_manager', 'santa', 'reindeer']);
+  assert.deepEqual(keys, ['standard', 'premium', 'themed_hospitality', 'character_performer', 'santa_claus', 'makeup_artist', 'face_painting', 'event_chef', 'event_manager', 'barista', 'santa', 'reindeer']);
   const t = siteTokens();
   assert.equal(t.RATE_SANTA, '£45');
   assert.equal(t.RATE_SANTA_NUMBER, '45.00');

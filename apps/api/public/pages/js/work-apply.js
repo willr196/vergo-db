@@ -21,6 +21,15 @@
     toggleExperience(checkbox);
   });
 
+  /** An applicant id when no CV upload gave one (the server takes a UUID). */
+  function newApplicantId() {
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    var b = crypto.getRandomValues(new Uint8Array(16));
+    b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128;
+    var h = Array.prototype.map.call(b, function (x) { return (x + 256).toString(16).slice(1); }).join('');
+    return h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20);
+  }
+
   function getRolesWithExperience() {
     var roles = [];
     document.querySelectorAll('input[name="roles"]:checked').forEach(function (checkbox) {
@@ -309,8 +318,8 @@
       var blank = Array.prototype.filter.call(form.querySelectorAll('.experience-select'), function (s) { return !s.disabled && !s.value; })[0];
       if (blank) problems.push([blank, 'Choose your experience for ' + blank.dataset.role.toLowerCase() + '.']);
     }
+    // The CV is optional; one still uploading has to finish first.
     if (cvUploadInFlight) problems.push([cvFileInput, 'Your CV is still uploading. Try again in a moment.']);
-    else if (!uploadedCvData) problems.push([cvFileInput, 'Upload your CV.']);
     if (!form.elements.consent.checked) problems.push([form.elements.consent, 'Read the privacy notice, then tick this.']);
     return problems;
   }
@@ -366,7 +375,7 @@
     var availability = (form.availability.value || '').trim();
 
     var data = {
-      applicantId: uploadedCvData.applicantId,
+      applicantId: uploadedCvData ? uploadedCvData.applicantId : newApplicantId(),
       firstName: form.firstName.value,
       lastName: form.lastName.value,
       email: form.email.value,
@@ -375,10 +384,10 @@
       bio: form.bio.value || undefined,
       availability: availability || undefined,
       roles: rolesWithExp,
-      cvKey: uploadedCvData.cvKey,
-      cvOriginalName: uploadedCvData.cvOriginalName,
-      cvFileSize: uploadedCvData.cvFileSize,
-      cvMimeType: uploadedCvData.cvMimeType,
+      cvKey: uploadedCvData ? uploadedCvData.cvKey : undefined,
+      cvOriginalName: uploadedCvData ? uploadedCvData.cvOriginalName : undefined,
+      cvFileSize: uploadedCvData ? uploadedCvData.cvFileSize : undefined,
+      cvMimeType: uploadedCvData ? uploadedCvData.cvMimeType : undefined,
       source: 'website'
     };
 

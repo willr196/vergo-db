@@ -2,8 +2,8 @@ import crypto from 'node:crypto';
 import path from 'node:path';
 import { Eta } from 'eta';
 import type { Response } from 'express';
-import { PRICING, SITE_TERMS, formatRate, headlineRateText } from '../config/pricing';
-import { SITE, depositLine, exampleBooking, newYearsEveExample, overrunLine, paymentLine, seniorRolesLine, siteTokens } from './content';
+import { PRICING, SITE_TERMS, EARLY_BOOKING, formatRate, headlineRateText, nationalLivingWage } from '../config/pricing';
+import { SITE, largeBookingLines, depositLine, exampleBooking, newYearsEveExample, overrunLine, paymentLine, seniorRolesLine, siteTokens } from './content';
 import { siteContent } from './store';
 import type { PhotoContent, PromoContent, TestimonialContent } from './defaults';
 import { londonToday, plannerConfig, plannerExamples } from '../config/planner-rules';
@@ -12,6 +12,7 @@ import { exampleTeams } from './exampleTeams';
 import { SERVICE_PAGES, SERVICE_ROLES, SERVICE_EVIDENCE, servicePageFor, servicePath, serviceLinkForWork } from './servicePages';
 import { OUR_WORK_PATH, THEMED_ROLE, WORK_PAGES, fallbackEvidence, workFor, workPageFor, workPageForEntry, workPagePath } from './workPages';
 import { TRAINING_INDEX, TRAINING_PATH } from '../config/training';
+import { STAFF_ROLES } from '../config/staffRoles';
 
 /**
  * Server-rendered public pages (Eta). Templates live in apps/api/views/:
@@ -112,6 +113,9 @@ function rateTerms(): string[] {
     seniorRolesLine(),
     depositLine(),
     paymentLine(),
+    EARLY_BOOKING.line,
+    ...(SITE_TERMS.travel ? [`Travel: ${SITE_TERMS.travel}`] : []),
+    ...(largeBookingLines() ? [largeBookingLines()!.payment, largeBookingLines()!.cancellation] : []),
   ];
 }
 
@@ -275,7 +279,8 @@ export function seasonLineTokens(now: Date = new Date()): Record<string, string>
 /** Changes whenever what the season pieces show changes; part of the rendered-page cache key. */
 export function seasonSignature(now: Date = new Date()): string {
   const s = seasonState(now);
-  return s.banner.map((p) => p.key).join('+') + '|' + (s.header ? s.header.key : '');
+  // The worker pay line on /work moves with the living wage each April.
+  return s.banner.map((p) => p.key).join('+') + '|' + (s.header ? s.header.key : '') + '|' + nationalLivingWage();
 }
 
 /** src and srcset for a stored photo. "{w}" in the path stands for each width in variants. */
@@ -324,6 +329,7 @@ export function pageData(ctx: PageContext) {
     rateTerms: rateTerms(),
     exampleBooking: exampleBooking(),
     exampleTeams,
+    staffRoles: STAFF_ROLES,
     newYearsEveExample: newYearsEveExample(),
     leadReview: leadReview(content.testimonials),
     proof: {

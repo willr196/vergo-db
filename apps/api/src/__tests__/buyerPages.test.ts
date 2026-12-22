@@ -50,10 +50,10 @@ test('the rate terms lead with what is free, and leave nothing out', () => {
   const html = renderView('hire', { path: '/hire' });
   const list = html.slice(html.indexOf('class="rate-terms"'), html.indexOf('</ul>', html.indexOf('class="rate-terms"')));
   const items = [...list.matchAll(/<li>([^<]*)<\/li>/g)].map((m) => m[1]);
-  assert.equal(items.length, 8);
+  assert.equal(items.length, 10);
   assert.equal(items[0], 'No booking or uniform fees');
   assert.equal(items[1], `Cancellation: ${SITE_TERMS.cancellation}`);
-  for (const part of ['minimum', 'Overruns', 'after midnight', 'Chefs', 'Deposit', 'Payment']) assert.ok(items.some((i) => i.includes(part)), part);
+  for (const part of ['minimum', 'Overruns', 'after midnight', 'Chefs', 'Deposit', 'Payment', 'Weddings booked 6 months', 'Travel: No travel charge in London']) assert.ok(items.some((i) => i.includes(part)), part);
 });
 
 test('/book gives the cancellation terms in full by the button, and no typed price: the total is worked in the browser', () => {
@@ -68,7 +68,7 @@ test('/book gives the cancellation terms in full by the button, and no typed pri
   // The roles quoted per booking are marked, so they're never in the total.
   assert.deepEqual([...main.matchAll(/data-role="([^"]*)" data-quoted/g)].map((m) => m[1]), ['Chefs', 'Set-up and pack-down crew', 'Cleaners', 'Security']);
   // These two have a rate of their own, read from the config by name.
-  assert.deepEqual([...main.matchAll(/data-role="([^"]*)" data-rate="(\w+)"/g)].map((m) => [m[1], m[2]]), [['Cocktail specialists', 'premiumRate'], ['Event managers', 'eventManagerRate']]);
+  assert.deepEqual([...main.matchAll(/data-role="([^"]*)" data-rate="(\w+)"/g)].map((m) => [m[1], m[2]]), [['Cocktail specialists', 'premiumRate'], ['Baristas', 'baristaRate'], ['Event managers', 'eventManagerRate']]);
   assert.match(main, /name="guestCount"/);
   assert.match(main, /<textarea[^>]*name="notes"/);
   assert.ok(html.indexOf('/pages/js/quote-calc.js') < html.indexOf('/pages/js/book.js'));
@@ -113,7 +113,7 @@ test('the apply form checks every box it calls needed, the age and privacy ticks
   const js = readFileSync(join(process.cwd(), 'public/pages/js/work-apply.js'), 'utf8');
   const form = html.slice(html.indexOf('id="applyForm"'), html.indexOf('</form>'));
   const needed = [...form.matchAll(/<input[^>]*name="(\w+)"[^>]*\srequired/g)].map((m) => m[1]);
-  assert.deepEqual(needed, ['firstName', 'lastName', 'email', 'phone', 'postcode', 'ageConfirm', 'cvFile', 'consent']);
+  assert.deepEqual(needed, ['firstName', 'lastName', 'email', 'phone', 'postcode', 'ageConfirm', 'consent']); // The CV is optional (Dec 2026).
   const checks = js.slice(js.indexOf('function findProblems'), js.indexOf('function markProblem'));
   for (const name of needed) assert.ok(checks.includes(name === 'cvFile' ? 'cvFileInput' : name), name);
 });

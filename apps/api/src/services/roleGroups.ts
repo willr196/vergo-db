@@ -6,11 +6,17 @@
 
 export const ROLE_GROUPS: ReadonlyArray<{ label: string; match: RegExp }> = [
   { label: 'Waiting staff', match: /^(waiting staff|waiters?|waitress(es)?|waiting)$/ },
-  { label: 'Bar staff', match: /^(bar staff|bartenders?|bar ?backs?|mixologists?|bar)$/ },
+  { label: 'Bar staff', match: /^(bar staff|bartenders?|bar ?backs?|bar)$/ },
+  { label: 'Cocktail specialists', match: /^(cocktail (specialists?|bartenders?|makers?)|mixologists?)$/ },
+  { label: 'Baristas', match: /^(baristas?|coffee)$/ },
   { label: 'Kitchen porters', match: /^(kitchen porters?|kps?)$/ },
   { label: 'Runners', match: /^(runners?|food runners?)$/ },
   { label: 'Hosts and front of house', match: /^(hosts?( and front of house)?|hostess(es)?|front of house|foh)$/ },
   { label: 'Chefs and cooks', match: /^(chefs?( and cooks?)?|cooks?)$/ },
+  // Not 'Supervisor': an Ops role of its own, kept as it is on a worker's profile.
+  { label: 'Event managers', match: /^(event managers?)$/ },
+  { label: 'Set-up and pack-down crew', match: /^(set-?up( and pack-?down)? crew|crew|event crew|riggers?)$/ },
+  { label: 'Themed staff and scare actors', match: /^(themed staff( and scare actors)?|scare actors?|actors?|performers?)$/ },
   { label: 'Cleaners', match: /^(cleaners?|event cleaners?|cleaning)$/ },
   { label: 'Security', match: /^(security|event security|security staff|door ?staff|door supervisors?)$/ }
 ];

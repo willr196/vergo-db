@@ -54,6 +54,13 @@
     return n >= 0 && n < 1440 ? n : null;
   }
 
+  /** 'YYYY-MM-DD' that many months on, as a string to compare (day not clamped: it only orders). */
+  function addMonths(day, months) {
+    var y = Number(String(day).slice(0, 4)), m = Number(String(day).slice(5, 7)) - 1 + months;
+    var mm = m % 12;
+    return (y + Math.floor(m / 12)) + '-' + (mm < 9 ? '0' : '') + (mm + 1) + String(day).slice(7, 10);
+  }
+
   function isDate(value) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(String(value || ''))) return false;
     var d = new Date(value + 'T12:00:00Z');
@@ -122,7 +129,7 @@
     return {
       event: null, eventText: '', guests: null, date: null, city: null,
       need: null, needText: '', roles: [], dismissed: [],
-      start: null, end: null, level: null, extras: [],
+      start: null, end: null, level: null, style: null, hours: {}, extras: [],
       idea: '', followUps: { when: '', people: '', budget: '', where: '' }
     };
   }
@@ -192,6 +199,7 @@
     var range = guestRange(state, cfg);
     var out = {};
     if (!rules.approved || !range || range.min > (rules.maxGuests || Infinity) || isCustom(state)) return out;
+    var style = styleFor(state, cfg);
     var all = rules.ratios['*'] || {};
     var byEvent = rules.ratios[state.event] || all;
     var need = find(p.options.needs, state.need);
@@ -201,10 +209,56 @@
       if (!rule || !rule.guestsPerStaff || !find(p.roles, key)) return;
       if (rule.fromGuests && range.min < rule.fromGuests) return;
       if ((state.dismissed || []).indexOf(key) !== -1) return;
-      var staff = function (guests) { return Math.max(1, Math.ceil(guests / rule.guestsPerStaff)); };
+      var sized = rule.seated || rule.buffet || rule.canapes;
+      // Drinks and canapés with no number of its own: left for VERGO to confirm (pendingByStyle).
+      if (sized && style && style.value === 'canapes' && !rule.canapes) return;
+      var per = (style && sized && rule[style.value === 'unsure' ? 'seated' : style.value]) || rule.guestsPerStaff;
+      var staff = function (guests) { return Math.max(1, Math.ceil(guests / per)); };
       out[key] = { key: key, count: staff(range.min), max: range.max === null ? null : staff(range.max), source: 'we_suggest' };
     });
     return out;
+  }
+
+  /**
+   * How the food is served, when it changes the team: the visitor's choice, or
+   * the occasion's usual way (a wedding is a seated meal, a party a buffet).
+   * Null when no suggested role is sized by it. { value, chosen }.
+   */
+  function styleFor(state, cfg) {
+    var p = cfg.planner;
+    if (!p.rules.approved || !guestRange(state, cfg) || isCustom(state)) return null;
+    var all = p.rules.ratios['*'] || {};
+    var byEvent = p.rules.ratios[state.event] || all;
+    var need = find(p.options.needs, state.need);
+    var keys = need && need.roles.length ? need.roles : Object.keys(byEvent);
+    var asked = keys.some(function (key) {
+      var rule = byEvent[key] || all[key];
+      return rule && (rule.seated || rule.buffet) && (state.dismissed || []).indexOf(key) === -1 && !(find(state.roles, key) && !find(state.roles, key).auto);
+    });
+    if (!asked) return null;
+    var event = find(p.options.events, state.event);
+    var value = state.style || (event && event.style) || 'buffet';
+    return { value: value, chosen: Boolean(state.style) };
+  }
+
+  /** Roles the way the food is served leaves for VERGO to confirm: drinks and canapés, before it has a number. */
+  function pendingByStyle(state, cfg) {
+    var style = styleFor(state, cfg);
+    if (!style || style.value !== 'canapes') return [];
+    var all = cfg.planner.rules.ratios['*'] || {};
+    var byEvent = cfg.planner.rules.ratios[state.event] || all;
+    var need = find(cfg.planner.options.needs, state.need);
+    var keys = need && need.roles.length ? need.roles : Object.keys(byEvent);
+    return keys.filter(function (key) {
+      var rule = byEvent[key] || all[key];
+      return rule && (rule.seated || rule.buffet) && !rule.canapes && (state.dismissed || []).indexOf(key) === -1;
+    });
+  }
+
+  /** The hours a role works when the visitor set its own: { start, end }, or null. */
+  function ownHours(state, key) {
+    var h = state.hours && state.hours[key];
+    return h && clockMinutes(h.start) !== null && clockMinutes(h.end) !== null && h.start !== h.end ? { start: h.start, end: h.end } : null;
   }
 
   /** The service level: the visitor's choice, or the one their occasion starts at (weddings are Premium). */
@@ -268,7 +322,8 @@
       return {
         key: r.key, label: role.label, one: role.one, count: r.count, max: r.max, source: r.source,
         type: role.pricing === 'assessment' ? 'assessment' : 'provided',
-        pricing: role.pricing, rate: (role.rateKey && cfg.rates[role.rateKey]) || undefined, amount: null, amountMax: null
+        pricing: role.pricing, rate: (role.rateKey && cfg.rates[role.rateKey]) || undefined, amount: null, amountMax: null,
+        hours: ownHours(state, r.key)
       };
     });
     // Roles the visitor's need brings up, to count: only while the team is empty.
@@ -282,6 +337,11 @@
         if (role) pending.push({ key: key, label: role.label, type: role.pricing === 'assessment' ? 'assessment' : 'provided', source: 'vergo_to_confirm' });
       });
     }
+    pendingByStyle(state, cfg).forEach(function (key) {
+      if (team.some(function (t) { return t.key === key; }) || pending.some(function (t) { return t.key === key; })) return;
+      var role = find(p.roles, key);
+      if (role) pending.push({ key: key, label: role.label, type: 'provided', source: 'vergo_to_confirm' });
+    });
     var teamToConfirm = !team.length && !pending.length && !custom;
     var guests = guestRange(state, cfg);
     // What would settle the team: their guest numbers, us (too big to size by rule), or roles they add.
@@ -292,6 +352,7 @@
     var times = Boolean(clockMinutes(state.start) !== null && clockMinutes(state.end) !== null && state.start !== state.end);
     var endsNextDay = times && clockMinutes(state.end) <= clockMinutes(state.start);
     var level = levelFor(state, cfg);
+    var style = styleFor(state, cfg);
     var shift = times ? { start: state.start, end: state.end, assumed: false } : null;
     if (!shift && !state.start && !state.end && p.rules.approved) {
       var typical = p.rules.typicalShift && (p.rules.typicalShift[state.event] || p.rules.typicalShift['*']);
@@ -304,21 +365,57 @@
     var open = priced.some(function (t) { return t.max === null; });
     var ranged = open || priced.some(function (t) { return t.max > t.count; });
     var highTotal = null;
+    // A role with hours of its own is priced on them; the rest on the team's.
+    var mixedHours = priced.some(function (t) { return t.hours; });
+    var lineQuotes = [];
     if (shift && priced.length && !custom) {
-      var quoteFor = function (staff) {
+      var quoteFor = function (staff, own) {
+        var sh = own || shift;
         return calc.quoteShift({
-          start: shift.start, end: shift.end, finishesNextDay: clockMinutes(shift.end) <= clockMinutes(shift.start),
+          start: sh.start, end: sh.end, finishesNextDay: clockMinutes(sh.end) <= clockMinutes(sh.start),
           date: priceDate, level: level, staff: staff
         }, cfg.rates);
       };
       var staffAt = function (field) { return function (t) { return { role: t.key, count: t[field], rate: t.rate }; }; };
-      quote = quoteFor(priced.map(staffAt('count')));
-      if (quote) {
-        if (!open) highTotal = quoteFor(priced.map(staffAt('max'))).total;
-        priced.forEach(function (t) {
-          t.amount = quoteFor([staffAt('count')(t)]).total;
-          t.amountMax = t.max === null ? null : quoteFor([staffAt('max')(t)]).total;
-        });
+      priced.forEach(function (t) {
+        var q = quoteFor([staffAt('count')(t)], t.hours);
+        if (!q) return;
+        lineQuotes.push(q);
+        t.amount = q.total;
+        t.amountMax = t.max === null ? null : quoteFor([staffAt('max')(t)], t.hours).total;
+      });
+      if (!mixedHours) {
+        quote = quoteFor(priced.map(staffAt('count')));
+        if (quote && !open) highTotal = quoteFor(priced.map(staffAt('max'))).total;
+      } else if (lineQuotes.length === priced.length) {
+        // The lines added up, with the notes any one of them needs.
+        var sum = function (f) { return Math.round(priced.reduce(function (n, t) { return n + t[f]; }, 0) * 100) / 100; };
+        quote = {
+          total: sum('amount'), rate: lineQuotes[0].rate,
+          afterMidnightMinutes: Math.max.apply(null, lineQuotes.map(function (q) { return q.afterMidnightMinutes; })),
+          newYearsEveMinutes: Math.max.apply(null, lineQuotes.map(function (q) { return q.newYearsEveMinutes; })),
+          minimumApplied: lineQuotes.some(function (q) { return q.billedMinutes > q.workedMinutes && q.billedMinutes === cfg.rates.minimumHours * 60; })
+        };
+        if (!open) highTotal = sum('amountMax');
+      }
+    }
+
+    // Early booking: so much off some roles when the date is far enough ahead. Its own line.
+    var discount = null;
+    var early = cfg.terms && cfg.terms.earlyBooking;
+    if (quote && early && early.events.indexOf(state.event) !== -1 && isDate(state.date) && state.date >= addMonths(today, early.monthsAhead)) {
+      var off = priced.filter(function (t) { return early.roles.indexOf(t.key) !== -1 && t.amount; });
+      if (off.length) {
+        // Whole pounds, so the total stays in whole pounds too.
+        var cut = function (f) { return Math.round(off.reduce(function (n, t) { return n + (t[f] || 0); }, 0) * early.pct / 100); };
+        var low = cut('amount');
+        var high = highTotal === null ? null : cut('amountMax');
+        quote.total = Math.round((quote.total - low) * 100) / 100;
+        if (high !== null) highTotal = Math.round((highTotal - high) * 100) / 100;
+        discount = {
+          amount: low, amountMax: high,
+          text: 'Early booking: ' + early.pct + '% off ' + off.map(function (t) { return t.label.toLowerCase(); }).join(' and ') + ', −' + moneyRange(low, high) + '.'
+        };
       }
     }
 
@@ -355,13 +452,16 @@
       var notes = [];
       if (shift.assumed) notes.push('Worked for ' + shift.start + ' to ' + shift.end + ' until you set your own times above.');
       if (team.some(function (t) { return t.source === 'we_suggest'; })) notes.push('Team suggested from your guest numbers. Change anything that isn\'t right.');
+      if (style && !style.chosen) notes.push('Waiting staff sized for ' + find(o.styles, style.value).phrase + '. Change it above if the food is served another way.');
+      if (style && style.value === 'unsure') notes.push('Waiting staff sized for a seated meal. A buffet usually needs fewer.');
+      if (style && style.value === 'canapes' && pending.length) notes.push('We\'ll confirm how many waiting staff drinks and canapés need.');
       if (level === 'premium' && !state.level) notes.push(event.label + 's are priced at our Premium rate. You can switch to Standard.');
       var ownRate = priced.filter(function (t) { return t.rate && t.rate !== quote.rate; }).map(function (t) { return t.label.toLowerCase(); });
       if (ownRate.length) notes.push('Includes ' + ownRate.join(' and ') + ' at their own rate.');
       if (quote.afterMidnightMinutes > 0) notes.push('Includes the after-midnight rate from 00:00.');
       if (quote.newYearsEveMinutes > 0) notes.push('Includes the New Year\'s Eve rate from ' + (cfg.rates.newYearsEveFromHour > 12 ? (cfg.rates.newYearsEveFromHour - 12) + 'pm' : cfg.rates.newYearsEveFromHour + 'am') + '.');
-      if (quote.billedMinutes > quote.workedMinutes && quote.billedMinutes === cfg.rates.minimumHours * 60) notes.push(cfg.rates.minimumHours + '-hour minimum applied.');
-      var covers = priced.map(function (t) { return countText(t) + ' ' + t.label.toLowerCase(); }).join(', ');
+      if (mixedHours ? quote.minimumApplied : quote.billedMinutes > quote.workedMinutes && quote.billedMinutes === cfg.rates.minimumHours * 60) notes.push(cfg.rates.minimumHours + '-hour minimum applied.');
+      var covers = priced.map(function (t) { return countText(t) + ' ' + (t.count === 1 && t.max === 1 ? t.one : t.label.toLowerCase()); }).join(', ');
       var excludes = unpricedTeam.map(function (t) { return t.label.toLowerCase(); })
         .concat(pending.map(function (t) { return t.label.toLowerCase(); }));
       estimate = {
@@ -372,9 +472,10 @@
         assumedTimes: shift.assumed,
         text: moneyRange(quote.total, highTotal),
         label: ranged ? 'Estimated price range' : complete ? 'Estimated total' : 'Estimated subtotal',
-        covers: 'Covers ' + covers + ', ' + (level === 'premium' ? 'Premium' : 'Standard') + ' rate, ' + formatHours(quote.billedMinutes) + ' each.',
+        covers: 'Covers ' + covers + ', ' + (level === 'premium' ? 'Premium' : 'Standard') + ' rate, ' + (mixedHours ? 'each role for its own hours.' : formatHours(quote.billedMinutes) + ' each.'),
         excludes: excludes.length ? 'Not included: ' + excludes.join(', ') + '.' : '',
         notes: notes,
+        discount: discount,
         level: level
       };
     } else if (anyStandard && !times) {
@@ -402,6 +503,7 @@
       toConfirm: toConfirm,
       estimate: estimate,
       level: level,
+      style: style,
       premiumEnabled: Boolean(cfg.rates.premiumEnabled)
     };
   }
@@ -461,6 +563,9 @@
     if (state.start) s.s = state.start;
     if (state.end) s.f = state.end;
     if (state.level) s.l = state.level === 'premium' ? 'p' : 's';
+    if (state.style) s.m = { seated: 's', buffet: 'b', canapes: 'c', unsure: 'u' }[state.style];
+    var hours = Object.keys(state.hours || {}).filter(function (k) { return ownHours(state, k); });
+    if (hours.length) s.h = hours.map(function (k) { return [k, state.hours[k].start, state.hours[k].end]; });
     if ((state.extras || []).length) s.o = state.extras.slice();
     return FORMAT + '.' + b64urlEncode(JSON.stringify(s));
   }
@@ -500,6 +605,13 @@
     if (clockMinutes(s.f) !== null) state.end = s.f;
     if (s.l === 'p' && cfg.rates.premiumEnabled) state.level = 'premium';
     if (s.l === 's') state.level = 'standard';
+    var styleKey = { s: 'seated', b: 'buffet', c: 'canapes', u: 'unsure' }[s.m];
+    if (styleKey && find(p.options.styles, styleKey)) state.style = styleKey;
+    if (Array.isArray(s.h)) {
+      s.h.forEach(function (h) {
+        if (Array.isArray(h) && find(p.roles, h[0]) && clockMinutes(h[1]) !== null && clockMinutes(h[2]) !== null && h[1] !== h[2]) state.hours[h[0]] = { start: h[1], end: h[2] };
+      });
+    }
     if (Array.isArray(s.o)) state.extras = s.o.filter(function (k) { return find(p.rules.extras, k); });
     return state;
   }
@@ -541,6 +653,7 @@
       if (sheet.times.endsNextDay) payload.shiftEndsNextDay = true;
     }
     payload.serviceLevel = sheet.level === 'premium' ? 'PREMIUM' : 'STANDARD';
+    if (sheet.style) payload.serviceStyle = find(o.styles, sheet.style.value).label + (sheet.style.chosen ? '' : ' (assumed)');
     // A range is not a headcount: it goes in the message, never in the number fields.
     var ranged = sheet.team.some(function (t) { return t.max !== t.count; });
     var counted = ranged ? [] : sheet.team.filter(function (t) { return t.count > 0; });
@@ -573,7 +686,7 @@
       lines.push('', 'TEAM');
       sheet.team.forEach(function (t) {
         var price = t.pricing === 'standard' ? (t.amount != null ? moneyRange(t.amount, t.amountMax) : 'add times for a price') : t.pricing === 'by_vergo' ? 'priced by VERGO' : 'needs assessment';
-        lines.push('- ' + countText(t) + ' x ' + t.label + ' [' + SOURCE_MARK[t.source] + '] ' + price);
+        lines.push('- ' + countText(t) + ' x ' + t.label + (t.hours ? ' (' + t.hours.start + ' to ' + t.hours.end + ')' : '') + ' [' + SOURCE_MARK[t.source] + '] ' + price);
       });
       sheet.pending.forEach(function (t) { lines.push('- ' + t.label + ': how many [VERGO to confirm]'); });
     } else if (sheet.teamToConfirm) {
@@ -585,6 +698,7 @@
     if (sheet.assessment.length) lines.push('Needs assessment: ' + sheet.assessment.join(', '));
     if (sheet.estimate && sheet.estimate.state === 'priced') {
       lines.push(sheet.estimate.label + ': ' + sheet.estimate.text + ' (' + sheet.estimate.covers + (sheet.estimate.excludes ? ' ' + sheet.estimate.excludes : '') + (sheet.estimate.assumedTimes ? ' No times given: ' + sheet.estimate.notes[0] : '') + ')');
+      if (sheet.estimate.discount) lines.push(sheet.estimate.discount.text);
     }
     if (sheet.toConfirm.length) lines.push('Still to confirm: ' + sheet.toConfirm.join(', '));
 
@@ -628,6 +742,7 @@
     blankToOpen: blankToOpen,
     chooseNeed: chooseNeed,
     teamFor: teamFor,
+    styleFor: styleFor,
     countText: countText,
     moneyRange: moneyRange,
     buildSheet: buildSheet,

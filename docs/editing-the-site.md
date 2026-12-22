@@ -100,3 +100,28 @@ Nothing here is typed into a page; change the source and every page follows.
 
 No countdowns, "only 2 left" or invented numbers: they're banned practices in UK consumer law, and
 `src/__tests__/buyerPages.test.ts` fails a page that uses them.
+
+## Big bookings: deposit, balance and cancellation
+
+`LARGE_BOOKINGS` in `apps/api/src/config/pricing.ts`: from a booking size (£2,000), 25% to book,
+the balance 30 days before, and longer cancellation notice. It is **off** (`approved: false`) until
+the owner's solicitor has read the wording. Turned on, it shows on /terms, with the rates on /hire
+and the service pages, on the Call Sheet and in the /book total once an estimate reaches the size.
+Then publish a new terms version (`npm run seed:terms`, after bumping the version in
+`prisma/seed-terms.ts`).
+
+## The living wage
+
+The worker pay line on /work reads `{{NATIONAL_LIVING_WAGE}}`, which follows
+`NATIONAL_LIVING_WAGE` in `pricing.ts` by date (£13.21 from 1 April 2027), as does the Ops pay
+check. Add next year's rate there when it's announced. The two blog posts' 2026/27 cost tables
+are typed and need updating by hand each April.
+
+## Early booking, travel and baristas
+
+- `EARLY_BOOKING` in `apps/api/src/config/pricing.ts`: weddings booked 6+ months ahead get 10% off
+  waiting and bar staff. The line shows in the rates lists and the terms; the planner takes it off
+  the estimate as its own line once the date qualifies. /book's total doesn't apply it.
+- `SITE_TERMS.travel`: one line ("No travel charge in London. ..."), shown in the rates lists, the
+  terms and the Call Sheet. Empty hides it.
+- Baristas have a rate of their own (`baristaRate`, core rate `barista` in Admin > Site content).

@@ -1,5 +1,6 @@
-import { PRICING, SITE_TERMS, formatRate, formatPriceLine, headlineRateText, quoteShift } from '../config/pricing';
+import { PRICING, SITE_TERMS, LARGE_BOOKINGS, EARLY_BOOKING, nationalLivingWage, formatRate, formatPriceLine, headlineRateText, quoteShift } from '../config/pricing';
 import { rateTokens } from './rates';
+import { PLANNER_RULES } from '../config/planner-rules';
 
 /**
  * Who we are and how to reach us. Rates and terms live in config/pricing.ts;
@@ -67,7 +68,7 @@ function formatHour(hour: number): string {
   return `${h}${hour < 12 ? 'am' : 'pm'}`;
 }
 
-/** "Chefs from £24/hr; event managers £27/hr; cleaners and security quoted per booking." One sentence. */
+/** "Chefs from £28/hr; event managers £32/hr; cleaners and security quoted per booking." One sentence. */
 export function seniorRolesLine(): string {
   const rest = SITE_TERMS.seniorRolesQuoted;
   return `Chefs from ${wholePounds(PRICING.chefFromRate)}/hr; event managers ${wholePounds(PRICING.eventManagerRate)}/hr; ${rest.charAt(0).toLowerCase()}${rest.slice(1)}`;
@@ -77,6 +78,16 @@ export function seniorRolesLine(): string {
 export function paymentLine(): string {
   const terms = SITE_TERMS.paymentTerms;
   return `Payment: ${terms.charAt(0).toLowerCase()}${terms.slice(1)}`;
+}
+
+/** Payment and cancellation for big bookings, or nothing while LARGE_BOOKINGS is off. */
+export function largeBookingLines(): { payment: string; cancellation: string } | null {
+  if (!LARGE_BOOKINGS.approved) return null;
+  const from = `Bookings of £${LARGE_BOOKINGS.fromGBP.toLocaleString('en-GB')} or more`;
+  return {
+    payment: `${from}: ${LARGE_BOOKINGS.depositPct}% to book, and the balance ${LARGE_BOOKINGS.balanceDaysBefore} days before the event.`,
+    cancellation: `${from}: ${LARGE_BOOKINGS.cancellation}`,
+  };
 }
 
 export function depositLine(): string {
@@ -185,7 +196,17 @@ export function siteTokens(): Record<string, string> {
     ROSTER_LINE: SITE_TERMS.rosterLine,
     EMPLOYMENT_SHORT: SITE_TERMS.employmentShort,
     EMPLOYMENT_LINE: SITE_TERMS.employmentLine,
-    WORKER_PAY_LINE: SITE_TERMS.workerPayLine,
+    NATIONAL_LIVING_WAGE: formatRate(nationalLivingWage()),
+    // The planner's wedding starting points (config/planner-rules.ts), for the blog: one per N guests.
+    WEDDING_WAITING_SEATED: String(PLANNER_RULES.ratios.wedding?.waiting?.guestsPerStaff ?? ''),
+    WEDDING_WAITING_BUFFET: String(PLANNER_RULES.ratios.wedding?.waiting?.buffet ?? ''),
+    WEDDING_BAR: String(PLANNER_RULES.ratios.wedding?.bar?.guestsPerStaff ?? ''),
+    WEDDING_KP: String(PLANNER_RULES.ratios.wedding?.kp?.guestsPerStaff ?? ''),
+    WEDDING_MANAGER_FROM: String(PLANNER_RULES.ratios.wedding?.manager?.fromGuests ?? ''),
+    WORKER_PAY_LINE: SITE_TERMS.workerPayLine.replace('{{NATIONAL_LIVING_WAGE}}', formatRate(nationalLivingWage())),
+    TRAVEL_LINE: SITE_TERMS.travel,
+    LARGE_PAYMENT_LINE: largeBookingLines()?.payment || '',
+    LARGE_CANCELLATION_LINE: largeBookingLines()?.cancellation || '',
     THEMED_RATE: wholePounds(PRICING.specialEvents.themedHospitality),
     PERFORMER_RATE: wholePounds(PRICING.specialEvents.characterPerformer),
     MAKEUP_RATE: wholePounds(PRICING.specialEvents.makeupArtist),
@@ -199,6 +220,8 @@ export function siteTokens(): Record<string, string> {
     CHEF_FROM_RATE: wholePounds(PRICING.chefFromRate),
     CHEF_FROM_RATE_NUMBER: PRICING.chefFromRate.toFixed(2),
     EVENT_MANAGER_RATE: formatRate(PRICING.eventManagerRate),
+    BARISTA_RATE: formatRate(PRICING.baristaRate),
+    EARLY_BOOKING_LINE: EARLY_BOOKING.line,
     COSTUME_FEE: wholePounds(PRICING.specialEvents.costumeFee),
     CAROLLER_MIN_HOURS_WORD: hoursWord(PRICING.specialEvents.carollerMinimumHours),
     FACE_PAINTING_MIN_HOURS_WORD: hoursWord(PRICING.specialEvents.facePaintingMinimumHours),

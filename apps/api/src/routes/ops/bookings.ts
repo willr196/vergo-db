@@ -23,7 +23,7 @@ import { needsWording, sha256 } from '../../ops/documents';
 import { renderFrom, clientTermsPositionOf, clientTermsPositions } from '../../ops/documentService';
 import { clientTermsGate } from '../../ops/compliance';
 import { handle, fail, ymd, clock, optionalText, money, dateOnly } from './common';
-import { MIN_RATE } from '../../site/settings';
+import { nationalLivingWage } from '../../config/pricing';
 import { loadOpsSettings } from '../../ops/settings';
 import { copyBookingTo, newDayStatus } from '../../ops/series';
 import { notifyShifts } from '../../ops/workerNotify';
@@ -661,7 +661,7 @@ async function warningsFor(workerId: string, date: string, start: string, finish
     workerQualifications: worker.qualifications,
     payRate: rates?.payRate ?? null,
     chargeRate: rates?.chargeRate ?? null,
-    payFloor: MIN_RATE,
+    payFloor: nationalLivingWage(date),
     otherMissing: worker.readiness.ready ? [] : worker.readiness.missing.filter((m) => !COVERED_ELSEWHERE.test(m)),
     clientTerms: termsGate,
   });

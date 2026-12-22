@@ -17,9 +17,11 @@ export const PRICING = {
   premiumEnabled: true,
   premiumRate: 26.00,
   /** Chefs and cooks always start here; the menu, kitchen and hours set the rest. */
-  chefFromRate: 24.00,
+  chefFromRate: 28.00,
   /** One person running the team on the day. The same at either service level. */
-  eventManagerRate: 27.00,
+  eventManagerRate: 32.00,
+  /** Baristas, whatever the service level (owner, 22 Dec 2026). */
+  baristaRate: 22.00,
   minimumChargeHours: 4,
   /** Time past the booked hours is billed in blocks of this many minutes. */
   overrunBlockMinutes: 30,
@@ -121,6 +123,12 @@ export const SITE_TERMS = {
   seniorRolesQuoted: 'Cleaners and security quoted per booking.',
   paymentTerms: 'First booking upfront, then invoices due within 14 days.',
   cancellation: 'Free 48h+ before. 10% within 48h, 25% within 24h.',
+  /**
+   * What travel costs the client, as one line ("No travel charge in central London. ...").
+   * Empty until the owner decides (brief D5, Dec 2026): set it and it shows in the rates
+   * lists, the terms and the Call Sheet.
+   */
+  travel: 'No travel charge in London. Elsewhere, quoted before you book.',
   // No response deadline (owner's decision, November 2026): we confirm in writing, not by a clock.
   confirmationPromise: 'We check availability and confirm the team in writing before anything is booked.',
   // No replacement deadline either. What stays is the money: hours nobody worked are never charged.
@@ -136,8 +144,54 @@ export const SITE_TERMS = {
   employmentShort: 'Hospitality staff on our own payroll, paid through PAYE.',
   /** Terms §6 and the blog FAQ only. */
   employmentLine: 'Our hospitality staff are casual workers on our own payroll, paid through PAYE, with payslips, holiday pay and a pension where it applies. Some specialist roles (chefs and cooks) may be self-employed, and we confirm this in writing when you book.',
-  workerPayLine: 'From £12.71/hr plus 12.07% holiday pay. More with experience.',
+  // {{NATIONAL_LIVING_WAGE}} moves by itself each April (nationalLivingWage below).
+  workerPayLine: 'From {{NATIONAL_LIVING_WAGE}}/hr plus 12.07% holiday pay. More with experience.',
 };
+
+/**
+ * Bookings of this size or more: a bigger deposit, the balance before the day,
+ * and longer notice to cancel (owner, 21 Dec 2026). Off until the owner's
+ * solicitor has checked the wording: while approved is false none of it shows
+ * anywhere. Turn it on here, then publish a new terms version (prisma/seed-terms.ts).
+ */
+/**
+ * Early booking (owner, 22 Dec 2026): weddings booked this far ahead get this much off
+ * these roles. The planner shows it as its own line once the date qualifies.
+ */
+export const EARLY_BOOKING = {
+  events: ['wedding'],
+  monthsAhead: 6,
+  pct: 10,
+  roles: ['waiting', 'bar'],
+  line: 'Weddings booked 6 months or more ahead: 10% off waiting and bar staff.',
+};
+
+export const LARGE_BOOKINGS = {
+  approved: false,
+  /** The booking's estimated charge, in whole pounds. */
+  fromGBP: 2000,
+  depositPct: 25,
+  balanceDaysBefore: 30,
+  cancellation: 'free 60+ days before. 25% within 60 days, 50% within 30 days, 75% within 7 days.',
+};
+
+/**
+ * The National Living Wage for workers aged 21 and over, by the day it starts
+ * (GOV.UK, "Minimum wage rates for 2027"). The worker pay line on /work and the
+ * Ops pay check read today's.
+ */
+export const NATIONAL_LIVING_WAGE: Array<{ from: string; rate: number }> = [
+  { from: '2026-04-01', rate: 12.71 },
+  { from: '2027-04-01', rate: 13.21 },
+];
+
+/** The National Living Wage on a day (yyyy-mm-dd, London; today if left out). */
+export function nationalLivingWage(day?: string): number {
+  const d = day || new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  let rate = NATIONAL_LIVING_WAGE[0].rate;
+  for (const r of NATIONAL_LIVING_WAGE) if (d >= r.from) rate = r.rate;
+  return rate;
+}
 
 /** "£18.50" — rates always show pence, so £24.00 and £18.50 line up. */
 export function formatRate(value: number): string {

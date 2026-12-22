@@ -8,7 +8,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { PRICING, SITE_TERMS, formatRate } from '../config/pricing';
+import { PRICING, SITE_TERMS, formatRate, nationalLivingWage } from '../config/pricing';
 import { renderPublicSource } from '../lib/publicHtml';
 import { renderView, VIEW_ROUTES } from '../site/view';
 import { loadBlog, publishedPosts, renderBlogPage } from '../site/blog';
@@ -274,7 +274,7 @@ const BUDGETS: Record<string, number> = {
   // client's line and captioned photos of our work (proof by the button); 550 the
   // same day for the price and pay ticks, "Before you book" (three folded answers
   // from the terms) and the closing's confirmation line.
-  '/': 550,
+  '/': 570 /* Weddings row in What we do, owner 22 Dec 2026 */,
   '/hire': 250,
   '/birmingham': 225,
   // The four main role pages: their old budgets (160, 160, 160, 180) plus the
@@ -357,11 +357,13 @@ test('every £ amount on a public page comes from config', () => {
     ...money(PRICING.specialEvents.facePainting),
     ...money(PRICING.chefFromRate),
     ...money(PRICING.eventManagerRate),
+    ...money(PRICING.baristaRate),
     ...money(PRICING.depositGBP),
     ...money(PRICING.specialEvents.costumeFee),
-    ...(SITE_TERMS.workerPayLine.match(/£[\d.,]+/g) || []),
+    // The worker pay line: the National Living Wage of the day.
+    ...money(nationalLivingWage()),
     // Example teams, worked by the planner (site/exampleTeams.ts).
-    ...SERVICE_PAGES.flatMap((s) => (s.examples ? exampleTeams(s.examples.event, s.examples.guests).map((e) => e.price) : [])),
+    ...SERVICE_PAGES.flatMap((s) => (s.examples ? exampleTeams(s.examples.event, s.examples.guests).flatMap((e) => [e.price, ...(e.buffet ? [e.buffet.price] : [])]) : [])),
     // Worked from the special-events rates, so they move with them.
     ...Object.values(specialEventCharges()),
     // The worked examples, under the rates and on the New Year's Eve page: sums done by quoteShift.

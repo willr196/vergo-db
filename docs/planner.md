@@ -79,7 +79,16 @@ switches every suggestion off again.
   manager is suggested from 100 guests). `null` or no entry suggests nobody.
 - A guest band gives a range: 251 to 500 guests is the team for 251 up to the team
   for 500, priced at both ends. An exact number gives one team and one price.
+- `seated` / `buffet` on a ratio: guests per person when the food is served that way, in place of
+  `guestsPerStaff`, which is for the occasion's usual way (`style` on the occasion: weddings and
+  dinner parties are seated, the rest a buffet). A rule with either makes the sheet ask "How is
+  the food served?" and say which it assumed until they answer. "Drinks and canapés" uses `canapes`;
+  with none set, that role shows as VERGO to confirm. "Not sure" sizes as seated, with a note.
+  A buffet is one waiter per 20 guests (owner, 22 Dec 2026); drinks and canapés also 20, a guess
+  the owner asked for.
 - `typicalShift`: the hours priced until the visitor sets their own. The sheet says so.
+- Each role on the sheet can have its own hours ("Different hours"): it's priced on them, and the
+  rest on the team's.
 - `level: 'premium'` on an occasion (weddings) starts it at Premium. The visitor can switch.
 - Naming a need ("bar staff") suggests that role only. A team the visitor sets is never
   added to, and a suggestion they remove stays off.
@@ -93,7 +102,9 @@ Add an entry to the list in `PLANNER_OPTIONS` (`planner-rules.ts`):
 
 - `events`: `{ key, phrase, label }`. The phrase reads inside the sentence ("a
   garden party"), the label on the sheet and in the enquiry ("Garden party").
-- `guests`: bands, each with its `min` and `max`. No `max` is open-ended ("42+").
+- `guests`: bands, each with its `min` and `max`. No `max` is open-ended ("42+"). None is wider than
+  100 guests below 500 (22 Dec 2026). A band no longer offered keeps its entry with `retired: true`,
+  so old share links still open.
 - `needs`: `{ key, phrase, label, roles, adds }`. `roles` are the role keys the
   visitor can count straight away. `adds` is the one role that choosing the
   need puts on the sheet as 1 ("you asked"): bar staff, waiting, a kitchen team
@@ -137,6 +148,8 @@ choices:
 | `x` | suggestions the visitor removed |
 | `s`, `f` | call and finish, `HH:MM` |
 | `l` | `p` Premium, `s` Standard; absent, the occasion's own |
+| `m` | food: `s` seated, `b` buffet, `c` drinks and canapés, `u` not sure; absent, the occasion's usual |
+| `h` | a role's own hours: `[[key, "HH:MM", "HH:MM"], ...]` |
 | `o` | extras chosen |
 
 Never in the link: free text of any kind, contact details, venue, dress code

@@ -943,3 +943,31 @@ em { font-style: normal; color: var(--vg-accent); }
   .cs-figure { font-size: 40px; }
   .sheet::after { content: "vergoltd.com · Wherever you go, VERGO."; display: block; margin-top: 16px; font-family: var(--vg-font-label); font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; }
 }
+
+/* How the food is served (above the team), and a role's own hours (under its row). */
+.cs-style { margin: 0 0 6px; }
+.cs-style .cs-label { margin: 0 0 8px; }
+.cs-row-hours { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.cs-row-hours .cs-label { flex-basis: 100%; margin: 0; }
+.cs-row-hours .cs-time { min-height: 44px; font-size: 18px; }
+.cs-row-hours .cs-time.is-empty { font-size: 18px; }
+.cs-hours-toggle { padding-left: 0; }
+@media (max-width: 768px) {
+  .cs-row-hours { grid-area: auto; grid-column: 1 / -1; }
+  .cs-row-hours .cs-time { width: auto; flex: 1 1 120px; min-height: 48px; font-size: 18px; }
+  .cs-row-hours .cs-arrow { display: inline; }
+}
+@media print { .cs-hours-toggle, .cs-style .cs-level-btn[aria-pressed="false"] { display: none; } }
+
+/* Guests: the exact number sits first, the ranges under "Or pick a range". */
+.pop-exact { margin-top: 0; grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
+.pop-exact .pop-label { grid-column: 1 / -1; }
+.pop-or { margin: 20px 0 0; }
+/* Four ways to serve food: two by two on a phone, so no label breaks over three lines. */
+@media (max-width: 560px) {
+  .cs-style .cs-level { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+  .cs-style .cs-level-btn { white-space: normal; }
+}
+
+/* The early-booking discount, its own line under the figure. */
+.cs-discount { color: var(--vg-accent); font-weight: 600; }

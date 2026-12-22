@@ -1,4 +1,5 @@
 import { Router, raw, type Request, type Response, type NextFunction } from "express";
+import { STAFF_ROLE_NAMES } from '../config/staffRoles';
 import rateLimit from "express-rate-limit";
 import bcrypt from "bcrypt";
 import crypto from "crypto";
@@ -85,16 +86,7 @@ const preferredJobTypeSchema = z.enum(preferredJobTypeValues);
 
 /** The roles a worker can pick on /staff: the same names as the apply form
  *  (views/pages/work/apply.eta), so what they applied with ticks the boxes. */
-export const STAFF_ROLE_OPTIONS = [
-  "Waiting staff",
-  "Bar staff",
-  "Kitchen porters",
-  "Runners",
-  "Hosts and front of house",
-  "Chefs and cooks",
-  "Cleaners",
-  "Security",
-] as const;
+export const STAFF_ROLE_OPTIONS = STAFF_ROLE_NAMES;
 
 const webProfileSchema = z.object({
   // Messages name the field: the staff profile page shows the first one as is.

@@ -25,6 +25,10 @@ export interface ExampleTeam {
   hours: string;
   /** The same plan, open in the planner. */
   href: string;
+  /** "Seated meal", when the occasion's waiting staff depend on it. */
+  styleLabel: string | null;
+  /** The same guests with a buffet: its waiting staff and price. Null when the food doesn't change the team. */
+  buffet: { team: string; price: string } | null;
 }
 
 export function exampleTeams(event: string, guestCounts: number[]): ExampleTeam[] {
@@ -33,14 +37,24 @@ export function exampleTeams(event: string, guestCounts: number[]): ExampleTeam[
   return guestCounts.map((guests) => {
     const state = { ...engine.emptyState(), event, guests: { exact: guests }, need: 'right_team', start: shift.start, end: shift.end };
     const sheet = engine.buildSheet(state, cfg, calc, londonToday());
-    const team = sheet.team as Array<{ count: number; label: string; one: string }>;
+    const team = sheet.team as Array<{ key: string; count: number; label: string; one: string }>;
+    const line = (t: { count: number; label: string; one: string }) => `${t.count} ${t.count === 1 ? t.one : t.label.toLowerCase()}`;
+    let buffet: ExampleTeam['buffet'] = null;
+    if (sheet.style && sheet.style.value !== 'buffet') {
+      const other = engine.buildSheet({ ...state, style: 'buffet' }, cfg, calc, londonToday());
+      const waiting = (other.team as typeof team).find((t) => t.key === 'waiting');
+      if (waiting) buffet = { team: line(waiting), price: other.estimate.text };
+    }
+    const style = sheet.style ? cfg.planner.options.styles.find((s: { key: string }) => s.key === sheet.style.value) : null;
     return {
       guests,
-      team: team.map((t) => `${t.count} ${t.count === 1 ? t.one : t.label.toLowerCase()}`),
+      team: team.map(line),
       people: team.reduce((n, t) => n + t.count, 0),
       price: sheet.estimate.text,
       hours: `${shift.start} to ${shift.end}`,
       href: '/plan#' + engine.encodeState(state),
+      styleLabel: style ? style.label : null,
+      buffet,
     };
   });
 }

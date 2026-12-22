@@ -16,6 +16,7 @@
      if (r.price === 'standard') return (premiumLevel ? it.t.PREMIUM_RATE : it.t.STANDARD_RATE) + '/hr';
      if (r.price === 'premium') return it.t.PREMIUM_RATE + '/hr';
      if (r.price === 'manager') return it.t.EVENT_MANAGER_RATE + '/hr';
+     if (r.price === 'barista') return it.t.BARISTA_RATE + '/hr';
      if (r.price === 'chef') return 'From ' + it.t.CHEF_FROM_RATE + '/hr';
      return 'Quoted per booking';
    };
@@ -89,6 +90,16 @@
 
     <div class="book-bar-track">
 
+<% if (s.photos && s.photos.length) { %>
+    <div class="shell hire-photos svc-photos">
+      <ul class="hire-photos-list">
+<% s.photos.forEach(function (ph) { %>
+        <li><%~ include('/partials/work-photo', { workPhoto: it.workPhoto, name: ph.name, alt: ph.alt, position: ph.position, caption: ph.caption, sizes: '(min-width: 1280px) 380px, (min-width: 641px) 30vw, 80vw' }) %></li>
+<% }) %>
+      </ul>
+    </div>
+<% } %>
+
 <% if (examples.length) { %>
     <%/* Worked by the planner from its own rules and the rate card (site/exampleTeams.ts), so nothing here is typed. */%>
     <section class="svc-examples shell" aria-labelledby="examples-heading">
@@ -102,7 +113,10 @@
             <li><%= line %></li>
 <% }) %>
           </ul>
-          <p class="svc-example-price"><strong>About <%= ex.price %></strong> for <%= ex.hours %></p>
+          <p class="svc-example-price"><strong>About <%= ex.price %></strong> for <%= ex.hours %><% if (ex.styleLabel) { %>, <%= ex.styleLabel.toLowerCase() %><% } %></p>
+<% if (ex.buffet) { %>
+          <p class="svc-example-alt">A buffet: <%= ex.buffet.team %>, about <%= ex.buffet.price %></p>
+<% } %>
           <p class="svc-example-go"><a href="<%= ex.href %>">Change this plan<span class="sr-only"> for <%= ex.guests %> guests</span> <span aria-hidden="true">→</span></a></p>
         </li>
 <% }) %>

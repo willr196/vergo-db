@@ -578,8 +578,9 @@ const createBody = z.object({
   email: z.string().email().max(255).toLowerCase(),
   phone: optionalString(20),
   rightToWorkUk: z.boolean().optional(),
-  roles: z.array(roleWithExperience).min(1).max(10),
-  cvKey: z.string().min(1).max(500),
+  roles: z.array(roleWithExperience).min(1).max(16),
+  // Optional since Dec 2026: people can apply without a CV.
+  cvKey: z.string().min(1).max(500).optional(),
   cvOriginalName: z.string().max(255).optional(),
   cvFileSize: z.number().int().positive().max(10485760).optional(),
   cvMimeType: z.string().max(100).optional(),
@@ -604,26 +605,25 @@ r.post('/', applicationLimiter, async (req, res, next) => {
   try {
     const d = createBody.parse(req.body);
 
-    // Ensure cvKey has valid prefix
-    if (!d.cvKey.startsWith('cv/')) {
-      return res.status(400).json({ error: 'Invalid CV key' });
-    }
-
-    // ✅ Verify the file was properly verified
-    const verification = await prisma.fileUploadVerification.findUnique({
-      where: { key: d.cvKey }
-    });
-
-    if (!verification || !verification.verified) {
-      return res.status(400).json({
-        error: 'CV must be verified before creating application'
+    // A CV, when sent, must be one this applicant uploaded and we verified.
+    if (d.cvKey) {
+      if (!d.cvKey.startsWith('cv/')) {
+        return res.status(400).json({ error: 'Invalid CV key' });
+      }
+      const verification = await prisma.fileUploadVerification.findUnique({
+        where: { key: d.cvKey }
       });
-    }
-    if (verification.applicantId !== d.applicantId) {
-      // Prevent mixing a verified CV key with a different applicantId payload.
-      return res.status(400).json({
-        error: 'CV verification mismatch. Please upload and verify your CV again.'
-      });
+      if (!verification || !verification.verified) {
+        return res.status(400).json({
+          error: 'CV must be verified before creating application'
+        });
+      }
+      if (verification.applicantId !== d.applicantId) {
+        // Prevent mixing a verified CV key with a different applicantId payload.
+        return res.status(400).json({
+          error: 'CV verification mismatch. Please upload and verify your CV again.'
+        });
+      }
     }
 
     const applicantCreateData = {
@@ -670,11 +670,12 @@ r.post('/', applicationLimiter, async (req, res, next) => {
         applicant: {
           connect: { id: applicant.id }
         },
-        cvKey: d.cvKey,
-        cvOriginalName: d.cvOriginalName ?? null,
-        cvFileSize: d.cvFileSize ?? null,
-        cvMimeType: d.cvMimeType ?? null,
-        cvUploadedAt: new Date(),
+        // '' is "no CV", as for people added by hand.
+        cvKey: d.cvKey ?? '',
+        cvOriginalName: d.cvKey ? d.cvOriginalName ?? null : null,
+        cvFileSize: d.cvKey ? d.cvFileSize ?? null : null,
+        cvMimeType: d.cvKey ? d.cvMimeType ?? null : null,
+        cvUploadedAt: d.cvKey ? new Date() : null,
         source: d.source ?? 'website',
         roles: {
           create: d.roles.map(r => ({
@@ -707,7 +708,7 @@ r.post('/', applicationLimiter, async (req, res, next) => {
       email: d.email,
       phone: d.phone,
       roles: roleStrings,
-      cvOriginalName: d.cvOriginalName,
+      cvOriginalName: d.cvKey ? d.cvOriginalName : undefined,
       applicationId: app.id
     }).catch(err => {
       console.error('[EMAIL] Failed to send admin notification:', err);
@@ -724,10 +725,11 @@ r.post('/', applicationLimiter, async (req, res, next) => {
     });
 
     // One-time use: reduce the risk of reusing the same verified key in multiple submissions.
-    prisma.fileUploadVerification.delete({ where: { key: d.cvKey } }).catch(() => {});
-
-    // Claude reads the CV in the background so Pipeline can sort by experience.
-    queueCvAssessment(app.id).catch((err) => console.error('[CV-ASSESS] queue failed:', err));
+    if (d.cvKey) {
+      prisma.fileUploadVerification.delete({ where: { key: d.cvKey } }).catch(() => {});
+      // Claude reads the CV in the background so Pipeline can sort by experience.
+      queueCvAssessment(app.id).catch((err) => console.error('[CV-ASSESS] queue failed:', err));
+    }
 
     console.log(`[APPLICATION] New application: ${app.id}`);
     res.status(201).json({ ok: true, id: app.id, data: { id: app.id } });

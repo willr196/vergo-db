@@ -45,7 +45,7 @@
           <label class="sr-only" for="pl-guests">How many guests</label>
           <select id="pl-guests" name="guests">
             <option value="">Choose a number</option>
-<% o.guests.forEach(function (g) { %>
+<% o.guests.filter(function (g) { return !g.retired; }).forEach(function (g) { %>
             <option value="<%= g.key %>"><%= g.phrase %></option>
 <% }) %>
           </select>

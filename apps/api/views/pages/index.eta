@@ -81,7 +81,7 @@
       </div>
     </section>
 
-    <%/* What we do: three editorial rows. Hospitality and Experiences pre-fill the planner. */%>
+    <%/* What we do: four editorial rows. Hospitality (the whole team) and Experiences pre-fill the planner. */%>
     <section class="gr-section gr-services" aria-labelledby="services-heading">
       <div class="shell">
         <p class="cs-label" id="services-heading">What we do</p>
@@ -94,9 +94,16 @@
             </a>
           </li>
           <li>
-            <a class="gr-service" href="/?need=bar#plan" data-preset-need="bar">
+            <a class="gr-service" href="/?need=right_team#plan" data-preset-need="right_team">
               <span class="gr-service-word">Hospitality<span class="gr-dot">.</span></span>
-              <span class="gr-service-line"><strong class="gr-service-lead">The complete service.</strong> Private dinners, cocktail receptions and corporate events. We plan the team and run the service.</span>
+              <span class="gr-service-line"><strong class="gr-service-lead">The complete service.</strong> Private dinners, weddings, cocktail receptions and corporate events. We plan the team and run the service.</span>
+              <span class="gr-service-go" aria-hidden="true">→</span>
+            </a>
+          </li>
+          <li>
+            <a class="gr-service" href="/hire/weddings">
+              <span class="gr-service-word">Weddings<span class="gr-dot">.</span></span>
+              <span class="gr-service-line"><strong class="gr-service-lead">Your day, staffed.</strong> Waiting, bar and an event manager, with example teams and prices.</span>
               <span class="gr-service-go" aria-hidden="true">→</span>
             </a>
           </li>

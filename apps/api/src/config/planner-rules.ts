@@ -28,7 +28,7 @@ export interface PlannerRole {
   one: string;
   pricing: RolePricing;
   /** A 'standard' role with an hourly rate of its own, whatever the service level: its name in VERGO_CONFIG.rates. */
-  rateKey?: 'eventManagerRate' | 'premiumRate';
+  rateKey?: 'eventManagerRate' | 'premiumRate' | 'baristaRate';
 }
 
 /** Every role the planner can put on a sheet. Labels match /hire. */
@@ -36,6 +36,7 @@ export const PLANNER_ROLES: PlannerRole[] = [
   { key: 'waiting', label: 'Waiting staff', one: 'waiting staff', pricing: 'standard' },
   { key: 'bar', label: 'Bar staff', one: 'bar staff', pricing: 'standard' },
   { key: 'cocktail', label: 'Cocktail specialists', one: 'cocktail specialist', pricing: 'standard', rateKey: 'premiumRate' },
+  { key: 'barista', label: 'Baristas', one: 'barista', pricing: 'standard', rateKey: 'baristaRate' },
   { key: 'foh', label: 'Hosts and front of house', one: 'host', pricing: 'standard' },
   { key: 'runner', label: 'Runners', one: 'runner', pricing: 'standard' },
   { key: 'kp', label: 'Kitchen porters', one: 'kitchen porter', pricing: 'standard' },
@@ -59,6 +60,8 @@ export interface PlannerOption {
    * ("christmas"). Shown as the example only while that promo's banner is live.
    */
   season?: string;
+  /** How food is usually served at this occasion, for sizing waiting staff until the visitor says. Buffet if absent. */
+  style?: 'seated' | 'buffet';
   /** The service level this occasion starts at, matching the Premium line on the rate card. Standard if absent; the visitor can switch. */
   level?: 'premium';
 }
@@ -67,6 +70,8 @@ export interface GuestBand extends PlannerOption {
   /** The fewest and most guests in the band, for sizing a team. No max: "500+". Neither: no number to work from. */
   min?: number;
   max?: number;
+  /** No longer offered (Dec 2026, narrower bands): kept so an old share link still opens. */
+  retired?: boolean;
 }
 
 export interface NeedOption extends PlannerOption {
@@ -83,8 +88,8 @@ export interface NeedOption extends PlannerOption {
 export const PLANNER_OPTIONS = {
   events: [
     { key: 'private_party', phrase: 'a private party', label: 'Private party' },
-    { key: 'dinner_party', phrase: 'a dinner party', label: 'Dinner party' },
-    { key: 'wedding', phrase: 'a wedding', label: 'Wedding', level: 'premium' },
+    { key: 'dinner_party', phrase: 'a dinner party', label: 'Dinner party', style: 'seated' },
+    { key: 'wedding', phrase: 'a wedding', label: 'Wedding', level: 'premium', style: 'seated' },
     { key: 'corporate', phrase: 'a corporate event', label: 'Corporate event' },
     { key: 'christmas_party', phrase: 'a Christmas party', label: 'Christmas party', season: 'christmas' },
     { key: 'brand_activation', phrase: 'a brand activation', label: 'Brand activation' },
@@ -97,9 +102,16 @@ export const PLANNER_OPTIONS = {
     { key: 'u20', phrase: 'under 20', label: 'Under 20', min: 1, max: 19 },
     { key: '20_50', phrase: '20–50', label: '20–50', min: 20, max: 50 },
     { key: '51_100', phrase: '51–100', label: '51–100', min: 51, max: 100 },
-    { key: '101_250', phrase: '101–250', label: '101–250', min: 101, max: 250 },
-    { key: '251_500', phrase: '251–500', label: '251–500', min: 251, max: 500 },
-    { key: '500_plus', phrase: '500+', label: '500+', min: 500 },
+    { key: '101_150', phrase: '101–150', label: '101–150', min: 101, max: 150 },
+    { key: '151_200', phrase: '151–200', label: '151–200', min: 151, max: 200 },
+    { key: '201_250', phrase: '201–250', label: '201–250', min: 201, max: 250 },
+    { key: '251_300', phrase: '251–300', label: '251–300', min: 251, max: 300 },
+    { key: '301_400', phrase: '301–400', label: '301–400', min: 301, max: 400 },
+    { key: '401_500', phrase: '401–500', label: '401–500', min: 401, max: 500 },
+    { key: '500_plus', phrase: 'over 500', label: 'Over 500', min: 501 },
+    // The wide bands before 22 Dec 2026: "251–500" gave £6,664–£12,704, too wide to plan with.
+    { key: '101_250', phrase: '101–250', label: '101–250', min: 101, max: 250, retired: true },
+    { key: '251_500', phrase: '251–500', label: '251–500', min: 251, max: 500, retired: true },
     { key: 'unsure', phrase: 'a number of', label: 'Not sure yet' },
   ] as GuestBand[],
   cities: [
@@ -115,6 +127,15 @@ export const PLANNER_OPTIONS = {
     { key: 'performers', phrase: 'performers', label: 'Performers and entertainment', roles: ['themed'], adds: null },
     { key: 'mixed', phrase: 'a mixed team', label: 'A mixed team', roles: ['waiting', 'bar', 'kp'], adds: null },
   ] as NeedOption[],
+  /** How the food is served: it sizes the waiting staff (RatioRule seated/buffet). Asked on the sheet. */
+  styles: [
+    { key: 'seated', phrase: 'a seated meal', label: 'Seated meal' },
+    { key: 'buffet', phrase: 'a buffet', label: 'Buffet' },
+    // No ratio yet (canapes on a RatioRule): waiting staff show as "VERGO to confirm".
+    { key: 'canapes', phrase: 'drinks and canapés', label: 'Drinks and canapés' },
+    // Sized as a seated meal, the safer guess, with a note that a buffet needs fewer.
+    { key: 'unsure', phrase: 'a seated meal, until you know', label: 'Not sure' },
+  ] as PlannerOption[],
   /**
    * The placeholders shown before anything is chosen. Never a value. The
    * occasion and the date move with the calendar: see plannerExamples().
@@ -128,6 +149,15 @@ export interface RatioRule {
   guestsPerStaff: number | null;
   /** Only from this many guests: a small wedding doesn't need an event manager. */
   fromGuests?: number;
+  /**
+   * Guests per member of staff when the food is served this way, in place of
+   * guestsPerStaff (which is for the occasion's usual way, PlannerOption.style).
+   * A rule with either makes the sheet ask "How is the food served?".
+   */
+  seated?: number;
+  buffet?: number;
+  /** For drinks and canapés. Absent, the sheet leaves this role for VERGO to confirm. */
+  canapes?: number;
 }
 
 export interface PlannerExtra {
@@ -178,15 +208,15 @@ export const PLANNER_RULES: PlannerRules = {
   approved: true,
   version: 2,
   ratios: {
-    '*': { waiting: { guestsPerStaff: 20 }, bar: { guestsPerStaff: 50 }, kp: { guestsPerStaff: 100 } },
-    private_party: { waiting: { guestsPerStaff: 25 }, bar: { guestsPerStaff: 40 } },
-    dinner_party: { waiting: { guestsPerStaff: 10 }, kp: { guestsPerStaff: 40 } },
-    wedding: { waiting: { guestsPerStaff: 12 }, bar: { guestsPerStaff: 50 }, kp: { guestsPerStaff: 75 }, manager: { guestsPerStaff: 300, fromGuests: 100 } },
-    corporate: { waiting: { guestsPerStaff: 20 }, bar: { guestsPerStaff: 50 }, foh: { guestsPerStaff: 100 }, manager: { guestsPerStaff: 300, fromGuests: 100 } },
-    christmas_party: { waiting: { guestsPerStaff: 20 }, bar: { guestsPerStaff: 40 }, kp: { guestsPerStaff: 100 } },
+    '*': { waiting: { guestsPerStaff: 20, seated: 12, canapes: 20 }, bar: { guestsPerStaff: 50 }, kp: { guestsPerStaff: 100 } },
+    private_party: { waiting: { guestsPerStaff: 20, seated: 12, canapes: 20 }, bar: { guestsPerStaff: 40 } },
+    dinner_party: { waiting: { guestsPerStaff: 10, buffet: 20, canapes: 20 }, kp: { guestsPerStaff: 40 } },
+    wedding: { waiting: { guestsPerStaff: 12, buffet: 20, canapes: 20 }, bar: { guestsPerStaff: 50 }, kp: { guestsPerStaff: 75 }, manager: { guestsPerStaff: 300, fromGuests: 100 } },
+    corporate: { waiting: { guestsPerStaff: 20, seated: 12, canapes: 20 }, bar: { guestsPerStaff: 50 }, foh: { guestsPerStaff: 100 }, manager: { guestsPerStaff: 300, fromGuests: 100 } },
+    christmas_party: { waiting: { guestsPerStaff: 20, seated: 12, canapes: 20 }, bar: { guestsPerStaff: 40 }, kp: { guestsPerStaff: 100 } },
     brand_activation: { waiting: { guestsPerStaff: 25 }, bar: { guestsPerStaff: 50 }, foh: { guestsPerStaff: 50 } },
     exhibition: { foh: { guestsPerStaff: 50 }, waiting: { guestsPerStaff: 50 } },
-    new_years_eve: { waiting: { guestsPerStaff: 20 }, bar: { guestsPerStaff: 40 }, kp: { guestsPerStaff: 100 } },
+    new_years_eve: { waiting: { guestsPerStaff: 20, seated: 12, canapes: 20 }, bar: { guestsPerStaff: 40 }, kp: { guestsPerStaff: 100 } },
     festival: { bar: { guestsPerStaff: 50 }, runner: { guestsPerStaff: 100 }, manager: { guestsPerStaff: 300, fromGuests: 100 } },
   },
   maxGuests: 1000,

@@ -23,14 +23,14 @@
  */
 
 /** A role a service page can list. The template prices it from the rate card. */
-export type ServiceRoleKey = 'waiting' | 'premium' | 'bar' | 'foh' | 'runner' | 'kp' | 'chef' | 'cleaner' | 'security' | 'cocktail' | 'manager' | 'crew';
+export type ServiceRoleKey = 'waiting' | 'premium' | 'bar' | 'foh' | 'runner' | 'kp' | 'chef' | 'cleaner' | 'security' | 'cocktail' | 'manager' | 'crew' | 'barista';
 
 interface ServiceRole {
   name: string;
   /** What they do, in a line. */
   line: string;
   /** How it's priced: the standard rate, Premium, chefs' from-rate, event managers' rate, or per booking. */
-  price: 'standard' | 'premium' | 'chef' | 'manager' | 'quoted';
+  price: 'standard' | 'premium' | 'chef' | 'manager' | 'barista' | 'quoted';
 }
 
 export const SERVICE_ROLES: Record<ServiceRoleKey, ServiceRole> = {
@@ -38,6 +38,7 @@ export const SERVICE_ROLES: Record<ServiceRoleKey, ServiceRole> = {
   premium: { name: 'Premium staff', line: '{{PREMIUM_DEFINITION}}', price: 'premium' },
   bar: { name: 'Bar staff', line: 'Your drinks list, poured or made to spec. Bar set up, run and cleared.', price: 'standard' },
   cocktail: { name: 'Cocktail specialists', line: 'Your cocktail menu, made to spec.', price: 'premium' },
+  barista: { name: 'Baristas', line: 'Espresso and filter coffee, served at the bar or the table.', price: 'barista' },
   foh: { name: 'Hosts and front of house', line: 'On the door, the guest list and the cloakroom.', price: 'standard' },
   runner: { name: 'Runners', line: 'Food and drinks out, empties back, the floor kept clear.', price: 'standard' },
   kp: { name: 'Kitchen porters', line: 'Wash-up, waste and the kitchen cleared down.', price: 'standard' },
@@ -101,6 +102,8 @@ export interface ServicePage {
   roles: ServiceRoleKey[];
   /** The service level the page's standard roles are priced at: weddings are Premium, as in the planner. Standard if absent. */
   level?: 'premium';
+  /** Photos of our work (site/workPhotos.ts) in a strip under the hero. Captions say what the event was. */
+  photos?: Array<{ name: string; alt: string; caption: string; position?: string }>;
   /** Example teams by guest count, worked by the planner (site/exampleTeams.ts). */
   examples?: { event: string; guests: number[] };
   /** The body: a heading and one to three short paragraphs each. HTML, {{TOKENS}} filled. */
@@ -141,6 +144,12 @@ export const SERVICE_PAGES: ServicePage[] = [
     roles: ['waiting', 'bar', 'cocktail', 'manager', 'kp', 'chef', 'crew'],
     level: 'premium',
     examples: { event: 'wedding', guests: [100, 250, 450] },
+    // Our own photos from private parties, captioned as what they were: none is a wedding.
+    photos: [
+      { name: 'garden-dinner-table', alt: 'A long dinner table dressed with flowers in a garden, laid for a private party', caption: 'Dinner laid for a garden party', position: 'center 55%' },
+      { name: 'private-party-waiter', alt: 'VERGO waiter serving food at a private party', caption: 'Food service, private party', position: 'center 25%' },
+      { name: 'garden-long-tables', alt: 'Long trestle tables set out in a garden at dusk', caption: 'Long tables, garden party', position: 'center 60%' },
+    ],
     sections: [
       {
         heading: 'The day, start to finish',
@@ -168,7 +177,7 @@ export const SERVICE_PAGES: ServicePage[] = [
     plannerQuery: 'event=wedding',
     serviceType: 'Wedding staff hire',
     areaServed: ['London', 'Birmingham'],
-    confirm: ['Has VERGO staffed a wedding yet? The page makes no claim either way. A line about one, and a photo, would go here and on Our work.'],
+    confirm: ['Has VERGO staffed a wedding yet? The page makes no claim either way, and its photos are from private parties, captioned so. A line about a wedding, and a photo from one, would go here and on Our work.'],
   },
   {
     slug: 'production-catering',

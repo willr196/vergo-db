@@ -256,7 +256,7 @@ export const applicationNotificationEmail = (data: EmailTemplateData): string =>
         ['Email', data.email, data.email ? emailLink(data.email) : undefined],
         ['Phone', data.phone],
         ['Roles', data.roles?.length ? data.roles.join(', ') : undefined],
-        ['CV', data.cvFileName],
+        ['CV', data.cvFileName || 'None sent'],
       ]))}
       ${primaryButton('View in admin', adminUrl)}
       ${data.applicationId ? smallPrint(`Application ${mono(data.applicationId)}`) : ''}

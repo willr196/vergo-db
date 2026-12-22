@@ -5,7 +5,7 @@ import { groupRoleCounts, roleGroupLabel, roleNamesForLabel } from '../services/
 const stored = [
   'Bar staff', 'Bartender', 'Bartenders', 'Waiting staff', 'Waiter', 'Kitchen porters',
   'Kitchen Porter', 'Runners', 'Hosts and front of house', 'Front of House', 'Chefs and cooks',
-  'Chef', 'Barista'
+  'Chef', 'Magician'
 ];
 
 test('old and new wording land in the apply form group', () => {
@@ -14,7 +14,14 @@ test('old and new wording land in the apply form group', () => {
   assert.equal(roleGroupLabel('Front of House'), 'Hosts and front of house');
   assert.equal(roleGroupLabel('Chef'), 'Chefs and cooks');
   assert.equal(roleGroupLabel('Kitchen Porter'), 'Kitchen porters');
-  assert.equal(roleGroupLabel('Barista'), 'Barista');
+  assert.equal(roleGroupLabel('Magician'), 'Magician');
+  // The roles added to the form in Dec 2026, and the old words for them.
+  assert.equal(roleGroupLabel('Barista'), 'Baristas');
+  assert.equal(roleGroupLabel('Mixologist'), 'Cocktail specialists');
+  assert.equal(roleGroupLabel('Scare actor'), 'Themed staff and scare actors');
+  assert.equal(roleGroupLabel('Event manager'), 'Event managers');
+  assert.equal(roleGroupLabel('Supervisor'), 'Supervisor');
+  assert.equal(roleGroupLabel('Set-up crew'), 'Set-up and pack-down crew');
 });
 
 test('a filter label matches every stored name in its group', () => {
@@ -22,12 +29,12 @@ test('a filter label matches every stored name in its group', () => {
   assert.deepEqual(roleNamesForLabel('Waiting staff', stored), ['Waiting staff', 'Waiter']);
   // An old label still works, for a bookmarked or half-loaded filter.
   assert.deepEqual(roleNamesForLabel('Chef', stored), ['Chefs and cooks', 'Chef']);
-  assert.deepEqual(roleNamesForLabel('Barista', stored), ['Barista']);
+  assert.deepEqual(roleNamesForLabel('Magician', stored), ['Magician']);
 });
 
 test('options merge counts, apply form order first, empty roles dropped', () => {
   const options = groupRoleCounts([
-    { name: 'Barista', count: 1 },
+    { name: 'Magician', count: 1 },
     { name: 'Bartender', count: 3 },
     { name: 'Bar staff', count: 2 },
     { name: 'Waiting staff', count: 4 },
@@ -36,6 +43,12 @@ test('options merge counts, apply form order first, empty roles dropped', () => 
   assert.deepEqual(options, [
     { label: 'Waiting staff', count: 4 },
     { label: 'Bar staff', count: 5 },
-    { label: 'Barista', count: 1 }
+    { label: 'Magician', count: 1 }
   ]);
+});
+
+test('every role on the apply form is its own group label', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { STAFF_ROLE_NAMES } = require('../config/staffRoles');
+  for (const name of STAFF_ROLE_NAMES) assert.equal(roleGroupLabel(name), name);
 });

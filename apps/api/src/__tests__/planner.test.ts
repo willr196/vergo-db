@@ -57,10 +57,10 @@ test('the config the browser gets carries the planner and its suggestion rules',
 
 type Line = { key: string; count: number; max: number | null; source: string };
 
-test('a wedding for 251 to 500 guests gets a team and a price range at Premium, straight away (owner, 21 Dec 2026)', () => {
-  const sheet = sheetFor({ event: 'wedding', guests: { band: '251_500' } });
+test('a wedding for 251 to 300 guests gets a team and a price range at Premium, straight away (owner, 21 Dec 2026)', () => {
+  const sheet = sheetFor({ event: 'wedding', guests: { band: '251_300' } });
   const waiting = sheet.team.find((t: Line) => t.key === 'waiting');
-  assert.deepEqual([waiting.count, waiting.max, waiting.source], [Math.ceil(251 / 12), Math.ceil(500 / 12), 'we_suggest']);
+  assert.deepEqual([waiting.count, waiting.max, waiting.source], [Math.ceil(251 / 12), Math.ceil(300 / 12), 'we_suggest']);
   assert.ok(sheet.team.some((t: Line) => t.key === 'bar') && sheet.team.some((t: Line) => t.key === 'manager'));
   assert.equal(sheet.level, 'premium');
   assert.equal(sheet.estimate.state, 'priced');
@@ -87,7 +87,7 @@ test('every occasion and guest band gives a team and a figure, bar the open-ende
   for (const event of cfg.planner.options.events) {
     if (event.key === 'custom') continue;
     for (const band of cfg.planner.options.guests) {
-      if (band.key === 'unsure') continue;
+      if (band.key === 'unsure' || band.retired) continue;
       const sheet = sheetFor({ event: event.key, guests: { band: band.key } });
       assert.ok(sheet.team.length, `${event.key} ${band.key}: a team`);
       assert.ok(sheet.team.every((t: Line) => t.count >= 1 && (t.max === null || t.max >= t.count)), `${event.key} ${band.key}`);
@@ -415,4 +415,97 @@ test('the example occasion is Christmas only while the Christmas banner is live'
   const html = renderView('index', { path: '/' });
   const expected = plannerExamples(require('../config/planner-rules').londonToday(), live);
   assert.match(html, new RegExp(`data-example-event="${expected.eventKey}"`));
+});
+
+/* ------------------------------------------- the review of 22 Dec 2026 */
+
+test('narrower guest bands: none wider than 100 below 500, and the old wide ones still open from a link', () => {
+  const cfg = config();
+  const live = cfg.planner.options.guests.filter((g: { retired?: boolean; max?: number }) => !g.retired && g.max);
+  for (const g of live) assert.ok(g.max - g.min < 100 || g.min < 100, g.key);
+  // An old share link with "251–500" still opens, and is still priced.
+  const old = engine.decodeState('#' + engine.encodeState(state({ event: 'wedding', guests: { band: '251_500' } })), cfg);
+  assert.deepEqual(old.guests, { band: '251_500' });
+  assert.equal(engine.buildSheet(old, cfg, calc, TODAY).estimate.state, 'priced');
+  // The sentence's own form offers only the new bands.
+  const html = renderView('index', { path: '/' });
+  assert.doesNotMatch(html, /value="251_500"/);
+  assert.match(html, /value="251_300"/);
+});
+
+test('"How is the food served?" sizes the waiting staff: a wedding starts seated, a buffet needs fewer', () => {
+  const seated = sheetFor({ event: 'wedding', guests: { exact: 120 } });
+  const waiters = (sheet: { team: Line[] }) => sheet.team.find((t) => t.key === 'waiting')!.count;
+  assert.deepEqual(seated.style, { value: 'seated', chosen: false });
+  assert.equal(waiters(seated), Math.ceil(120 / 12));
+  assert.ok(seated.estimate.notes.some((n: string) => /sized for a seated meal/.test(n)));
+  const buffet = sheetFor({ event: 'wedding', guests: { exact: 120 }, style: 'buffet' });
+  assert.equal(waiters(buffet), Math.ceil(120 / 20));
+  // 450 seated still 38; a buffet one per 20 (owner, 22 Dec 2026).
+  assert.equal(waiters(sheetFor({ event: 'wedding', guests: { exact: 450 } })), 38);
+  assert.equal(waiters(sheetFor({ event: 'wedding', guests: { exact: 450 }, style: 'buffet' })), 23);
+  // Not sure: seated numbers, and says a buffet needs fewer.
+  const unsure = sheetFor({ event: 'wedding', guests: { exact: 120 }, style: 'unsure' });
+  assert.equal(waiters(unsure), 10);
+  assert.ok(unsure.estimate.notes.some((n: string) => /A buffet usually needs fewer/.test(n)));
+  // Drinks and canapés: sized on its own number.
+  const canapes = sheetFor({ event: 'wedding', guests: { exact: 120 }, style: 'canapes' });
+  assert.equal(waiters(canapes), Math.ceil(120 / config().planner.rules.ratios.wedding.waiting.canapes));
+  assert.equal(canapes.pending.length, 0);
+  assert.equal(engine.decodeState('#' + engine.encodeState(state({ event: 'wedding', guests: { exact: 120 }, style: 'canapes' })), config()).style, 'canapes');
+  assert.ok(buffet.estimate.amount < seated.estimate.amount);
+  // A party starts as a buffet, and can be seated.
+  assert.equal(sheetFor({ event: 'private_party', guests: { exact: 120 } }).style.value, 'buffet');
+  assert.equal(waiters(sheetFor({ event: 'private_party', guests: { exact: 120 } })), 6);
+  assert.equal(waiters(sheetFor({ event: 'private_party', guests: { exact: 120 }, style: 'seated' })), 10);
+  // Not asked where the food doesn't size anyone (an exhibition), or for a team they set themselves.
+  assert.equal(sheetFor({ event: 'exhibition', guests: { exact: 120 } }).style, null);
+  assert.equal(sheetFor({ event: 'wedding', guests: { exact: 120 }, need: 'bar', roles: [{ key: 'bar', count: 2, source: 'you_asked' }] }).style, null);
+  // It travels in the link and the enquiry.
+  const s = state({ event: 'wedding', guests: { exact: 120 }, style: 'buffet' });
+  assert.equal(engine.decodeState('#' + engine.encodeState(s), config()).style, 'buffet');
+  const payload = engine.buildEnquiry(s, engine.buildSheet(s, config(), calc, TODAY), { email: 'a@example.com' }, config(), '');
+  assert.equal(payload.serviceStyle, 'Buffet');
+});
+
+test('each role can have its own hours, priced on them, and they travel in the link', () => {
+  const team = [{ key: 'waiting', count: 4, source: 'you_asked' }, { key: 'bar', count: 2, source: 'you_asked' }];
+  const same = sheetFor({ roles: team, start: '18:00', end: '23:00' });
+  const own = sheetFor({ roles: team, start: '18:00', end: '23:00', hours: { bar: { start: '18:00', end: '01:00' } } });
+  const rates = config().rates;
+  const bar = calc.quoteShift({ start: '18:00', end: '01:00', finishesNextDay: true, staff: [{ role: 'bar', count: 2 }] }, rates).total;
+  assert.equal(own.estimate.amount, 4 * 5 * PRICING.standardRate + bar);
+  assert.ok(own.estimate.amount > same.estimate.amount);
+  assert.match(own.estimate.covers, /each role for its own hours/);
+  assert.ok(own.estimate.notes.some((n: string) => /after-midnight/.test(n)));
+  assert.deepEqual(own.team.find((t: { key: string }) => t.key === 'bar').hours, { start: '18:00', end: '01:00' });
+  // Half set is not set: priced on the team's hours.
+  assert.equal(sheetFor({ roles: team, start: '18:00', end: '23:00', hours: { bar: { start: '20:00', end: null } } }).estimate.amount, same.estimate.amount);
+  const s = state({ roles: team, start: '18:00', end: '23:00', hours: { bar: { start: '18:00', end: '01:00' } } });
+  assert.deepEqual(engine.decodeState('#' + engine.encodeState(s), config()).hours, { bar: { start: '18:00', end: '01:00' } });
+  const payload = engine.buildEnquiry(s, engine.buildSheet(s, config(), calc, TODAY), { email: 'a@example.com' }, config(), '');
+  assert.match(payload.message, /Bar staff \(18:00 to 01:00\)/);
+});
+
+test('a wedding booked 6 months ahead shows 10% off waiting and bar staff, as its own line', () => {
+  const team = [{ key: 'waiting', count: 10, source: 'you_asked' }, { key: 'bar', count: 2, source: 'you_asked' }, { key: 'manager', count: 1, source: 'you_asked' }];
+  const base = { event: 'wedding', roles: team, start: '15:00', end: '23:00' };
+  const near = sheetFor({ ...base, date: '2027-03-01' });
+  const far = sheetFor({ ...base, date: '2027-07-01' });
+  assert.equal(near.estimate.discount, null);
+  const off = (near.team.find((t: Line) => t.key === 'waiting').amount + near.team.find((t: Line) => t.key === 'bar').amount) / 10;
+  assert.equal(far.estimate.discount.amount, Math.round(off));
+  assert.equal(far.estimate.amount, near.estimate.amount - Math.round(off));
+  assert.match(far.estimate.discount.text, /^Early booking: 10% off waiting staff and bar staff, −£/);
+  // Only weddings.
+  assert.equal(sheetFor({ ...base, event: 'private_party', date: '2027-07-01' }).estimate.discount, null);
+  // And in the enquiry.
+  const s = state({ ...base, date: '2027-07-01' });
+  const payload = engine.buildEnquiry(s, engine.buildSheet(s, config(), calc, TODAY), { email: 'a@example.com' }, config(), '');
+  assert.match(payload.message, /Early booking: 10% off/);
+});
+
+test('baristas are on the planner at their own rate', () => {
+  const sheet = sheetFor({ roles: [{ key: 'barista', count: 2, source: 'you_asked' }], start: '09:00', end: '13:00' });
+  assert.equal(sheet.estimate.amount, 2 * 4 * PRICING.baristaRate);
 });

@@ -45,6 +45,8 @@
   var whatsappBase = (cfg.contact && cfg.contact.whatsappUrl) || '';
 
   var state = E.emptyState();
+  // Roles whose "Different hours" is open but not yet filled in: kept out of the plan until both times are set.
+  var hoursOpen = {};
   var sheetOpen = false;
   var started = false;
   var printedOnce = false;
@@ -277,12 +279,12 @@
         '<input id="pop-event-text" class="pop-input" type="text" maxlength="' + LIMITS.customEvent + '" value="' + esc(state.eventText) + '" placeholder="A murder-mystery dinner">' +
         '<button type="button" class="btn btn-primary pop-done" data-done>Done</button></div>';
     } else if (name === 'guests') {
-      h += '<div class="pop-options">' + O.guests.map(function (g) { return optionButton(g.key, g.label, state.guests && state.guests.band === g.key); }).join('') +
-        optionButton('exact', 'Exact number…', state.guests && state.guests.exact) + '</div>';
-      h += '<div class="pop-more" data-more="exact"' + (state.guests && state.guests.exact ? '' : ' hidden') + '>' +
-        '<label class="pop-label" for="pop-guests-n">Number of guests</label>' +
-        '<input id="pop-guests-n" class="pop-input" type="number" inputmode="numeric" min="1" max="' + LIMITS.exactGuestsMax + '" value="' + (state.guests && state.guests.exact ? state.guests.exact : '') + '">' +
+      // The exact number first: it gives the closest team and price. Ranges below it.
+      h += '<div class="pop-more pop-exact" data-more="exact">' +
+        '<label class="pop-label" for="pop-guests-n">Know the number? Type it</label>' +
+        '<input id="pop-guests-n" class="pop-input" type="number" inputmode="numeric" min="1" max="' + LIMITS.exactGuestsMax + '" value="' + (state.guests && state.guests.exact ? state.guests.exact : '') + '" placeholder="e.g. 140">' +
         '<button type="button" class="btn btn-primary pop-done" data-done>Done</button></div>';
+      h += '<p class="pop-label pop-or" id="pop-guests-or">Or pick a range</p><div class="pop-options" role="group" aria-labelledby="pop-guests-or">' + O.guests.filter(function (g) { return !g.retired || (state.guests && state.guests.band === g.key); }).map(function (g) { return optionButton(g.key, g.label, state.guests && state.guests.band === g.key); }).join('') + '</div>';
     } else if (name === 'date') {
       h += '<div class="pop-more">' +
         '<label class="pop-label" for="pop-date">Pick the day</label>' +
@@ -498,6 +500,8 @@
 
   function removeRole(key) {
     state.roles = state.roles.filter(function (x) { return x.key !== key; });
+    delete state.hours[key];
+    delete hoursOpen[key];
     // Whoever put it there, it stays off: we don't suggest it again.
     if (state.dismissed.indexOf(key) === -1) state.dismissed.push(key);
   }
@@ -525,14 +529,32 @@
     return '<span class="cs-price cs-price--quiet">' + (sheet.times.set ? '' : 'Add times to price') + '</span>';
   }
 
-  function timeSelect(id, value, label) {
+  function timeSelect(id, value, label, attrs) {
     // Quarter hours: easier with one thumb than a native time picker, and every value is valid.
     var opts = ['<option value="">--:--</option>'];
     for (var m = 0; m < 1440; m += 15) {
       var v = String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
       opts.push('<option value="' + v + '"' + (v === value ? ' selected' : '') + '>' + v + '</option>');
     }
-    return '<label class="sr-only" for="' + id + '">' + label + '</label><select class="cs-time' + (value ? '' : ' is-empty') + '" id="' + id + '" data-fk="' + id + '">' + opts.join('') + '</select>';
+    return '<label class="sr-only" for="' + id + '">' + label + '</label><select class="cs-time' + (value ? '' : ' is-empty') + '" id="' + id + '" data-fk="' + id + '"' + (attrs || '') + '>' + opts.join('') + '</select>';
+  }
+
+  /** A role's own hours: a link to open them, then its call and finish. */
+  function hoursHtml(t, sheet) {
+    if (sheet.kind === 'custom') return '';
+    var own = state.hours[t.key] || {};
+    var open = hoursOpen[t.key] || own.start || own.end;
+    var label = t.label.toLowerCase();
+    var h = '<div class="cs-row-hours">';
+    if (open) {
+      h += '<span class="cs-label" id="hl-' + t.key + '">Hours for ' + esc(label) + '</span>' +
+        timeSelect('cs-h-' + t.key + '-s', own.start, 'Call time for ' + label, ' data-hours-key="' + t.key + '" data-hours-field="start"') +
+        '<span class="cs-arrow" aria-hidden="true">→</span>' +
+        timeSelect('cs-h-' + t.key + '-e', own.end, 'Finish time for ' + label, ' data-hours-key="' + t.key + '" data-hours-field="end"');
+    }
+    h += '<button type="button" class="cs-remove cs-hours-toggle" data-hours-toggle="' + t.key + '" data-fk="ht-' + t.key + '" aria-expanded="' + Boolean(open) + '">' +
+      (open ? 'Same hours as the team' : 'Different hours') + '<span class="sr-only"> for ' + esc(label) + '</span></button></div>';
+    return h;
   }
 
   function renderSheet() {
@@ -579,14 +601,21 @@
       '<div class="cs-rule" aria-hidden="true"></div>');
 
     // The team.
-    var team = '<h3 class="cs-section-title">The team</h3><ul class="cs-team">';
+    var team = '<h3 class="cs-section-title">The team</h3>';
+    // How the food is served sizes the waiting staff: asked only when it changes the team.
+    if (sheet.style) {
+      team += '<div class="cs-style"><p class="cs-label" id="cs-style-label">How is the food served?</p><div class="cs-level" role="group" aria-labelledby="cs-style-label">' +
+        O.styles.map(function (s) { return '<button type="button" class="cs-level-btn" data-style="' + s.key + '" data-fk="sty-' + s.key + '" aria-pressed="' + (sheet.style.value === s.key) + '">' + esc(s.label) + '</button>'; }).join('') +
+        '</div></div>';
+    }
+    team += '<ul class="cs-team">';
     sheet.team.forEach(function (t) {
       var count = E.countText(t);
       var isRange = t.max !== t.count;
       team += '<li class="cs-row"><span class="cs-count' + (isRange ? ' cs-count--range' : '') + '">' + esc(count) + '</span><span class="cs-role">' + esc(t.label) + tags(t.type, t.source) + '</span>' +
         '<span class="cs-controls">' + stepperHtml(t.key, t.count, t.label, 1, count) +
         '<button type="button" class="cs-remove" data-remove="' + esc(t.key) + '" data-fk="rm-' + esc(t.key) + '" aria-label="Remove ' + esc(t.label.toLowerCase()) + '">Remove</button></span>' +
-        rowPrice(t, sheet) + '</li>';
+        rowPrice(t, sheet) + hoursHtml(t, sheet) + '</li>';
     });
     sheet.pending.forEach(function (t) {
       team += '<li class="cs-row cs-row--pending"><span class="cs-count cs-count--q" aria-hidden="true">?</span><span class="cs-role">' + esc(t.label) + tags(t.type, 'vergo_to_confirm') + '</span>' +
@@ -618,6 +647,7 @@
     if (e && e.state === 'priced') {
       est += '<p class="cs-label">' + esc(e.label) + '</p><p class="cs-figure">' + esc(e.text) + '</p>' +
         '<p class="cs-covers">' + esc(e.covers) + (e.excludes ? ' ' + esc(e.excludes) : '') + '</p>' +
+        (e.discount ? '<p class="cs-covers cs-discount">' + esc(e.discount.text) + '</p>' : '') +
         e.notes.map(function (n) { return '<p class="cs-covers">' + esc(n) + '</p>'; }).join('') +
         '<p class="cs-confirmed">Confirmed in writing by VERGO.</p>';
     } else if (e && e.state === 'custom') {
@@ -673,8 +703,13 @@
     }
 
 
+    // A big booking's own payment and cancellation terms, once the estimate reaches them (when they're on).
+    var lb = cfg.terms && cfg.terms.largeBookings;
+    var big = lb && e && e.state === 'priced' && (e.amountMax || e.amount) >= lb.fromGBP;
     h += row('sheet-disclaimer', '<p>This is a plan, not a booking. Send it and we\'ll confirm availability and a final price in writing. ' + esc((cfg.terms && cfg.terms.paymentTerms) || '') + '</p>' +
-      (cfg.terms && cfg.terms.cancellation ? '<p>Cancellation: ' + esc(cfg.terms.cancellation) + '</p>' : ''));
+      (cfg.terms && cfg.terms.cancellation ? '<p>Cancellation: ' + esc(cfg.terms.cancellation) + '</p>' : '') +
+      (cfg.terms && cfg.terms.travel ? '<p>Travel: ' + esc(cfg.terms.travel) + '</p>' : '') +
+      (big ? '<p>' + esc(cfg.terms.largeBookings.payment) + ' ' + esc(cfg.terms.largeBookings.cancellation) + '</p>' : ''));
 
     // Actions.
     h += row('sheet-actions',
@@ -762,6 +797,34 @@
         track('plan_edited', { change: 'times' });
         renderSheet();
         refreshTicket();
+      });
+    });
+    $$('[data-style]', stage).forEach(function (b) {
+      b.addEventListener('click', function () {
+        state.style = b.getAttribute('data-style');
+        track('plan_edited', { change: 'style' });
+        renderSheet();
+      });
+    });
+    $$('[data-hours-toggle]', stage).forEach(function (b) {
+      b.addEventListener('click', function () {
+        var key = b.getAttribute('data-hours-toggle');
+        if (hoursOpen[key] || state.hours[key]) { delete hoursOpen[key]; delete state.hours[key]; }
+        else hoursOpen[key] = true;
+        track('plan_edited', { change: 'role_hours' });
+        renderSheet();
+        var first = $('#cs-h-' + key + '-s', stage);
+        if (first) first.focus(); else { var back = $('[data-fk="ht-' + key + '"]', stage); if (back) back.focus(); }
+      });
+    });
+    $$('[data-hours-key]', stage).forEach(function (el) {
+      el.addEventListener('change', function () {
+        var key = el.getAttribute('data-hours-key');
+        var h = state.hours[key] || { start: null, end: null };
+        h[el.getAttribute('data-hours-field')] = el.value || null;
+        state.hours[key] = h;
+        track('plan_edited', { change: 'role_hours' });
+        renderSheet();
       });
     });
     $$('[data-level]', stage).forEach(function (b) {

@@ -228,10 +228,15 @@
     "            <select id=\"cand-role\" class=\"as-input\">" +
     "              <option value=\"Waiting staff\">Waiting staff</option>" +
     "              <option value=\"Bar staff\">Bar staff</option>" +
+    "              <option value=\"Cocktail specialists\">Cocktail specialists</option>" +
+    "              <option value=\"Baristas\">Baristas</option>" +
     "              <option value=\"Kitchen porters\">Kitchen porters</option>" +
     "              <option value=\"Runners\">Runners</option>" +
     "              <option value=\"Hosts and front of house\">Hosts and front of house</option>" +
     "              <option value=\"Chefs and cooks\">Chefs and cooks</option>" +
+    "              <option value=\"Event managers\">Event managers</option>" +
+    "              <option value=\"Set-up and pack-down crew\">Set-up and pack-down crew</option>" +
+    "              <option value=\"Themed staff and scare actors\">Themed staff and scare actors</option>" +
     "              <option value=\"Cleaners\">Cleaners</option>" +
     "              <option value=\"Security\">Security</option>" +
     "            </select>" +
@@ -428,15 +433,15 @@
       + '<div class="detail-row"><span class="detail-label">Promoted to Gold</span><span class="detail-value">' + fmtDt(applicant.promotedToGoldAt) + '</span></div>'
       + '</div>'
       + '<div class="drawer-section mb-2">'
-      + '<div class="drawer-section-header"><span class="detail-label">CV</span><span class="detail-meta">' + esc(detail.cvOriginalName || 'Uploaded CV') + '</span></div>'
-      + (hasPdfPreview
+      + '<div class="drawer-section-header"><span class="detail-label">CV</span><span class="detail-meta">' + esc(detail.cvKey ? (detail.cvOriginalName || 'Uploaded CV') : 'None sent') + '</span></div>'
+      + (!detail.cvKey ? '<p class="drawer-copy text-muted">They applied without a CV. Their roles and experience are above.</p>' : hasPdfPreview
         ? '<div class="cv-preview"><iframe src="' + esc(downloadHref) + '" title="CV preview"></iframe></div>'
         : '<p class="drawer-copy text-muted">Embedded preview is available for PDF CVs. Use the download link if preview is unavailable.</p>')
-      + '<div class="drawer-inline-actions mt-1">'
+      + (!detail.cvKey ? '' : '<div class="drawer-inline-actions mt-1">'
       + (downloadHref
         ? '<a class="btn btn-ghost btn-sm" href="' + esc(downloadHref) + '" target="_blank" rel="noopener noreferrer">Download CV</a>'
         : '<button class="btn btn-ghost btn-sm" data-action="open-cv" data-app-id="' + esc(detail.id) + '" data-cv-url="' + esc(detail.cvKey || '') + '">Download CV</button>')
-      + '</div>'
+      + '</div>')
       + '</div>'
       + '<div class="drawer-section mb-2">'
       + '<label class="as-label" for="drawer-notes">Admin notes</label>'
@@ -455,7 +460,7 @@
 
     document.getElementById('drawer-footer').innerHTML =
       '<span id="drawer-rtw-footer-action"></span>'
-      + (downloadHref
+      + (!detail.cvKey ? '' : downloadHref
         ? '<a class="btn btn-ghost btn-sm" href="' + esc(downloadHref) + '" target="_blank" rel="noopener noreferrer">Open CV</a>'
         : '<button class="btn btn-ghost btn-sm" data-action="open-cv" data-app-id="' + esc(detail.id) + '" data-cv-url="' + esc(detail.cvKey || '') + '">Open CV</button>')
       + '<button class="btn btn-ghost btn-sm" data-action="open-applicant-email" data-app-id="' + esc(detail.id) + '">Email</button>'

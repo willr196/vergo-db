@@ -27,6 +27,7 @@
 <% const roles = [
   { id: 'waiting-staff', name: 'Waiting staff', line: 'Receptions, canapés, seated dinners and the clear-down.', price: it.t.STANDARD_RATE + '/hr', page: '/hire/waiting-staff', more: 'waiting staff' },
   { id: 'bar-staff', name: 'Bar staff', line: 'Your drinks list, poured or made to spec. Bar set up, run and cleared.', price: it.t.STANDARD_RATE + '/hr', page: '/hire/bar-staff', more: 'bar staff' },
+  { id: 'baristas', name: 'Baristas', line: 'Espresso and filter coffee, served at the bar or the table.', price: it.t.BARISTA_RATE + '/hr' },
   { id: 'front-of-house', name: 'Hosts and front of house', line: 'On the door, the guest list and the cloakroom.', price: it.t.STANDARD_RATE + '/hr' },
   { id: 'runners', name: 'Runners', line: 'Moving food, drinks and kit, restocking and clearing.', price: it.t.STANDARD_RATE + '/hr' },
   { id: 'kitchen-porters', name: 'Kitchen porters', line: 'Wash-up, waste and the kitchen cleared down.', price: it.t.STANDARD_RATE + '/hr', page: '/hire/kitchen-porters', more: 'kitchen porters' },
@@ -73,7 +74,7 @@
         </div>
 <% }) %>
       </div>
-      <p class="hire-also">Also: staff for <a href="/hire/production-catering">production catering</a>, <a href="/hire/corporate-events">corporate events</a>, and <a href="/hire/regular-staff">regular staff for businesses</a>.</p>
+      <p class="hire-also">Also: staff for <a href="/hire/weddings">weddings</a>, <a href="/hire/production-catering">production catering</a>, <a href="/hire/corporate-events">corporate events</a>, and <a href="/hire/regular-staff">regular staff for businesses</a>.</p>
     </section>
 
     <%/* A client's words before the price: the reviews ticked "Show on /hire" in Admin > Site content. */%>

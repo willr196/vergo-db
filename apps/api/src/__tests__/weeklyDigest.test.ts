@@ -1,6 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { digestDue, digestEmail, digestSubject, type DigestData } from '../services/weeklyDigest';
+import type { DigestData } from '../services/weeklyDigest';
+
+// The digest service reads env.ts, which insists on these; CI has no .env.
+process.env.JWT_SECRET ||= 'test-secret-0123456789-abcdefghij';
+process.env.SESSION_SECRET ||= 'test-session-0123456789-abcdefghij';
+process.env.DATABASE_URL ||= 'postgresql://user:pass@127.0.0.1:1/none';
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const { digestDue, digestEmail, digestSubject } = require('../services/weeklyDigest') as typeof import('../services/weeklyDigest');
 
 function data(over: Partial<DigestData> = {}): DigestData {
   return {

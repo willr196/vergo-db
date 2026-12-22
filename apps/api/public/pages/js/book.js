@@ -86,6 +86,9 @@
     else if (q.afterMidnightMinutes) why += ', with ' + pounds(q.uplift) + ' for the hours after midnight';
     why += '.';
     if (q.seniorPeople) why += ' ' + staffByRole().filter(function (r) { return quoted.indexOf(r.role) !== -1; }).map(function (r) { return r.role; }).join(', ').replace(/, ([^,]*)$/, ' and $1') + ' quoted on top.';
+    // A big booking has its own payment and cancellation terms (config/pricing.ts LARGE_BOOKINGS, when on).
+    var big = window.VERGO_CONFIG.terms && window.VERGO_CONFIG.terms.largeBookings;
+    if (big && q.total >= big.fromGBP) why += ' ' + big.payment + ' ' + big.cancellation;
     return { price: 'About ' + pounds(q.total) + (rates.vatRegistered ? ' + VAT' : ''), why: why + ' We confirm the final price in writing.' };
   }
   function refreshRecap() {

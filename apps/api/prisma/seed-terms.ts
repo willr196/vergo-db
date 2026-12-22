@@ -1,5 +1,6 @@
 import { prisma } from '../src/prisma';
-import { PRICING, SITE_TERMS, formatRate } from '../src/config/pricing';
+import { PRICING, SITE_TERMS, formatRate, EARLY_BOOKING } from '../src/config/pricing';
+import { largeBookingLines } from '../src/site/content';
 
 async function main() {
   // The API serves the most recently published version, and a booking records
@@ -8,8 +9,8 @@ async function main() {
   //
   // Built from config/pricing.ts, the same source as the public /terms page,
   // so a booking's recorded terms can't say something the page doesn't.
-  const version = 'v7';
-  const effectiveDate = new Date('2026-12-21T00:00:00.000Z');
+  const version = 'v8';
+  const effectiveDate = new Date('2026-12-22T00:00:00.000Z');
   const sections = [
     {
       key: 'rates-and-charges',
@@ -23,20 +24,23 @@ async function main() {
         `Time beyond the confirmed end is billed in ${PRICING.overrunBlockMinutes}-minute blocks`,
         `Hours worked after midnight are charged at +${Math.round((PRICING.afterMidnightMultiplier - 1) * 100)}%`,
         `Event managers: ${formatRate(PRICING.eventManagerRate)} per hour, per person`,
-        'Chefs, cooks and supervisors are quoted and agreed individually before booking',
+        `Baristas: ${formatRate(PRICING.baristaRate)} per hour, per person`,
+        `${EARLY_BOOKING.line} The booking date is the day we confirm it in writing`,
+        `Chefs and cooks: from ${formatRate(PRICING.chefFromRate)} per hour, per person`,
+        'Supervisors are quoted and agreed individually before booking',
         'There are no booking fees or uniform charges',
       ],
     },
     {
       key: 'changes-and-cancellation',
       heading: 'Changes and cancellation',
-      items: [SITE_TERMS.cancellation],
+      items: [SITE_TERMS.cancellation, ...(largeBookingLines() ? [largeBookingLines()!.cancellation] : [])],
       note: "These tiers apply to the booking as a whole. If you need to reduce staff numbers rather than cancel entirely, tell us as early as possible and we'll agree a fair adjustment.",
     },
     {
       key: 'payment',
       heading: 'Payment',
-      items: [] as string[],
+      items: largeBookingLines() ? [largeBookingLines()!.payment] : ([] as string[]),
       note: SITE_TERMS.paymentTerms,
     },
   ];

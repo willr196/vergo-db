@@ -68,7 +68,7 @@ Everything below is confirmed. Use it freely. Anything not here needs to come fr
 - Published rate: **£21.00/hr per person** for waiting staff, bar staff, kitchen porters, runners, hosts.
 - Four-hour minimum per person. Overruns in 30-minute blocks. Plus 25% after midnight.
 - No booking fees, no uniform charges, no surcharges.
-- Premium (silver service, cocktails, weddings): £26.00/hr. Event managers: £27.00/hr. Chefs from £24/hr.
+- Premium (silver service, cocktails, weddings): £26.00/hr. Event managers: £32.00/hr. Chefs from £28/hr.
 - In a post write `{{STANDARD_RATE}}`, never the figure. Supervisors, cleaners and security are quoted.
 - Payment terms: within 30 days. No cancellation fee.
 - Guarantee 1: same-day confirmation for enquiries between 8am and 10pm.

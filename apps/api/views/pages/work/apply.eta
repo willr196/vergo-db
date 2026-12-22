@@ -63,13 +63,14 @@
           <legend>Roles and experience</legend>
           <p class="form-hint" id="roles-hint">Tick every role you can work. We'll ask your experience in each.</p>
           <div id="roles-container" class="roles-with-experience">
+<% it.staffRoles.forEach(function (r) { var slug = r.name.toLowerCase().replace(/[^a-z0-9]+/g, '-'); %>
             <div class="role-row">
               <div class="checkbox-item">
-                <input type="checkbox" id="role-waiting" name="roles" value="Waiting staff">
-                <label for="role-waiting">Waiting staff</label>
+                <input type="checkbox" id="role-<%= r.id %>" name="roles" value="<%= r.name %>">
+                <label for="role-<%= r.id %>"><%= r.name %><% if (r.note) { %> <span class="label-note"><%= r.note %></span><% } %></label>
               </div>
-              <label class="sr-only" for="experience-waiting-staff">Experience level for Waiting staff</label>
-              <select id="experience-waiting-staff" class="experience-select" data-role="Waiting staff" disabled>
+              <label class="sr-only" for="experience-<%= slug %>">Experience level for <%= r.name %></label>
+              <select id="experience-<%= slug %>" class="experience-select" data-role="<%= r.name %>" disabled>
                 <option value="">Select experience...</option>
                 <option value="Entry level">Entry level (0–1 years)</option>
                 <option value="1-2 years">1–2 years</option>
@@ -77,111 +78,7 @@
                 <option value="5+ years">5+ years</option>
               </select>
             </div>
-
-            <div class="role-row">
-              <div class="checkbox-item">
-                <input type="checkbox" id="role-bar" name="roles" value="Bar staff">
-                <label for="role-bar">Bar staff</label>
-              </div>
-              <label class="sr-only" for="experience-bar-staff">Experience level for Bar staff</label>
-              <select id="experience-bar-staff" class="experience-select" data-role="Bar staff" disabled>
-                <option value="">Select experience...</option>
-                <option value="Entry level">Entry level (0–1 years)</option>
-                <option value="1-2 years">1–2 years</option>
-                <option value="3-5 years">3–5 years</option>
-                <option value="5+ years">5+ years</option>
-              </select>
-            </div>
-
-            <div class="role-row">
-              <div class="checkbox-item">
-                <input type="checkbox" id="role-kp" name="roles" value="Kitchen porters">
-                <label for="role-kp">Kitchen porters</label>
-              </div>
-              <label class="sr-only" for="experience-kitchen-porters">Experience level for Kitchen porters</label>
-              <select id="experience-kitchen-porters" class="experience-select" data-role="Kitchen porters" disabled>
-                <option value="">Select experience...</option>
-                <option value="Entry level">Entry level (0–1 years)</option>
-                <option value="1-2 years">1–2 years</option>
-                <option value="3-5 years">3–5 years</option>
-                <option value="5+ years">5+ years</option>
-              </select>
-            </div>
-
-            <div class="role-row">
-              <div class="checkbox-item">
-                <input type="checkbox" id="role-runner" name="roles" value="Runners">
-                <label for="role-runner">Runners</label>
-              </div>
-              <label class="sr-only" for="experience-runners">Experience level for Runners</label>
-              <select id="experience-runners" class="experience-select" data-role="Runners" disabled>
-                <option value="">Select experience...</option>
-                <option value="Entry level">Entry level (0–1 years)</option>
-                <option value="1-2 years">1–2 years</option>
-                <option value="3-5 years">3–5 years</option>
-                <option value="5+ years">5+ years</option>
-              </select>
-            </div>
-
-            <div class="role-row">
-              <div class="checkbox-item">
-                <input type="checkbox" id="role-host" name="roles" value="Hosts and front of house">
-                <label for="role-host">Hosts and front of house</label>
-              </div>
-              <label class="sr-only" for="experience-hosts-and-front-of-house">Experience level for Hosts and front of house</label>
-              <select id="experience-hosts-and-front-of-house" class="experience-select" data-role="Hosts and front of house" disabled>
-                <option value="">Select experience...</option>
-                <option value="Entry level">Entry level (0–1 years)</option>
-                <option value="1-2 years">1–2 years</option>
-                <option value="3-5 years">3–5 years</option>
-                <option value="5+ years">5+ years</option>
-              </select>
-            </div>
-
-            <div class="role-row">
-              <div class="checkbox-item">
-                <input type="checkbox" id="role-chef" name="roles" value="Chefs and cooks">
-                <label for="role-chef">Chefs and cooks</label>
-              </div>
-              <label class="sr-only" for="experience-chefs-and-cooks">Experience level for Chefs and cooks</label>
-              <select id="experience-chefs-and-cooks" class="experience-select" data-role="Chefs and cooks" disabled>
-                <option value="">Select experience...</option>
-                <option value="Entry level">Entry level (0–1 years)</option>
-                <option value="1-2 years">1–2 years</option>
-                <option value="3-5 years">3–5 years</option>
-                <option value="5+ years">5+ years</option>
-              </select>
-            </div>
-
-            <div class="role-row">
-              <div class="checkbox-item">
-                <input type="checkbox" id="role-cleaner" name="roles" value="Cleaners">
-                <label for="role-cleaner">Cleaners</label>
-              </div>
-              <label class="sr-only" for="experience-cleaners">Experience level for Cleaners</label>
-              <select id="experience-cleaners" class="experience-select" data-role="Cleaners" disabled>
-                <option value="">Select experience...</option>
-                <option value="Entry level">Entry level (0–1 years)</option>
-                <option value="1-2 years">1–2 years</option>
-                <option value="3-5 years">3–5 years</option>
-                <option value="5+ years">5+ years</option>
-              </select>
-            </div>
-
-            <div class="role-row">
-              <div class="checkbox-item">
-                <input type="checkbox" id="role-security" name="roles" value="Security">
-                <label for="role-security">Security <span class="label-note">SIA licence</span></label>
-              </div>
-              <label class="sr-only" for="experience-security">Experience level for Security</label>
-              <select id="experience-security" class="experience-select" data-role="Security" disabled>
-                <option value="">Select experience...</option>
-                <option value="Entry level">Entry level (0–1 years)</option>
-                <option value="1-2 years">1–2 years</option>
-                <option value="3-5 years">3–5 years</option>
-                <option value="5+ years">5+ years</option>
-              </select>
-            </div>
+<% }) %>
           </div>
           <div id="roles-error" class="field-error-message" style="display: none;" role="alert"></div>
         </fieldset>
@@ -197,9 +94,9 @@
         </div>
 
         <div class="form-field">
-          <label for="cvFile">Upload your CV</label>
-          <input type="file" id="cvFile" name="cvFile" accept=".pdf,.doc,.docx" required aria-describedby="cvHint">
-          <p class="form-hint" id="cvHint">PDF, DOC or DOCX. Max 10MB.</p>
+          <label for="cvFile">Upload your CV <span class="label-note">optional</span></label>
+          <input type="file" id="cvFile" name="cvFile" accept=".pdf,.doc,.docx" aria-describedby="cvHint">
+          <p class="form-hint" id="cvHint">PDF, DOC or DOCX. Max 10MB. No CV? Tell us your experience above.</p>
           <div id="uploadStatus" class="form-status" role="status"></div>
         </div>
 

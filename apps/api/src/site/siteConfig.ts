@@ -1,5 +1,6 @@
 import { PRICING, SITE_TERMS, headlineRateText } from '../config/pricing';
-import { SITE, jobsEmail } from './content';
+import { SITE, jobsEmail, largeBookingLines } from './content';
+import { LARGE_BOOKINGS, EARLY_BOOKING } from '../config/pricing';
 import { plannerConfig } from '../config/planner-rules';
 
 /**
@@ -31,6 +32,7 @@ export function siteConfig() {
       premiumRate: PRICING.premiumEnabled ? PRICING.premiumRate : null,
       chefFromRate: PRICING.chefFromRate,
       eventManagerRate: PRICING.eventManagerRate,
+      baristaRate: PRICING.baristaRate,
       premiumDefinition: SITE_TERMS.premiumDefinition,
       headlineRateText: headlineRateText(),
       minimumHours: PRICING.minimumChargeHours,
@@ -57,6 +59,11 @@ export function siteConfig() {
       confirmationPromise: SITE_TERMS.confirmationPromise,
       paymentTerms: SITE_TERMS.paymentTerms,
       cancellation: SITE_TERMS.cancellation,
+      /** Empty until the owner sets a travel policy. */
+      travel: SITE_TERMS.travel,
+      earlyBooking: EARLY_BOOKING,
+      /** Payment and cancellation from this size of booking, or null while they're off. */
+      largeBookings: largeBookingLines() ? { fromGBP: LARGE_BOOKINGS.fromGBP, ...largeBookingLines()! } : null,
       /** Empty: the planner says "We'll be in touch soon" rather than a time. */
       replyTime: SITE.replyTime,
     },
