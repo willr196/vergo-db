@@ -1,0 +1,12 @@
+<%/*
+  The curtains: two velvet drapes under a pelmet that part onto /book the
+  first time a visit reaches it (owner, 22 Dec 2026). Decoration only: hidden
+  from screen readers, never takes a tap, and not shown at all under reduced
+  motion. When it plays: pages/js/palette.js (decided before paint); any tap
+  or key hurries it (pages/js/book.js). Drawn in pages/css/book.css.
+*/%>
+<div class="curtains" data-curtains aria-hidden="true">
+  <div class="curtain curtain--l"></div>
+  <div class="curtain curtain--r"></div>
+  <div class="curtain-pelmet"></div>
+</div>

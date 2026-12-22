@@ -60,7 +60,7 @@ type Line = { key: string; count: number; max: number | null; source: string };
 test('a wedding for 251 to 300 guests gets a team and a price range at Premium, straight away (owner, 21 Dec 2026)', () => {
   const sheet = sheetFor({ event: 'wedding', guests: { band: '251_300' } });
   const waiting = sheet.team.find((t: Line) => t.key === 'waiting');
-  assert.deepEqual([waiting.count, waiting.max, waiting.source], [Math.ceil(251 / 12), Math.ceil(300 / 12), 'we_suggest']);
+  assert.deepEqual([waiting.count, waiting.max, waiting.source], [Math.ceil(251 / 15), Math.ceil(300 / 15), 'we_suggest']);
   assert.ok(sheet.team.some((t: Line) => t.key === 'bar') && sheet.team.some((t: Line) => t.key === 'manager'));
   assert.equal(sheet.level, 'premium');
   assert.equal(sheet.estimate.state, 'priced');
@@ -437,16 +437,16 @@ test('"How is the food served?" sizes the waiting staff: a wedding starts seated
   const seated = sheetFor({ event: 'wedding', guests: { exact: 120 } });
   const waiters = (sheet: { team: Line[] }) => sheet.team.find((t) => t.key === 'waiting')!.count;
   assert.deepEqual(seated.style, { value: 'seated', chosen: false });
-  assert.equal(waiters(seated), Math.ceil(120 / 12));
+  assert.equal(waiters(seated), Math.ceil(120 / 15));
   assert.ok(seated.estimate.notes.some((n: string) => /sized for a seated meal/.test(n)));
   const buffet = sheetFor({ event: 'wedding', guests: { exact: 120 }, style: 'buffet' });
   assert.equal(waiters(buffet), Math.ceil(120 / 20));
-  // 450 seated still 38; a buffet one per 20 (owner, 22 Dec 2026).
-  assert.equal(waiters(sheetFor({ event: 'wedding', guests: { exact: 450 } })), 38);
+  // 450 seated 30 (one per 15); a buffet one per 20 (owner, 22 Dec 2026).
+  assert.equal(waiters(sheetFor({ event: 'wedding', guests: { exact: 450 } })), 30);
   assert.equal(waiters(sheetFor({ event: 'wedding', guests: { exact: 450 }, style: 'buffet' })), 23);
   // Not sure: seated numbers, and says a buffet needs fewer.
   const unsure = sheetFor({ event: 'wedding', guests: { exact: 120 }, style: 'unsure' });
-  assert.equal(waiters(unsure), 10);
+  assert.equal(waiters(unsure), 8);
   assert.ok(unsure.estimate.notes.some((n: string) => /A buffet usually needs fewer/.test(n)));
   // Drinks and canapés: sized on its own number.
   const canapes = sheetFor({ event: 'wedding', guests: { exact: 120 }, style: 'canapes' });

@@ -211,7 +211,8 @@ export const PLANNER_RULES: PlannerRules = {
     '*': { waiting: { guestsPerStaff: 20, seated: 12, canapes: 20 }, bar: { guestsPerStaff: 50 }, kp: { guestsPerStaff: 100 } },
     private_party: { waiting: { guestsPerStaff: 20, seated: 12, canapes: 20 }, bar: { guestsPerStaff: 40 } },
     dinner_party: { waiting: { guestsPerStaff: 10, buffet: 20, canapes: 20 }, kp: { guestsPerStaff: 40 } },
-    wedding: { waiting: { guestsPerStaff: 12, buffet: 20, canapes: 20 }, bar: { guestsPerStaff: 50 }, kp: { guestsPerStaff: 75 }, manager: { guestsPerStaff: 300, fromGuests: 100 } },
+    // Seated: one per 15 (owner, 22 Dec 2026: "dim the wedding estimates down", was 12).
+    wedding: { waiting: { guestsPerStaff: 15, buffet: 20, canapes: 20 }, bar: { guestsPerStaff: 50 }, kp: { guestsPerStaff: 75 }, manager: { guestsPerStaff: 300, fromGuests: 100 } },
     corporate: { waiting: { guestsPerStaff: 20, seated: 12, canapes: 20 }, bar: { guestsPerStaff: 50 }, foh: { guestsPerStaff: 100 }, manager: { guestsPerStaff: 300, fromGuests: 100 } },
     christmas_party: { waiting: { guestsPerStaff: 20, seated: 12, canapes: 20 }, bar: { guestsPerStaff: 40 }, kp: { guestsPerStaff: 100 } },
     brand_activation: { waiting: { guestsPerStaff: 25 }, bar: { guestsPerStaff: 50 }, foh: { guestsPerStaff: 50 } },

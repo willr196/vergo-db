@@ -1,0 +1,152 @@
+/*
+ * /book: the curtains that open onto it, and the form drawn as an invitation
+ * card (owner, 22 Dec 2026: "a high class booking form" that "catches people
+ * by surprise"). Every colour is a --vg-* token. Scoped to body.page-book.
+ */
+
+/* ------------------------------------------------------------ the curtains */
+
+.curtains { display: none; position: fixed; inset: 0; z-index: 1000; pointer-events: none; overflow: hidden; }
+.curtain {
+  position: absolute; top: 0; bottom: 0; width: 51%;
+  background:
+    /* Light from the top of the stage, shade at the floor. */
+    radial-gradient(140% 55% at 50% -5%, color-mix(in srgb, var(--vg-sage) 16%, transparent), transparent 62%),
+    linear-gradient(to bottom, transparent 58%, color-mix(in srgb, var(--vg-ink) 60%, transparent)),
+    /* The folds of the velvet. */
+    repeating-linear-gradient(90deg,
+      color-mix(in srgb, var(--vg-green-deep) 62%, var(--vg-ink)) 0,
+      var(--vg-green-deep) 16px,
+      color-mix(in srgb, var(--vg-green-raised) 78%, var(--vg-sage)) 40px,
+      var(--vg-green) 56px,
+      color-mix(in srgb, var(--vg-green-deep) 62%, var(--vg-ink)) 84px);
+  will-change: transform;
+}
+.curtain--l { left: 0; transform-origin: 0 50%; box-shadow: inset -18px 0 28px -14px color-mix(in srgb, var(--vg-ink) 70%, transparent); }
+.curtain--r { right: 0; transform-origin: 100% 50%; box-shadow: inset 18px 0 28px -14px color-mix(in srgb, var(--vg-ink) 70%, transparent); }
+
+/* The pelmet across the top: swags hanging under it, a fine line of the accent, the name. */
+.curtain-pelmet {
+  position: absolute; inset: 0 0 auto; height: clamp(64px, 11vh, 108px);
+  background: linear-gradient(to bottom, var(--vg-green-deep), color-mix(in srgb, var(--vg-green-deep) 70%, var(--vg-green)));
+  border-bottom: 1px solid color-mix(in srgb, var(--vg-accent) 55%, transparent);
+  box-shadow: 0 10px 30px var(--vg-shadow);
+  display: grid; place-items: center;
+  will-change: transform;
+}
+.curtain-pelmet::before {
+  content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 26px;
+  background: radial-gradient(ellipse 50% 100% at 50% 0, color-mix(in srgb, var(--vg-green-deep) 70%, var(--vg-green)) 0 96%, transparent 100%) 0 0 / 132px 26px repeat-x;
+  filter: drop-shadow(0 6px 8px var(--vg-shadow));
+}
+.curtain-pelmet::after {
+  content: 'VERGO';
+  font-family: var(--vg-font-display); font-size: clamp(1.75rem, 1.2rem + 2vw, 2.75rem);
+  letter-spacing: 0.42em; padding-left: 0.42em; color: color-mix(in srgb, var(--vg-paper) 86%, transparent);
+}
+
+@keyframes curtain-l { 0% { transform: none; } 14% { transform: translateX(-1.5%) scaleX(0.985); } 100% { transform: translateX(-3%) scaleX(0.12); } }
+@keyframes curtain-r { 0% { transform: none; } 14% { transform: translateX(1.5%) scaleX(0.985); } 100% { transform: translateX(3%) scaleX(0.12); } }
+@keyframes curtain-fade { to { opacity: 0; } }
+@keyframes pelmet-up { to { transform: translateY(-130%); } }
+@keyframes curtains-gone { to { visibility: hidden; } }
+@keyframes book-rise { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: no-preference) {
+  .curtains-arrive .curtains { display: block; animation: curtains-gone 0s 3.3s forwards; }
+  .curtains-arrive .curtain--l { animation: curtain-l 1.7s 0.8s cubic-bezier(0.7, 0, 0.25, 1) both, curtain-fade 0.6s 2.6s ease-in forwards; }
+  .curtains-arrive .curtain--r { animation: curtain-r 1.7s 0.8s cubic-bezier(0.7, 0, 0.25, 1) both, curtain-fade 0.6s 2.6s ease-in forwards; }
+  .curtains-arrive .curtain-pelmet { animation: pelmet-up 0.8s 2.2s cubic-bezier(0.6, 0, 0.3, 1) both; }
+  /* What the curtains open onto rises into place as they part (not the curtains themselves). */
+  .curtains-arrive .page-book main > :not(.curtains) { animation: book-rise 1s 1.5s var(--vg-ease) both; }
+}
+@media print { .curtains { display: none !important; } }
+
+/* -------------------------------------------------------- the invitation */
+
+.page-book .page-hero-plain { text-align: center; }
+.page-book .page-hero-plain h1 { font-size: var(--vg-step-4); line-height: 1.05; }
+.page-book .page-hero-plain .lede,
+.page-book .book-terms { margin-inline: auto; }
+.page-book .book-plan-link { text-align: center; }
+
+/* A fine rule with a small diamond, under the heading. */
+.book-ornament { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 22px auto 0; max-width: 220px; }
+.book-ornament::before, .book-ornament::after { content: ''; flex: 1; height: 1px; background: var(--vg-line-on-green-strong); }
+.book-ornament span { width: 7px; height: 7px; transform: rotate(45deg); background: var(--vg-accent); }
+
+/* The card: a double frame, like printed stationery. */
+.page-book #bookForm {
+  position: relative;
+  padding: clamp(28px, 6vw, 60px) clamp(20px, 6vw, 60px);
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--vg-green-raised) 60%, var(--vg-green)), var(--vg-green));
+  border: 1px solid var(--vg-line-on-green-strong);
+  border-radius: var(--vg-radius);
+  box-shadow: inset 0 0 0 7px var(--vg-green), inset 0 0 0 8px var(--vg-line-on-green), 0 30px 60px -30px var(--vg-shadow);
+  counter-reset: book-part;
+}
+
+/* Section headings: a numeral in the display face, the words in small capitals, a rule to the edge. */
+.page-book #bookForm h2.section-label,
+.page-book .book-roles legend.section-label {
+  display: flex; align-items: baseline; gap: 14px; width: 100%;
+  margin: 44px 0 22px; padding: 0;
+  font-family: var(--vg-font-label); font-size: 12px; letter-spacing: 0.2em; color: var(--vg-sage);
+  counter-increment: book-part;
+}
+.page-book #bookForm h2.section-label:first-of-type { margin-top: 0; }
+.page-book #bookForm h2.section-label::before,
+.page-book .book-roles legend.section-label::before {
+  content: counter(book-part, upper-roman) '.';
+  font-family: var(--vg-font-display); font-size: var(--vg-step-3); letter-spacing: 0; line-height: 1; color: var(--vg-accent);
+  text-transform: none;
+}
+.page-book #bookForm h2.section-label::after,
+.page-book .book-roles legend.section-label::after { content: ''; flex: 1; height: 1px; background: var(--vg-line-on-green); align-self: center; }
+
+/* Fields: a label in small capitals over a single ruled line. */
+.page-book .form-field label:not(.sr-only) {
+  font-family: var(--vg-font-label); font-size: 12px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: var(--vg-sage);
+}
+.page-book .form-field label .label-note { text-transform: none; letter-spacing: 0; font-size: 12px; }
+.page-book .form-field input:not([type="checkbox"]),
+.page-book .form-field select,
+.page-book .form-field textarea {
+  background: transparent;
+  border: 0; border-bottom: 1px solid var(--vg-line-on-green-strong); border-radius: 0;
+  padding: 10px 2px; font-size: 1.125rem; color-scheme: dark;
+  transition: border-color 0.2s var(--vg-ease), box-shadow 0.2s var(--vg-ease);
+}
+.page-book .form-field textarea { border: 1px solid var(--vg-line-on-green-strong); border-radius: var(--vg-radius); padding: 12px 14px; }
+.page-book .form-field input:not([type="checkbox"]):focus,
+.page-book .form-field select:focus,
+.page-book .form-field textarea:focus { border-color: var(--vg-accent); box-shadow: 0 1px 0 var(--vg-accent); }
+.page-book .form-field select option { background: var(--vg-green-deep); color: var(--vg-paper); }
+.page-book .form-row { gap: 22px; }
+
+/* Staff, set like a menu: the role, a dotted leader, the number. */
+.page-book .book-roles { gap: 6px; margin-top: 44px; }
+.page-book .book-roles legend.section-label { margin-top: 0; }
+.page-book .book-role { display: flex; align-items: flex-end; gap: 14px; }
+.page-book .book-roles .book-role label {
+  flex: 1; display: flex; align-items: baseline; gap: 12px; margin: 0;
+  font-family: var(--vg-font-body); font-size: 1.0625rem; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--vg-paper);
+}
+.page-book .book-roles .book-role label::after { content: ''; flex: 1; border-bottom: 1px dotted var(--vg-line-on-green-strong); transform: translateY(-5px); }
+.page-book .book-role input {
+  flex: none; width: 72px; min-height: 44px;
+  background: transparent; border: 0; border-bottom: 1px solid var(--vg-line-on-green-strong); border-radius: 0;
+  font-family: var(--vg-font-display); font-size: 1.75rem; line-height: 1; text-align: center; padding: 4px 0;
+}
+.page-book .book-role input:focus { border-color: var(--vg-accent); }
+
+/* What it comes to, ruled off like the foot of a bill. */
+.page-book .book-recap {
+  margin-top: 40px; background: transparent; border-radius: 0; padding: 22px 0 0;
+  border-top: 1px solid var(--vg-line-on-green-strong); text-align: center;
+}
+.page-book .book-recap-total { border-top: 0; }
+.page-book .form-actions { margin-top: 32px; }
+.page-book #bookSend { min-height: 58px; font-size: 1.0625rem; letter-spacing: 0.04em; }
+.page-book .form-actions .form-hint { text-align: center; }
+.page-book #bookAsk { text-align: center; }

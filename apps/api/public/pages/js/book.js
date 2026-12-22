@@ -4,6 +4,20 @@
 (function () {
   'use strict';
 
+  // The curtains (partials/curtains.eta) part by themselves; any tap, key or
+  // scroll hurries them, and they go once they're done.
+  var root = document.documentElement;
+  var curtains = document.querySelector('[data-curtains]');
+  if (curtains && root.classList.contains('curtains-arrive')) {
+    var done = function () { root.classList.remove('curtains-arrive'); };
+    var hurry = function () {
+      if (!curtains.getAnimations) { done(); return; }
+      document.getAnimations().forEach(function (a) { a.playbackRate = 4; });
+    };
+    ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(function (t) { window.addEventListener(t, hurry, { once: true, passive: true }); });
+    curtains.addEventListener('animationend', function (e) { if (e.animationName === 'curtains-gone') done(); });
+  }
+
   var form = document.getElementById('bookForm');
   if (!form) return;
 

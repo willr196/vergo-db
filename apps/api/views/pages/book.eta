@@ -7,6 +7,8 @@
     "robots": "noindex",
     "canonical": "/book"
   },
+  styles: ["/pages/css/book.css"],
+  bodyClass: "page-book",
   scripts: ["/pages/js/quote-calc.js", "/pages/js/book.js"],
   header: {"focused":"1","back":"/","label":"← Home"}
 }) %>
@@ -15,8 +17,10 @@
    const quoted = ['Chefs', 'Set-up and pack-down crew', 'Cleaners', 'Security'];
    // Their own hourly rate, whatever the event: a name in VERGO_CONFIG.rates.
    const ownRate = { 'Cocktail specialists': 'premiumRate', 'Event managers': 'eventManagerRate', 'Baristas': 'baristaRate' }; %>
+<%~ include('/partials/curtains') %>
     <section class="page-hero-plain shell-form">
       <h1>Book staff</h1>
+      <div class="book-ornament" aria-hidden="true"><span></span></div>
       <p class="lede">We confirm the team in writing before anything is booked or charged.</p>
       <%/* Payment terms: the one config value (SITE_TERMS.paymentTerms, edited in Admin > Site content), as on /hire and the Call Sheet. */%>
       <p class="book-terms" data-payment-terms><%= it.t.PAYMENT_LINE %></p>

@@ -38,4 +38,13 @@ document.documentElement.classList.add('js');
       if (!loc.hash && !/[?&](event|guests|date|city|need)=/.test(loc.search)) document.documentElement.classList.add('gates-arrive');
     }
   } catch (e) { /* ignore */ }
+
+  // The curtains part onto /book the first time a visit reaches it
+  // (pages/css/book.css). Decided here for the same reason as the gates.
+  try {
+    if (window.location.pathname === '/book' && store && !store.getItem('vergo-curtains')) {
+      store.setItem('vergo-curtains', '1');
+      document.documentElement.classList.add('curtains-arrive');
+    }
+  } catch (e) { /* ignore */ }
 })();
