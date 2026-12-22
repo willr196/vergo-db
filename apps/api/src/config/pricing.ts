@@ -129,7 +129,8 @@ export const SITE_TERMS = {
   premiumDefinition: "2+ years' event experience. Silver service, cocktails, weddings, high-end corporate.",
   /** Follows the chef and event manager rates wherever it shows (site/content.ts seniorRolesLine). */
   seniorRolesQuoted: 'Cleaners and security quoted per booking.',
-  paymentTerms: 'First booking upfront, then invoices due within 14 days.',
+  // The deposit counts towards the upfront payment, never on top of it (owner, 22 Dec 2026).
+  paymentTerms: 'First booking paid upfront (the 25% deposit counts towards it), then invoices due within 14 days.',
   cancellation: 'Free 48h+ before. 10% within 48h, 25% within 24h.',
   /**
    * What travel costs the client, as one line ("No travel charge in central London. ...").

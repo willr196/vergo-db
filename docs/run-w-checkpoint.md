@@ -35,9 +35,9 @@ migration runs, and its £28 default applies meanwhile.
 1. Chefs: a flat £28/hr everywhere, as the brief's table says, or back to "from £28"?
 2. Event supervisors at £28 alongside event managers at £32: right, or should one replace the other?
 3. "Refundable": the old £50 deposit was refundable and the wording keeps that for the 25%. Confirm.
-4. Payment terms still say "First booking upfront, then invoices due within 14 days" (Admin > Site content > Terms). With a 25% deposit that reads as a conflict; edit it there if it should change.
+4. Payment terms now read "First booking paid upfront (the 25% deposit counts towards it), then invoices due within 14 days." (Admin > Site content > Terms to change).
 5. Big-booking terms (`LARGE_BOOKINGS`, off): their 25% deposit is now the rule for every booking; the rest still waits for the solicitor.
-6. Terms v9 needs `npm run seed:terms` against production to publish, which this run did not do.
+6. Terms v9 is published by the migration 20261222180000_terms_v9 (production had served v1 since July: v2 to v8 were never published). Payment terms now say the deposit counts towards the first booking's upfront payment.
 
 ## Not done (left from Run W)
 
