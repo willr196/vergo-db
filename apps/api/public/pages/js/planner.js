@@ -591,8 +591,8 @@
       '<div class="sheet-head-actions"><button type="button" class="btn btn-ghost" data-edit data-fk="edit">← Edit request</button></div>');
 
     if (sentTo) {
-      h += row('sheet-sent', '<p class="sent-stamp" aria-hidden="true">Sent</p><p class="sent-thanks">Thanks, ' + esc(sentTo) + '. Your plan is with VERGO.</p>' +
-        '<p class="sent-when">We\'ll confirm availability and a final price in writing. ' + esc(cfg.terms && cfg.terms.replyTime ? 'We\'ll reply ' + cfg.terms.replyTime + '.' : 'We\'ll be in touch soon.') + '</p>');
+      h += row('sheet-sent', '<p class="sent-stamp" aria-hidden="true">Sent</p><p class="sent-thanks">Request received. Thanks, ' + esc(sentTo) + '.</p>' +
+        '<p class="sent-when">We\'ll check availability and confirm the price in writing. ' + esc(cfg.terms && cfg.terms.replyTime ? 'We\'ll reply ' + cfg.terms.replyTime + '.' : 'We\'ll be in touch soon.') + '</p>');
     }
 
     // Summary: what they told us, first and biggest.
@@ -657,10 +657,21 @@
         '<button type="button" class="cs-level-btn" data-level="premium" data-fk="lv-p" aria-pressed="' + (sheet.level === 'premium') + '">Premium</button></div>';
     }
     var e = sheet.estimate;
+    // The deposit, by the figure: deposit and balance on a complete total, otherwise a line saying when.
+    function depositHtml(d) {
+      if (!d) return '';
+      if (d.deferred) return '<p class="cs-covers cs-deposit-later">' + esc(d.text) + '</p>';
+      return '<dl class="cs-deposit">' +
+        '<div><dt>Estimated total</dt><dd>' + esc(E.money(d.total)) + '</dd></div>' +
+        '<div><dt>' + esc(d.pct + '% deposit') + '</dt><dd>' + esc(E.money(d.deposit)) + '</dd></div>' +
+        '<div><dt>Balance after deposit</dt><dd>' + esc(E.money(d.balance)) + '</dd></div>' +
+        '</dl><p class="cs-covers">' + esc(d.note) + '</p>';
+    }
     if (e && e.state === 'priced') {
       est += '<p class="cs-label">' + esc(e.label) + '</p><p class="cs-figure">' + esc(e.text) + '</p>' +
         '<p class="cs-covers">' + esc(e.covers) + (e.excludes ? ' ' + esc(e.excludes) : '') + '</p>' +
         (e.discount ? '<p class="cs-covers cs-discount">' + esc(e.discount.text) + '</p>' : '') +
+        depositHtml(e.deposit) +
         e.notes.map(function (n) { return '<p class="cs-covers">' + esc(n) + '</p>'; }).join('') +
         '<p class="cs-confirmed">Confirmed in writing by VERGO.</p>';
     } else if (e && e.state === 'custom') {

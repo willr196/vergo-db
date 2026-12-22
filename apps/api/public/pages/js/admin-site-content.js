@@ -107,7 +107,7 @@
       '+' + (rates.afterMidnightUpliftPct || 0) + '% after midnight',
       'No booking or uniform fees', booking.seniorRolesQuoted,
       // The deposit is set in config/pricing.ts, not here.
-      cfgRates.depositGBP ? 'Deposit: £' + cfgRates.depositGBP + ', refundable, confirms your booking and comes off the bill.' : '',
+      cfgRates.depositPct ? 'Deposit: ' + cfgRates.depositPct + '% of the total, refundable, confirms your booking and goes towards the total.' : '',
       'Payment: ' + String(booking.paymentTerms || '').charAt(0).toLowerCase() + String(booking.paymentTerms || '').slice(1),
       'Cancellation: ' + booking.cancellation,
     ];

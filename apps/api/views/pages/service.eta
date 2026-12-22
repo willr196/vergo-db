@@ -17,7 +17,7 @@
      if (r.price === 'premium') return it.t.PREMIUM_RATE + '/hr';
      if (r.price === 'manager') return it.t.EVENT_MANAGER_RATE + '/hr';
      if (r.price === 'barista') return it.t.BARISTA_RATE + '/hr';
-     if (r.price === 'chef') return 'From ' + it.t.CHEF_FROM_RATE + '/hr';
+     if (r.price === 'chef') return it.t.CHEF_RATE + '/hr';
      return 'Quoted per booking';
    };
    const roles = s.roles.filter(function (k) { return k !== 'premium' || premiumOn; }).map(function (k) { return it.serviceRoles[k]; });

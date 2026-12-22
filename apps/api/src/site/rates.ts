@@ -34,7 +34,7 @@ export const MIN_RATE_PENCE = 1271;
 export const MAX_HOURLY_PENCE = 10_000;
 export const MAX_DAILY_PENCE = 200_000;
 
-type CoreKey = 'standard' | 'premium' | 'themed_hospitality' | 'character_performer' | 'santa_claus' | 'makeup_artist' | 'face_painting' | 'event_chef' | 'event_manager' | 'barista';
+type CoreKey = 'standard' | 'premium' | 'themed_hospitality' | 'character_performer' | 'santa_claus' | 'makeup_artist' | 'face_painting' | 'event_chef' | 'event_manager' | 'barista' | 'event_supervisor';
 
 /** Core rate key -> how it reads and writes PRICING (pounds). */
 const CORE: Record<CoreKey, { get: () => number; set: (pounds: number) => void }> = {
@@ -48,6 +48,7 @@ const CORE: Record<CoreKey, { get: () => number; set: (pounds: number) => void }
   event_chef: { get: () => PRICING.chefFromRate, set: (v) => { PRICING.chefFromRate = v; } },
   event_manager: { get: () => PRICING.eventManagerRate, set: (v) => { PRICING.eventManagerRate = v; } },
   barista: { get: () => PRICING.baristaRate, set: (v) => { PRICING.baristaRate = v; } },
+  event_supervisor: { get: () => PRICING.supervisorRate, set: (v) => { PRICING.supervisorRate = v; } },
 };
 export const CORE_KEYS = Object.keys(CORE) as CoreKey[];
 
@@ -76,9 +77,10 @@ export function defaultRates(): RateContent[] {
     row('santa_claus', 'Santa and Mrs Claus', 'seasonal', 4),
     row('makeup_artist', 'Makeup artists', 'specialist', 5),
     row('face_painting', 'Face painting', 'specialist', 6),
-    row('event_chef', 'Event chefs (from)', 'specialist', 7),
+    row('event_chef', 'Event chefs', 'specialist', 7),
     row('event_manager', 'Event managers', 'specialist', 8),
     row('barista', 'Baristas', 'specialist', 9),
+    row('event_supervisor', 'Event supervisors', 'specialist', 10),
   ];
 }
 

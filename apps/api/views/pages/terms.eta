@@ -28,18 +28,19 @@
         <li>Time beyond the confirmed end is billed in <%~ it.t.OVERRUN_MINUTES %>-minute blocks</li>
         <li>Hours worked after midnight are charged at +<%~ it.t.UPLIFT_PCT %>%</li>
         <li>Hours worked from <%~ it.t.NYE_FROM %> on New Year's Eve to the end of the shift are charged at +<%~ it.t.NYE_UPLIFT_PCT %>%. This replaces the after-midnight uplift rather than adding to it</li>
-        <li>Chefs and cooks: from <%~ it.t.CHEF_FROM_RATE %> per hour, per person, with the rate for the booking agreed before it's confirmed</li>
+        <li>Chefs and cooks: <%~ it.t.CHEF_RATE %> per hour, per person</li>
+        <li>Event supervisors: <%~ it.t.SUPERVISOR_RATE %> per hour, per person</li>
         <li>Event managers: <%~ it.t.EVENT_MANAGER_RATE %> per hour, per person</li>
         <li>Baristas: <%~ it.t.BARISTA_RATE %> per hour, per person</li>
         <li><%~ it.t.EARLY_BOOKING_LINE %> The booking date is the day we confirm it in writing</li>
-        <li>Supervisors, cleaners and security are quoted and agreed individually before booking</li>
+        <li>Cleaners and security are quoted and agreed individually before booking</li>
         <li>Full events (food, bar and staff) are quoted individually, and the quote sets out what's included</li>
         <li>There are no booking fees or uniform charges</li>
         <li>Themed staff: <%~ it.t.THEMED_RATE %> per hour, per person at Christmas; on New Year's Eve they are quoted individually. Costumes for themed staff are included in their rate</li>
       </ul>
 
       <h2>3. Payment</h2>
-      <p>A refundable deposit of <%~ it.t.DEPOSIT %> confirms your booking and comes off the bill.</p>
+      <p>A refundable deposit of <%~ it.t.DEPOSIT %> of the agreed total confirms your booking and goes towards the total.</p>
 <% if (it.t.LARGE_PAYMENT_LINE) { %>
       <p><%~ it.t.LARGE_PAYMENT_LINE %></p>
 <% } %>

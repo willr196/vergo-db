@@ -68,10 +68,10 @@ function formatHour(hour: number): string {
   return `${h}${hour < 12 ? 'am' : 'pm'}`;
 }
 
-/** "Chefs from £28/hr; event managers £32/hr; cleaners and security quoted per booking." One sentence. */
+/** "Chefs £28/hr; event supervisors £28/hr; event managers £32/hr; cleaners and security quoted per booking." One sentence. */
 export function seniorRolesLine(): string {
   const rest = SITE_TERMS.seniorRolesQuoted;
-  return `Chefs from ${wholePounds(PRICING.chefFromRate)}/hr; event managers ${wholePounds(PRICING.eventManagerRate)}/hr; ${rest.charAt(0).toLowerCase()}${rest.slice(1)}`;
+  return `Chefs ${wholePounds(PRICING.chefFromRate)}/hr; event supervisors ${wholePounds(PRICING.supervisorRate)}/hr; event managers ${wholePounds(PRICING.eventManagerRate)}/hr; ${rest.charAt(0).toLowerCase()}${rest.slice(1)}`;
 }
 
 /** "Payment: first booking upfront, then invoices due within 14 days.", from SITE_TERMS.paymentTerms. */
@@ -91,7 +91,7 @@ export function largeBookingLines(): { payment: string; cancellation: string } |
 }
 
 export function depositLine(): string {
-  return `Deposit: ${wholePounds(PRICING.depositGBP)}, refundable, confirms your booking and comes off the bill.`;
+  return `Deposit: ${PRICING.depositPct}% of the total, refundable, confirms your booking and goes towards the total.`;
 }
 
 export function overrunLine(): string {
@@ -184,8 +184,9 @@ export function siteTokens(): Record<string, string> {
     PAYMENT_TERMS: SITE_TERMS.paymentTerms,
     /** "Payment: first booking upfront, then invoices due within 14 days." The rates' line, and /book's. */
     PAYMENT_LINE: paymentLine(),
-    DEPOSIT: wholePounds(PRICING.depositGBP),
-    /** "Deposit: £50, refundable, confirms your booking and comes off the bill." */
+    /** "25%": the deposit's share of the total. */
+    DEPOSIT: `${PRICING.depositPct}%`,
+    /** "Deposit: 25% of the total, refundable, confirms your booking and goes towards the total." */
     DEPOSIT_LINE: depositLine(),
     /** "Overruns: billed in 30-minute blocks at the booked rate." */
     OVERRUN_LINE: overrunLine(),
@@ -217,7 +218,10 @@ export function siteTokens(): Record<string, string> {
     SANTA_RATE_NUMBER: PRICING.specialEvents.santa.toFixed(2),
     FACE_PAINTING_RATE: wholePounds(PRICING.specialEvents.facePainting),
     FACE_PAINTING_RATE_NUMBER: PRICING.specialEvents.facePainting.toFixed(2),
+    /** Chefs' hourly rate: a flat rate since 22 Dec 2026, under its old token name. */
     CHEF_FROM_RATE: wholePounds(PRICING.chefFromRate),
+    CHEF_RATE: formatRate(PRICING.chefFromRate),
+    SUPERVISOR_RATE: formatRate(PRICING.supervisorRate),
     CHEF_FROM_RATE_NUMBER: PRICING.chefFromRate.toFixed(2),
     EVENT_MANAGER_RATE: formatRate(PRICING.eventManagerRate),
     BARISTA_RATE: formatRate(PRICING.baristaRate),

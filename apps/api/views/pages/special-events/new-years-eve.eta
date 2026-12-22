@@ -62,7 +62,7 @@
       <h2 id="prices-heading" class="se-h2">Prices</h2>
       <ul class="check-list">
         <li>Bar staff, waiting staff, hosts and kitchen porters: <%~ it.t.STANDARD_RATE_SHORT %>/hr</li>
-        <li>Chefs: from <%~ it.t.CHEF_FROM_RATE %>/hr</li>
+        <li>Chefs: <%~ it.t.CHEF_RATE %>/hr</li>
         <li>From <%~ it.t.NYE_FROM %> to the end of the shift: +<%~ it.t.NYE_UPLIFT_PCT %>%, in place of the after-midnight rate</li>
         <li>Cancellation: <%~ it.terms.cancellation %></li>
       </ul>

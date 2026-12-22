@@ -9,7 +9,7 @@ async function main() {
   //
   // Built from config/pricing.ts, the same source as the public /terms page,
   // so a booking's recorded terms can't say something the page doesn't.
-  const version = 'v8';
+  const version = 'v9';
   const effectiveDate = new Date('2026-12-22T00:00:00.000Z');
   const sections = [
     {
@@ -26,8 +26,8 @@ async function main() {
         `Event managers: ${formatRate(PRICING.eventManagerRate)} per hour, per person`,
         `Baristas: ${formatRate(PRICING.baristaRate)} per hour, per person`,
         `${EARLY_BOOKING.line} The booking date is the day we confirm it in writing`,
-        `Chefs and cooks: from ${formatRate(PRICING.chefFromRate)} per hour, per person`,
-        'Supervisors are quoted and agreed individually before booking',
+        `Chefs and cooks: ${formatRate(PRICING.chefFromRate)} per hour, per person`,
+        `Event supervisors: ${formatRate(PRICING.supervisorRate)} per hour, per person`,
         'There are no booking fees or uniform charges',
       ],
     },
@@ -40,7 +40,10 @@ async function main() {
     {
       key: 'payment',
       heading: 'Payment',
-      items: largeBookingLines() ? [largeBookingLines()!.payment] : ([] as string[]),
+      items: [
+        `A refundable deposit of ${PRICING.depositPct}% of the agreed total confirms your booking and goes towards the total`,
+        ...(largeBookingLines() ? [largeBookingLines()!.payment] : []),
+      ],
       note: SITE_TERMS.paymentTerms,
     },
   ];

@@ -12,11 +12,11 @@
   scripts: ["/pages/js/quote-calc.js", "/pages/js/book.js"],
   header: {"focused":"1","back":"/","label":"← Home"}
 }) %>
-<% const roles = ['Waiting staff', 'Bar staff', 'Cocktail specialists', 'Baristas', 'Hosts and front of house', 'Kitchen porters', 'Event managers', 'Chefs', 'Set-up and pack-down crew', 'Cleaners', 'Security'];
+<% const roles = ['Waiting staff', 'Bar staff', 'Cocktail specialists', 'Baristas', 'Hosts and front of house', 'Kitchen porters', 'Event supervisors', 'Event managers', 'Chefs', 'Set-up and pack-down crew', 'Cleaners', 'Security'];
    // Quoted for each booking, so never in the total (pricing.ts quoteShift, "senior").
-   const quoted = ['Chefs', 'Set-up and pack-down crew', 'Cleaners', 'Security'];
+   const quoted = ['Set-up and pack-down crew', 'Cleaners', 'Security'];
    // Their own hourly rate, whatever the event: a name in VERGO_CONFIG.rates.
-   const ownRate = { 'Cocktail specialists': 'premiumRate', 'Event managers': 'eventManagerRate', 'Baristas': 'baristaRate' }; %>
+   const ownRate = { 'Cocktail specialists': 'premiumRate', 'Event supervisors': 'supervisorRate', 'Event managers': 'eventManagerRate', 'Baristas': 'baristaRate', 'Chefs': 'chefFromRate' }; %>
 <%~ include('/partials/curtains') %>
     <section class="page-hero-plain shell-form">
       <h1>Book staff</h1>

@@ -358,7 +358,7 @@ test('every £ amount on a public page comes from config', () => {
     ...money(PRICING.chefFromRate),
     ...money(PRICING.eventManagerRate),
     ...money(PRICING.baristaRate),
-    ...money(PRICING.depositGBP),
+    ...money(PRICING.supervisorRate),
     ...money(PRICING.specialEvents.costumeFee),
     // The worker pay line: the National Living Wage of the day.
     ...money(nationalLivingWage()),

@@ -208,7 +208,7 @@ export const SERVICE_PAGES: ServicePage[] = [
     faqs: [
       { question: 'Can you supply the same people each week?', answer: 'We keep the same faces where we can, so the team knows your kitchen and the daily schedule.' },
       { question: 'Do you run the catering?', answer: 'No. We supply cooks and kitchen porters to caterers, and your team runs the menu, the kitchen and the client.' },
-      { question: 'What do cooks and porters cost?', answer: 'Chefs and cooks start from {{CHEF_FROM_RATE}}/hr; the menu, the kitchen and the hours set the rest. Kitchen porters are {{STANDARD_RATE}}/hr per person, with a {{MIN_HOURS_WORD}}-hour minimum.' },
+      { question: 'What do cooks and porters cost?', answer: 'Chefs and cooks are {{CHEF_RATE}}/hr per person. Kitchen porters are {{STANDARD_RATE}}/hr per person, with a {{MIN_HOURS_WORD}}-hour minimum.' },
       { question: 'Do early starts cost more?', answer: 'Only the hours before {{NIGHT_UNTIL}}, which carry the {{UPLIFT_PCT}}% night uplift. A shift from {{NIGHT_UNTIL}} onwards is charged at the normal rate.' },
     ],
     related: ['kitchen-porters', 'regular-staff'],

@@ -89,5 +89,16 @@
     };
   }
 
-  return { quoteShift: quoteShift };
+  /**
+   * A total's deposit and balance (pricing.ts depositFor): the deposit worked
+   * once on the final total, in pence, rounded half up; the balance what's
+   * left, so the two add back to the total. £330.75 gives £82.69 and £248.06.
+   */
+  function depositFor(total, pct) {
+    var totalPence = Math.round(total * 100);
+    var depositPence = Math.floor((totalPence * pct + 50) / 100);
+    return { deposit: depositPence / 100, balance: (totalPence - depositPence) / 100 };
+  }
+
+  return { quoteShift: quoteShift, depositFor: depositFor };
 });

@@ -103,6 +103,14 @@
     // A big booking has its own payment and cancellation terms (config/pricing.ts LARGE_BOOKINGS, when on).
     var big = window.VERGO_CONFIG.terms && window.VERGO_CONFIG.terms.largeBookings;
     if (big && q.total >= big.fromGBP) why += ' ' + big.payment + ' ' + big.cancellation;
+    // The deposit (25% of the total, counting towards it), only on a total with nothing quoted on top.
+    if (rates.depositPct && window.VergoQuoteCalc.depositFor) {
+      if (q.seniorPeople) why += ' ' + rates.depositPct + '% deposit, worked out on the confirmed total.';
+      else {
+        var d = window.VergoQuoteCalc.depositFor(q.total, rates.depositPct);
+        why += ' ' + rates.depositPct + '% deposit ' + pounds(d.deposit) + ', balance after deposit ' + pounds(d.balance) + '. Your deposit goes towards the total.';
+      }
+    }
     return { price: 'About ' + pounds(q.total) + (rates.vatRegistered ? ' + VAT' : ''), why: why + ' We confirm the final price in writing.' };
   }
   function refreshRecap() {

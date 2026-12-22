@@ -64,7 +64,7 @@
             },
             "priceSpecification": {
               "@type": "UnitPriceSpecification",
-              "minPrice": Number(it.t.CHEF_FROM_RATE_NUMBER),
+              "price": Number(it.t.CHEF_FROM_RATE_NUMBER),
               "priceCurrency": "GBP",
               "unitCode": "HUR",
               "unitText": "per hour, per person"
@@ -112,7 +112,7 @@
       <ul class="check-list">
         <li>Bar and waiting staff: <%~ it.t.STANDARD_RATE_SHORT %>/hr</li>
         <li>Kitchen porters: <%~ it.t.STANDARD_RATE_SHORT %>/hr</li>
-        <li>Chefs: from <%~ it.t.CHEF_FROM_RATE %>/hr</li>
+        <li>Chefs: <%~ it.t.CHEF_RATE %>/hr</li>
         <li>Cancellation: <%~ it.terms.cancellation %></li>
       </ul>
       <p class="se-caveat">Per person, per hour. <%~ it.t.MIN_HOURS_WORD.charAt(0).toUpperCase() + it.t.MIN_HOURS_WORD.slice(1) %>-hour minimum. London and Birmingham only.</p>

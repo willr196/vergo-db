@@ -15,7 +15,7 @@
 export type RolePricing =
   /** The Standard (or Premium) hourly rate, through VergoQuoteCalc. */
   | 'standard'
-  /** No single public hourly rate: chefs ("from"), cleaners, security. Shown as "Priced by VERGO". */
+  /** No single public hourly rate: set-up crew, cleaners, security. Shown as "Priced by VERGO". */
   | 'by_vergo'
   /** Performers and specialist services: "We'll look at this with you". */
   | 'assessment';
@@ -28,7 +28,7 @@ export interface PlannerRole {
   one: string;
   pricing: RolePricing;
   /** A 'standard' role with an hourly rate of its own, whatever the service level: its name in VERGO_CONFIG.rates. */
-  rateKey?: 'eventManagerRate' | 'premiumRate' | 'baristaRate';
+  rateKey?: 'eventManagerRate' | 'premiumRate' | 'baristaRate' | 'chefFromRate' | 'supervisorRate';
 }
 
 /** Every role the planner can put on a sheet. Labels match /hire. */
@@ -40,8 +40,10 @@ export const PLANNER_ROLES: PlannerRole[] = [
   { key: 'foh', label: 'Hosts and front of house', one: 'host', pricing: 'standard' },
   { key: 'runner', label: 'Runners', one: 'runner', pricing: 'standard' },
   { key: 'kp', label: 'Kitchen porters', one: 'kitchen porter', pricing: 'standard' },
+  { key: 'supervisor', label: 'Event supervisors', one: 'event supervisor', pricing: 'standard', rateKey: 'supervisorRate' },
   { key: 'manager', label: 'Event managers', one: 'event manager', pricing: 'standard', rateKey: 'eventManagerRate' },
-  { key: 'chef', label: 'Chefs', one: 'chef', pricing: 'by_vergo' },
+  // A flat £28/hr since 22 Dec 2026 (was "from", priced by VERGO).
+  { key: 'chef', label: 'Chefs', one: 'chef', pricing: 'standard', rateKey: 'chefFromRate' },
   // No public rate yet (owner to set one): priced per booking.
   { key: 'crew', label: 'Set-up and pack-down crew', one: 'set-up and pack-down crew', pricing: 'by_vergo' },
   { key: 'cleaner', label: 'Cleaners', one: 'cleaner', pricing: 'by_vergo' },
@@ -126,7 +128,7 @@ export const PLANNER_OPTIONS = {
     { key: 'kitchen', phrase: 'a kitchen team', label: 'Kitchen (chefs, kitchen porters)', roles: ['chef', 'kp'], adds: 'chef' },
     { key: 'performers', phrase: 'performers', label: 'Performers and entertainment', roles: ['themed'], adds: null },
     // Every role (owner, 22 Dec 2026: "we need more of the options").
-    { key: 'mixed', phrase: 'a mixed team', label: 'A mixed team', roles: ['waiting', 'bar', 'cocktail', 'barista', 'foh', 'runner', 'kp', 'manager', 'chef', 'crew', 'cleaner', 'security', 'themed'], adds: null },
+    { key: 'mixed', phrase: 'a mixed team', label: 'A mixed team', roles: ['waiting', 'bar', 'cocktail', 'barista', 'foh', 'runner', 'kp', 'supervisor', 'manager', 'chef', 'crew', 'cleaner', 'security', 'themed'], adds: null },
   ] as NeedOption[],
   /** How the food is served: it sizes the waiting staff (RatioRule seated/buffet). Asked on the sheet. */
   styles: [

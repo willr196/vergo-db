@@ -20,7 +20,7 @@ picker ("Choose what you're planning") instead of an empty sheet
 
 The payment line on the sheet is `SITE_TERMS.paymentTerms` (Admin > Site
 content > Terms), the same value that /hire's rate block and /book show as
-"Payment: ...". The rate block's deposit line comes from `PRICING.depositGBP`.
+"Payment: ...". The rate block's deposit line comes from `PRICING.depositPct` (25% of the total); a complete estimate shows the total, the deposit and the balance (`depositFor` in `quote-calc.js` and `pricing.ts`).
 
 The **curtains** (owner, 22 Dec 2026, in place of the iron gates) part onto the
 sentence the first time a visit reaches the homepage, and onto /book the same

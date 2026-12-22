@@ -66,16 +66,16 @@ test('/book gives the cancellation terms in full by the button, and no typed pri
   assert.match(main, /id="bookDone"[^>]*hidden/);
   assert.match(main, /id="bookRecapTotal" hidden/);
   // The roles quoted per booking are marked, so they're never in the total.
-  assert.deepEqual([...main.matchAll(/data-role="([^"]*)" data-quoted/g)].map((m) => m[1]), ['Chefs', 'Set-up and pack-down crew', 'Cleaners', 'Security']);
-  // These two have a rate of their own, read from the config by name.
-  assert.deepEqual([...main.matchAll(/data-role="([^"]*)" data-rate="(\w+)"/g)].map((m) => [m[1], m[2]]), [['Cocktail specialists', 'premiumRate'], ['Baristas', 'baristaRate'], ['Event managers', 'eventManagerRate']]);
+  assert.deepEqual([...main.matchAll(/data-role="([^"]*)" data-quoted/g)].map((m) => m[1]), ['Set-up and pack-down crew', 'Cleaners', 'Security']);
+  // These have a rate of their own, read from the config by name (chefs priced from 22 Dec 2026).
+  assert.deepEqual([...main.matchAll(/data-role="([^"]*)" data-rate="(\w+)"/g)].map((m) => [m[1], m[2]]), [['Cocktail specialists', 'premiumRate'], ['Baristas', 'baristaRate'], ['Event supervisors', 'supervisorRate'], ['Event managers', 'eventManagerRate'], ['Chefs', 'chefFromRate']]);
   assert.match(main, /name="guestCount"/);
   assert.match(main, /<textarea[^>]*name="notes"/);
   assert.ok(html.indexOf('/pages/js/quote-calc.js') < html.indexOf('/pages/js/book.js'));
 });
 
 test('the Terms carry the deposit the rates advertise', () => {
-  assert.ok(strip(renderView('terms', { path: '/terms' })).includes(`A refundable deposit of £${PRICING.depositGBP} confirms your booking and comes off the bill.`));
+  assert.ok(strip(renderView('terms', { path: '/terms' })).includes(`A refundable deposit of ${PRICING.depositPct}% of the agreed total confirms your booking and goes towards the total.`));
 });
 
 test("New Year's Eve is priced: the usual rates, the surcharge and a worked night", () => {

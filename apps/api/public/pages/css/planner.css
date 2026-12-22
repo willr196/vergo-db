@@ -892,3 +892,9 @@ em { font-style: normal; color: var(--vg-accent); }
   .planner-hero { min-height: max(420px, calc(100svh - var(--stage-top, 64px))); }
   .planner-go { width: 100%; }
 }
+
+/* The deposit beside the figure: total, deposit and balance, lined up like a bill. */
+.cs-deposit { display: grid; gap: 4px; max-width: 360px; margin: 14px 0 6px; padding: 12px 0 0; border-top: 1px solid var(--vg-line-on-green); }
+.cs-deposit div { display: flex; justify-content: space-between; gap: 16px; }
+.cs-deposit dt { font-family: var(--vg-font-label); font-size: 14px; color: var(--vg-sage); }
+.cs-deposit dd { margin: 0; font-family: var(--vg-font-label); font-size: 15px; font-weight: 600; color: var(--vg-paper); font-variant-numeric: tabular-nums; }

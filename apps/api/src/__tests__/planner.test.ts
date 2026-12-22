@@ -130,13 +130,13 @@ test('a team the visitor sets is used exactly as given and priced by the calcula
 });
 
 test('an unpriced line makes the figure a subtotal; "total" only when every line is priced', () => {
-  const sheet = sheetFor({ roles: [{ key: 'bar', count: 2, source: 'you_asked' }, { key: 'chef', count: 1, source: 'you_asked' }], start: '18:00', end: '23:00' });
+  const sheet = sheetFor({ roles: [{ key: 'bar', count: 2, source: 'you_asked' }, { key: 'security', count: 1, source: 'you_asked' }], start: '18:00', end: '23:00' });
   assert.equal(sheet.estimate.label, 'Estimated subtotal');
-  assert.match(sheet.estimate.excludes, /chefs/);
-  const chef = sheet.team.find((t: { key: string }) => t.key === 'chef');
-  assert.equal(chef.amount, null, 'a role with no hourly public rate never gets a figure');
-  // Setup is "VERGO to confirm" while no set-up rule is set, so even an all-staff plan stays a subtotal.
-  assert.equal(sheetFor({ roles: [{ key: 'bar', count: 2, source: 'you_asked' }], start: '18:00', end: '23:00' }).estimate.label, 'Estimated subtotal');
+  assert.match(sheet.estimate.excludes, /security/);
+  const security = sheet.team.find((t: { key: string }) => t.key === 'security');
+  assert.equal(security.amount, null, 'a role with no hourly public rate never gets a figure');
+  // Setup timing is never charged, so an all-staff plan is a total even while it's "VERGO to confirm" (22 Dec 2026, for the deposit breakdown).
+  assert.equal(sheetFor({ roles: [{ key: 'bar', count: 2, source: 'you_asked' }], start: '18:00', end: '23:00' }).estimate.label, 'Estimated total');
 });
 
 test('an approved rule gives a total once every line is priced', () => {
@@ -354,7 +354,7 @@ test('bar staff, then 18:00 to 23:00: 1 bar staff and a £105 estimated subtotal
   const sheet = engine.buildSheet(s, cfg, calc, TODAY);
   assert.deepEqual(sheet.team.map((t: { key: string; count: number; source: string }) => [t.key, t.count, t.source]), [['bar', 1, 'you_asked']]);
   assert.equal(sheet.level, 'standard');
-  assert.equal(sheet.estimate.label, 'Estimated subtotal');
+  assert.equal(sheet.estimate.label, 'Estimated total');
   assert.equal(sheet.estimate.amount, 5 * PRICING.standardRate);
   assert.equal(sheet.estimate.text, '£105', 'at the current Standard rate');
 });

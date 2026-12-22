@@ -16,7 +16,7 @@
      const price = r.price === 'standard' ? it.t.STANDARD_RATE + '/hr'
        : r.price === 'premium' ? it.t.PREMIUM_RATE + '/hr'
        : r.price === 'manager' ? it.t.EVENT_MANAGER_RATE + '/hr'
-       : r.price === 'chef' ? 'From ' + it.t.CHEF_FROM_RATE + '/hr'
+       : r.price === 'chef' ? it.t.CHEF_RATE + '/hr'
        : 'Quoted per booking';
      return { name: r.name, line: f(r.line), price: price };
    };

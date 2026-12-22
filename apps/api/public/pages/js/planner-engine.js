@@ -448,7 +448,8 @@
       estimate = { state: 'custom' };
     } else if (quote && quote.total > 0) {
       var unpricedTeam = team.filter(function (t) { return t.pricing !== 'standard' && t.count > 0; });
-      var complete = !unpricedTeam.length && !pending.length && setup.type !== 'to_confirm' && !extras.some(function (x) { return x.chosen; });
+      // Complete: every line has a price. Setup timing (to confirm) is a recommendation, not a charge, so it doesn't hold the total back.
+      var complete = !unpricedTeam.length && !pending.length && !extras.some(function (x) { return x.chosen; });
       var notes = [];
       if (shift.assumed) notes.push('Worked for ' + shift.start + ' to ' + shift.end + ' until you set your own times above.');
       if (team.some(function (t) { return t.source === 'we_suggest'; })) notes.push('Team suggested from your guest numbers. Change anything that isn\'t right.');
@@ -476,6 +477,7 @@
         excludes: excludes.length ? 'Not included: ' + excludes.join(', ') + '.' : '',
         notes: notes,
         discount: discount,
+        deposit: depositLines(cfg, calc, complete && !ranged ? quote.total : null),
         level: level
       };
     } else if (anyStandard && !times) {
@@ -506,6 +508,22 @@
       style: style,
       premiumEnabled: Boolean(cfg.rates.premiumEnabled)
     };
+  }
+
+  /**
+   * The deposit on an estimate (owner, 22 Dec 2026: 25% of the total, counting
+   * towards it). Worked only on a complete, single total; with a range or
+   * anything still to price, it waits for the confirmed total. Nothing is paid
+   * through the planner.
+   */
+  function depositLines(cfg, calc, total) {
+    var pct = cfg.rates && cfg.rates.depositPct;
+    if (!pct) return null;
+    if (total === null || !(total > 0) || !calc.depositFor) {
+      return { pct: pct, deferred: true, text: pct + '% deposit, worked out on the confirmed total. It goes towards the total.' };
+    }
+    var d = calc.depositFor(total, pct);
+    return { pct: pct, deferred: false, total: total, deposit: d.deposit, balance: d.balance, note: 'Your deposit goes towards the total.' };
   }
 
   function formatHours(minutes) {
@@ -699,6 +717,8 @@
     if (sheet.estimate && sheet.estimate.state === 'priced') {
       lines.push(sheet.estimate.label + ': ' + sheet.estimate.text + ' (' + sheet.estimate.covers + (sheet.estimate.excludes ? ' ' + sheet.estimate.excludes : '') + (sheet.estimate.assumedTimes ? ' No times given: ' + sheet.estimate.notes[0] : '') + ')');
       if (sheet.estimate.discount) lines.push(sheet.estimate.discount.text);
+      var dep = sheet.estimate.deposit;
+      if (dep && !dep.deferred) lines.push(dep.pct + '% deposit: ' + money(dep.deposit) + ', balance after deposit ' + money(dep.balance) + '.');
     }
     if (sheet.toConfirm.length) lines.push('Still to confirm: ' + sheet.toConfirm.join(', '));
 

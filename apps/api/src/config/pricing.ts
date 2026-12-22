@@ -16,8 +16,13 @@ export const PRICING = {
    */
   premiumEnabled: true,
   premiumRate: 26.00,
-  /** Chefs and cooks always start here; the menu, kitchen and hours set the rest. */
+  /**
+   * Chefs and cooks, per hour (owner, 22 Dec 2026: a flat £28, no longer "from").
+   * The name is kept so older readers of /vergo-site-config.js still find it.
+   */
   chefFromRate: 28.00,
+  /** Event supervisors: a lead on the floor, distinct from an event manager (owner, 22 Dec 2026). */
+  supervisorRate: 28.00,
   /** One person running the team on the day. The same at either service level. */
   eventManagerRate: 32.00,
   /** Baristas, whatever the service level (owner, 22 Dec 2026). */
@@ -25,8 +30,11 @@ export const PRICING = {
   minimumChargeHours: 4,
   /** Time past the booked hours is billed in blocks of this many minutes. */
   overrunBlockMinutes: 30,
-  /** The refundable deposit that confirms a booking and comes off its bill, in whole pounds. Shown with the rates on /hire. */
-  depositGBP: 50,
+  /**
+   * The deposit for a new booking: this share of the agreed total, counting
+   * towards it (owner, 22 Dec 2026; was a fixed £50). See depositFor().
+   */
+  depositPct: 25,
   /** Applies to the hours worked after midnight, not to the whole shift. */
   afterMidnightMultiplier: 1.25,
   /**
@@ -191,6 +199,17 @@ export function nationalLivingWage(day?: string): number {
   let rate = NATIONAL_LIVING_WAGE[0].rate;
   for (const r of NATIONAL_LIVING_WAGE) if (d >= r.from) rate = r.rate;
   return rate;
+}
+
+/**
+ * A total's deposit and balance, in pounds: the deposit worked once on the
+ * final total, in pence, rounded half up, and the balance what's left, so the
+ * two always add back to the total. £330.75 gives £82.69 and £248.06.
+ */
+export function depositFor(total: number, pct: number = PRICING.depositPct): { deposit: number; balance: number } {
+  const totalPence = Math.round(total * 100);
+  const depositPence = Math.floor((totalPence * pct + 50) / 100);
+  return { deposit: depositPence / 100, balance: (totalPence - depositPence) / 100 };
 }
 
 /** "£18.50" — rates always show pence, so £24.00 and £18.50 line up. */
