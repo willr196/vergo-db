@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Payments | VERGO Admin</title>
+  <meta name="theme-color" content="#0a0a0a">
+  <link rel="icon" href="data:,">
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="stylesheet" href="/pages/css/admin-fonts.css">
+  <link rel="stylesheet" href="/pages/css/admin-shared.css">
+  <link rel="stylesheet" href="/pages/css/admin-pay.css">
+</head>
+<body class="as-panel">
+  <a href="#as-content" class="as-skip-link">Skip to main content</a>
+
+  <div class="as-main">
+    <header class="as-topbar">
+      <button id="as-menu-btn" aria-label="Toggle navigation">&#9776;</button>
+      <h1 class="as-topbar-title">People</h1>
+      <div class="as-topbar-right">
+        <button class="btn btn-ghost btn-sm" data-action="import">Import past payments</button>
+        <button class="btn btn-primary btn-sm" data-action="add">+ Add past payment</button>
+      </div>
+    </header>
+
+    <div class="as-content" id="as-content">
+      <p class="text-muted fs-sm" style="margin:0 0 14px">Every payment to staff in one list: those recorded in Pay run, and past payments entered for the payroll record (for HMRC Basic PAYE Tools or the accountant). Recording is not paying: no money moves from here, and nothing here works out tax.</p>
+
+      <div class="as-filters">
+        <div class="as-filter-group">
+          <label for="f-person">Person</label>
+          <select id="f-person"><option value="">Everyone</option></select>
+        </div>
+        <div class="as-filter-group">
+          <label for="f-from">From</label>
+          <input type="date" id="f-from">
+        </div>
+        <div class="as-filter-group">
+          <label for="f-to">To</label>
+          <input type="date" id="f-to">
+        </div>
+        <div class="as-filter-group">
+          <label for="f-kind">Show</label>
+          <select id="f-kind">
+            <option value="">All payments</option>
+            <option value="run">Recorded in Pay run</option>
+            <option value="past">Past payments</option>
+            <option value="checks">Payroll checks to do</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card"><div class="kpi-label">Paid through Pay run</div><div class="kpi-value" id="k-run">-</div><div class="kpi-sub" id="k-run-sub">After reversals</div></div>
+        <div class="kpi-card"><div class="kpi-label">Past payments</div><div class="kpi-value" id="k-past">-</div><div class="kpi-sub" id="k-past-sub">Gross transferred</div></div>
+        <div class="kpi-card kpi-warning"><div class="kpi-label">Payroll checks to do</div><div class="kpi-value" id="k-checks">-</div><div class="kpi-sub" id="k-checks-sub">Past payments not corrected, filed or reconciled</div></div>
+      </div>
+
+      <div class="as-table-wrap">
+        <div class="as-table-toolbar">
+          <div class="as-toolbar-left"><span id="pp-count" class="text-muted fs-sm">Loading…</span></div>
+          <div class="as-toolbar-right"><button class="btn btn-ghost btn-sm" data-action="export-csv">&darr; CSV</button></div>
+        </div>
+        <table class="as-cards">
+          <thead>
+            <tr>
+              <th>Paid on</th>
+              <th>Person</th>
+              <th>What</th>
+              <th class="num">Amount</th>
+              <th>Payroll checks</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="pp-body">
+            <tr><td colspan="6" class="loading"><div class="as-skeleton"></div></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop d-none" id="pp-modal" role="dialog" aria-modal="true" aria-labelledby="pp-title">
+    <div class="modal">
+      <div class="modal-header"><h2 id="pp-title">Past payment</h2><button class="modal-close" data-pp-close aria-label="Close">&times;</button></div>
+      <div class="modal-body">
+        <form id="pp-form" class="pay-add-grid">
+          <div class="form-group"><label class="as-label" for="pp-user">Person on Staff</label><select class="as-input" id="pp-user" name="userId"><option value="">Not matched</option></select></div>
+          <div class="form-group"><label class="as-label" for="pp-name">Name as recorded</label><input class="as-input" id="pp-name" name="workerName" required maxlength="200"></div>
+          <div class="form-group"><label class="as-label" for="pp-date">Paid on</label><input class="as-input" type="date" id="pp-date" name="paymentDate" required></div>
+          <div class="form-group"><label class="as-label" for="pp-gross">Gross transferred £</label><input class="as-input" type="number" id="pp-gross" name="grossTransferred" min="0" step="0.01" required></div>
+          <div class="form-group"><label class="as-label" for="pp-hours">Hours</label><input class="as-input" type="number" id="pp-hours" name="hours" min="0" step="0.25"></div>
+          <div class="form-group"><label class="as-label" for="pp-base">Base pay £</label><input class="as-input" type="number" id="pp-base" name="basePay" min="0" step="0.01"></div>
+          <div class="form-group"><label class="as-label" for="pp-holiday">Holiday pay £</label><input class="as-input" type="number" id="pp-holiday" name="holidayPay" min="0" step="0.01"></div>
+          <div class="form-group">
+            <span class="as-label">Payroll checks</span>
+            <label class="fs-sm"><input type="checkbox" name="payrollCorrected"> Payroll corrected</label><br>
+            <label class="fs-sm"><input type="checkbox" name="fpsSubmitted"> FPS submitted</label><br>
+            <label class="fs-sm"><input type="checkbox" name="hmrcReconciled"> HMRC payment reconciled</label>
+          </div>
+          <div class="form-group" style="grid-column:1/-1"><label class="as-label" for="pp-notes">Notes</label><textarea class="as-input" id="pp-notes" name="notes" rows="2" maxlength="1000"></textarea></div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" type="button" data-pp-close>Cancel</button>
+        <button class="btn btn-primary" type="submit" form="pp-form" id="pp-save">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop d-none" id="imp-modal" role="dialog" aria-modal="true" aria-labelledby="imp-title">
+    <div class="modal modal-lg">
+      <div class="modal-header"><h2 id="imp-title">Import past payments</h2><button class="modal-close" data-imp-close aria-label="Close">&times;</button></div>
+      <div class="modal-body">
+        <p class="fs-sm mb-2">Columns: <span class="pay-mono">worker_name, worker_email, payment_date, hours, base_pay, holiday_pay, gross_transferred, notes, payroll_corrected, fps_submitted, hmrc_reconciled</span>. Only worker_name, payment_date and gross_transferred are required. Dates as YYYY-MM-DD or DD/MM/YYYY. A payment already on file is skipped.</p>
+        <div class="form-group"><label class="as-label" for="imp-file">CSV file</label><input class="as-input" type="file" id="imp-file" accept=".csv,text/csv"></div>
+        <div class="form-group"><label class="as-label" for="imp-csv">Or paste it</label><textarea class="as-input" id="imp-csv" rows="6"></textarea></div>
+        <div id="imp-preview"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" type="button" data-imp-close>Close</button>
+        <button class="btn btn-ghost" type="button" id="imp-check">Check</button>
+        <button class="btn btn-primary" type="button" id="imp-go" disabled>Import</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/admin-core.js"></script>
+  <script src="/js/admin-nav.js"></script>
+  <script src="/pages/js/admin-pay-common.js"></script>
+  <script src="/pages/js/admin-payroll-history.js"></script>
+</body>
+</html>

@@ -1703,68 +1703,14 @@
 
   // ── Historic Payroll Reconstruction ─────────────────────────────────────
 
-  async function viewPayroll(query) {
-    var [d, workers] = await Promise.all([api('/payroll-history' + (Object.keys(query).length ? '?' + new URLSearchParams(query) : '')), api('/workers')]);
-    var t = d.totals;
-    var yn = function (v) { return v ? chip('Yes', 'ok') : chip('No', 'warn'); };
-    main.innerHTML = '<div class="ops-head"><div><h2>Historic Payroll Reconstruction</h2></div><div class="ops-actions"><a class="btn btn-ghost btn-sm" href="' + API + '/exports/payroll-history.csv">Export CSV</a><button class="btn btn-ghost" id="import">Import CSV</button><button class="btn btn-primary" id="add">Add payment</button></div></div>' +
-      '<div class="ops-aid">Organises what was actually paid so it can be entered in HMRC Basic PAYE Tools or payroll software, or handed to an accountant. It does not create FPS submissions, invent tax codes or work out tax due.</div>' +
-      '<form class="as-filters" id="filters"><div class="as-filter-group"><label>Worker</label><select name="userId">' + options(workers.map(function (w) { return [w.id, w.name]; }), query.userId, 'All') + '</select></div>' +
-      '<div class="as-filter-group"><label>From</label><input type="date" name="from" value="' + esc(query.from || '') + '"></div><div class="as-filter-group"><label>To</label><input type="date" name="to" value="' + esc(query.to || '') + '"></div></form>' +
-      '<div class="kpi-grid ops-kpis">' + kpi('Gross transferred', '£' + t.gross.toFixed(2)) + kpi('Base pay', '£' + t.base.toFixed(2)) + kpi('Holiday pay', '£' + t.holiday.toFixed(2)) +
-        kpi('Not payroll-corrected', t.notCorrected, null, t.notCorrected ? 'warning' : null) + kpi('FPS not submitted', t.notFps, null, t.notFps ? 'warning' : null) + kpi('HMRC not reconciled', t.notReconciled, null, t.notReconciled ? 'warning' : null) + '</div>' +
-      '<div class="as-table-wrap" style="margin-top:14px">' + table(['Paid', 'Worker', '>Hours', '>Base', '>Holiday', '>Gross transferred', 'Corrected', 'FPS', 'Reconciled', 'Notes', ''], d.rows.map(function (p) {
-        return '<tr><td>' + day(p.paymentDate) + '</td><td>' + esc(p.workerName) + (p.userId ? '' : ' ' + chip('unmatched', 'muted')) + '</td><td class="num">' + (p.hours != null ? p.hours : '—') + '</td><td class="num">' + rate(p.basePay) + '</td><td class="num">' + rate(p.holidayPay) + '</td><td class="num">' + rate(p.grossTransferred) + '</td><td>' + yn(p.payrollCorrected) + '</td><td>' + yn(p.fpsSubmitted) + '</td><td>' + yn(p.hmrcReconciled) + '</td><td class="fs-sm">' + esc(p.notes || '') + '</td><td><button class="btn btn-sm btn-ghost" data-edit="' + esc(p.id) + '">Edit</button></td></tr>';
-      }), 'No historic payments recorded.') + '</div>';
-
-    var form = main.querySelector('#filters');
-    form.addEventListener('change', function () { setQuery('payroll', Object.fromEntries(new FormData(form))); });
-    var byId = {};
-    d.rows.forEach(function (p) { byId[p.id] = p; });
-    var paymentForm = function (p) {
-      p = p || {};
-      return '<div class="ops-form">' + field('Worker (matched)', 'userId', p.userId, 'select', { options: workers.map(function (w) { return [w.id, w.name]; }), blank: 'Not matched' }) +
-        field('Worker name as recorded', 'workerName', p.workerName, 'text', { required: true }) + field('Payment date', 'paymentDate', p.paymentDate, 'date', { required: true }) +
-        field('Hours', 'hours', p.hours, 'number') + field('Base pay (£)', 'basePay', p.basePay, 'number') + field('Holiday pay (£)', 'holidayPay', p.holidayPay, 'number') +
-        field('Gross actually transferred (£)', 'grossTransferred', p.grossTransferred, 'number', { required: true }) +
-        field('Payroll corrected', 'payrollCorrected', p.payrollCorrected, 'checkbox') + field('FPS submitted', 'fpsSubmitted', p.fpsSubmitted, 'checkbox') + field('HMRC payment reconciled', 'hmrcReconciled', p.hmrcReconciled, 'checkbox') +
-        field('Notes', 'notes', p.notes, 'textarea', { wide: true }) + '</div>';
-    };
-    var reload = function () { return viewPayroll(query); };
-    main.querySelector('#add').addEventListener('click', function () {
-      var body = openModal('Add historic payment', paymentForm(), [{ label: 'Add', onClick: async function (bd) { await api('/payroll-history', { method: 'POST', body: readForm(bd) }); reload(); } }]);
-      body.querySelector('[name=userId]').addEventListener('change', function (e) {
-        var w = workers.find(function (x) { return x.id === e.target.value; });
-        var name = body.querySelector('[name=workerName]');
-        if (w && !name.value) name.value = w.name;
-      });
-    });
-    on(main, '[data-edit]', 'click', function (_e, el) {
-      openModal('Edit historic payment', paymentForm(byId[el.dataset.edit]), [{ label: 'Save', onClick: async function (bd) { await api('/payroll-history/' + el.dataset.edit, { method: 'PATCH', body: readForm(bd) }); reload(); } }]);
-    });
-    main.querySelector('#import').addEventListener('click', function () {
-      var body = openModal('Import historic payments (CSV)',
-        '<p class="fs-sm mb-2">Columns: <span class="ops-mono">worker_name, worker_email, payment_date, hours, base_pay, holiday_pay, gross_transferred, notes, payroll_corrected, fps_submitted, hmrc_reconciled</span>. Only worker_name, payment_date and gross_transferred are required. Dates as YYYY-MM-DD or DD/MM/YYYY; yes/no for the flags. Rows already on file (same name, date and amount) are skipped.</p>' +
-        '<div class="ops-form"><div class="wide"><label>CSV file</label><input type="file" id="csv-file" accept=".csv,text/csv"></div>' + field('Or paste CSV', 'csv', '', 'textarea', { wide: true }) + '</div><div id="preview"></div>',
-        [{ label: 'Preview', kind: 'btn-ghost', onClick: async function (bd) { await previewImport(bd, false); return false; } },
-         { label: 'Import', onClick: async function (bd) { await previewImport(bd, true); reload(); } }]);
-      body.querySelector('#csv-file').addEventListener('change', function (e) {
-        var file = e.target.files[0];
-        if (!file) return;
-        file.text().then(function (text) { body.querySelector('[name=csv]').value = text; });
-      });
-    });
-  }
-
-  async function previewImport(body, commit) {
-    var csv = body.querySelector('[name=csv]').value;
-    var res = await api('/payroll-history/import', { method: 'POST', body: { csv: csv, commit: commit } });
-    body.querySelector('#preview').innerHTML = '<h3>' + (commit ? 'Imported ' + res.created + ' payment(s)' : 'Preview') + '</h3>' +
-      table(['Line', 'Worker', 'Paid', '>Gross', 'Matched', 'Result'], res.rows.map(function (r) {
-        return '<tr><td>' + r.line + '</td><td>' + esc(r.data.workerName) + '</td><td>' + esc(r.data.paymentDate) + '</td><td class="num">' + r.data.grossTransferred.toFixed(2) + '</td><td>' + (r.matched ? chip('Yes', 'ok') : chip('No', 'muted')) + '</td><td>' +
-          (r.errors.length ? chip(r.errors.join('; '), 'bad') : r.duplicate ? chip('Already on file, skipped', 'muted') : chip(commit ? 'Imported' : 'Will import', 'ok')) + '</td></tr>';
-      }));
-    if (commit) toast('Imported ' + res.created + ' payment(s)');
+  // Payroll history is People > Payments now, beside the payments recorded in Pay run.
+  function viewPayroll(query) {
+    var u = new URLSearchParams();
+    if (query.userId) u.set('person', query.userId);
+    if (query.from) u.set('from', query.from);
+    if (query.to) u.set('to', query.to);
+    u.set('kind', 'past');
+    location.replace('/admin-payroll-history?' + u.toString());
   }
 
   // ── Exports, audit, settings ────────────────────────────────────────────

@@ -445,16 +445,29 @@ export async function reverseStaffPayment(actor: string, paymentId: string, reas
 }
 
 /** A worker's payment history, newest first, with what each paid. */
-export async function staffPaymentHistory(staffId: string) {
+/**
+ * Recorded payments to staff, newest first: one person's (their profile), or
+ * everyone's between two dates (People > Payments).
+ */
+export async function staffPaymentHistory(filter: string | { staffId?: string; from?: string; to?: string }) {
+  const f = typeof filter === 'string' ? { staffId: filter } : filter;
   const rows = await prisma.staffPayment.findMany({
-    where: { staffId },
-    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-    include: { allocations: { include: { shift: { select: { id: true, eventDate: true, role: true, opsBooking: { select: { reference: true } } } } } } },
-    take: 200,
+    where: {
+      ...(f.staffId ? { staffId: f.staffId } : {}),
+      ...(f.from || f.to ? { paidOn: { ...(f.from ? { gte: new Date(`${f.from}T00:00:00Z`) } : {}), ...(f.to ? { lte: new Date(`${f.to}T00:00:00Z`) } : {}) } } : {}),
+    },
+    orderBy: [{ paidOn: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
+    include: {
+      staff: { select: { firstName: true, lastName: true } },
+      allocations: { include: { shift: { select: { id: true, eventDate: true, role: true, opsBooking: { select: { reference: true } } } } } },
+    },
+    take: f.staffId && !f.from && !f.to ? 200 : 5000,
   });
   const reversed = new Set(rows.filter((r) => r.reversesId).map((r) => r.reversesId!));
   return rows.map((r) => ({
     id: r.id,
+    staffId: r.staffId,
+    staffName: `${r.staff.firstName} ${r.staff.lastName}`.trim(),
     kind: r.kind,
     amountPence: r.amountPence,
     paidOn: dateKey(r.paidOn),

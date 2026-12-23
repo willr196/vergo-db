@@ -58,6 +58,8 @@ Monorepo with three apps:
   Board (/scheduling/, admin-jobs), People (admin = pipeline, admin-staff-pay =
   the one Staff list (the Ops roster /ops#/workers lands here with its filters;
   Add person and Login link live here), each row opening admin-staff-profile, admin-pay-run,
+  admin-payroll-history = Payments: Pay run payments and past payroll records in one
+  list (/ops#/payroll lands here),
   admin-hours = who worked: board crew + Ops shifts, gaps, log hours onto the board,
   and the timesheets (confirm times, dispute, resolve, client approval; /ops#/timesheets lands here);
   admin-staff is the old directory, off the tabs, linked from Staff),

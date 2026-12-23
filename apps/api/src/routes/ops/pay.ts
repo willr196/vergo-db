@@ -508,8 +508,9 @@ r.post('/staff-payments/:id/reverse', handle(async (req, res) => {
 }));
 
 r.get('/staff-payments', handle(async (req, res) => {
-  const q = z.object({ staffId: z.string().min(1) }).parse(req.query);
-  res.json({ ok: true, data: await staffPaymentHistory(q.staffId) });
+  const q = z.object({ staffId: z.string().min(1).optional(), from: ymd.optional(), to: ymd.optional() })
+    .refine((v) => v.staffId || v.from, { message: 'Give staffId or from' }).parse(req.query);
+  res.json({ ok: true, data: await staffPaymentHistory(q) });
 }));
 
 const markPaid = z.object({

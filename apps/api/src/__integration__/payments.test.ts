@@ -111,6 +111,23 @@ const payClient = (bookingId: string, body: Record<string, unknown>) =>
 const payStaff = (body: Record<string, unknown>) =>
   admin('POST', '/staff-payments', { paidOn: today, method: 'Bank transfer', confirmed: true, requestKey: key(), ...body });
 
+// ── People > Payments ─────────────────────────────────────────────────────
+
+test('everyone\'s recorded payments between two dates, named, for People > Payments', async () => {
+  const ana = await readyWorker('Ana', 13);
+  const client = await clientOnTerms();
+  const j = await job(client.id, daysFromToday(-3));
+  const shift = await workedShift(j, ana.id, 5);
+  ok(await payStaff({ staffId: ana.id, shiftIds: [shift], amountPence: 6500, expectedOwedPence: 6500, reference: 'BACS 1' }), 201);
+  const list = ok(await admin('GET', `/staff-payments?from=${daysFromToday(-7)}&to=${today}`));
+  assert.equal(list.length, 1);
+  assert.equal(list[0].staffName, 'Ana Test');
+  assert.equal(list[0].staffId, ana.id);
+  assert.equal(list[0].amountPence, 6500);
+  assert.equal(ok(await admin('GET', `/staff-payments?from=${daysFromToday(1)}`)).length, 0, 'none after today');
+  assert.equal((await admin('GET', '/staff-payments')).statusCode, 400, 'a person or a start date');
+});
+
 // ── Client payments ───────────────────────────────────────────────────────
 
 test('record client payment: a 25% deposit, then the balance; paid in full only once settled, and no worker status moves', async () => {

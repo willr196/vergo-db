@@ -32,6 +32,7 @@
       // directory (groups, search near a postcode) opens from a link on it.
       { href: '/admin-staff-pay',        label: 'Staff', also: ['admin-staff-profile', 'admin-staff'] },
       { href: '/admin-pay-run',          label: 'Pay run' },
+      { href: '/admin-payroll-history',  label: 'Payments' },
       // Who worked, when and for how long: the board's crew and Ops shifts in one log.
       { href: '/admin-hours',            label: 'Hours' },
       // Staff courses (My training in the staff area): who has passed what.
