@@ -74,6 +74,16 @@
     }
   }
 
+  /** The "Only" filter: what still needs doing on a shift. */
+  function needs(s) {
+    var only = el('h-only').value;
+    if (!only) return true;
+    if (s.source !== 'ops') return false;
+    if (only === 'confirm') return !s.times && !s.disputed && s.state !== 'PAID';
+    if (only === 'disputed') return s.disputed;
+    return s.state !== 'PAID';
+  }
+
   function matches(name) {
     var q = el('h-search').value.trim().toLowerCase();
     return !q || q.split(/\s+/).every(function (t) { return name.toLowerCase().indexOf(t) !== -1; });
@@ -90,18 +100,24 @@
 
   function breakText(mins) { return mins ? ' <span class="text-muted fs-sm" style="white-space:nowrap">less ' + esc(String(mins)) + ' min</span>' : ''; }
 
+  /** What the worker's app recorded, to compare before confirming. */
+  function appTimes(s) {
+    return (s.app ? '<div class="text-muted fs-sm">App ' + esc(s.app.in || '?') + '–' + esc(s.app.out || 'no check-out') + '</div>' : '')
+      + (s.clientApprovedBy ? '<div class="text-muted fs-sm">Client approved: ' + esc(s.clientApprovedBy) + '</div>' : '');
+  }
+
   /** Times: confirmed (with a tick), or the planned times and a button to confirm what was worked. */
   function timesCell(s) {
     if (s.source !== 'ops') {
       return (s.start ? esc(s.start) + '–' + esc(s.finish || '') : '') + '<div><span class="badge">' + (s.draft ? 'Board · draft job' : 'Board') + '</span></div>';
     }
     if (s.times) {
-      return '<span title="Times confirmed">&#10003; ' + esc(s.times.start) + '–' + esc(s.times.finish) + '</span>' + breakText(s.times.breakMins)
+      return '<span title="Times confirmed">&#10003; ' + esc(s.times.start) + '–' + esc(s.times.finish) + '</span>' + breakText(s.times.breakMins) + appTimes(s)
         + '<div><button class="btn btn-ghost btn-sm" data-times="' + esc(s.id) + '">Change</button></div>';
     }
     var planned = s.start ? '<div class="text-muted fs-sm">Planned ' + esc(s.start) + '–' + esc(s.finish || '') + '</div>' : '<div class="text-muted fs-sm">No times recorded</div>';
-    if (s.disputed) return planned + '<span class="badge badge-warning">Disputed: sort it in Ops</span>';
-    return planned + '<button class="btn btn-ghost btn-sm" data-times="' + esc(s.id) + '">Confirm times</button>';
+    if (s.disputed) return planned + appTimes(s) + '<span class="badge badge-warning">Disputed</span>' + (s.disputeReason ? '<div class="text-muted fs-sm">' + esc(s.disputeReason) + '</div>' : '');
+    return planned + appTimes(s) + '<button class="btn btn-ghost btn-sm" data-times="' + esc(s.id) + '">Confirm times</button>';
   }
 
   /** Paid: the date it was paid (and an undo), a button to mark it paid, or why it can't be yet. */
@@ -112,13 +128,23 @@
         + (s.payReference ? '<div class="text-muted fs-sm">' + esc(s.payReference) + '</div>' : '')
         + '<div><button class="btn btn-danger-quiet btn-sm" data-unpay="' + esc(s.id) + '">Undo</button></div>';
     }
+    if (s.disputed) return '<span class="badge badge-warning">Not paid yet</span><div class="text-muted fs-sm">Resolve the dispute first</div>';
     if (s.state === 'WORKED') return '<span class="badge badge-REVIEWING">Not paid yet</span><div><button class="btn btn-ghost btn-sm" data-pay="' + esc(s.id) + '">Mark paid</button></div>';
     return '<span class="badge badge-warning">Not paid yet</span><div class="text-muted fs-sm">Confirm its times first</div>';
   }
 
   function shiftActions(s, person) {
     if (s.source === 'ops') {
-      return person.opsUserId ? '<a class="btn btn-ghost btn-sm" href="/admin-staff-profile?id=' + encodeURIComponent(person.opsUserId) + '">Open in Staff</a>' : '';
+      var out = [];
+      // Ops timesheet actions, here since Ops > Timesheets folded into Hours.
+      if (s.state !== 'PAID' && !s.invoiced) {
+        out.push(s.disputed
+          ? '<button class="btn btn-ghost btn-sm" data-resolve="' + esc(s.id) + '">Resolve</button>'
+          : '<button class="btn btn-danger-quiet btn-sm" data-dispute="' + esc(s.id) + '">Dispute</button>');
+      }
+      if (!s.clientApprovedBy && s.state !== 'PAID') out.push('<button class="btn btn-ghost btn-sm" data-client-ok="' + esc(s.id) + '">Client approved</button>');
+      if (person.opsUserId) out.push('<a class="btn btn-ghost btn-sm" href="/admin-staff-profile?id=' + encodeURIComponent(person.opsUserId) + '">Open in Staff</a>');
+      return '<div class="as-row-actions">' + out.join('') + '</div>';
     }
     return '<button class="btn btn-ghost btn-sm" data-edit="' + esc(s.id) + '">Change hours</button> '
       + '<button class="btn btn-danger-quiet btn-sm" data-remove="' + esc(s.id) + '">Take off</button>';
@@ -154,10 +180,15 @@
         + '</tr>';
     }).join('');
 
-    var people = data.people.filter(function (p) { return matches(p.name); });
+    var only = el('h-only').value;
+    var people = data.people.filter(function (p) {
+      return matches(p.name) && (!only || data.shifts.some(function (s) { return s.personKey === p.key && needs(s); }));
+    });
+    // Narrowed to what needs doing: show those shifts straight away.
+    if (only) people.forEach(function (p) { open.add(p.key); });
     if (!people.length) {
       el('people-body').innerHTML = '<div class="as-table-wrap"><div class="empty-state">'
-        + (data.people.length ? 'Nobody by that name in this range.' : 'No shifts logged in this range.') + '</div></div>';
+        + (only ? 'Nothing like that in this range.' : data.people.length ? 'Nobody by that name in this range.' : 'No shifts logged in this range.') + '</div></div>';
       return;
     }
     el('people-body').innerHTML = '<div class="as-table-wrap"><table>'
@@ -172,19 +203,19 @@
           + '<td class="num">' + P.money(p.pay) + '</td>'
           + '</tr>';
         if (!isOpen) return row;
-        var shifts = data.shifts.filter(function (s) { return s.personKey === p.key; });
+        var shifts = data.shifts.filter(function (s) { return s.personKey === p.key && needs(s); });
         return row + '<tr><td colspan="4" style="padding:0 0 12px 18px"><table>'
           + '<thead><tr><th>Date</th><th>Job</th><th>Times</th><th class="num">Hours</th><th class="num">Rate</th><th class="num">Pay</th><th>Paid</th><th></th></tr></thead><tbody>'
           + shifts.map(function (s) {
             return '<tr>'
               + '<td style="white-space:nowrap">' + P.day(s.date) + '</td>'
-              + '<td>' + jobLine(s) + '</td>'
+              + '<td class="hr-job">' + jobLine(s) + '</td>'
               + '<td style="white-space:nowrap">' + timesCell(s) + '</td>'
               + '<td class="num">' + hrs(s.hours) + '</td>'
               + '<td class="num">' + P.rate(s.rate) + '</td>'
               + '<td class="num">' + P.money(s.pay) + P.nightNote(s) + '</td>'
               + '<td>' + paidCell(s) + '</td>'
-              + '<td class="num" style="white-space:nowrap">' + shiftActions(s, p) + '</td>'
+              + '<td class="hr-actions">' + shiftActions(s, p) + '</td>'
               + '</tr>';
           }).join('')
           + '</tbody></table></td></tr>';
@@ -534,6 +565,43 @@
     if (t) setRange([t < range[0] ? t : range[0], t]);
   });
   el('h-search').addEventListener('input', AdminCore.debounce(function () { if (data) render(); }, 150));
+  el('h-only').addEventListener('change', function () {
+    var url = new URL(window.location.href);
+    if (el('h-only').value) url.searchParams.set('only', el('h-only').value); else url.searchParams.delete('only');
+    window.history.replaceState(null, '', url.toString());
+    if (data) render();
+  });
+  (function () { var o = new URLSearchParams(window.location.search).get('only'); if (o) el('h-only').value = o; }());
+
+  // ── Timesheet: dispute, resolve, client approval (Ops shifts) ────────────
+  async function timesheetPost(id, path, body, done) {
+    await AdminCore.fetchJSON('/api/v1/ops/assignments/' + encodeURIComponent(id) + '/timesheet/' + path, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+    });
+    AdminCore.toast(done, 'success');
+    load();
+  }
+  function shiftById(id) { return data.shifts.filter(function (s) { return s.id === id; })[0]; }
+  async function dispute(id) {
+    var s = shiftById(id);
+    var reason = await AdminCore.ask('What is disputed about ' + s.name + '\'s times on ' + P.day(s.date) + '? It stays unpaid until resolved.', { title: 'Dispute timesheet', label: 'What is disputed', multiline: true, ok: 'Mark disputed', danger: true });
+    if (reason == null) return;
+    if (!reason.trim()) { AdminCore.toast('Say what is disputed.', 'error'); return; }
+    try { await timesheetPost(id, 'dispute', { reason: reason.trim() }, 'Marked disputed'); } catch (e) { AdminCore.toast(e.message, 'error'); }
+  }
+  async function resolve(id) {
+    var s = shiftById(id);
+    var how = await AdminCore.ask('How was it settled? Then confirm the times.' + (s.disputeReason ? ' Disputed: ' + s.disputeReason : ''), { title: 'Resolve dispute', label: 'Resolution (optional)', multiline: true, ok: 'Resolve' });
+    if (how == null) return;
+    try { await timesheetPost(id, 'dispute', { resolve: true, reason: how.trim() || undefined }, 'Dispute resolved'); } catch (e) { AdminCore.toast(e.message, 'error'); }
+  }
+  async function clientApproved(id) {
+    var s = shiftById(id);
+    var who = await AdminCore.ask('Who at the client approved ' + s.name + '\'s times on ' + P.day(s.date) + '?', { title: 'Client approved', label: 'Their name', ok: 'Record' });
+    if (who == null) return;
+    if (who.trim().length < 2) { AdminCore.toast('Give their name.', 'error'); return; }
+    try { await timesheetPost(id, 'client-approval', { approvedBy: who.trim() }, 'Client approval recorded'); } catch (e) { AdminCore.toast(e.message, 'error'); }
+  }
 
   function togglePerson(key) {
     if (open.has(key)) open.delete(key); else open.add(key);
@@ -570,6 +638,12 @@
     if (ed) { editHours(ed.dataset.edit); return; }
     var rm = t.closest('[data-remove]');
     if (rm) { removeShift(rm.dataset.remove); return; }
+    var dp = t.closest('[data-dispute]');
+    if (dp) { dispute(dp.dataset.dispute); return; }
+    var rs = t.closest('[data-resolve]');
+    if (rs) { resolve(rs.dataset.resolve); return; }
+    var co = t.closest('[data-client-ok]');
+    if (co) { clientApproved(co.dataset.clientOk); return; }
     var tm = t.closest('[data-times]');
     if (tm) { openTimes(tm.dataset.times); return; }
     var py = t.closest('[data-pay]');

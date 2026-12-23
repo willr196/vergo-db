@@ -100,3 +100,9 @@ button.pay-kpi.is-on { outline: 2px solid var(--as-gold); outline-offset: -2px; 
 #add-results li { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .pay-add-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
 @media (max-width: 640px) { .pay-add-grid { grid-template-columns: 1fr; } }
+
+/* Hours: a shift's job keeps room to read; its actions wrap beneath each other */
+td.hr-job { min-width: 180px; }
+td.hr-actions { width: 1%; min-width: 150px; }
+td.hr-actions .as-row-actions { flex-direction: column; align-items: flex-end; flex-wrap: nowrap; }
+@media (max-width: 760px) { td.hr-actions .as-row-actions { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: flex-start; } }

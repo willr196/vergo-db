@@ -418,6 +418,18 @@ test('People > Hours: confirming times approves a shift or sets its hours; paid 
   assert.equal(paidView.paidOn, date);
   assert.equal(paidView.payReference, 'Bank 123');
 
+  // Timesheet actions folded in from Ops: a dispute and a client's approval show on Hours.
+  ok(await admin('POST', `/assignments/${done}/timesheet/dispute`, { reason: 'Client says 16:00' }));
+  ok(await admin('POST', `/assignments/${done}/timesheet/client-approval`, { approvedBy: 'Jo Bloggs' }));
+  let doneView = ok(await admin('GET', `/hours?from=${date}&to=${date}`)).shifts.find((s: any) => s.id === done);
+  assert.equal(doneView.disputed, true);
+  assert.equal(doneView.disputeReason, 'Client says 16:00');
+  assert.equal(doneView.clientApprovedBy, 'Jo Bloggs');
+  ok(await admin('POST', `/assignments/${done}/timesheet/dispute`, { resolve: true }));
+  doneView = ok(await admin('GET', `/hours?from=${date}&to=${date}`)).shifts.find((s: any) => s.id === done);
+  assert.equal(doneView.disputed, false);
+  assert.equal(doneView.disputeReason, null);
+
   // Undo: back to owed, the audit log keeps the date.
   const undone = ok(await admin('POST', '/shifts/mark-unpaid', { ids: [waiting] }));
   assert.equal(undone.unpaid, 1);

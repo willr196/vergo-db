@@ -18,7 +18,7 @@
 import { Prisma } from '@prisma/client';
 import { prisma } from '../prisma';
 import { payStateOf, payHours, shiftPay, payBreakdown, nightPayOf, money2, hoursOut } from './staffPay';
-import { dateKey, londonDateKey } from './time';
+import { dateKey, londonDateKey, londonClock } from './time';
 import { confirmedTimes } from './shiftTimes';
 
 const Decimal = Prisma.Decimal;
@@ -55,8 +55,13 @@ export interface HoursShift {
   payReference: string | null;
   /** Ops: invoiced to the client, so its hours are locked. */
   invoiced: boolean;
-  /** Ops: its timesheet is disputed (sorted out in Ops). */
+  /** Ops: its timesheet is disputed, and what about (Dispute / Resolve on Hours). */
   disputed: boolean;
+  disputeReason?: string | null;
+  /** Ops: the client's name when they approved the times, else null. */
+  clientApprovedBy?: string | null;
+  /** Ops: the worker's own check-in and check-out in the app (London clock), to compare. */
+  app?: { in: string | null; out: string | null } | null;
 }
 
 export interface HoursPerson {
@@ -147,6 +152,7 @@ export async function loadHoursLog(from: string, to: string) {
         id: true, status: true, eventDate: true, shiftStart: true, shiftEnd: true, role: true,
         hoursEstimated: true, staffPayRate: true, staffPaidAt: true, staffPayReference: true, invoicedAt: true,
         checkedInAt: true, checkedOutAt: true, breakMins: true, timesheetAdminApprovedAt: true, timesheetDisputedAt: true,
+        timesheetDisputeReason: true, timesheetClientApprovedBy: true,
         requirement: { select: { role: true, minimumHours: true } },
         opsBooking: { select: { id: true, reference: true, venue: true, eventType: true, client: { select: { companyName: true } } } },
         staff: { select: { id: true, firstName: true, lastName: true, email: true } },
@@ -194,6 +200,9 @@ export async function loadHoursLog(from: string, to: string) {
       pay: money2(amount), nightPay: money2(payBreakdown(state === 'BOOKED' ? { ...pay, status: 'COMPLETED', staffPaidAt: null } : pay).night), state: state === 'PAID' ? 'PAID' : state === 'WORKED' ? 'WORKED' : 'AWAITING', draft: false,
       times: confirmedTimes(row), paidOn: row.staffPaidAt ? londonDateKey(row.staffPaidAt) : null, payReference: row.staffPayReference,
       invoiced: row.invoicedAt != null, disputed: row.timesheetDisputedAt != null,
+      disputeReason: row.timesheetDisputedAt ? row.timesheetDisputeReason : null,
+      clientApprovedBy: row.timesheetClientApprovedBy,
+      app: row.checkedInAt || row.checkedOutAt ? { in: row.checkedInAt ? londonClock(row.checkedInAt) : null, out: row.checkedOutAt ? londonClock(row.checkedOutAt) : null } : null,
     });
   }
 

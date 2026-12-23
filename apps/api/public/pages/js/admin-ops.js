@@ -1413,55 +1413,13 @@
 
   // ── Timesheets ──────────────────────────────────────────────────────────
 
-  async function viewTimesheets(query) {
-    var filter = query.filter || 'awaiting';
-    var rows = await api('/timesheets?filter=' + filter);
-    var tabs = [['awaiting', 'Awaiting approval'], ['disputed', 'Disputed'], ['approved', 'Approved'], ['all', 'All']];
-    main.innerHTML = '<div class="ops-head"><div><h2>Timesheets</h2><div class="ops-lede">Hours come from the worker\'s check-in and check-out in the app. Approving a timesheet completes the shift with its net hours, which then feed pay, the invoice and booking profit. Every edit is in the audit log.</div></div><a class="btn btn-ghost btn-sm" href="' + API + '/exports/timesheets.csv">Export approved</a></div>' +
-      '<div class="as-tabs">' + tabs.map(function (t) { return '<a class="as-tab' + (t[0] === filter ? ' active' : '') + '" href="#/timesheets?filter=' + t[0] + '" style="text-decoration:none">' + esc(t[1]) + '</a>'; }).join('') + '</div>' +
-      '<div class="as-table-wrap" style="margin-top:12px">' + table(['Date', 'Worker', 'Booking', 'Scheduled', 'In / out', '>Actual h', '>Break', '>Billable h', 'Client approved', 'Status', ''], rows.map(function (a) {
-        return '<tr><td>' + day(a.date) + '</td><td>' + esc(a.worker.name) + '</td><td><a class="detail-link" href="#/booking/' + esc(a.opsBookingId) + '">' + esc(a.booking ? a.booking.reference : '') + '</a></td><td>' + esc(a.plannedStart + '–' + a.plannedFinish) + '<div class="text-muted fs-sm">' + (a.scheduledHours != null ? a.scheduledHours + 'h' : '') + '</div></td>' +
-          '<td>' + (a.actualStart ? when(a.actualStart) : '—') + '<div class="text-muted fs-sm">' + (a.actualFinish ? when(a.actualFinish) : 'no check-out') + '</div></td><td class="num">' + (a.actualHours != null ? a.actualHours : '—') + '</td><td class="num">' + (a.breakMins || 0) + 'm</td><td class="num">' + a.billableHours + '</td>' +
-          '<td>' + (a.timesheet.clientApprovedAt ? esc(a.timesheet.clientApprovedBy) : '—') + '</td><td>' + (a.timesheet.disputedAt ? chip('Disputed', 'bad') + '<div class="text-muted fs-sm">' + esc(a.timesheet.disputeReason || '') + '</div>' : a.timesheet.adminApprovedAt ? chip('Approved', 'ok') : chip(ASSIGNMENT_WORDS[a.status] || a.status, CHIPS.assignment[a.status])) + '</td>' +
-          '<td class="ops-actions"><button class="btn btn-sm btn-ghost" data-edit="' + esc(a.id) + '">Edit</button>' +
-          (!a.timesheet.clientApprovedAt ? '<button class="btn btn-sm btn-ghost" data-client="' + esc(a.id) + '">Client approved</button>' : '') +
-          (a.timesheet.disputedAt ? '<button class="btn btn-sm btn-ghost" data-resolve="' + esc(a.id) + '">Resolve</button>' : '<button class="btn btn-sm btn-danger-quiet" data-dispute="' + esc(a.id) + '">Dispute</button>') +
-          (a.rawStatus === 'CONFIRMED' && !a.timesheet.disputedAt ? '<button class="btn btn-sm btn-success" data-approve="' + esc(a.id) + '">Approve</button>' : '') + '</td></tr>';
-      }), 'No timesheets here.') + '</div>';
-    var byId = {};
-    rows.forEach(function (a) { byId[a.id] = a; });
-    var reload = function () { return viewTimesheets(query); };
-    on(main, '[data-edit]', 'click', function (_e, el) {
-      var a = byId[el.dataset.edit];
-      openModal('Edit timesheet: ' + a.worker.name, '<div class="ops-form">' +
-        field('Checked in', 'checkedInAt', toLocalInput(a.actualStart), 'datetime') + field('Checked out', 'checkedOutAt', toLocalInput(a.actualFinish), 'datetime') +
-        field('Hours worked (gross)', 'hoursWorked', a.actualHours, 'number', { hint: 'Leave empty to work it out from the times.' }) + field('Unpaid break (minutes)', 'breakMins', a.breakMins || 0, 'number') +
-        field('Reason for the change', 'reason', '', 'text', { wide: true, required: true }) + '</div>',
-        [{ label: 'Save', onClick: async function (body) {
-          var f = readForm(body);
-          if (f.hoursWorked == null) delete f.hoursWorked;
-          await api('/assignments/' + a.id + '/timesheet', { method: 'PATCH', body: f }); reload();
-        } }]);
-    });
-    on(main, '[data-client]', 'click', function (_e, el) {
-      openModal('Client approval', '<div class="ops-form">' + field('Approved by (client name)', 'approvedBy', '', 'text', { wide: true, required: true }) + '</div>', [{
-        label: 'Record', onClick: async function (body) { await api('/assignments/' + el.dataset.client + '/timesheet/client-approval', { method: 'POST', body: readForm(body) }); reload(); } }]);
-    });
-    on(main, '[data-dispute]', 'click', function (_e, el) {
-      openModal('Dispute timesheet', '<div class="ops-form">' + field('What is disputed', 'reason', '', 'textarea', { wide: true, required: true }) + '</div>', [{
-        label: 'Mark disputed', kind: 'btn-danger', onClick: async function (body) { await api('/assignments/' + el.dataset.dispute + '/timesheet/dispute', { method: 'POST', body: readForm(body) }); reload(); } }]);
-    });
-    on(main, '[data-resolve]', 'click', function (_e, el) {
-      openModal('Resolve dispute', '<div class="ops-form">' + field('Resolution', 'reason', '', 'textarea', { wide: true }) + '</div>', [{
-        label: 'Resolve', onClick: async function (body) { await api('/assignments/' + el.dataset.resolve + '/timesheet/dispute', { method: 'POST', body: Object.assign(readForm(body), { resolve: true }) }); reload(); } }]);
-    });
-    on(main, '[data-approve]', 'click', function (_e, el) {
-      var a = byId[el.dataset.approve];
-      var suggested = a.netWorkedHours != null ? a.netWorkedHours : a.scheduledHours;
-      openModal('Approve timesheet: ' + a.worker.name, '<p class="fs-sm mb-2">Scheduled ' + (a.scheduledHours || '—') + 'h · recorded ' + (a.actualHours != null ? a.actualHours + 'h' : 'nothing') + ' · break ' + (a.breakMins || 0) + 'm. The minimum hours still apply to billing and pay.</p><div class="ops-form">' +
-        field('Hours to approve (net of break)', 'hours', suggested != null ? Math.round(suggested * 100) / 100 : '', 'number', { required: true }) + field('Note', 'note', '', 'text') + '</div>',
-        [{ label: 'Approve', kind: 'btn-success', onClick: async function (body) { await api('/assignments/' + a.id + '/timesheet/approve', { method: 'POST', body: compact(readForm(body)) }); toast('Approved'); reload(); } }]);
-    });
+  // Timesheets are People > Hours now: confirm times, dispute, resolve and
+  // client approval sit beside each shift there. Old links carry their filter.
+  function viewTimesheets(query) {
+    var only = { awaiting: 'confirm', disputed: 'disputed' }[query.filter || 'awaiting'] || '';
+    var to = new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/London' });
+    var from = new Date(Date.now() - 90 * 86400000).toLocaleDateString('en-CA', { timeZone: 'Europe/London' });
+    location.replace('/admin-hours?from=' + from + '&to=' + to + (only ? '&only=' + only : ''));
   }
 
   // ── Documents & Terms ───────────────────────────────────────────────────
