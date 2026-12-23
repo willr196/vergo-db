@@ -32,6 +32,7 @@
       data = await AdminCore.fetchJSON(API + '/staff-pay/' + encodeURIComponent(staffId));
       selected = new Set(Array.from(selected).filter(function (id) { var s = findShift(id); return s && s.state === 'WORKED'; }));
       render();
+      loadPayments();
       el('profile-loading').classList.add('d-none');
       el('profile').classList.remove('d-none');
     } catch (e) {
@@ -351,7 +352,7 @@
         + '<td>' + esc(s.role || '-') + (s.notes ? '<div class="text-muted fs-sm" title="' + esc(s.notes) + '">&#9998; note</div>' : '') + '</td>'
         + '<td class="num">' + P.hoursCell(s) + '</td>'
         + '<td class="num">' + P.rate(s.payRate) + '</td>'
-        + '<td class="num">' + (s.state === 'CANCELLED' ? '<span class="text-muted">-</span>' : P.money(s.pay)) + '</td>'
+        + '<td class="num">' + (s.state === 'CANCELLED' ? '<span class="text-muted">-</span>' : P.money(s.pay)) + (P.pence(s.paidSoFar) > 0 && s.state === 'WORKED' ? '<div class="text-muted fs-sm">' + P.money(s.paidSoFar) + ' paid, ' + P.money(s.owed) + ' owed</div>' : '') + '</td>'
         + '<td>' + P.stateBadge(s) + '</td>'
         + '<td>' + paid + '</td>'
         + '<td>' + editButton(s) + '</td>'
@@ -363,7 +364,7 @@
   function syncSelection() {
     var worked = data.history.filter(function (s) { return s.state === 'WORKED'; });
     var total = 0;
-    selected.forEach(function (id) { var s = findShift(id); if (s) total += P.pence(s.pay); });
+    selected.forEach(function (id) { var s = findShift(id); if (s) total += P.pence(s.owed); });
     var btn = el('mark-paid-btn');
     btn.disabled = selected.size === 0;
     btn.textContent = selected.size ? 'Mark ' + selected.size + ' paid · ' + P.fromPence(total) : 'Mark selected as paid';
@@ -602,8 +603,49 @@
   el('history-filter').addEventListener('change', renderHistory);
   el('mark-paid-btn').addEventListener('click', function () {
     var ids = Array.from(selected);
-    var total = ids.reduce(function (sum, id) { var s = findShift(id); return sum + (s ? P.pence(s.pay) : 0); }, 0);
-    P.openMarkPaid({ ids: ids, totalPence: total, onDone: function () { selected.clear(); load(); } });
+    var total = ids.reduce(function (sum, id) { var s = findShift(id); return sum + (s ? P.pence(s.owed) : 0); }, 0);
+    P.openMarkPaid({ ids: ids, totalPence: total, staffId: data.id, staffName: data.name, onDone: function () { selected.clear(); load(); } });
+  });
+
+  // ── Payments: what was recorded as paid, and reversing a mistake ───────
+
+  async function loadPayments() {
+    var body = el('payments-body');
+    try {
+      var list = await AdminCore.fetchJSON(API + '/staff-payments?staffId=' + encodeURIComponent(staffId));
+      el('payments-count').textContent = list.length ? list.length + ' entr' + (list.length === 1 ? 'y' : 'ies') : '';
+      body.innerHTML = list.length ? list.map(function (p) {
+        var rev = p.kind === 'REVERSAL';
+        var shifts = p.allocations.map(function (a) { return P.day(a.date) + (a.job ? ' ' + esc(a.job) : '') + ' ' + P.money((a.amountPence / 100).toFixed(2)); }).join('<br>');
+        return '<tr' + (p.reversed ? ' class="text-muted"' : '') + '>'
+          + '<td>' + P.day(p.paidOn) + '</td>'
+          + '<td>' + (rev ? 'Reversal' : 'Payment') + (p.reversed ? ' <span class="as-badge">Reversed</span>' : '') + (p.reason ? '<div class="text-muted fs-sm">' + esc(p.reason) + '</div>' : '') + '</td>'
+          + '<td class="num">' + (rev ? '−' : '') + esc(P.fromPence(p.amountPence)) + '</td>'
+          + '<td>' + esc(p.method) + (p.reference ? '<div class="text-muted fs-sm">' + esc(p.reference) + '</div>' : '') + '</td>'
+          + '<td class="fs-sm">' + (shifts || '-') + '</td>'
+          + '<td>' + esc(p.recordedBy) + '<div class="text-muted fs-sm">' + esc(AdminCore.formatDate(p.recordedAt)) + '</div></td>'
+          + '<td class="as-row-actions">' + (!rev && !p.reversed ? '<button class="btn btn-danger-quiet btn-sm" data-reverse-pay="' + esc(p.id) + '">Reverse</button>' : '') + '</td>'
+          + '</tr>';
+      }).join('') : '<tr><td colspan="7" class="empty-state">No payments recorded yet. Shifts marked paid before payments were recorded show their date in History.</td></tr>';
+      AdminCore.labelCards(body.closest('table'));
+    } catch (e) {
+      body.innerHTML = '<tr><td colspan="7" class="empty-state">Could not load payments: ' + esc(e.message) + '</td></tr>';
+    }
+  }
+
+  el('payments-body').addEventListener('click', async function (e) {
+    var b = e.target.closest('[data-reverse-pay]');
+    if (!b) return;
+    var reason = await AdminCore.ask('Why is this payment being reversed? The shifts it paid will show as owed again. The reason is kept with it.', { title: 'Reverse this payment', label: 'Reason', ok: 'Reverse payment', danger: true, multiline: true });
+    if (reason == null) return;
+    try {
+      await AdminCore.fetchJSON(API + '/staff-payments/' + encodeURIComponent(b.dataset.reversePay) + '/reverse', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reason: reason.trim(), requestKey: (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'k' + Date.now() + Math.random().toString(36).slice(2) }),
+      });
+      AdminCore.toast('Payment reversed. The invoice is not affected.', 'success');
+      load();
+    } catch (err) { AdminCore.toast('Could not reverse: ' + err.message, 'error'); }
   });
 
   el('add-job').addEventListener('change', onJobChange);

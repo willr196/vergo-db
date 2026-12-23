@@ -11,7 +11,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import express from 'express';
 
-import { prisma, resetDatabase, disconnect, csrfHeaders, inject, truncate } from './helpers';
+import { prisma, resetDatabase, disconnect, csrfHeaders, inject, truncate, ensureAdminAccount } from './helpers';
 import { londonInstant } from '../ops/time';
 
 // eslint-disable-next-line @typescript-eslint/no-var-requires
@@ -49,6 +49,7 @@ const today: string = londonDateKey(new Date());
 const daysFromToday = (n: number): string => addDays(today, n);
 
 test.beforeEach(async () => {
+  await ensureAdminAccount();
   await resetDatabase();
   await truncate('TRUNCATE TABLE "DocumentLink", "ClientDocument", "WorkerDocument", "DocumentTemplate", "OpsSetting", "AuditLog", "HistoricPayment", "DirectHireTracking", "OpsBookingCost", "OpsBookingSeries", "OpsBooking", "OpsRequirement", "WorkerProfile", "Applicant", "RightToWorkCheck" RESTART IDENTITY CASCADE');
 });

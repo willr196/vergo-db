@@ -23,7 +23,7 @@
       renderAdmins();
     } catch (e) {
       document.getElementById('admins-tbody').innerHTML =
-        '<tr><td colspan="4" class="empty-state">Failed to load: ' + esc(e.message) + '</td></tr>';
+        '<tr><td colspan="5" class="empty-state">Failed to load: ' + esc(e.message) + '</td></tr>';
     }
   }
 
@@ -33,7 +33,7 @@
     if (countEl) countEl.textContent = allAdmins.length + ' admin' + (allAdmins.length !== 1 ? 's' : '');
 
     if (!allAdmins.length) {
-      tbody.innerHTML = '<tr><td colspan="4" class="empty-state">No admins found</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="5" class="empty-state">No admins found</td></tr>';
       return;
     }
 
@@ -49,6 +49,10 @@
         + '<td>' + esc(a.username) + (isSelf ? ' <span class="text-muted fs-sm">(you)</span>' : '') + '</td>'
         + '<td class="text-muted fs-sm">' + fmtDt(a.createdAt) + '</td>'
         + '<td>' + statusBadge + '</td>'
+        + '<td class="fs-sm">'
+        + '<label class="as-check"><input type="checkbox" data-perm="canRecordClientPayments" data-id="' + esc(a.id) + '"' + (a.canRecordClientPayments ? ' checked' : '') + '> <span>Client payments</span></label><br>'
+        + '<label class="as-check"><input type="checkbox" data-perm="canRecordStaffPay" data-id="' + esc(a.id) + '"' + (a.canRecordStaffPay ? ' checked' : '') + '> <span>Staff pay</span></label>'
+        + '</td>'
         + '<td>' + (isSelf ? '' : '<button class="btn btn-danger-quiet btn-sm" data-action="delete-admin" data-id="' + esc(a.id) + '" data-username="' + esc(a.username) + '">Remove</button>') + '</td>'
         + '</tr>';
     }).join('');
@@ -139,6 +143,26 @@
     if (action === 'add-admin')      return addAdmin();
     if (action === 'delete-admin')   return deleteAdmin(el.dataset.id, el.dataset.username);
     if (action === 'change-password') return changePassword();
+  });
+
+  // Money permissions apply as they change (ops/payments.ts).
+  document.addEventListener('change', async function (e) {
+    var box = e.target.closest('[data-perm]');
+    if (!box) return;
+    var body = {};
+    body[box.dataset.perm] = box.checked;
+    box.disabled = true;
+    try {
+      await get('/api/v1/admin/users/' + encodeURIComponent(box.dataset.id) + '/permissions', {
+        method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+      });
+      toast('Saved', 'success');
+    } catch (err) {
+      box.checked = !box.checked;
+      toast('Failed: ' + err.message, 'error');
+    } finally {
+      box.disabled = false;
+    }
   });
 
   loadAdmins();

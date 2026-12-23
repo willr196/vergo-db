@@ -21,6 +21,7 @@ import { loadOpsSettings, type OpsSettings } from './settings';
 import type { OpsDocType } from './documents';
 import { versionInfo, ensureDefaultTemplates } from './documentService';
 import { staffPhotoUrl } from '../services/staffPhoto';
+import { clientMoney, clientPaymentOrder } from './payments';
 
 export { ensureDefaultTemplates };
 
@@ -378,6 +379,7 @@ export const opsBookingInclude = {
   costs: { orderBy: { createdAt: 'asc' as const } },
   assignments: { include: assignmentInclude, orderBy: { createdAt: 'asc' as const } },
   series: { select: { id: true, weekdays: true, startsOn: true, endsOn: true, active: true, aheadWeeks: true, generatedThrough: true, patternBookingId: true, patternBooking: { select: { reference: true } } } },
+  clientPayments: { orderBy: clientPaymentOrder },
 } satisfies Prisma.OpsBookingInclude;
 
 export type OpsBookingRow = Prisma.OpsBookingGetPayload<{ include: typeof opsBookingInclude }>;
@@ -418,7 +420,10 @@ export function shapeOpsBooking(booking: OpsBookingRow) {
     termsVersionAtBooking: booking.termsVersionAtBooking,
     invoiceRef: booking.invoiceRef,
     invoicedAt: booking.invoicedAt,
+    invoiceTotalPence: booking.invoiceTotalPence,
     paidAt: booking.paidAt,
+    /** Money received from the client (ops/payments.ts): total, received, outstanding, history. */
+    clientMoney: clientMoney({ ...booking, chargesPence: profit.revenuePence, payments: booking.clientPayments }),
     series: booking.series ? {
       id: booking.series.id,
       weekdays: booking.series.weekdays,

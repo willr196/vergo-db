@@ -1265,10 +1265,7 @@
           table(['Type', 'Category', 'Description', '>Amount', ''], b.costs.map(function (c) {
             return '<tr><td>' + (c.kind === 'CHARGE' ? chip('Charge', 'ok') : chip('Cost', 'warn')) + '</td><td>' + esc(words(c.category)) + '</td><td>' + esc(c.description) + '</td><td class="num">' + gbp(c.amountPence) + '</td><td><button class="btn btn-sm btn-danger-quiet" data-del-cost="' + esc(c.id) + '">Remove</button></td></tr>';
           }), 'No extra costs or charges.') + '</div>' +
-          '<div class="ops-card"><h3 style="margin-top:0">Invoice</h3>' +
-            (b.invoicedAt ? '<p>Invoiced ' + when(b.invoicedAt) + ' (' + esc(b.invoiceRef) + ').' + (b.paidAt ? ' Paid ' + when(b.paidAt) + '.' : '') + '</p>' + (b.paidAt ? '' : '<button class="btn btn-sm btn-success" id="mark-paid">Mark paid</button>')
-              : '<div class="ops-form" id="invoice-form">' + field('Invoice reference', 'invoiceRef', '', 'text', { required: true }) + '<div><label>&nbsp;</label><button class="btn btn-sm btn-primary" id="mark-invoiced">Mark invoiced</button></div></div><p class="text-muted fs-sm" style="margin-top:8px">All assignments must be completed (timesheets approved) first.</p>') +
-          '</div></div>' +
+          clientMoneyCard(b) + '</div>' +
       '</div>' +
 
       '<div class="ops-card"><h3 style="margin-top:0">Booking details</h3><div class="ops-form" id="booking-form">' + bookingFields(b) + '<div class="wide"><button class="btn btn-sm btn-primary" id="save-booking">Save details</button></div></div></div>' +
@@ -1362,11 +1359,93 @@
     if (inv) inv.addEventListener('click', async function () {
       try { await api('/bookings/' + id + '/invoice', { method: 'POST', body: readForm(main.querySelector('#invoice-form')) }); toast('Marked invoiced'); reload(); } catch (err) { fail(err); }
     });
-    var paid = main.querySelector('#mark-paid');
-    if (paid) paid.addEventListener('click', async function () {
-      if (!(await confirmDialog('Record that the client has paid this invoice?', 'Mark paid'))) return;
-      try { await api('/bookings/' + id + '/paid', { method: 'POST' }); reload(); } catch (err) { fail(err); }
+    var rec = main.querySelector('#record-payment');
+    if (rec) rec.addEventListener('click', function () { recordClientPayment(b, reload); });
+    on(main, '[data-reverse-client]', 'click', async function (_e, el) {
+      var reason = await AdminCore.ask('Why is this payment being reversed? A refund, or recorded by mistake. The reason is kept with it.', { title: 'Reverse this payment', label: 'Reason', ok: 'Reverse payment', danger: true, multiline: true });
+      if (reason == null) return;
+      try {
+        await api('/client-payments/' + el.dataset.reverseClient + '/reverse', { method: 'POST', body: { reason: reason.trim(), requestKey: newKey() } });
+        toast('Payment reversed. Staff pay is not affected.'); reload();
+      } catch (err) { fail(err); }
     });
+  }
+
+  // ── Client payments (money received; ops/payments.ts) ───────────────────
+
+  var PAY_METHODS = ['Bank transfer', 'Card', 'Cash', 'Cheque', 'Payroll provider', 'Other'];
+  function newKey() { return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'k' + Date.now() + Math.random().toString(36).slice(2); }
+
+  function clientMoneyCard(b) {
+    var m = b.clientMoney;
+    var state = m.legacyPaid ? chip('Paid (amount not recorded)', 'ok')
+      : m.paidInFull ? chip('Paid in full', 'ok')
+      : m.overpaidPence > 0 ? chip('Overpaid by ' + gbp(m.overpaidPence) + ': review', 'warn')
+      : m.receivedPence > 0 ? chip('Part paid', 'warn')
+      : chip('Nothing received', 'muted');
+    var invoice = b.invoicedAt
+      ? '<p style="margin:0 0 8px">Invoiced ' + when(b.invoicedAt) + ' (' + esc(b.invoiceRef) + ').</p>'
+      : '<div class="ops-form" id="invoice-form">' + field('Invoice reference', 'invoiceRef', '', 'text', { required: true }) + '<div><label>&nbsp;</label><button class="btn btn-sm btn-ghost" id="mark-invoiced">Mark invoiced</button></div></div><p class="text-muted fs-sm" style="margin:8px 0">All assignments must be completed (timesheets approved) first.</p>';
+    var figures = m.legacyPaid
+      ? '<p class="text-muted fs-sm">Marked paid ' + when(b.paidAt) + ', before payments were recorded, so no amount is held.</p>'
+      : '<dl class="ops-ledger">' +
+        '<div><dt>' + (m.basis === 'invoice' ? 'Invoice total' : 'Charges so far') + '</dt><dd>' + gbp(m.totalPence) + '</dd></div>' +
+        '<div><dt>Received</dt><dd>' + gbp(m.receivedPence) + '</dd></div>' +
+        '<div><dt>Outstanding</dt><dd><strong>' + gbp(m.outstandingPence) + '</strong></dd></div>' +
+        (m.suggestedDepositPence ? '<div><dt>' + m.depositPct + '% deposit</dt><dd>' + gbp(m.suggestedDepositPence) + ' <span class="text-muted fs-sm">not received yet</span></dd></div>' : '') +
+        '</dl>';
+    var history = m.history.length ? table(['Received', 'Payment', '>Amount', ''], m.history.map(function (p) {
+      var amount = p.kind === 'REVERSAL' ? '−' + gbp(p.amountPence) : gbp(p.amountPence);
+      var detail = [p.method, p.reference, 'recorded by ' + p.recordedBy + ', ' + when(p.recordedAt)].filter(Boolean).map(esc).join(' · ');
+      return '<tr' + (p.reversed ? ' class="text-muted"' : '') + '><td>' + day(p.receivedOn) + '</td><td>' + esc(p.label) + (p.reversed ? ' ' + chip('Reversed', 'muted') : '') +
+        '<div class="text-muted fs-sm">' + detail + '</div>' + (p.reason ? '<div class="text-muted fs-sm">Reason: ' + esc(p.reason) + '</div>' : '') + '</td>' +
+        '<td class="num">' + amount + '</td>' +
+        '<td>' + (p.kind === 'PAYMENT' && !p.reversed ? '<button class="btn btn-sm btn-danger-quiet" data-reverse-client="' + esc(p.id) + '">Reverse</button>' : '') + '</td></tr>';
+    }), '') : '<p class="text-muted fs-sm">No payments recorded.</p>';
+    var canAdd = m.canRecord && b.status !== 'DRAFT' && (!m.paidInFull || m.overpaidPence > 0 || !b.invoicedAt);
+    return '<div class="ops-card"><div class="ops-head"><h3 style="margin:0">Invoice and client payments ' + state + '</h3>' +
+      (canAdd ? '<button class="btn btn-sm btn-ghost" id="record-payment">Record client payment</button>' : '') + '</div>' +
+      invoice + figures + history + '</div>';
+  }
+
+  /** Record money actually received: a deposit, a part payment or the balance. */
+  function recordClientPayment(b, done) {
+    var m = b.clientMoney;
+    var key = newKey();
+    var first = m.receivedPence === 0 && m.suggestedDepositPence ? 'DEPOSIT' : m.outstandingPence > 0 ? 'BALANCE' : 'PART';
+    function amountFor(purpose) {
+      if (purpose === 'DEPOSIT' && m.suggestedDepositPence) return m.suggestedDepositPence;
+      return m.outstandingPence;
+    }
+    var body = openModal('Record client payment (' + b.reference + ')',
+      '<p class="fs-sm" style="margin-top:0">' + (m.basis === 'invoice' ? 'Invoice total ' : 'Charges so far ') + gbp(m.totalPence) + ' · received ' + gbp(m.receivedPence) + ' · outstanding <strong>' + gbp(m.outstandingPence) + '</strong></p>' +
+      '<div class="ops-form">' +
+      field('What it is', 'purpose', first, 'select', { options: [['DEPOSIT', 'Deposit'], ['PART', 'Part payment'], ['BALANCE', 'Remaining balance']] }) +
+      field('Amount received (£)', 'amount', (amountFor(first) / 100).toFixed(2), 'number', { required: true }) +
+      field('Received on', 'receivedOn', new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/London' }), 'date', { required: true }) +
+      field('Method', 'method', 'Bank transfer', 'select', { options: PAY_METHODS.map(function (x) { return [x, x]; }) }) +
+      field('Reference', 'reference', '', 'text', { wide: true, hint: 'Optional: the bank reference or payer name.' }) +
+      field('The money is in VERGO\'s account. An invoice sent or a quote accepted is not a payment.', 'confirmed', false, 'checkbox', { wide: true }) +
+      '</div>',
+      [{ label: 'Record payment', onClick: async function (el) {
+        var f = readForm(el);
+        if (!f.confirmed) throw new Error('Tick to confirm the money has been received.');
+        var amountPence = Math.round(Number(f.amount) * 100);
+        if (!(amountPence > 0)) throw new Error('Enter the amount received.');
+        if (m.outstandingPence > 0 && amountPence > m.outstandingPence) {
+          if (!(await confirmDialog('That is ' + gbp(amountPence - m.outstandingPence) + ' more than is outstanding. Record it anyway? It will be flagged as an overpayment to review.', 'Record anyway'))) return false;
+        }
+        await api('/bookings/' + b.id + '/client-payments', { method: 'POST', body: {
+          purpose: f.purpose, amountPence: amountPence, receivedOn: f.receivedOn, method: f.method, reference: f.reference || undefined,
+          confirmed: true, requestKey: key, expectedOutstandingPence: m.outstandingPence,
+        } });
+        toast('Payment recorded'); done();
+      } }]);
+    var purpose = body.querySelector('[name="purpose"]');
+    var amount = body.querySelector('[name="amount"]');
+    purpose.addEventListener('change', function () { amount.value = (amountFor(purpose.value) / 100).toFixed(2); });
+    amount.min = '0.01';
+    body.querySelector('[name="receivedOn"]').max = new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/London' });
   }
 
   async function assignModal(b, r, done) {

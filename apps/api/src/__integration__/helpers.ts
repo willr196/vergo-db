@@ -136,6 +136,15 @@ export async function resetDatabase(): Promise<void> {
   await truncate(`TRUNCATE TABLE ${quoted} RESTART IDENTITY CASCADE`);
 }
 
+/**
+ * The admin account the test session signs in as ('will'), with its money
+ * permissions: recording payments fails closed without an account.
+ */
+export async function ensureAdminAccount(username = 'will', perms: { canRecordClientPayments?: boolean; canRecordStaffPay?: boolean } = {}) {
+  const data = { canRecordClientPayments: perms.canRecordClientPayments ?? true, canRecordStaffPay: perms.canRecordStaffPay ?? true };
+  return prisma.adminUser.upsert({ where: { username }, create: { username, password: 'x', ...data }, update: data });
+}
+
 export async function disconnect(): Promise<void> {
   await prisma.$disconnect();
 }

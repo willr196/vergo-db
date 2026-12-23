@@ -33,6 +33,8 @@ export interface PayRow {
   staffPayRate: Num;
   /** The requirement's minimum hours; empty uses the site-wide minimum. */
   minimumHours?: Num;
+  /** Paid towards a worked, unpaid shift by part payments (ops/payments.ts), in pounds. */
+  partPaid?: Num;
 }
 
 export function payStateOf(row: { status: string; staffPaidAt: Date | null }): PayState {
@@ -73,7 +75,11 @@ export function payTotals(rows: PayRow[], now = new Date()): PayTotals {
   const totals = { owedNow: new Decimal(0), paidThisMonth: new Decimal(0), paidToDate: new Decimal(0) };
   for (const row of rows) {
     const state = payStateOf(row);
-    if (state === 'WORKED') totals.owedNow = totals.owedNow.plus(shiftPay(row));
+    if (state === 'WORKED') {
+      const part = Decimal.min(dec(row.partPaid ?? null) ?? new Decimal(0), shiftPay(row));
+      totals.owedNow = totals.owedNow.plus(shiftPay(row).minus(part));
+      totals.paidToDate = totals.paidToDate.plus(part);
+    }
     if (state === 'PAID') {
       const pay = shiftPay(row);
       totals.paidToDate = totals.paidToDate.plus(pay);

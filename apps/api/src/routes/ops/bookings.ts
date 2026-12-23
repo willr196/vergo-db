@@ -12,7 +12,7 @@ import { prisma } from '../../prisma';
 import { writeAudit, actorOf, diff } from '../../ops/audit';
 import {
   loadWorker, opsBookingInclude, shapeOpsBooking, shapeAssignment, assignmentInclude, nextBookingReference,
-  staffingOf, netWorkedHours, unusablePasswordHash, toNum, ensureDefaultTemplates, type OpsBookingRow,
+  staffingOf, netWorkedHours, unusablePasswordHash, toNum, ensureDefaultTemplates, opsBookingProfit, type OpsBookingRow,
 } from '../../ops/service';
 import { assignmentWarnings, canProceed, findOverlaps, type ExistingShift } from '../../ops/assignments';
 import { shiftInterval, dateKey, londonDateKey } from '../../ops/time';
@@ -27,6 +27,7 @@ import { nationalLivingWage } from '../../config/pricing';
 import { loadOpsSettings } from '../../ops/settings';
 import { copyBookingTo, newDayStatus } from '../../ops/series';
 import { notifyShifts } from '../../ops/workerNotify';
+import { assertMoneyPermission, recordClientPayment, reverseClientPayment, settleClient, PAYMENT_METHODS, CLIENT_PURPOSES } from '../../ops/payments';
 
 const r = Router();
 
@@ -591,28 +592,76 @@ r.post('/bookings/:id/invoice', handle(async (req, res) => {
   if (unfinished.length) fail(409, `${unfinished.length} assignment(s) are not completed yet. Approve their timesheets first.`);
   const now = new Date();
   const payDue = new Date(now.getTime() + 14 * 86400000);
+  // The invoice's total is fixed now; client payments are measured against it.
+  const invoiceTotalPence = opsBookingProfit(booking).revenuePence;
   await prisma.$transaction(async (tx) => {
-    await tx.opsBooking.update({ where: { id: booking.id }, data: { invoiceRef, invoicedAt: now, status: 'INVOICED' } });
+    await tx.opsBooking.update({ where: { id: booking.id }, data: { invoiceRef, invoicedAt: now, invoiceTotalPence, status: 'INVOICED' } });
     await tx.booking.updateMany({
       where: { opsBookingId: booking.id, status: 'COMPLETED', invoicedAt: null },
       data: { invoicedAt: now, staffPayDueAt: payDue, invoiceRef },
     });
-    await writeAudit(actor, { action: 'BOOKING_STATUS_CHANGED', entityType: 'OpsBooking', entityId: booking.id, oldValue: { status: booking.status }, newValue: { status: 'INVOICED', invoiceRef } }, tx);
+    await writeAudit(actor, { action: 'BOOKING_STATUS_CHANGED', entityType: 'OpsBooking', entityId: booking.id, oldValue: { status: booking.status }, newValue: { status: 'INVOICED', invoiceRef, invoiceTotalPence } }, tx);
+    // Paid upfront already (a first booking): settled the moment it is invoiced.
+    await settleClient(tx, booking.id, chargesOf, actor);
   });
   res.json({ ok: true, data: shapeOpsBooking(await getOpsBooking(booking.id)) });
 }));
 
+// ── Client payments (ops/payments.ts) ─────────────────────────────────────
+
+/** The booking's charges as they stand, which client payments are measured against before invoicing. */
+const chargesOf = async (_tx: Prisma.TransactionClient, id: string) => opsBookingProfit(await getOpsBooking(id)).revenuePence;
+
+const requestKey = z.string().trim().min(8).max(80);
+const pennies = z.number().int().min(1).max(10_000_000);
+
+/**
+ * "Record client payment": money VERGO actually received. A deposit, a part
+ * payment or the balance; the screen sends what it showed as outstanding, and
+ * a confirmation that the money is in.
+ */
+r.post('/bookings/:id/client-payments', handle(async (req, res) => {
+  await assertMoneyPermission(req.session as any, 'canRecordClientPayments');
+  const body = z.object({
+    amountPence: pennies,
+    receivedOn: ymd,
+    method: z.enum(PAYMENT_METHODS),
+    reference: optionalText(120),
+    purpose: z.enum(CLIENT_PURPOSES),
+    requestKey,
+    expectedOutstandingPence: z.number().int().min(0),
+    confirmed: z.literal(true, { message: 'confirm the money has been received' }),
+  }).parse(req.body);
+  const result = await recordClientPayment(actorOf(req), req.params.id, { ...body, reference: body.reference ?? null }, chargesOf);
+  res.status(result.repeated ? 200 : 201).json({ ok: true, repeated: result.repeated, data: shapeOpsBooking(await getOpsBooking(req.params.id)) });
+}));
+
+/** A mistake or a refund: a linked reversal with the reason. Staff pay is untouched. */
+r.post('/client-payments/:id/reverse', handle(async (req, res) => {
+  await assertMoneyPermission(req.session as any, 'canRecordClientPayments');
+  const body = z.object({ reason: z.string().trim().min(5).max(500), requestKey }).parse(req.body);
+  const result = await reverseClientPayment(actorOf(req), req.params.id, body.reason, body.requestKey, chargesOf);
+  res.json({ ok: true, repeated: result.repeated, data: shapeOpsBooking(await getOpsBooking(result.reversal.opsBookingId)) });
+}));
+
+/**
+ * The old "Mark paid": records what is outstanding as received today, by an
+ * unstated method. The booking screen now uses "Record client payment".
+ */
 r.post('/bookings/:id/paid', handle(async (req, res) => {
-  const actor = actorOf(req);
+  await assertMoneyPermission(req.session as any, 'canRecordClientPayments');
   const booking = await getOpsBooking(req.params.id);
   if (!booking.invoicedAt) fail(409, 'Invoice the booking first.');
   if (booking.paidAt) fail(409, 'Payment already recorded.');
-  const now = new Date();
-  await prisma.$transaction(async (tx) => {
-    await tx.opsBooking.update({ where: { id: booking.id }, data: { paidAt: now, status: 'PAID' } });
-    await tx.booking.updateMany({ where: { opsBookingId: booking.id, invoicedAt: { not: null }, clientPaidAt: null }, data: { clientPaidAt: now } });
-    await writeAudit(actor, { action: 'BOOKING_STATUS_CHANGED', entityType: 'OpsBooking', entityId: booking.id, oldValue: { status: booking.status }, newValue: { status: 'PAID' } }, tx);
-  });
+  const money = shapeOpsBooking(booking).clientMoney;
+  if (money.outstandingPence > 0) {
+    await recordClientPayment(actorOf(req), booking.id, {
+      amountPence: money.outstandingPence, receivedOn: londonDateKey(new Date()), method: 'Other', reference: null,
+      purpose: 'BALANCE', requestKey: `paid:${booking.id}:${money.receivedPence}`, expectedOutstandingPence: money.outstandingPence,
+    }, chargesOf);
+  } else {
+    await prisma.$transaction((tx) => settleClient(tx, booking.id, chargesOf, actorOf(req)));
+  }
   res.json({ ok: true, data: shapeOpsBooking(await getOpsBooking(booking.id)) });
 }));
 

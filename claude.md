@@ -64,7 +64,9 @@ Monorepo with three apps:
   A new page goes into a section, not onto the sidebar. Login lands on Inbox.
 - Staff pay: a shift is a Booking row on an Ops booking; no separate Shift table.
   Pay = max(hours, minimum) x the rate copied onto the shift (src/ops/staffPay.ts),
-  paid = staffPaidAt. API in src/routes/ops/pay.ts. Ops shifts are invoiced in
+  paid = staffPaidAt, set once StaffPayment allocations cover the shift. Money
+  in and out are separate records with reversals (src/ops/payments.ts,
+  docs/run-o-payments.md). API in src/routes/ops/pay.ts. Ops shifts are invoiced in
   Ops and paid only in Pay run: App bookings (admin-bookings) lists and acts on
   client-app bookings only (opsBookingId null).
 - One way to do each thing on every admin page (public/js/admin-core.js):

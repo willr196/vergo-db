@@ -36,7 +36,7 @@ function adminUsername(req: any): string {
 r.get('/', async (req, res, next) => {
   try {
     const users = await prisma.adminUser.findMany({
-      select: { id: true, username: true, createdAt: true, lockedUntil: true, mustChangePassword: true },
+      select: { id: true, username: true, createdAt: true, lockedUntil: true, mustChangePassword: true, canRecordClientPayments: true, canRecordStaffPay: true },
       orderBy: { createdAt: 'asc' }
     });
     res.json({ ok: true, users, data: users });
@@ -65,6 +65,39 @@ r.post('/', async (req, res, next) => {
 
     authLogger.info({ action: 'admin_user_created', admin: adminUsername(req), newUsername: username }, 'Admin user created');
     res.status(201).json({ ok: true, user, data: user });
+  } catch (e) { next(e); }
+});
+
+// PATCH /api/v1/admin/users/:id/permissions — the two money permissions
+// (ops/payments.ts): recording client payments, and recording staff pay. An
+// admin can only change a permission they hold themselves.
+const permissionsSchema = z.object({
+  canRecordClientPayments: z.boolean().optional(),
+  canRecordStaffPay: z.boolean().optional(),
+}).refine((v) => v.canRecordClientPayments !== undefined || v.canRecordStaffPay !== undefined, { message: 'Nothing to change' });
+
+r.patch('/:id/permissions', async (req, res, next) => {
+  try {
+    const parsed = permissionsSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid input' });
+    const session = req.session as any;
+    const me = await prisma.adminUser.findFirst({ where: session?.userId ? { id: session.userId } : { username: session?.username ?? '' } });
+    if (!me) return res.status(401).json({ error: 'Unauthorized' });
+    if (parsed.data.canRecordClientPayments !== undefined && !me.canRecordClientPayments) {
+      return res.status(403).json({ error: 'Only an admin who can record client payments can change who else can.' });
+    }
+    if (parsed.data.canRecordStaffPay !== undefined && !me.canRecordStaffPay) {
+      return res.status(403).json({ error: 'Only an admin who can record staff pay can change who else can.' });
+    }
+    const target = await prisma.adminUser.findUnique({ where: { id: req.params.id } });
+    if (!target) return res.status(404).json({ error: 'Admin user not found' });
+    const user = await prisma.adminUser.update({
+      where: { id: target.id },
+      data: parsed.data,
+      select: { id: true, username: true, canRecordClientPayments: true, canRecordStaffPay: true },
+    });
+    authLogger.info({ action: 'admin_permissions_changed', admin: adminUsername(req), target: target.username, ...parsed.data }, 'Admin money permissions changed');
+    res.json({ ok: true, user, data: user });
   } catch (e) { next(e); }
 });
 

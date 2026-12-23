@@ -174,3 +174,8 @@ a:hover > .ops-photo, a:focus-visible > .ops-photo { border-color: #D4AF37; }
 
 /* The permanent worker ID (VW-0042): monospaced so a column of them lines up. */
 .ops-ref { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.8rem; white-space: nowrap; color: #D4AF37; }
+
+/* Invoice and client payments: total, received, outstanding (ops/payments.ts). */
+.ops-ledger { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px 16px; margin: 0 0 12px; }
+.ops-ledger dt { color: var(--as-muted); font-size: 12px; }
+.ops-ledger dd { margin: 2px 0 0; font-size: 16px; }

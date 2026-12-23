@@ -153,37 +153,37 @@ model Application {
 /// parameters live in src/config/cvAssessment.ts; the work in
 /// src/services/cvAssessment.ts.
 model CvAssessment {
-  applicationId String      @id
-  application   Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  applicationId  String      @id
+  application    Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
   /// The CV this read. When the application's cvKey changes, it is stale.
-  cvKey         String
+  cvKey          String
   /// PENDING | DONE | FAILED | UNREADABLE (not a CV, or a format it can't open)
-  status        String      @default("PENDING") @db.VarChar(16)
+  status         String      @default("PENDING") @db.VarChar(16)
   /// 0-100, weighted from `ratings` by the weights in the config.
-  score         Int?
+  score          Int?
   /// New | Some | Experienced | Senior, from the score bands in the config.
-  level         String?     @db.VarChar(20)
-  relevantYears Float?
+  level          String?     @db.VarChar(20)
+  relevantYears  Float?
   /// { [dimension]: { rating: 0-5, reason } }
-  ratings       Json?
+  ratings        Json?
   /// Roles, events, venues, qualifications, highlights, concerns.
-  facts         Json?
-  summary       String?
-  error         String?
-  model         String?     @db.VarChar(60)
-  startedAt     DateTime?
-  assessedAt    DateTime?
+  facts          Json?
+  summary        String?
+  error          String?
+  model          String?     @db.VarChar(60)
+  startedAt      DateTime?
+  assessedAt     DateTime?
   /// Screening (Inbox > Screening): why Claude suggests rejecting, [{ code, reason }].
   /// Codes: unreadable | noRelevantExperience | tooVague | poorPresentation.
   flags          Json?
   /// Flagged and still RECEIVED: held out of Pipeline until someone reviews it.
-  suggestReject  Boolean    @default(false)
+  suggestReject  Boolean     @default(false)
   /// The person's decision on the suggestion: REJECTED or KEPT. A new read clears it.
-  reviewDecision String?    @db.VarChar(16)
+  reviewDecision String?     @db.VarChar(16)
   reviewedAt     DateTime?
-  reviewedBy     String?    @db.VarChar(100)
-  createdAt     DateTime    @default(now())
-  updatedAt     DateTime    @updatedAt
+  reviewedBy     String?     @db.VarChar(100)
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
 
   @@index([status])
   @@index([score])
@@ -191,13 +191,17 @@ model CvAssessment {
 }
 
 model AdminUser {
-  id                 String    @id @default(cuid())
-  username           String    @unique
-  password           String
-  createdAt          DateTime  @default(now())
-  failedAttempts     Int       @default(0)
-  lockedUntil        DateTime?
-  mustChangePassword Boolean   @default(false)
+  id                      String    @id @default(cuid())
+  username                String    @unique
+  password                String
+  createdAt               DateTime  @default(now())
+  failedAttempts          Int       @default(0)
+  lockedUntil             DateTime?
+  mustChangePassword      Boolean   @default(false)
+  /// Separate permissions for the two money records (Run O): money received
+  /// from clients, and money paid out to staff. Both on for existing admins.
+  canRecordClientPayments Boolean   @default(true)
+  canRecordStaffPay       Boolean   @default(true)
 
   @@index([username])
 }
@@ -344,10 +348,10 @@ model SubscriptionPlan {
 }
 
 model Booking {
-  id                         String            @id @default(cuid())
-  createdAt                  DateTime          @default(now())
-  updatedAt                  DateTime          @updatedAt
-  status                     BookingStatus     @default(PENDING)
+  id                         String                   @id @default(cuid())
+  createdAt                  DateTime                 @default(now())
+  updatedAt                  DateTime                 @updatedAt
+  status                     BookingStatus            @default(PENDING)
   eventName                  String?
   eventDate                  DateTime
   eventEndDate               DateTime?
@@ -355,12 +359,12 @@ model Booking {
   venue                      String?
   shiftStart                 String
   shiftEnd                   String
-  hoursEstimated             Decimal?          @db.Decimal(5, 2)
+  hoursEstimated             Decimal?                 @db.Decimal(5, 2)
   clientTierAtBooking        SubscriptionTier
   staffTierAtBooking         StaffTier
-  hourlyRateCharged          Decimal           @db.Decimal(10, 2)
-  staffPayRate               Decimal?          @db.Decimal(10, 2)
-  totalEstimated             Decimal?          @db.Decimal(10, 2)
+  hourlyRateCharged          Decimal                  @db.Decimal(10, 2)
+  staffPayRate               Decimal?                 @db.Decimal(10, 2)
+  totalEstimated             Decimal?                 @db.Decimal(10, 2)
   clientNotes                String?
   adminNotes                 String?
   rejectionReason            String?
@@ -380,14 +384,14 @@ model Booking {
   timesheetConfirmedAt       DateTime?
   /// The worker said the hours are wrong, in their words. Cleared by the office once sorted.
   timesheetQuery             String?
-  hoursWorked                Decimal?          @db.Decimal(5, 2)
+  hoursWorked                Decimal?                 @db.Decimal(5, 2)
   /// Anything the worker needs to flag at check-out: overrun, a problem on
   /// site, a task that took longer than briefed.
   workerShiftNotes           String?
   clientId                   String
   staffId                    String
   quoteRequestId             String?
-  bookingLane                BookingLane       @default(FLEX)
+  bookingLane                BookingLane              @default(FLEX)
   /// Set when the client is invoiced for this booking; starts the float clock.
   invoicedAt                 DateTime?
   /// +14 days from invoicedAt — when staff pay for this booking falls due.
@@ -397,7 +401,7 @@ model Booking {
   staffPaidAt                DateTime?
   /// The bank transfer or payroll reference the worker's pay for this shift
   /// went out under, entered when the shift is marked paid (Admin > Pay run).
-  staffPayReference          String?           @db.VarChar(120)
+  staffPayReference          String?                  @db.VarChar(120)
   /// Set when this booking was generated from a BookingTemplate, so a
   /// re-run of that template's generation can't double-book the same day.
   templateId                 String?
@@ -406,28 +410,29 @@ model Booking {
   /// app's check-in/out and the admin timesheet screen keep working as before.
   opsBookingId               String?
   requirementId              String?
-  role                       String?           @db.VarChar(80)
+  role                       String?                  @db.VarChar(80)
   holidayPayMethod           HolidayPayMethod?
   /// Unpaid break, minutes. Worked hours are net of it.
   breakMins                  Int?
   /// When a worker is swapped out the old row is CANCELLED and points here.
   replacedByBookingId        String?
   /// Reason an admin gave for confirming despite a pre-assignment warning.
-  warningOverrideReason      String?           @db.VarChar(500)
+  warningOverrideReason      String?                  @db.VarChar(500)
   timesheetClientApprovedAt  DateTime?
-  timesheetClientApprovedBy  String?           @db.VarChar(200)
+  timesheetClientApprovedBy  String?                  @db.VarChar(200)
   timesheetAdminApprovedAt   DateTime?
-  timesheetAdminApprovedBy   String?           @db.VarChar(100)
+  timesheetAdminApprovedBy   String?                  @db.VarChar(100)
   timesheetDisputedAt        DateTime?
-  timesheetDisputeReason     String?           @db.VarChar(500)
-  client                     Client            @relation(fields: [clientId], references: [id], onDelete: Cascade)
-  quoteRequest               QuoteRequest?     @relation(fields: [quoteRequestId], references: [id])
-  staff                      User              @relation(fields: [staffId], references: [id], onDelete: Cascade)
-  template                   BookingTemplate?  @relation(fields: [templateId], references: [id])
+  timesheetDisputeReason     String?                  @db.VarChar(500)
+  client                     Client                   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  quoteRequest               QuoteRequest?            @relation(fields: [quoteRequestId], references: [id])
+  staff                      User                     @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  template                   BookingTemplate?         @relation(fields: [templateId], references: [id])
   review                     BookingReview?
-  opsBooking                 OpsBooking?       @relation(fields: [opsBookingId], references: [id], onDelete: Restrict)
-  requirement                OpsRequirement?   @relation(fields: [requirementId], references: [id], onDelete: SetNull)
+  opsBooking                 OpsBooking?              @relation(fields: [opsBookingId], references: [id], onDelete: Restrict)
+  requirement                OpsRequirement?          @relation(fields: [requirementId], references: [id], onDelete: SetNull)
   workerDocuments            WorkerDocument[]
+  staffPaymentAllocations    StaffPaymentAllocation[]
 
   @@unique([templateId, eventDate])
   @@index([clientId])
@@ -558,6 +563,7 @@ model User {
   seqId              Int                     @unique @default(autoincrement())
   mustChangePassword Boolean                 @default(false)
   bookings           Booking[]
+  staffPayments      StaffPayment[]
   bookingTemplates   BookingTemplate[]
   jobApplications    JobApplication[]
   jobAssignments     JobAssignment[]
@@ -611,46 +617,46 @@ model PushToken {
 }
 
 model Job {
-  id             String           @id @default(cuid())
-  createdAt      DateTime         @default(now())
-  updatedAt      DateTime         @updatedAt
-  title          String
-  description    String
-  location       String
-  roleId         String
-  status         JobStatus        @default(DRAFT)
-  closingDate    DateTime?
-  companyName    String?
-  eventDate      DateTime?
-  eventEndDate   DateTime?
-  externalUrl    String?
-  payRate        Decimal?         @db.Decimal(10, 2)
-  payType        PayType          @default(HOURLY)
-  publishedAt    DateTime?
-  requirements   String?
-  shiftEnd       String?
-  shiftStart     String?
-  staffConfirmed Int              @default(0)
-  staffNeeded    Int              @default(1)
-  type           JobType          @default(INTERNAL)
-  venue          String?
+  id              String           @id @default(cuid())
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  title           String
+  description     String
+  location        String
+  roleId          String
+  status          JobStatus        @default(DRAFT)
+  closingDate     DateTime?
+  companyName     String?
+  eventDate       DateTime?
+  eventEndDate    DateTime?
+  externalUrl     String?
+  payRate         Decimal?         @db.Decimal(10, 2)
+  payType         PayType          @default(HOURLY)
+  publishedAt     DateTime?
+  requirements    String?
+  shiftEnd        String?
+  shiftStart      String?
+  staffConfirmed  Int              @default(0)
+  staffNeeded     Int              @default(1)
+  type            JobType          @default(INTERNAL)
+  venue           String?
   /// Selected staff only: shown just to the staff invited to it (JobInvite), not on the open job board.
-  inviteOnly     Boolean          @default(false)
-  clientId       String?
-  posterEmail    String?
-  client         Client?          @relation(fields: [clientId], references: [id])
-  role           Role             @relation(fields: [roleId], references: [id])
-  applications   JobApplication[]
-  savedBy        SavedJob[]
-  invites        JobInvite[]
-  days           JobDay[]
+  inviteOnly      Boolean          @default(false)
+  clientId        String?
+  posterEmail     String?
+  client          Client?          @relation(fields: [clientId], references: [id])
+  role            Role             @relation(fields: [roleId], references: [id])
+  applications    JobApplication[]
+  savedBy         SavedJob[]
+  invites         JobInvite[]
+  days            JobDay[]
   /// Made from (or pushed to) VERGO Scheduling. Its days, times, venue, headcount
   /// and crew follow the Scheduling jobs that point at it (SchedJob.appJobId).
-  schedSynced    Boolean          @default(false)
-  schedJobs      SchedJob[]
+  schedSynced     Boolean          @default(false)
+  schedJobs       SchedJob[]
   /// Follows Ops: its days, times, venue, headcount and crew come from the
   /// Ops requirements that point at it (src/ops/appJobs.ts).
-  opsSynced      Boolean          @default(false)
+  opsSynced       Boolean          @default(false)
   opsRequirements OpsRequirement[]
 
   @@index([status, type])
@@ -1016,20 +1022,20 @@ model Testimonial {
 }
 
 model RecentWork {
-  id        String   @id @default(cuid())
-  title     String   @db.VarChar(200)
-  detail    String   @db.VarChar(500)
+  id            String   @id @default(cuid())
+  title         String   @db.VarChar(200)
+  detail        String   @db.VarChar(500)
   /// One short line under the detail, only when set: "Recurring: 100+ staff hours a week"
-  scale     String?  @db.VarChar(120)
+  scale         String?  @db.VarChar(120)
   /// A photo from public/images/work (site/workPhotos.ts), by name: "trade-show-team"
-  imageSrc      String? @db.VarChar(80)
-  imageAlt      String? @db.VarChar(300)
+  imageSrc      String?  @db.VarChar(80)
+  imageAlt      String?  @db.VarChar(300)
   /// object-position for the photo's 4:3 frame: "center 45%"
-  imagePosition String? @db.VarChar(40)
-  order     Int      @default(0)
-  published Boolean  @default(true)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  imagePosition String?  @db.VarChar(40)
+  order         Int      @default(0)
+  published     Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 
   @@index([published, order])
 }
@@ -1413,7 +1419,12 @@ model OpsBooking {
   paymentTermsDays         Int?
   invoiceRef               String?            @db.VarChar(80)
   invoicedAt               DateTime?
+  /// The invoice's total in whole pence, fixed when invoiced. Client payments
+  /// are measured against it; before invoicing, against the booking's charges.
+  invoiceTotalPence        Int?
+  /// Set once the recorded client payments cover the total ("Paid in full").
   paidAt                   DateTime?
+  clientPayments           ClientPayment[]
   /// Actual payroll figures entered once payroll has run; they replace the
   /// estimate in the profit view. Whole pence.
   actualWagesPence         Int?
@@ -1444,6 +1455,79 @@ model OpsBooking {
 /// real OpsBooking days created aheadWeeks in advance, each a copy of the
 /// pattern booking (times, venue, roles, rates, running order; never staff),
 /// so the rota, calendar, staffing and invoicing treat every day normally.
+/// Money actually received from a client for an Ops booking: a deposit, a part
+/// payment or the balance. Never an invoice sent or a quote accepted. A
+/// mistake is corrected by a REVERSAL row that points at the payment, never by
+/// editing or deleting it. Staff pay is a separate record (StaffPayment).
+model ClientPayment {
+  id           String           @id @default(cuid())
+  createdAt    DateTime         @default(now())
+  opsBookingId String
+  kind         PaymentEntryKind @default(PAYMENT)
+  /// DEPOSIT, PART or BALANCE, as the person recording it said.
+  purpose      String?          @db.VarChar(20)
+  /// Always positive; a reversal takes its amount off.
+  amountPence  Int
+  /// The London date the money arrived.
+  receivedOn   DateTime         @db.Date
+  method       String           @db.VarChar(40)
+  reference    String?          @db.VarChar(120)
+  recordedBy   String           @db.VarChar(100)
+  reversesId   String?          @unique
+  reverses     ClientPayment?   @relation("ClientPaymentReversal", fields: [reversesId], references: [id], onDelete: Restrict)
+  reversedBy   ClientPayment?   @relation("ClientPaymentReversal")
+  reason       String?          @db.VarChar(500)
+  /// One per submission, so a double click or a resend records one payment.
+  requestKey   String           @unique @db.VarChar(80)
+  opsBooking   OpsBooking       @relation(fields: [opsBookingId], references: [id], onDelete: Restrict)
+
+  @@index([opsBookingId])
+}
+
+/// Money VERGO actually paid a worker, recorded after it went out (this never
+/// sends money). Allocated to their worked shifts; a shift is paid
+/// (staffPaidAt) once allocations cover its pay. Corrected by a REVERSAL row.
+model StaffPayment {
+  id          String                   @id @default(cuid())
+  createdAt   DateTime                 @default(now())
+  staffId     String
+  kind        PaymentEntryKind         @default(PAYMENT)
+  amountPence Int
+  paidOn      DateTime                 @db.Date
+  method      String                   @db.VarChar(40)
+  reference   String?                  @db.VarChar(120)
+  recordedBy  String                   @db.VarChar(100)
+  /// The pay period it was for, when paid from a pay run.
+  periodStart DateTime?                @db.Date
+  periodEnd   DateTime?                @db.Date
+  reversesId  String?                  @unique
+  reverses    StaffPayment?            @relation("StaffPaymentReversal", fields: [reversesId], references: [id], onDelete: Restrict)
+  reversedBy  StaffPayment?            @relation("StaffPaymentReversal")
+  reason      String?                  @db.VarChar(500)
+  requestKey  String                   @unique @db.VarChar(80)
+  staff       User                     @relation(fields: [staffId], references: [id], onDelete: Restrict)
+  allocations StaffPaymentAllocation[]
+
+  @@index([staffId])
+}
+
+model StaffPaymentAllocation {
+  id          String       @id @default(cuid())
+  paymentId   String
+  shiftId     String
+  amountPence Int
+  payment     StaffPayment @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  shift       Booking      @relation(fields: [shiftId], references: [id], onDelete: Restrict)
+
+  @@index([shiftId])
+  @@index([paymentId])
+}
+
+enum PaymentEntryKind {
+  PAYMENT
+  REVERSAL
+}
+
 model OpsBookingSeries {
   id               String       @id @default(cuid())
   createdAt        DateTime     @default(now())

@@ -9,7 +9,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import express from 'express';
 
-import { prisma, resetDatabase, disconnect, csrfHeaders, inject, workerToken, truncate } from './helpers';
+import { prisma, resetDatabase, disconnect, csrfHeaders, inject, workerToken, truncate, ensureAdminAccount } from './helpers';
 
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 const { ADMIN_TEST_SESSION_ID } = require('../testing/csrf');
@@ -45,6 +45,7 @@ const today: string = londonDateKey(new Date());
 const daysFromToday = (n: number): string => addDays(today, n);
 
 test.beforeEach(async () => {
+  await ensureAdminAccount();
   await resetDatabase();
   await truncate('TRUNCATE TABLE "DocumentLink", "ClientDocument", "WorkerDocument", "DocumentTemplate", "OpsSetting", "AuditLog", "HistoricPayment", "DirectHireTracking", "OpsBookingCost", "OpsBookingSeries", "OpsBooking", "OpsRequirement", "WorkerProfile", "Applicant", "RightToWorkCheck", "DocumentRequest" RESTART IDENTITY CASCADE');
 });

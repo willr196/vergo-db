@@ -96,18 +96,26 @@
     return esc(String(s.hours)) + (paid ? '<div class="text-muted fs-sm" title="Paid on the minimum hours">paid ' + esc(String(s.paidHours)) + '</div>' : '');
   }
 
-  // ── Mark paid dialog ────────────────────────────────────
+  // ── Mark employee paid dialog ───────────────────────────
+  // Records money VERGO has already paid (ops/payments.ts); it never sends any.
+
+  var METHODS = ['Bank transfer', 'Cash', 'Payroll provider', 'Cheque', 'Other'];
 
   var modalHtml = '<div class="modal-backdrop d-none" id="pay-modal" role="dialog" aria-modal="true" aria-labelledby="pay-modal-title">'
     + '<div class="modal modal-sm">'
-    + '<div class="modal-header"><h2 id="pay-modal-title">Mark as paid</h2><button class="modal-close" data-pay-close aria-label="Close">&times;</button></div>'
+    + '<div class="modal-header"><h2 id="pay-modal-title">Mark employee paid</h2><button class="modal-close" data-pay-close aria-label="Close">&times;</button></div>'
     + '<div class="modal-body">'
     + '<p id="pay-modal-summary" class="mb-2"></p>'
+    + '<div class="form-group mb-2" id="pay-modal-amount-row"><label class="as-label" for="pay-modal-amount">Amount paid (£)</label><input class="as-input" type="number" step="0.01" min="0.01" id="pay-modal-amount">'
+    + '<div class="text-muted fs-sm" id="pay-modal-amount-hint"></div></div>'
     + '<div class="form-group mb-2"><label class="as-label" for="pay-modal-date">Paid on</label><input class="as-input" type="date" id="pay-modal-date"></div>'
+    + '<div class="form-group mb-2"><label class="as-label" for="pay-modal-method">Method</label><select class="as-input" id="pay-modal-method">'
+    + METHODS.map(function (m) { return '<option>' + m + '</option>'; }).join('') + '</select></div>'
     + '<div class="form-group"><label class="as-label" for="pay-modal-ref">Reference <span class="text-muted">(optional)</span></label><input class="as-input" id="pay-modal-ref" maxlength="120" placeholder="BACS reference, payroll run…"></div>'
-    + '<p class="text-muted fs-sm mt-2">Only worked, unpaid shifts are marked. Anything else is left alone.</p>'
+    + '<label class="as-check mt-2"><input type="checkbox" id="pay-modal-confirm"> <span>This money has already gone to them. Recording it doesn\'t send anything.</span></label>'
+    + '<p class="text-muted fs-sm mt-2">Pay here is before tax and deductions: net pay isn\'t held in VERGO, so check the amount against payroll. Only worked, unpaid shifts are paid; anything else is left alone.</p>'
     + '</div>'
-    + '<div class="modal-footer"><button class="btn btn-ghost" data-pay-close>Cancel</button><button class="btn btn-primary" id="pay-modal-go">Mark paid</button></div>'
+    + '<div class="modal-footer"><button class="btn btn-ghost" data-pay-close>Cancel</button><button class="btn btn-primary" id="pay-modal-go">Record payment</button></div>'
     + '</div></div>';
 
   var pending = null;
@@ -128,43 +136,74 @@
     pending = null;
   }
 
+  function newKey() { return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'k' + Date.now() + Math.random().toString(36).slice(2); }
+
   /**
-   * Ask for the payment date and reference, then mark the shifts paid.
-   * opts: { ids, totalPence, defaultReference, onDone(result) }
+   * "Mark employee paid". opts: { ids, totalPence (what the shifts still owe),
+   * staffId, staffName, periodStart, periodEnd, defaultReference, onDone(result) }.
+   * With staffId it is one person and the amount can be part of what is owed;
+   * without, each person's shifts are paid in full.
    */
   function openMarkPaid(opts) {
     ensureModal();
-    pending = opts;
+    pending = Object.assign({ key: newKey() }, opts);
     var n = opts.ids.length;
+    var one = !!opts.staffId;
     document.getElementById('pay-modal-summary').innerHTML =
-      '<strong>' + n + ' shift' + (n === 1 ? '' : 's') + '</strong>, ' + esc(fromPence(opts.totalPence || 0)) + ' in all.';
+      (one && opts.staffName ? '<strong>' + esc(opts.staffName) + '</strong>' + (opts.periodStart ? ', ' + day(opts.periodStart) + ' to ' + day(opts.periodEnd) : '') + '<br>' : '')
+      + '<strong>' + n + ' shift' + (n === 1 ? '' : 's') + '</strong>, ' + esc(fromPence(opts.totalPence || 0)) + ' still owed' + (one ? '' : ' in all, each paid in full') + '.';
+    document.getElementById('pay-modal-amount-row').classList.toggle('d-none', !one);
+    var amount = document.getElementById('pay-modal-amount');
+    amount.value = ((opts.totalPence || 0) / 100).toFixed(2);
+    amount.max = ((opts.totalPence || 0) / 100).toFixed(2);
+    document.getElementById('pay-modal-amount-hint').textContent = 'Less than what is owed is a part payment: the rest stays owed, oldest shift paid first.';
     var date = document.getElementById('pay-modal-date');
     date.value = todayLondon();
     date.max = todayLondon();
+    document.getElementById('pay-modal-method').value = 'Bank transfer';
     document.getElementById('pay-modal-ref').value = opts.defaultReference || '';
+    document.getElementById('pay-modal-confirm').checked = false;
     document.getElementById('pay-modal').classList.remove('d-none');
-    document.getElementById('pay-modal-ref').focus();
+    (one ? amount : document.getElementById('pay-modal-ref')).focus();
   }
 
   async function submit() {
     if (!pending) return;
     var btn = document.getElementById('pay-modal-go');
     var opts = pending;
+    if (!document.getElementById('pay-modal-confirm').checked) {
+      AdminCore.toast('Tick to confirm the money has already been paid.', 'error');
+      return;
+    }
+    var paidOn = document.getElementById('pay-modal-date').value || todayLondon();
+    var method = document.getElementById('pay-modal-method').value;
+    var ref = document.getElementById('pay-modal-ref').value.trim();
     btn.disabled = true;
     try {
-      var body = { ids: opts.ids, paidAt: document.getElementById('pay-modal-date').value || undefined };
-      var ref = document.getElementById('pay-modal-ref').value.trim();
-      if (ref) body.reference = ref;
-      var result = await AdminCore.fetchJSON('/api/v1/ops/shifts/mark-paid', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
-      });
+      var result, msg;
+      var post = function (url, body) {
+        return AdminCore.fetchJSON(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      };
+      if (opts.staffId) {
+        var amountPence = Math.round(Number(document.getElementById('pay-modal-amount').value) * 100);
+        if (!(amountPence > 0)) throw new Error('Enter the amount paid.');
+        if (amountPence > opts.totalPence) throw new Error('That is more than these shifts owe (' + fromPence(opts.totalPence) + ').');
+        result = await post('/api/v1/ops/staff-payments', {
+          staffId: opts.staffId, shiftIds: opts.ids, amountPence: amountPence, paidOn: paidOn, method: method,
+          reference: ref || undefined, requestKey: opts.key, expectedOwedPence: opts.totalPence, confirmed: true,
+          periodStart: opts.periodStart || undefined, periodEnd: opts.periodEnd || undefined,
+        });
+        msg = fromPence(amountPence) + ' recorded' + (amountPence < opts.totalPence ? ', ' + fromPence(opts.totalPence - amountPence) + ' still owed' : '');
+      } else {
+        result = await post('/api/v1/ops/shifts/mark-paid', { ids: opts.ids, paidAt: paidOn, method: method, reference: ref || undefined, requestKey: opts.key });
+        msg = result.paid + ' shift' + (result.paid === 1 ? '' : 's') + ' paid, ' + fromPence(pence(result.total));
+        if (result.skipped && result.skipped.length) msg += ' (' + result.skipped.length + ' skipped)';
+      }
       closeModal();
-      var msg = result.paid + ' shift' + (result.paid === 1 ? '' : 's') + ' marked paid, ' + fromPence(pence(result.total));
-      if (result.skipped && result.skipped.length) msg += ' (' + result.skipped.length + ' skipped)';
       AdminCore.toast(msg, 'success');
       if (opts.onDone) opts.onDone(result);
     } catch (e) {
-      AdminCore.toast('Could not mark paid: ' + e.message, 'error');
+      AdminCore.toast('Could not record the payment: ' + e.message, 'error');
     } finally {
       btn.disabled = false;
     }

@@ -15,6 +15,7 @@
  * Mounted inside the Ops router: admin session, CSRF on writes, rate limited.
  */
 
+import crypto from 'node:crypto';
 import { Router } from 'express';
 import { Prisma, type BookingStatus } from '@prisma/client';
 import { z } from 'zod';
@@ -30,6 +31,7 @@ import { createAssignment, approveTimesheet, syncStaffingStatus } from './bookin
 import { handle, fail, ymd, clock, optionalText, money, dateOnly } from './common';
 import { planShiftImport, commitShiftImport } from '../../ops/shiftImport';
 import { applyShiftTimes, shiftTimesSelect } from '../../ops/shiftTimes';
+import { assertMoneyPermission, allocatedByShift, recordStaffPayment, reverseStaffPayment, staffPaymentHistory, PAYMENT_METHODS } from '../../ops/payments';
 
 const r = Router();
 const Decimal = Prisma.Decimal;
@@ -67,10 +69,13 @@ const asPayRow = (row: { status: string; staffPaidAt: Date | null; hoursEstimate
 
 const fullName = (p: { firstName: string; lastName: string }) => `${p.firstName} ${p.lastName}`.trim();
 
-function shapeShift(row: ShiftRow, today: string) {
+/** allocatedPence: paid towards the shift by recorded payments (part payments show what is left). */
+function shapeShift(row: ShiftRow, today: string, allocatedPence = 0) {
   const state = payStateOf(row);
   const date = dateKey(row.eventDate);
   const pay = asPayRow(row);
+  const payPence = Math.round(Number(shiftPay(pay)) * 100);
+  const owedPence = state === 'WORKED' ? Math.max(0, payPence - allocatedPence) : 0;
   return {
     id: row.id,
     date,
@@ -91,6 +96,9 @@ function shapeShift(row: ShiftRow, today: string) {
     chargeRate: row.hourlyRateCharged == null ? null : money2(new Decimal(row.hourlyRateCharged)),
     /** What it pays (or will pay, while booked). Nothing for a cancelled shift. */
     pay: money2(shiftPay(pay)),
+    /** Paid towards it so far by recorded payments, and what it still owes (worked, unpaid shifts). */
+    paidSoFar: (allocatedPence / 100).toFixed(2),
+    owed: (owedPence / 100).toFixed(2),
     paidAt: row.staffPaidAt,
     payReference: row.staffPayReference,
     notes: row.adminNotes,
@@ -272,7 +280,7 @@ r.get('/staff-pay/:id', handle(async (req, res) => {
     // Totals from every worked shift, not only the ones listed.
     prisma.booking.findMany({
       where: { ...OPS_SHIFT, AND: tracked(start), staffId: user.id, status: 'COMPLETED' },
-      select: { status: true, staffPaidAt: true, hoursEstimated: true, staffPayRate: true, requirement: { select: { minimumHours: true } } },
+      select: { id: true, status: true, staffPaidAt: true, hoursEstimated: true, staffPayRate: true, requirement: { select: { minimumHours: true } } },
     }),
     openJobs(user.id, start),
     // What we have asked them for (Request documents): everything open, and the latest closed.
@@ -283,7 +291,8 @@ r.get('/staff-pay/:id', handle(async (req, res) => {
       include: { files: { orderBy: { createdAt: 'asc' }, select: { id: true, fileName: true, contentType: true, size: true, createdAt: true } } },
     }),
   ]);
-  const shifts = rows.map((row) => shapeShift(row, today));
+  const allocated = await allocatedByShift(prisma, [...new Set([...rows, ...completed].filter((r) => !r.staffPaidAt && r.status === 'COMPLETED').map((r) => r.id))]);
+  const shifts = rows.map((row) => shapeShift(row, today, allocated.get(row.id) ?? 0));
   const upcoming = shifts.filter((s) => s.state === 'BOOKED' && s.date >= today).reverse();
   const history = shifts.filter((s) => !(s.state === 'BOOKED' && s.date >= today));
 
@@ -317,7 +326,7 @@ r.get('/staff-pay/:id', handle(async (req, res) => {
         })),
       },
       trackingStartsOn: start,
-      totals: totalsOut(payTotals(completed.map(asPayRow))),
+      totals: totalsOut(payTotals(completed.map((row) => ({ ...asPayRow(row), partPaid: (allocated.get(row.id) ?? 0) / 100 })))),
       upcoming,
       history,
       jobs,
@@ -451,25 +460,74 @@ r.patch('/shifts/:id', handle(async (req, res) => {
   res.json({ ok: true, data: shapeShift(after, today) });
 }));
 
-// ── Marking paid ──────────────────────────────────────────────────────────
+// ── Marking paid (ops/payments.ts) ─────────────────────────────────────────
+
+const requestKey = z.string().trim().min(8).max(80);
+const method = z.enum(PAYMENT_METHODS);
+
+/**
+ * "Mark employee paid": money VERGO has already paid one worker, for some of
+ * their worked shifts, in full or in part. Allocated oldest first; a shift is
+ * paid once covered. This records a payment and never sends one.
+ */
+r.post('/staff-payments', handle(async (req, res) => {
+  await assertMoneyPermission(req.session as any, 'canRecordStaffPay');
+  const body = z.object({
+    staffId: z.string().min(1),
+    shiftIds: z.array(z.string().min(1)).min(1).max(500),
+    amountPence: z.number().int().min(1).max(10_000_000),
+    paidOn: ymd,
+    method,
+    reference: optionalText(120),
+    requestKey,
+    expectedOwedPence: z.number().int().min(0),
+    periodStart: ymd.optional(),
+    periodEnd: ymd.optional(),
+    confirmed: z.literal(true, { message: 'confirm the money has been paid' }),
+  }).parse(req.body);
+  const result = await recordStaffPayment(actorOf(req), { ...body, reference: body.reference ?? null }, { trackingStart: await trackingStart() });
+  res.status(result.repeated ? 200 : 201).json({
+    ok: true, repeated: result.repeated,
+    data: { paymentId: result.payment.id, amountPence: result.payment.amountPence, paidShiftIds: result.paidShiftIds, allocations: result.payment.allocations.map((x) => ({ shiftId: x.shiftId, amountPence: x.amountPence })) },
+  });
+}));
+
+/** A payment recorded by mistake: a linked reversal with the reason. The shifts it paid owe again. */
+r.post('/staff-payments/:id/reverse', handle(async (req, res) => {
+  await assertMoneyPermission(req.session as any, 'canRecordStaffPay');
+  const body = z.object({ reason: z.string().trim().min(5).max(500), requestKey }).parse(req.body);
+  const result = await reverseStaffPayment(actorOf(req), req.params.id, body.reason, body.requestKey);
+  res.json({ ok: true, repeated: result.repeated, data: { reversalId: result.reversal.id } });
+}));
+
+r.get('/staff-payments', handle(async (req, res) => {
+  const q = z.object({ staffId: z.string().min(1) }).parse(req.query);
+  res.json({ ok: true, data: await staffPaymentHistory(q.staffId) });
+}));
 
 const markPaid = z.object({
   ids: z.array(z.string().min(1)).min(1).max(500),
   /** The day the money went out, London. Empty is now. */
   paidAt: ymd.optional(),
   reference: optionalText(120),
+  method: method.optional(),
+  /** Per submission; one payment per person is recorded under it. */
+  requestKey: requestKey.optional(),
 });
 
 /**
- * Only worked, unpaid Ops shifts are marked; anything else in the list is
- * returned as skipped with the reason, and nothing about it changes.
+ * Many shifts at once, each paid in full (Pay run's ticked shifts, a profile's
+ * selection): one payment per person for what their shifts still owe. Only
+ * worked, unpaid Ops shifts are paid; anything else in the list is returned
+ * as skipped with the reason, and nothing about it changes.
  */
 r.post('/shifts/mark-paid', handle(async (req, res) => {
+  await assertMoneyPermission(req.session as any, 'canRecordStaffPay');
   const body = markPaid.parse(req.body);
   const actor = actorOf(req);
   const today = londonDateKey(new Date());
   if (body.paidAt && body.paidAt > today) fail(400, 'paidAt: a payment date cannot be in the future');
-  const paidAt = !body.paidAt || body.paidAt === today ? new Date() : londonInstant(body.paidAt, '12:00');
+  const paidOn = body.paidAt ?? today;
   const ids = [...new Set(body.ids)];
   const start = await trackingStart();
 
@@ -490,40 +548,41 @@ r.post('/shifts/mark-paid', handle(async (req, res) => {
   }
   if (!eligible.length) fail(409, 'None of these shifts are worked and unpaid.', { skipped });
 
-  const perStaff = new Map<string, { ids: string[]; total: Prisma.Decimal }>();
-  let total = new Decimal(0);
+  const allocated = await allocatedByShift(prisma, eligible.map((row) => row.id));
+  const perStaff = new Map<string, { ids: string[]; owedPence: number }>();
   for (const row of eligible) {
-    const pay = shiftPay(asPayRow(row));
-    total = total.plus(pay);
-    const s = perStaff.get(row.staffId) ?? { ids: [], total: new Decimal(0) };
+    const owed = Math.max(0, Math.round(Number(shiftPay(asPayRow(row))) * 100) - (allocated.get(row.id) ?? 0));
+    const s = perStaff.get(row.staffId) ?? { ids: [], owedPence: 0 };
     s.ids.push(row.id);
-    s.total = s.total.plus(pay);
+    s.owedPence += owed;
     perStaff.set(row.staffId, s);
   }
 
-  await prisma.$transaction(async (tx) => {
-    // The status and staffPaidAt guard makes a double click or a second tab a no-op, not a second payment date.
-    const done = await tx.booking.updateMany({
-      where: { id: { in: eligible.map((row) => row.id) }, status: 'COMPLETED', staffPaidAt: null },
-      data: { staffPaidAt: paidAt, staffPayReference: body.reference ?? null },
-    });
-    if (done.count !== eligible.length) fail(409, 'Some of these shifts changed while you were marking them. Reload and try again.');
-    for (const [staffId, s] of perStaff) {
-      await writeAudit(actor, {
-        action: 'STAFF_PAID', entityType: 'Worker', entityId: staffId,
-        newValue: { shiftIds: s.ids, total: money2(s.total), paidAt: londonDateKey(paidAt), reference: body.reference ?? null },
-      }, tx);
-    }
-  }, { timeout: 20000 });
+  const key = body.requestKey ?? `mark-paid:${crypto.randomUUID()}`;
+  let paid = 0;
+  let totalPence = 0;
+  for (const [staffId, s] of perStaff) {
+    if (s.owedPence <= 0) continue;
+    const result = await recordStaffPayment(actor, {
+      staffId, shiftIds: s.ids, amountPence: s.owedPence, paidOn, method: body.method ?? 'Other', reference: body.reference ?? null,
+      requestKey: `${key}:${staffId}`.slice(0, 80), expectedOwedPence: s.owedPence,
+    }, { trackingStart: start });
+    paid += result.repeated ? s.ids.length : result.paidShiftIds.length;
+    totalPence += s.owedPence;
+  }
 
-  res.json({ ok: true, data: { paid: eligible.length, total: money2(total), paidAt, reference: body.reference ?? null, skipped } });
+  res.json({ ok: true, data: { paid, total: (totalPence / 100).toFixed(2), paidAt: paidOn, reference: body.reference ?? null, skipped } });
 }));
 
 /**
- * A payment recorded by mistake: the shift goes back to worked and unpaid,
- * and shows as owed again. The audit log keeps the date it had.
+ * A payment recorded by mistake: the shifts go back to worked and unpaid. A
+ * recorded payment that paid only these shifts is reversed (a linked
+ * reversal, so the amount stays on record); one that also paid other shifts
+ * is refused, to be reversed from the person's profile. A shift marked paid by
+ * a pay sheet or before payments were recorded just loses the mark.
  */
 r.post('/shifts/mark-unpaid', handle(async (req, res) => {
+  await assertMoneyPermission(req.session as any, 'canRecordStaffPay');
   const body = z.object({ ids: z.array(z.string().min(1)).min(1).max(500), reason: optionalText(500) }).parse(req.body);
   const actor = actorOf(req);
   const rows = await prisma.booking.findMany({
@@ -531,12 +590,22 @@ r.post('/shifts/mark-unpaid', handle(async (req, res) => {
     select: { id: true, staffId: true, staffPaidAt: true, staffPayReference: true },
   });
   if (!rows.length) fail(409, 'None of these shifts are marked paid.');
+  const wanted = new Set(rows.map((x) => x.id));
+  const payments = await prisma.staffPayment.findMany({
+    where: { kind: 'PAYMENT', reversedBy: { is: null }, allocations: { some: { shiftId: { in: [...wanted] } } } },
+    include: { allocations: { select: { shiftId: true } } },
+  });
+  if (payments.some((p) => p.allocations.some((a) => !wanted.has(a.shiftId)))) {
+    fail(409, 'This shift was paid together with other shifts. Reverse that payment from the person\'s profile (Payments), so the amount stays on record.');
+  }
+  for (const p of payments) {
+    await reverseStaffPayment(actor, p.id, body.reason ?? 'Marked unpaid', `unpaid:${p.id}`);
+  }
   await prisma.$transaction(async (tx) => {
-    const done = await tx.booking.updateMany({
+    await tx.booking.updateMany({
       where: { id: { in: rows.map((x) => x.id) }, staffPaidAt: { not: null } },
       data: { staffPaidAt: null, staffPayReference: null },
     });
-    if (done.count !== rows.length) fail(409, 'Some of these shifts changed. Reload and try again.');
     for (const row of rows) {
       await writeAudit(actor, {
         action: 'STAFF_PAYMENT_UNDONE', entityType: 'Worker', entityId: row.staffId,
@@ -615,17 +684,23 @@ r.get('/pay-run', handle(async (req, res) => {
     }),
   ]);
 
-  const people = new Map<string, { staff: { id: string; name: string; payrollReference: string | null }; shifts: ReturnType<typeof shapeShift>[]; hours: Prisma.Decimal; total: Prisma.Decimal }>();
+  const allocated = await allocatedByShift(prisma, rows.map((row) => row.id));
+  const people = new Map<string, { staff: { id: string; name: string; payrollReference: string | null }; shifts: ReturnType<typeof shapeShift>[]; hours: Prisma.Decimal; total: Prisma.Decimal; paidPence: number; owedPence: number }>();
   let total = new Decimal(0);
+  let owedPence = 0;
   for (const row of rows) {
     const p = people.get(row.staffId) ?? {
       staff: { id: row.staff.id, name: fullName(row.staff), payrollReference: row.staff.workerProfile?.payrollExternalReference ?? null },
-      shifts: [], hours: new Decimal(0), total: new Decimal(0),
+      shifts: [], hours: new Decimal(0), total: new Decimal(0), paidPence: 0, owedPence: 0,
     };
     const pay = shiftPay(asPayRow(row));
-    p.shifts.push(shapeShift(row, today));
+    const shaped = shapeShift(row, today, allocated.get(row.id) ?? 0);
+    p.shifts.push(shaped);
     p.hours = p.hours.plus(payHours(asPayRow(row)));
     p.total = p.total.plus(pay);
+    p.paidPence += allocated.get(row.id) ?? 0;
+    p.owedPence += Math.round(Number(shaped.owed) * 100);
+    owedPence += Math.round(Number(shaped.owed) * 100);
     total = total.plus(pay);
     people.set(row.staffId, p);
   }
@@ -652,9 +727,11 @@ r.get('/pay-run', handle(async (req, res) => {
       trackingStartsOn: start,
       people: [...people.values()]
         .sort((a, b) => a.staff.name.localeCompare(b.staff.name))
-        .map((p) => ({ ...p, hours: hoursOut(p.hours), total: money2(p.total) })),
+        .map(({ paidPence, owedPence: owed, ...p }) => ({ ...p, hours: hoursOut(p.hours), total: money2(p.total), paidSoFar: (paidPence / 100).toFixed(2), owed: (owed / 100).toFixed(2) })),
       shiftCount: rows.length,
       total: money2(total),
+      /** Still to pay this week, after any part payments. Pay is before tax and deductions: net is not held here. */
+      owed: (owedPence / 100).toFixed(2),
       awaitingTimesheet: [...waiting.values()].sort((a, b) => a.name.localeCompare(b.name)),
       earlierUnpaid: { count: earlier.length, total: money2(earlierTotal), weeks: [...earlierWeeks].sort() },
     },
