@@ -5,7 +5,8 @@ import { prisma } from '../prisma';
 import { PHOTO_REQUIRED, hasStaffPhoto } from '../services/staffPhoto';
 import { requireUserJwtOrSession } from '../middleware/jwtAuth';
 import { sendPushToClient } from '../services/notifications';
-import { PRICING, splitAllInPay } from '../config/pricing';
+import { PRICING, STAFF_NIGHT_PAY, splitAllInPay } from '../config/pricing';
+import { nightPayOf, PAY_TIMES_SELECT } from '../ops/staffPay';
 import { sendStaffShiftAlertEmail } from '../services/email';
 import { composeEmail, emailBody, sectionHeading, htmlParagraph, smallPrint } from '../services/email/templates/components';
 import { writeAudit, writeAuditBestEffort, workerAppActor, workerChannel } from '../ops/audit';
@@ -160,12 +161,15 @@ function shapeShift(booking: ShiftRow) {
     billableHours: booking.hoursEstimated
       ? Math.max(Number(booking.hoursEstimated), PRICING.minimumChargeHours)
       : null,
+    // Hours, plus night pay on the hours after midnight (config/pricing.ts STAFF_NIGHT_PAY).
     expectedPay: booking.hoursEstimated && booking.staffPayRate
-      ? Math.round(
-        Math.max(Number(booking.hoursEstimated), PRICING.minimumChargeHours)
-        * Number(booking.staffPayRate) * 100
-      ) / 100
+      ? shiftPay(Number(booking.hoursEstimated), Number(booking.staffPayRate), nightPayOf(booking).nightHours, nightPayOf(booking).nightPct).payPence / 100
       : null,
+    nightPct: nightPayOf(booking).nightPct,
+    nightHours: booking.staffPayRate ? Math.min(nightPayOf(booking).nightHours, Math.max(Number(booking.hoursEstimated ?? 0), PRICING.minimumChargeHours)) : 0,
+    nightPay: booking.hoursEstimated && booking.staffPayRate
+      ? shiftPay(Number(booking.hoursEstimated), Number(booking.staffPayRate), nightPayOf(booking).nightHours, nightPayOf(booking).nightPct).nightPence / 100
+      : 0,
     clientNotes: booking.clientNotes,
     rejectionReason: booking.rejectionReason,
     confirmedAt: booking.confirmedAt?.toISOString() ?? null,
@@ -278,11 +282,13 @@ r.get('/', async (req, res, next) => {
  * paid for at least the minimum hours, the same as the client is charged.
  * Estimates only: payroll decides what is actually paid.
  */
-export function shiftPay(hours: number, ratePounds: number) {
+export function shiftPay(hours: number, ratePounds: number, nightHours = 0, nightPct: number = STAFF_NIGHT_PAY.upliftPct) {
   const billed = Math.max(hours, PRICING.minimumChargeHours);
-  const totalPence = Math.round(billed * ratePounds * 100);
+  // Night pay: the rate plus nightPct (25%, or New Year's Eve's) on the night hours.
+  const nightPence = Math.round(Math.min(nightHours, billed) * ratePounds * nightPct);
+  const totalPence = Math.round(billed * ratePounds * 100) + nightPence;
   const { wagePence, holidayPence } = splitAllInPay(totalPence);
-  return { hours: billed, payPence: totalPence, basicPence: wagePence, holidayPence };
+  return { hours: billed, payPence: totalPence, nightPence, basicPence: wagePence, holidayPence };
 }
 
 /**
@@ -775,14 +781,14 @@ r.post('/early-pay', async (req, res, next) => {
     const from = payDays ? new Date(`${payDays.last}T23:59:59Z`) : new Date(startOfToday.getTime() - 31 * 86400000);
     const rows = await prisma.booking.findMany({
       where: { staffId: userId, eventDate: { gt: from, lt: startOfToday }, OR: [{ status: 'COMPLETED' }, { status: 'CONFIRMED' }] },
-      select: { eventDate: true, role: true, eventName: true, venue: true, hoursWorked: true, hoursEstimated: true, staffPayRate: true },
+      select: { ...PAY_TIMES_SELECT, role: true, eventName: true, venue: true, hoursWorked: true, hoursEstimated: true, staffPayRate: true },
       orderBy: { eventDate: 'asc' },
     });
     let total = 0;
     const lines = rows.map((b) => {
       const hours = Number(b.hoursWorked ?? b.hoursEstimated ?? 0);
       const rate = b.staffPayRate == null ? null : Number(b.staffPayRate);
-      const p = rate != null && hours ? shiftPay(hours, rate) : null;
+      const p = rate != null && hours ? shiftPay(hours, rate, nightPayOf(b).nightHours, nightPayOf(b).nightPct) : null;
       if (p) total += p.payPence;
       return `${b.eventDate.toISOString().slice(0, 10)} · ${b.role || b.eventName || 'Shift'}${b.venue ? `, ${b.venue}` : ''} · ${p ? `${p.hours}h, £${(p.payPence / 100).toFixed(2)}` : 'rate or hours missing'}`;
     });

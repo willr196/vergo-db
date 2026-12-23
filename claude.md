@@ -66,7 +66,8 @@ Monorepo with three apps:
   Pay = max(hours, minimum) x the rate copied onto the shift (src/ops/staffPay.ts),
   paid = staffPaidAt, set once StaffPayment allocations cover the shift. Money
   in and out are separate records with reversals (src/ops/payments.ts,
-  docs/run-o-payments.md). API in src/routes/ops/pay.ts. Ops shifts are invoiced in
+  docs/run-o-payments.md). Night pay: +25% on the shift's rate for hours after
+  midnight (STAFF_NIGHT_PAY, docs/run-o-night-pay.md). API in src/routes/ops/pay.ts. Ops shifts are invoiced in
   Ops and paid only in Pay run: App bookings (admin-bookings) lists and acts on
   client-app bookings only (opsBookingId null).
 - One way to do each thing on every admin page (public/js/admin-core.js):

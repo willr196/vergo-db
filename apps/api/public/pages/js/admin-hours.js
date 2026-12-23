@@ -182,7 +182,7 @@
               + '<td style="white-space:nowrap">' + timesCell(s) + '</td>'
               + '<td class="num">' + hrs(s.hours) + '</td>'
               + '<td class="num">' + P.rate(s.rate) + '</td>'
-              + '<td class="num">' + P.money(s.pay) + '</td>'
+              + '<td class="num">' + P.money(s.pay) + P.nightNote(s) + '</td>'
               + '<td>' + paidCell(s) + '</td>'
               + '<td class="num" style="white-space:nowrap">' + shiftActions(s, p) + '</td>'
               + '</tr>';
@@ -515,7 +515,7 @@
       return {
         Name: s.name, Date: s.date, Start: s.times ? s.times.start : s.start || '', Finish: s.times ? s.times.finish : s.finish || '',
         Break: s.times ? s.times.breakMins : '', 'Times confirmed': s.source === 'ops' ? (s.times ? 'Yes' : 'No') : '',
-        Job: s.title, Reference: s.reference || '', Client: s.client || '', Venue: s.venue || '', Hours: s.hours, Rate: s.rate || '', Pay: s.pay,
+        Job: s.title, Reference: s.reference || '', Client: s.client || '', Venue: s.venue || '', Hours: s.hours, Rate: s.rate || '', 'Night pay': s.nightPay || '', Pay: s.pay,
         Status: s.state === 'LOGGED' ? (s.draft ? 'Board (draft job)' : 'Board') : s.state === 'AWAITING' ? 'Awaiting timesheet' : s.state === 'PAID' ? 'Paid' : 'Worked, unpaid',
         'Paid on': s.paidOn || '', 'Payment ref': s.payReference || '',
       };

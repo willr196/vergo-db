@@ -22,6 +22,7 @@ import type { OpsDocType } from './documents';
 import { versionInfo, ensureDefaultTemplates } from './documentService';
 import { staffPhotoUrl } from '../services/staffPhoto';
 import { clientMoney, clientPaymentOrder } from './payments';
+import { nightPayOf } from './staffPay';
 
 export { ensureDefaultTemplates };
 
@@ -351,6 +352,8 @@ export function profitAssignment(row: AssignmentRow): ProfitAssignment {
     payRatePence: toPence(row.staffPayRate),
     afterMidnightHours: midnight,
     afterMidnightMultiplier: toNum(req?.afterMidnightMultiplier),
+    staffNightHours: nightPayOf(row).nightHours,
+    staffNightPct: nightPayOf(row).nightPct,
     niLiable: row.staff.niLiable,
     pensionEnrolled: row.staff.pensionEnrolled,
     travelPence: toPence(req?.travelContribution),

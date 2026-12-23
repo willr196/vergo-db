@@ -17,7 +17,7 @@
 
 import { Prisma } from '@prisma/client';
 import { prisma } from '../prisma';
-import { payStateOf, payHours, shiftPay, money2, hoursOut } from './staffPay';
+import { payStateOf, payHours, shiftPay, payBreakdown, nightPayOf, money2, hoursOut } from './staffPay';
 import { dateKey, londonDateKey } from './time';
 import { confirmedTimes } from './shiftTimes';
 
@@ -42,6 +42,8 @@ export interface HoursShift {
   hours: number;
   rate: string | null;
   pay: string;
+  /** Of pay, the night uplift on hours after midnight (Ops shifts only). */
+  nightPay?: string;
   /** Ops: WORKED, PAID or AWAITING (timesheet not approved). Board: LOGGED (the board keeps no paid date). */
   state: 'WORKED' | 'PAID' | 'AWAITING' | 'LOGGED';
   /** A board job still marked draft: worth a look that it ran. */
@@ -176,7 +178,7 @@ export async function loadHoursLog(from: string, to: string) {
   for (const row of opsRows) {
     const key = keys.get(`ops:${row.staff.id}`)!;
     const name = fullName(row.staff);
-    const pay = { status: row.status, staffPaidAt: row.staffPaidAt, hoursEstimated: row.hoursEstimated, staffPayRate: row.staffPayRate, minimumHours: row.requirement?.minimumHours ?? null };
+    const pay = { status: row.status, staffPaidAt: row.staffPaidAt, hoursEstimated: row.hoursEstimated, staffPayRate: row.staffPayRate, minimumHours: row.requirement?.minimumHours ?? null, ...nightPayOf(row) };
     const state = payStateOf(pay);
     const hours = state === 'BOOKED' ? new Decimal(row.hoursEstimated ?? 0) : payHours(pay);
     // A shift still waiting on its timesheet pays what it will once approved.
@@ -189,7 +191,7 @@ export async function loadHoursLog(from: string, to: string) {
       start: row.shiftStart === row.shiftEnd ? null : row.shiftStart, finish: row.shiftStart === row.shiftEnd ? null : row.shiftEnd,
       title: b.eventType || row.role || row.requirement?.role || 'Shift', client: b.client?.companyName ?? null, venue: b.venue,
       reference: b.reference, jobId: b.id, hours: hoursOut(hours), rate: row.staffPayRate == null ? null : money2(new Decimal(row.staffPayRate)),
-      pay: money2(amount), state: state === 'PAID' ? 'PAID' : state === 'WORKED' ? 'WORKED' : 'AWAITING', draft: false,
+      pay: money2(amount), nightPay: money2(payBreakdown(state === 'BOOKED' ? { ...pay, status: 'COMPLETED', staffPaidAt: null } : pay).night), state: state === 'PAID' ? 'PAID' : state === 'WORKED' ? 'WORKED' : 'AWAITING', draft: false,
       times: confirmedTimes(row), paidOn: row.staffPaidAt ? londonDateKey(row.staffPaidAt) : null, payReference: row.staffPayReference,
       invoiced: row.invoicedAt != null, disputed: row.timesheetDisputedAt != null,
     });

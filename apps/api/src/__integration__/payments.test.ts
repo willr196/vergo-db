@@ -367,3 +367,31 @@ test('only admins allowed to record staff pay can mark staff paid; client paymen
   await prisma.adminUser.deleteMany({ where: { username: 'will' } });
   assert.equal((await payClient(j.bookingId, { amountPence: 100, expectedOutstandingPence: 6300 })).statusCode, 403);
 });
+
+// ── Night pay ─────────────────────────────────────────────────────────────
+
+test('night pay: a 20:00 to 01:00 shift at £16 pays £84 in the pay run, the client is charged £110.25, and paying it settles it', async () => {
+  const ana = await readyWorker('Ana', 16);
+  const client = await clientOnTerms();
+  const date = daysFromToday(-1);
+  const b = ok(await admin('POST', '/bookings', {
+    clientId: client.id, status: 'CONFIRMED', eventType: 'Late party', venue: 'The Hall', address: '1 Hall St, London',
+    eventDate: date, startTime: '20:00', expectedFinish: '01:00',
+    requirement: { role: 'Waiting staff', quantity: 1, clientChargeRate: 21, workerPayRate: 16, minimumHours: 4 },
+  }), 201);
+  const shift = await workedShift({ bookingId: b.id, requirementId: b.requirements[0].id }, ana.id, 5);
+
+  const profile = ok(await admin('GET', `/staff-pay/${ana.id}`));
+  const s = profile.history.find((x: any) => x.id === shift);
+  assert.equal(s.pay, '84.00');
+  assert.equal(s.nightPay, '4.00');
+  assert.equal(s.nightHours, 1);
+  assert.equal(s.owed, '84.00');
+
+  const after = await booking(b.id);
+  assert.equal(after.profit.revenuePence, 11025);
+  assert.equal(after.profit.workerWagesPence + after.profit.holidayPayPence, 8400);
+
+  ok(await payStaff({ staffId: ana.id, shiftIds: [shift], amountPence: 8400, expectedOwedPence: 8400 }), 201);
+  assert.ok((await shiftRow(shift)).staffPaidAt);
+});

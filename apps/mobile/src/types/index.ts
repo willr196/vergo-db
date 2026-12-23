@@ -299,6 +299,10 @@ export interface Shift {
   hoursEstimated: number | null;
   staffPayRate: number | null;
   expectedPay: number | null;
+  /** Night hours (after midnight; from 22:00 on New Year's Eve), the extra percentage, and that extra pay (included in expectedPay). */
+  nightHours?: number;
+  nightPct?: number;
+  nightPay?: number;
   clientNotes: string | null;
   rejectionReason: string | null;
   confirmedAt: string | null;

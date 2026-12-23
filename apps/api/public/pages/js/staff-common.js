@@ -196,7 +196,7 @@
     var st = SHIFT_STATUS[s.status] || [s.status, ''];
     var where = [s.venue, s.location].filter(Boolean).join(', ');
     var pay = s.expectedPay != null
-      ? money(s.expectedPay) + (s.status === 'COMPLETED' ? ' pay' : ' expected')
+      ? money(s.expectedPay) + (s.status === 'COMPLETED' ? ' pay' : ' expected') + (s.nightPay > 0 ? ', including ' + money(s.nightPay) + ' night pay' : '')
       : (s.staffPayRate != null ? money(s.staffPayRate) + '/hr' : '');
     return '<li class="staff-item" data-shift="' + esc(s.id) + '">' +
       '<h3>' + esc(s.role || s.eventName || 'Shift') + statusTag(st[0], st[1]) + '</h3>' +

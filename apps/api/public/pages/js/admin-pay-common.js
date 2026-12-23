@@ -209,7 +209,13 @@
     }
   }
 
+  /** "incl. £4.00 night pay" under a shift's pay, when it has hours after midnight. */
+  function nightNote(s) {
+    return s && pence(s.nightPay) > 0 ? '<div class="text-muted fs-sm" title="Extra pay for the hours after midnight (more on New Year\'s Eve)">incl. ' + esc(fromPence(pence(s.nightPay))) + ' night pay</div>' : '';
+  }
+
   window.AdminPay = {
+    nightNote: nightNote,
     pence: pence, fromPence: fromPence, money: money, rate: rate, day: day,
     todayLondon: todayLondon, addDays: addDays, mondayOf: mondayOf,
     stateBadge: stateBadge, jobCell: jobCell, hoursCell: hoursCell,

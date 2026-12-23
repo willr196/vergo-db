@@ -23,7 +23,7 @@ import { prisma } from '../../prisma';
 import { writeAudit, actorOf } from '../../ops/audit';
 import { WORKER_WHERE, toNum, loadWorkers, workerRef, parseWorkerRef } from '../../ops/service';
 import { dateKey, londonDateKey, londonInstant, weekStartKey, addDays } from '../../ops/time';
-import { payStateOf, payHours, shiftPay, payTotals, money2, hoursOut, totalsOut, type PayRow } from '../../ops/staffPay';
+import { payStateOf, payHours, shiftPay, payBreakdown, payTotals, money2, hoursOut, totalsOut, nightPayOf, PAY_TIMES_SELECT, type PayRow, type ShiftTimes } from '../../ops/staffPay';
 import { PRICING } from '../../config/pricing';
 import { notifyShifts } from '../../ops/workerNotify';
 import { loadOpsSettings } from '../../ops/settings';
@@ -62,9 +62,9 @@ const shiftSelect = {
 
 type ShiftRow = Prisma.BookingGetPayload<{ select: typeof shiftSelect }>;
 
-const asPayRow = (row: { status: string; staffPaidAt: Date | null; hoursEstimated: Prisma.Decimal | null; staffPayRate: Prisma.Decimal | null; requirement: { minimumHours: Prisma.Decimal | null } | null }): PayRow => ({
+const asPayRow = (row: ShiftTimes & { status: string; staffPaidAt: Date | null; hoursEstimated: Prisma.Decimal | null; staffPayRate: Prisma.Decimal | null; requirement: { minimumHours: Prisma.Decimal | null } | null }): PayRow => ({
   status: row.status, staffPaidAt: row.staffPaidAt, hoursEstimated: row.hoursEstimated, staffPayRate: row.staffPayRate,
-  minimumHours: row.requirement?.minimumHours ?? null,
+  minimumHours: row.requirement?.minimumHours ?? null, ...nightPayOf(row),
 });
 
 const fullName = (p: { firstName: string; lastName: string }) => `${p.firstName} ${p.lastName}`.trim();
@@ -96,6 +96,9 @@ function shapeShift(row: ShiftRow, today: string, allocatedPence = 0) {
     chargeRate: row.hourlyRateCharged == null ? null : money2(new Decimal(row.hourlyRateCharged)),
     /** What it pays (or will pay, while booked). Nothing for a cancelled shift. */
     pay: money2(shiftPay(pay)),
+    /** Of that, night pay: the uplift on the hours after midnight (config/pricing.ts STAFF_NIGHT_PAY). */
+    nightHours: hoursOut(new Decimal(payBreakdown(pay).nightHours)),
+    nightPay: money2(payBreakdown(pay).night),
     /** Paid towards it so far by recorded payments, and what it still owes (worked, unpaid shifts). */
     paidSoFar: (allocatedPence / 100).toFixed(2),
     owed: (owedPence / 100).toFixed(2),
@@ -144,7 +147,7 @@ r.get('/staff-pay', handle(async (req, res) => {
   const [owedRows, next, asks, hired] = await Promise.all([
     prisma.booking.findMany({
       where: { ...OPS_SHIFT, AND: tracked(start), staffId: { in: ids }, status: 'COMPLETED', staffPaidAt: null },
-      select: { staffId: true, status: true, staffPaidAt: true, hoursEstimated: true, staffPayRate: true, requirement: { select: { minimumHours: true } } },
+      select: { ...PAY_TIMES_SELECT, staffId: true, status: true, staffPaidAt: true, hoursEstimated: true, staffPayRate: true, requirement: { select: { minimumHours: true } } },
     }),
     prisma.booking.groupBy({
       by: ['staffId'],
@@ -280,7 +283,7 @@ r.get('/staff-pay/:id', handle(async (req, res) => {
     // Totals from every worked shift, not only the ones listed.
     prisma.booking.findMany({
       where: { ...OPS_SHIFT, AND: tracked(start), staffId: user.id, status: 'COMPLETED' },
-      select: { id: true, status: true, staffPaidAt: true, hoursEstimated: true, staffPayRate: true, requirement: { select: { minimumHours: true } } },
+      select: { ...PAY_TIMES_SELECT, id: true, status: true, staffPaidAt: true, hoursEstimated: true, staffPayRate: true, requirement: { select: { minimumHours: true } } },
     }),
     openJobs(user.id, start),
     // What we have asked them for (Request documents): everything open, and the latest closed.
@@ -533,7 +536,7 @@ r.post('/shifts/mark-paid', handle(async (req, res) => {
 
   const rows = await prisma.booking.findMany({
     where: { id: { in: ids } },
-    select: { id: true, staffId: true, opsBookingId: true, eventDate: true, status: true, staffPaidAt: true, hoursEstimated: true, staffPayRate: true, requirement: { select: { minimumHours: true } } },
+    select: { ...PAY_TIMES_SELECT, id: true, staffId: true, opsBookingId: true, status: true, staffPaidAt: true, hoursEstimated: true, staffPayRate: true, requirement: { select: { minimumHours: true } } },
   });
   const byId = new Map(rows.map((row) => [row.id, row]));
   const skipped: Array<{ id: string; reason: string }> = [];
@@ -680,7 +683,7 @@ r.get('/pay-run', handle(async (req, res) => {
     }),
     prisma.booking.findMany({
       where: { ...OPS_SHIFT, AND: tracked(start), status: 'COMPLETED', staffPaidAt: null, eventDate: { lt: inWeek.gte } },
-      select: { eventDate: true, status: true, staffPaidAt: true, hoursEstimated: true, staffPayRate: true, requirement: { select: { minimumHours: true } } },
+      select: { ...PAY_TIMES_SELECT, status: true, staffPaidAt: true, hoursEstimated: true, staffPayRate: true, requirement: { select: { minimumHours: true } } },
     }),
   ]);
 

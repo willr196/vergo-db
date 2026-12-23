@@ -12,7 +12,7 @@
  * employer-cost figures, which then replace the estimate line by line.
  */
 
-import { ON_COSTS, PRICING, splitAllInPay } from '../config/pricing';
+import { ON_COSTS, PRICING, STAFF_NIGHT_PAY, splitAllInPay } from '../config/pricing';
 
 export interface ProfitAssignment {
   status: string;
@@ -25,6 +25,9 @@ export interface ProfitAssignment {
   payRatePence: number;
   afterMidnightHours: number;
   afterMidnightMultiplier: number | null;
+  /** Hours that earn the worker night pay, and the percentage (ops/staffPay.ts nightPayOf). */
+  staffNightHours?: number;
+  staffNightPct?: number;
   niLiable: boolean;
   pensionEnrolled: boolean;
   travelPence: number;
@@ -102,7 +105,9 @@ export function bookingProfit(
     afterMidnightPence += round(a.clientRatePence * Math.min(a.afterMidnightHours, billable) * (multiplier - 1));
 
     // The pay rate is all in: holiday is part of it, not on top.
-    const { wagePence: wage, holidayPence: hol } = splitAllInPay(round(a.payRatePence * billable));
+    // Night pay: the worker's own rate, uplifted on the hours after midnight, once.
+    const nightPayPence = round(a.payRatePence * Math.min(a.staffNightHours ?? 0, billable) * (a.staffNightPct ?? STAFF_NIGHT_PAY.upliftPct) / 100);
+    const { wagePence: wage, holidayPence: hol } = splitAllInPay(round(a.payRatePence * billable) + nightPayPence);
     wages += wage;
     holiday += hol;
     if (a.niLiable) ni += round((wage + hol) * ON_COSTS.employerNiRate);

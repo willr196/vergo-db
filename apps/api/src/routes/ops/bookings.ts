@@ -17,7 +17,8 @@ import {
 import { assignmentWarnings, canProceed, findOverlaps, type ExistingShift } from '../../ops/assignments';
 import { shiftInterval, dateKey, londonDateKey } from '../../ops/time';
 import { shiftHours } from '../../lib/money';
-import { PRICING, ON_COSTS, splitAllInPay } from '../../config/pricing';
+import { PRICING, ON_COSTS, STAFF_NIGHT_PAY, splitAllInPay } from '../../config/pricing';
+import { nightPayOf } from '../../ops/staffPay';
 import { STATUS_TRANSITIONS } from '../adminBookings';
 import { needsWording, sha256 } from '../../ops/documents';
 import { renderFrom, clientTermsPositionOf, clientTermsPositions } from '../../ops/documentService';
@@ -990,7 +991,11 @@ r.post('/assignments/:id/confirmation', handle(async (req, res) => {
       const rate = toNum(a.staffPayRate);
       if (rate == null || !gbp(rate)) return null;
       const { wagePence, holidayPence } = splitAllInPay(Math.round(rate * 100));
-      return `${gbp(rate)} per hour, including holiday pay (${gbp(wagePence / 100)} basic plus ${gbp(holidayPence / 100)} holiday)`;
+      const { nightHours: night, nightPct } = nightPayOf(a);
+      const nightRate = gbp(Math.round(rate * (100 + nightPct)) / 100);
+      const which = nightPct === STAFF_NIGHT_PAY.upliftPct ? 'Hours after midnight' : `On New Year's Eve, hours from ${String(PRICING.newYearsEveFromHour).padStart(2, '0')}:00`;
+      return `${gbp(rate)} per hour, including holiday pay (${gbp(wagePence / 100)} basic plus ${gbp(holidayPence / 100)} holiday)` +
+        (night > 0 ? `. ${which} are paid ${nightPct}% more, ${nightRate} per hour: about ${+night.toFixed(2)} hours on this shift` : '');
     })(),
     'assignment.holidayMethod': a.holidayPayMethod === 'ACCRUED'
       ? 'Accrued and paid when holiday is taken'

@@ -203,6 +203,27 @@ export function nationalLivingWage(day?: string): number {
 }
 
 /**
+ * Night pay for staff (owner, 22 December 2026): workers earn upliftPct more
+ * on their own hourly pay rate for the hours of a shift after midnight, the
+ * same percentage the client pays on the charge rate. The same hours as the
+ * client's after-midnight charge in Ops (ops/time.ts afterMidnightHours: a
+ * shift that runs past midnight, its hours after midnight), capped at the paid
+ * hours. Shifts dated before `from` keep the pay they were booked at.
+ * Private: never shown on a public page.
+ */
+export const STAFF_NIGHT_PAY = {
+  upliftPct: 25,
+  from: '2026-12-22',
+  /**
+   * New Year's Eve (owner, 23 December 2026): staff get the client's New
+   * Year's Eve percentage on their own rate, for the hours from
+   * PRICING.newYearsEveFromHour on 31 December to the end of the shift. It
+   * replaces the after-midnight uplift on that shift, never stacks with it.
+   */
+  get newYearsEveUpliftPct() { return Math.round((PRICING.newYearsEveMultiplier - 1) * 100); },
+};
+
+/**
  * A total's deposit and balance, in pounds: the deposit worked once on the
  * final total, in pence, rounded half up, and the balance what's left, so the
  * two always add back to the total. £330.75 gives £82.69 and £248.06.

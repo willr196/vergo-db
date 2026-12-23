@@ -29,7 +29,7 @@ import { prisma } from '../prisma';
 import { depositFor, PRICING } from '../config/pricing';
 import { writeAudit } from './audit';
 import { dateKey, londonDateKey, londonInstant } from './time';
-import { shiftPay, type PayRow } from './staffPay';
+import { shiftPay, nightPayOf, PAY_TIMES_SELECT, type PayRow } from './staffPay';
 
 type Db = Prisma.TransactionClient | typeof prisma;
 
@@ -284,14 +284,14 @@ export async function reverseClientPayment(actor: string, paymentId: string, rea
 // ── Staff payments ──────────────────────────────────────────────────────────
 
 export const staffShiftSelect = {
-  id: true, staffId: true, opsBookingId: true, status: true, eventDate: true, shiftStart: true,
+  ...PAY_TIMES_SELECT, id: true, staffId: true, opsBookingId: true, status: true,
   staffPaidAt: true, hoursEstimated: true, staffPayRate: true, requirement: { select: { minimumHours: true } },
 } satisfies Prisma.BookingSelect;
 type StaffShift = Prisma.BookingGetPayload<{ select: typeof staffShiftSelect }>;
 
 const payRowOf = (row: StaffShift): PayRow => ({
   status: row.status, staffPaidAt: row.staffPaidAt, hoursEstimated: row.hoursEstimated, staffPayRate: row.staffPayRate,
-  minimumHours: row.requirement?.minimumHours ?? null,
+  minimumHours: row.requirement?.minimumHours ?? null, ...nightPayOf(row),
 });
 
 /** Pence already allocated to each shift by payments that stand (not reversed). */

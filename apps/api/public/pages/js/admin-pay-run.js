@@ -100,7 +100,7 @@
             + '<td>' + esc(s.role || '-') + '</td>'
             + '<td class="num">' + P.hoursCell(s) + '</td>'
             + '<td class="num">' + P.rate(s.payRate) + '</td>'
-            + '<td class="num">' + P.money(s.pay) + (P.pence(s.paidSoFar) > 0 ? '<div class="text-muted fs-sm">' + P.money(s.paidSoFar) + ' paid, ' + P.money(s.owed) + ' owed</div>' : '') + '</td>'
+            + '<td class="num">' + P.money(s.pay) + P.nightNote(s) + (P.pence(s.paidSoFar) > 0 ? '<div class="text-muted fs-sm">' + P.money(s.paidSoFar) + ' paid, ' + P.money(s.owed) + ' owed</div>' : '') + '</td>'
             + '</tr>';
         }).join('')
         + '</tbody></table></div>';
@@ -186,7 +186,8 @@
         p.shifts.forEach(function (s) {
           lines.push({
             Name: p.staff.name, 'Payroll ref': p.staff.payrollReference || '', Date: s.date, Job: s.job ? s.job.reference : '',
-            Client: s.job ? s.job.client || '' : '', Role: s.role || '', Hours: s.hours, 'Paid hours': s.paidHours, Rate: s.payRate, Pay: s.pay,
+            Client: s.job ? s.job.client || '' : '', Role: s.role || '', Hours: s.hours, 'Paid hours': s.paidHours, Rate: s.payRate,
+            'Night hours': s.nightHours, 'Night pay': s.nightPay, Pay: s.pay,
             'Paid so far': s.paidSoFar, Owed: s.owed,
           });
         });

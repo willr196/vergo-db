@@ -352,7 +352,7 @@
         + '<td>' + esc(s.role || '-') + (s.notes ? '<div class="text-muted fs-sm" title="' + esc(s.notes) + '">&#9998; note</div>' : '') + '</td>'
         + '<td class="num">' + P.hoursCell(s) + '</td>'
         + '<td class="num">' + P.rate(s.payRate) + '</td>'
-        + '<td class="num">' + (s.state === 'CANCELLED' ? '<span class="text-muted">-</span>' : P.money(s.pay)) + (P.pence(s.paidSoFar) > 0 && s.state === 'WORKED' ? '<div class="text-muted fs-sm">' + P.money(s.paidSoFar) + ' paid, ' + P.money(s.owed) + ' owed</div>' : '') + '</td>'
+        + '<td class="num">' + (s.state === 'CANCELLED' ? '<span class="text-muted">-</span>' : P.money(s.pay) + P.nightNote(s)) + (P.pence(s.paidSoFar) > 0 && s.state === 'WORKED' ? '<div class="text-muted fs-sm">' + P.money(s.paidSoFar) + ' paid, ' + P.money(s.owed) + ' owed</div>' : '') + '</td>'
         + '<td>' + P.stateBadge(s) + '</td>'
         + '<td>' + paid + '</td>'
         + '<td>' + editButton(s) + '</td>'
