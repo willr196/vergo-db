@@ -23,7 +23,7 @@ const r = Router();
 
 // ── List and search ───────────────────────────────────────────────────────
 
-const listQuery = z.object({
+export const listQuery = z.object({
   search: z.string().max(100).optional(),
   role: z.string().max(80).optional(),
   ready: z.enum(['ready', 'not_ready', 'overridden']).optional(),

@@ -21,6 +21,8 @@
       <div class="as-topbar-right">
         <span id="as-refresh-label" class="text-muted fs-sm"></span>
         <button class="btn btn-ghost btn-sm" data-action="reload" aria-label="Refresh">&#8635;</button>
+        <button class="btn btn-ghost btn-sm" data-action="login-link">Login link</button>
+        <button class="btn btn-primary btn-sm" data-action="add-person">+ Add person</button>
       </div>
     </header>
 
@@ -92,12 +94,120 @@
         </div>
       </div>
 
+      <details class="pay-more" id="more-filters">
+        <summary>More filters <span class="text-muted fs-sm" id="more-count"></span></summary>
+        <div class="as-filters">
+          <div class="as-filter-group">
+            <label for="f-role">Role</label>
+            <input type="text" id="f-role" data-filter="role" placeholder="Waiting staff">
+          </div>
+          <div class="as-filter-group">
+            <label for="f-ready">Ready</label>
+            <select id="f-ready" data-filter="ready">
+              <option value="">Any</option>
+              <option value="ready">Ready</option>
+              <option value="not_ready">Not ready</option>
+              <option value="overridden">Ready by override</option>
+            </select>
+          </div>
+          <div class="as-filter-group">
+            <label for="f-rtw">Right to work</label>
+            <select id="f-rtw" data-filter="rtw">
+              <option value="">Any</option>
+              <option value="valid">Valid</option>
+              <option value="follow_up_required">Follow-up due</option>
+              <option value="expired">Expired</option>
+              <option value="blocked">Blocked</option>
+              <option value="not_checked">Not checked</option>
+            </select>
+          </div>
+          <div class="as-filter-group">
+            <label for="f-rtwExpiry">Right to work ends</label>
+            <select id="f-rtwExpiry" data-filter="rtwExpiry">
+              <option value="">Any</option>
+              <option value="expired">Already ended</option>
+              <option value="within_30">Within 30 days</option>
+              <option value="within_60">Within 60 days</option>
+              <option value="later">Later</option>
+              <option value="no_expiry">No end date</option>
+              <option value="no_check">No check</option>
+            </select>
+          </div>
+          <div class="as-filter-group">
+            <label for="f-contract">Agreement</label>
+            <select id="f-contract" data-filter="contract">
+              <option value="">Any</option>
+              <option value="not_issued">Not issued</option>
+              <option value="issued">Issued, not accepted</option>
+              <option value="accepted">Accepted</option>
+              <option value="superseded">Superseded</option>
+            </select>
+          </div>
+          <div class="as-filter-group">
+            <label for="f-kid">KID</label>
+            <select id="f-kid" data-filter="kid">
+              <option value="">Any</option>
+              <option value="not_issued">Not issued</option>
+              <option value="issued">Issued</option>
+              <option value="superseded">Superseded</option>
+            </select>
+          </div>
+          <div class="as-filter-group">
+            <label for="f-pension">Pension</label>
+            <select id="f-pension" data-filter="pension">
+              <option value="">Any</option>
+              <option value="NOT_ASSESSED">Not assessed</option>
+              <option value="NOT_ELIGIBLE_CURRENTLY">Not eligible now</option>
+              <option value="ELIGIBLE">Eligible</option>
+              <option value="ENROLLED">Enrolled</option>
+              <option value="OPTED_IN">Opted in</option>
+              <option value="OPTED_OUT">Opted out</option>
+              <option value="ENTITLED_WORKER">Entitled worker</option>
+              <option value="POSTPONED">Postponed</option>
+              <option value="REVIEW_REQUIRED">Review required</option>
+            </select>
+          </div>
+          <div class="as-filter-group">
+            <label for="f-availability">Availability</label>
+            <select id="f-availability" data-filter="availability">
+              <option value="">Any</option>
+              <option value="AVAILABLE">Available</option>
+              <option value="LIMITED">Limited</option>
+              <option value="UNAVAILABLE">Unavailable</option>
+            </select>
+          </div>
+          <div class="as-filter-group">
+            <label for="f-active">Status</label>
+            <select id="f-active" data-filter="active">
+              <option value="">Any</option>
+              <option value="ACTIVE">Active</option>
+              <option value="INACTIVE">Inactive</option>
+              <option value="LEFT">Left</option>
+            </select>
+          </div>
+          <div class="as-filter-group">
+            <label for="f-minRating">Rating at least</label>
+            <select id="f-minRating" data-filter="minRating">
+              <option value="">Any</option>
+              <option value="1">1</option>
+              <option value="2">2</option>
+              <option value="3">3</option>
+              <option value="4">4</option>
+              <option value="5">5</option>
+            </select>
+          </div>
+          <div class="as-filter-group">
+            <label for="f-lastShiftBefore">Last shift before</label>
+            <input type="date" id="f-lastShiftBefore" data-filter="lastShiftBefore">
+          </div>
+          <div class="as-filter-actions"><button class="btn btn-ghost btn-sm" type="button" id="more-clear">Clear</button></div>
+        </div>
+      </details>
       <div class="as-table-wrap">
         <div class="as-table-toolbar">
           <div class="as-toolbar-left"><span id="staff-count" class="text-muted fs-sm">Loading…</span></div>
           <div class="as-toolbar-right">
             <a href="/admin-staff" class="btn btn-ghost btn-sm" title="Groups, search near a postcode, and login links">Directory</a>
-            <a href="/ops#/workers" class="btn btn-ghost btn-sm">Ops roster</a>
             <button class="btn btn-ghost btn-sm" data-action="import">Import past shifts</button>
             <button class="btn btn-ghost btn-sm" data-action="export-csv">&darr; CSV</button>
           </div>
@@ -117,6 +227,31 @@
             <tr><td colspan="6" class="loading"><div class="as-skeleton"></div></td></tr>
           </tbody>
         </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop d-none" id="add-modal" role="dialog" aria-modal="true" aria-labelledby="add-title">
+    <div class="modal">
+      <div class="modal-header"><h2 id="add-title">Add person</h2><button class="modal-close" data-add-close aria-label="Close">&times;</button></div>
+      <div class="modal-body">
+        <p class="text-muted fs-sm mb-2">Look for an existing account first, so nobody is added twice.</p>
+        <div class="form-group">
+          <label class="as-label" for="add-search">Find an account</label>
+          <input class="as-input" type="search" id="add-search" placeholder="Name or email" autocomplete="off">
+        </div>
+        <div id="add-results" class="mb-2"></div>
+        <h3 class="fs-sm">Or someone new</h3>
+        <form id="add-form" class="pay-add-grid">
+          <div class="form-group"><label class="as-label" for="add-first">First name</label><input class="as-input" id="add-first" name="firstName" required maxlength="80"></div>
+          <div class="form-group"><label class="as-label" for="add-last">Last name</label><input class="as-input" id="add-last" name="lastName" required maxlength="80"></div>
+          <div class="form-group"><label class="as-label" for="add-email">Email</label><input class="as-input" type="email" id="add-email" name="email" required maxlength="200"></div>
+          <div class="form-group"><label class="as-label" for="add-phone">Phone</label><input class="as-input" id="add-phone" name="phone" maxlength="40"></div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" type="button" data-add-close>Cancel</button>
+        <button class="btn btn-primary" type="submit" form="add-form" id="add-go">Add new person</button>
       </div>
     </div>
   </div>
@@ -141,6 +276,7 @@
   <script src="/js/admin-core.js"></script>
   <script src="/js/admin-nav.js"></script>
   <script src="/pages/js/admin-pay-common.js"></script>
+  <script src="/js/admin-login-link.js"></script>
   <script src="/pages/js/admin-staff-pay.js"></script>
 </body>
 </html>

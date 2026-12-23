@@ -56,7 +56,8 @@ Monorepo with three apps:
   what needs a person, src/ops/today.ts; admin-requests, admin-job-applications, admin-screening = CVs Claude flagged,
   a person decides, admin-quotes, admin-clients, admin-todo = the team's checklist),
   Board (/scheduling/, admin-jobs), People (admin = pipeline, admin-staff-pay =
-  the one Staff list, each row opening admin-staff-profile, admin-pay-run,
+  the one Staff list (the Ops roster /ops#/workers lands here with its filters;
+  Add person and Login link live here), each row opening admin-staff-profile, admin-pay-run,
   admin-hours = who worked: board crew + Ops shifts, gaps, log hours onto the board;
   admin-staff is the old directory, off the tabs, linked from Staff),
   Ops (/ops, admin-bookings, admin-sheets = Google Sheets read in, see

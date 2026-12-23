@@ -340,84 +340,10 @@
     return '<span class="ops-thumb ops-thumb-none" title="No photo yet">' + esc(initials) + '</span>';
   }
 
-  async function viewWorkers(query) {
+  // The roster is one list, People > Staff; old links and filters carry across.
+  function viewWorkers(query) {
     var params = new URLSearchParams(query).toString();
-    var workers = await api('/workers' + (params ? '?' + params : ''));
-    main.innerHTML =
-      '<div class="ops-head"><div><h2>Workers</h2><div class="ops-lede">Ready for Work is worked out from the records: active, right to work valid, agreement accepted, KID issued, contact and emergency details, and payroll active.</div></div>' +
-      '<div class="ops-actions"><a class="btn btn-ghost btn-sm" href="/admin-staff-pay" title="The same people, with pay owed and readiness to book">People &gt; Staff</a><a class="btn btn-ghost btn-sm" href="' + API + '/exports/workers.csv">Export list</a><a class="btn btn-ghost btn-sm" href="' + API + '/exports/compliance.csv">Export compliance</a><button class="btn btn-ghost btn-sm" id="login-link" title="Email someone their login link, or make one to copy, from the address they log in with">Login link</button><button class="btn btn-primary" id="add-worker">Add worker</button></div></div>' +
-      '<form class="as-filters" id="filters">' +
-        '<div class="as-filter-group"><label>Search</label><input type="search" name="search" value="' + esc(query.search || '') + '" placeholder="Name, email, phone, VW-0001"></div>' +
-        '<div class="as-filter-group"><label>Role</label><input type="text" name="role" value="' + esc(query.role || '') + '"></div>' +
-        '<div class="as-filter-group"><label>Ready</label><select name="ready">' + options([['ready', 'Ready'], ['not_ready', 'Not ready'], ['overridden', 'Overridden']], query.ready, 'Any') + '</select></div>' +
-        '<div class="as-filter-group"><label>Right to work</label><select name="rtw">' + options(['valid', 'follow_up_required', 'expired', 'blocked', 'not_checked'], query.rtw, 'Any') + '</select></div>' +
-        '<div class="as-filter-group"><label>RTW expiry</label><select name="rtwExpiry">' + options([['expired', 'Expired'], ['within_30', 'Within 30 days'], ['within_60', 'Within 60 days'], ['later', 'Later'], ['no_expiry', 'No expiry'], ['no_check', 'No check']], query.rtwExpiry, 'Any') + '</select></div>' +
-        '<div class="as-filter-group"><label>Contract</label><select name="contract">' + options(['not_issued', 'issued', 'accepted', 'superseded'], query.contract, 'Any') + '</select></div>' +
-        '<div class="as-filter-group"><label>KID</label><select name="kid">' + options(['not_issued', 'issued', 'superseded'], query.kid, 'Any') + '</select></div>' +
-        '<div class="as-filter-group"><label>Pension</label><select name="pension">' + options(PENSION, query.pension, 'Any') + '</select></div>' +
-        '<div class="as-filter-group"><label>Availability</label><select name="availability">' + options(['AVAILABLE', 'LIMITED', 'UNAVAILABLE'], query.availability, 'Any') + '</select></div>' +
-        '<div class="as-filter-group"><label>Status</label><select name="active">' + options(['ACTIVE', 'INACTIVE', 'LEFT'], query.active, 'Any') + '</select></div>' +
-        '<div class="as-filter-group"><label>Min rating</label><select name="minRating">' + options(['1', '2', '3', '4', '5'], query.minRating, 'Any') + '</select></div>' +
-        '<div class="as-filter-group"><label>Last shift before</label><input type="date" name="lastShiftBefore" value="' + esc(query.lastShiftBefore || '') + '"></div>' +
-        '<div class="as-filter-actions"><button class="btn btn-ghost btn-sm" type="button" id="clear">Clear</button></div>' +
-      '</form>' +
-      '<div class="as-table-wrap"><div class="as-table-toolbar"><span class="text-muted fs-sm">' + workers.length + ' worker(s)</span></div>' +
-      table(['ID', 'Name', 'Roles', 'Ready', 'Right to work', 'Contract', 'KID', 'Payroll', 'Pension', 'Last shift', '>Rating'], workers.map(function (w) {
-        return '<tr class="clickable" data-href="#/worker/' + esc(w.id) + '"><td class="ops-ref">' + esc(w.workerRef || '—') + '</td><td><div class="ops-person">' + photoThumb(w) + '<div><strong>' + esc(w.name) + '</strong>' + (w.activeStatus !== 'ACTIVE' ? ' ' + chip(words(w.activeStatus), 'muted') : '') + '<div class="text-muted fs-sm">' + esc(w.email) + '</div></div></div></td>' +
-          '<td>' + esc(w.roles.join(', ') || '—') + '</td>' +
-          '<td>' + readyChip(w.readiness) + (w.readiness.missing.length && !w.readiness.computedReady ? '<div class="text-muted fs-sm">' + w.readiness.missing.length + ' missing</div>' : '') + '</td>' +
-          '<td>' + chip(words(w.rtw.status), CHIPS.rtw[w.rtw.status]) + (w.rtw.expiresAt ? '<div class="text-muted fs-sm">until ' + day(w.rtw.expiresAt) + '</div>' : '') + '</td>' +
-          '<td>' + chip(words(w.contract.status), CHIPS.contract[w.contract.status]) + '</td>' +
-          '<td>' + chip(words(w.kid.status), CHIPS.kid[w.kid.status]) + '</td>' +
-          '<td>' + chip(words(w.payrollStatus), CHIPS.payroll[w.payrollStatus]) + '</td>' +
-          '<td>' + pensionChip(w.pensionStatus) + '</td>' +
-          '<td>' + day(w.lastAssignmentDate) + '</td><td class="num">' + (w.rating || '—') + '</td></tr>';
-      }), 'No workers match.') + '</div>';
-
-    var form = main.querySelector('#filters');
-    form.addEventListener('change', function () { setQuery('workers', Object.fromEntries(new FormData(form))); });
-    form.addEventListener('submit', function (e) { e.preventDefault(); setQuery('workers', Object.fromEntries(new FormData(form))); });
-    main.querySelector('#clear').addEventListener('click', function () { location.hash = '#/workers'; });
-    on(main, 'tr[data-href]', 'click', function (_e, el) { location.hash = el.dataset.href; });
-    main.querySelector('#add-worker').addEventListener('click', function () { addWorkerModal(); });
-    main.querySelector('#login-link').addEventListener('click', function () { AdminLoginLink.open(); });
-    // From the Login link dialog: no login uses that address yet, so add them first.
-    if (query.add) {
-      var addEmail = query.add;
-      history.replaceState(null, '', '#/workers');
-      addWorkerModal({ email: addEmail });
-    }
-  }
-
-  function addWorkerModal(prefill) {
-    prefill = prefill || {};
-    var body = openModal('Add worker',
-      '<p class="text-muted fs-sm mb-2">Check for an existing account first, so nobody is added twice.</p>' +
-      '<div class="ops-form"><div class="wide"><label>Find an existing account</label><input type="search" id="cand-search" placeholder="Name or email"></div></div>' +
-      '<div id="cand-results" class="mb-2"></div><h3>Or add someone new</h3><div class="ops-form" id="new-worker">' +
-      field('First name', 'firstName', '', 'text', { required: true }) + field('Last name', 'lastName', '', 'text', { required: true }) +
-      field('Email', 'email', prefill.email || '', 'email', { required: true }) + field('Phone', 'phone', '', 'text') + '</div>',
-      [{ label: 'Add new worker', onClick: async function (b) {
-        var w = await api('/workers', { method: 'POST', body: compact(readForm(b.querySelector('#new-worker'))) });
-        toast('Worker added'); location.hash = '#/worker/' + w.id;
-      } }]);
-    var input = body.querySelector('#cand-search');
-    var search = AdminCore.debounce(async function () {
-      var list = await api('/workers/candidates?search=' + encodeURIComponent(input.value));
-      var results = body.querySelector('#cand-results');
-      results.innerHTML = table(['Name', 'Email', ''], list.map(function (u) {
-        var removed = u.removedAt ? '<div class="text-muted fs-sm">' + esc(u.workerRef || '') + ' · removed from Ops ' + day(u.removedAt) + '</div>' : '';
-        return '<tr><td>' + esc(u.firstName + ' ' + u.lastName) + removed + '</td><td>' + esc(u.email) + '</td><td><button class="btn btn-sm btn-primary" data-id="' + esc(u.id) + '">' + (u.removedAt ? 'Add back' : 'Add') + '</button></td></tr>';
-      }), 'No matching accounts that are not already workers.');
-      on(results, 'button[data-id]', 'click', async function (_e, el) {
-        try {
-          var w = await api('/workers', { method: 'POST', body: { userId: el.dataset.id } });
-          closeModal(); toast('Worker added'); location.hash = '#/worker/' + w.id;
-        } catch (err) { fail(err); }
-      });
-    }, 300);
-    input.addEventListener('input', search);
-    search();
+    location.replace('/admin-staff-pay' + (params ? '?' + params : ''));
   }
 
   /**
@@ -467,7 +393,7 @@
           ? '<div class="ops-photo-block"><a href="' + esc(w.photoUrl) + '" target="_blank" rel="noopener" title="Open full size"><img class="ops-photo" src="' + esc(w.photoUrl) + '" alt="Photo of ' + esc(w.name) + '"></a>' +
             '<button class="btn btn-sm btn-ghost" id="remove-photo" title="Take it off; they are asked for a new one when they next sign in">Remove photo</button></div>'
           : '<div class="ops-photo ops-photo-none" title="Asked for when they first sign in at /staff">No photo yet</div>') +
-      '<div><a href="#/workers" class="text-muted fs-sm">← Workers</a><h2>' + esc(w.name) + ' ' + readyChip(r) + '</h2>' +
+      '<div><a href="/admin-staff-profile?id=' + encodeURIComponent(w.id) + '" class="text-muted fs-sm">← ' + esc(w.name) + '\'s profile</a><h2>' + esc(w.name) + ' ' + readyChip(r) + '</h2>' +
       '<div class="ops-lede">' + (w.workerRef ? '<strong class="ops-ref" title="Permanent worker ID">' + esc(w.workerRef) + '</strong> · ' : '') + esc(w.email) + (w.phone ? ' · ' + esc(w.phone) : '') + ' · first shift ' + day(w.firstAssignmentDate) + ' · last shift ' + day(w.lastAssignmentDate) + '</div></div></div>' +
       '<div class="ops-actions">' +
         '<button class="btn btn-ghost btn-sm" id="login-invite" title="' + (w.usesApp ? 'Has signed in before' : 'Has not signed in yet') + '">Send login link</button>' +
@@ -594,7 +520,7 @@
       try {
         await AdminCore.withLoading(e.target, function () { return api('/workers/' + encodeURIComponent(id) + '/remove', { method: 'POST' }); });
         toast(w.name + ' removed from Ops');
-        location.hash = '#/workers';
+        location.href = '/admin-staff-pay';
       } catch (err) { fail(err); }
     });
     var clearO = main.querySelector('#clear-override');

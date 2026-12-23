@@ -22,6 +22,7 @@ import { z } from 'zod';
 import { prisma } from '../../prisma';
 import { writeAudit, actorOf } from '../../ops/audit';
 import { WORKER_WHERE, toNum, loadWorkers, workerRef, parseWorkerRef } from '../../ops/service';
+import { listQuery as workerFilters, filterWorkers } from './workers';
 import { dateKey, londonDateKey, londonInstant, weekStartKey, addDays } from '../../ops/time';
 import { payStateOf, payHours, shiftPay, payBreakdown, payTotals, money2, hoursOut, totalsOut, nightPayOf, PAY_TIMES_SELECT, type PayRow, type ShiftTimes } from '../../ops/staffPay';
 import { PRICING } from '../../config/pricing';
@@ -138,11 +139,14 @@ r.get('/staff-pay', handle(async (req, res) => {
     /** active: active workers plus anyone still owed. all: everyone on the roster. */
     show: z.enum(['active', 'all']).default('active'),
   }).parse(req.query);
+  // The roster's own filters (right to work, contract, pension...): one Staff list, not two.
+  const f = workerFilters.omit({ search: true }).parse(req.query);
+  if (f.active) q.show = 'all';
   const today = londonDateKey(new Date());
   const start = await trackingStart();
 
   // The Ops view of each person: roles, right to work and whether they can be booked.
-  const users = await loadWorkers({ AND: searchWhere(q.search) });
+  const users = filterWorkers(await loadWorkers({ AND: searchWhere(q.search) }), f);
   const ids = users.map((u) => u.id);
   const [owedRows, next, asks, hired] = await Promise.all([
     prisma.booking.findMany({

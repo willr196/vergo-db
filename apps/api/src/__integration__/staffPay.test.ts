@@ -169,6 +169,12 @@ test('totals: owed now, paid this month and paid to date; cancelled shifts count
   assert.equal(list.staff[0].payRate, '14.50');
   assert.equal(list.staff[0].nextShift, daysFromToday(4));
   assert.equal(ok(await admin('GET', '/staff-pay?search=nobody')).staff.length, 0);
+
+  // The roster's filters work on the one Staff list (Ops > Workers links land here).
+  assert.equal(ok(await admin('GET', '/staff-pay?search=ben&rtw=valid')).staff.length, 1);
+  assert.equal(ok(await admin('GET', '/staff-pay?search=ben&rtw=expired')).staff.length, 0);
+  assert.equal(ok(await admin('GET', '/staff-pay?search=ben&role=waiting%20staff')).staff.length, 1);
+  assert.equal((await admin('GET', '/staff-pay?rtw=nonsense')).statusCode, 400);
 });
 
 test('mark paid only touches worked shifts, and a paid shift is locked', async () => {

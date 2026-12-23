@@ -122,7 +122,7 @@
       var r = await AdminCore.withLoading(btn, function () { return post('/login-links', body); });
       if (r.status === 404 && body.email) {
         return showError('No staff login uses ' + esc(body.email) + '. Check the spelling, or ' +
-          '<a href="/ops#/workers?add=' + encodeURIComponent(body.email) + '" data-login-link-add>add them as a worker in Ops</a> first.');
+          '<a href="/admin-staff-pay?add=' + encodeURIComponent(body.email) + '" data-login-link-add>add them to Staff</a> first.');
       }
       if (!r.ok) return showError(esc(r.body.error || 'Something went wrong. Try again.'));
       var d = r.body.data;

@@ -5,6 +5,10 @@
  * person's profile (admin-staff-profile), where everything about them is done.
  * People hired in the pipeline but never sent a login are listed above, since
  * they are not on the roster until they are.
+ *
+ * The one staff list: the Ops roster's filters (right to work, agreement,
+ * pension...) are under More filters, and /ops#/workers links land here with
+ * theirs. Add person and Login link are here too. Filters live in the URL.
  */
 (function () {
   'use strict';
@@ -17,6 +21,7 @@
   var seq = 0;
 
   function el(id) { return document.getElementById(id); }
+  function moreFields() { return [].slice.call(document.querySelectorAll('#more-filters [data-filter]')); }
 
   async function load() {
     var mine = ++seq;
@@ -24,6 +29,17 @@
     var search = el('filter-search').value.trim();
     if (search) params.set('search', search);
     params.set('show', el('filter-show').value);
+    var extra = 0;
+    moreFields().forEach(function (f) {
+      var v = f.value.trim();
+      if (v) { params.set(f.dataset.filter, v); extra++; }
+    });
+    el('more-count').textContent = extra ? '(' + extra + ' on)' : '';
+    var only = el('filter-owed').value;
+    var shown = new URLSearchParams(params);
+    if (only) shown.set('only', only);
+    if (shown.get('show') === 'active') shown.delete('show');
+    history.replaceState(null, '', location.pathname + (shown.toString() ? '?' + shown.toString() : ''));
     try {
       var data = await AdminCore.fetchJSON('/api/v1/ops/staff-pay?' + params.toString());
       if (mine !== seq) return;
@@ -191,6 +207,10 @@
 
   var timer = null;
   el('filter-search').addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(load, 250); });
+  moreFields().forEach(function (f) {
+    f.addEventListener(f.type === 'text' ? 'input' : 'change', function () { clearTimeout(timer); timer = setTimeout(load, f.type === 'text' ? 300 : 0); });
+  });
+  el('more-clear').addEventListener('click', function () { moreFields().forEach(function (f) { f.value = ''; }); load(); });
   el('filter-show').addEventListener('change', load);
   el('filter-owed').addEventListener('change', render);
   document.querySelectorAll('[data-only]').forEach(function (card) {
@@ -292,6 +312,69 @@
     if (e.target === el('import-modal') || e.target.closest('[data-import-close]')) closeImport();
   });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !el('import-modal').classList.contains('d-none')) closeImport(); });
+
+  // ── Add person and login links ──────────────────────────
+  // Adding puts someone on the Ops roster (POST /api/v1/ops/workers), from an
+  // existing account or new; their profile opens next.
+  var addTimer;
+  function openAdd(email) {
+    el('add-form').reset();
+    el('add-email').value = email || '';
+    el('add-search').value = email || '';
+    el('add-modal').classList.remove('d-none');
+    findAccounts();
+    el(email ? 'add-first' : 'add-search').focus();
+  }
+  function closeAdd() { el('add-modal').classList.add('d-none'); }
+  async function addWorker(body) {
+    var w = await AdminCore.fetchJSON('/api/v1/ops/workers', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    location.href = '/admin-staff-profile?id=' + encodeURIComponent(w.id);
+  }
+  async function findAccounts() {
+    var term = el('add-search').value.trim();
+    var box = el('add-results');
+    try {
+      var list = await AdminCore.fetchJSON('/api/v1/ops/workers/candidates?search=' + encodeURIComponent(term));
+      box.innerHTML = list.length
+        ? '<ul class="pay-asks">' + list.slice(0, 8).map(function (u) {
+            return '<li><span><strong>' + esc(u.firstName + ' ' + u.lastName) + '</strong> <span class="text-muted fs-sm">' + esc(u.email) + (u.removedAt ? ' · removed ' + esc(P.day(String(u.removedAt).slice(0, 10))) : '') + '</span></span>'
+              + '<button type="button" class="btn btn-ghost btn-sm" data-add-user="' + esc(u.id) + '">' + (u.removedAt ? 'Add back' : 'Add') + '</button></li>';
+          }).join('') + '</ul>'
+        : '<p class="text-muted fs-sm">' + (term ? 'No account matches that isn\'t already on Staff.' : 'Type a name or email.') + '</p>';
+    } catch (e) {
+      box.innerHTML = '<p class="text-error fs-sm">Could not search: ' + esc(e.message) + '</p>';
+    }
+  }
+  el('add-search').addEventListener('input', function () { clearTimeout(addTimer); addTimer = setTimeout(findAccounts, 250); });
+  el('add-results').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-add-user]');
+    if (!b) return;
+    AdminCore.withLoading(b, function () { return addWorker({ userId: b.dataset.addUser }); }).catch(function (err) { AdminCore.toast(err.message, 'error'); });
+  });
+  el('add-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var body = {};
+    new FormData(el('add-form')).forEach(function (v, k) { v = String(v).trim(); if (v) body[k] = v; });
+    AdminCore.withLoading(el('add-go'), function () { return addWorker(body); }).catch(function (err) { AdminCore.toast(err.message, 'error'); });
+  });
+  el('add-modal').addEventListener('click', function (e) {
+    if (e.target === el('add-modal') || e.target.closest('[data-add-close]')) closeAdd();
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !el('add-modal').classList.contains('d-none')) closeAdd(); });
+  document.querySelector('[data-action="add-person"]').addEventListener('click', function () { openAdd(''); });
+  document.querySelector('[data-action="login-link"]').addEventListener('click', function () { AdminLoginLink.open(); });
+
+  // Filters from the address: a link from Ops, the dashboard or a bookmark.
+  (function fromUrl() {
+    var q = new URLSearchParams(location.search);
+    if (q.get('search')) el('filter-search').value = q.get('search');
+    if (q.get('show') === 'all') el('filter-show').value = 'all';
+    if (q.get('only')) el('filter-owed').value = q.get('only');
+    var any = false;
+    moreFields().forEach(function (f) { var v = q.get(f.dataset.filter); if (v) { f.value = v; any = true; } });
+    if (any) el('more-filters').open = true;
+    if (q.get('add') != null) openAdd(q.get('add'));
+  }());
 
   load();
 }());

@@ -92,3 +92,11 @@ button.pay-kpi.is-on { outline: 2px solid var(--as-gold); outline-offset: -2px; 
 /* People > Hours */
 .hours-note a { color: var(--as-gold); }
 .pay-list-title { margin: 0; font-size: 1.17em; }
+
+/* Staff: the roster's filters fold under More filters; Add person's account list */
+.pay-more { margin: -6px 0 14px; font-size: 0.85rem; }
+.pay-more summary { cursor: pointer; color: var(--as-muted); margin-bottom: 8px; }
+#add-results .pay-asks { gap: 6px; padding: 0; list-style: none; }
+#add-results li { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.pay-add-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+@media (max-width: 640px) { .pay-add-grid { grid-template-columns: 1fr; } }
