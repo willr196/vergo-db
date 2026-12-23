@@ -1,0 +1,10 @@
+/* Inbox > Today (admin-today.js). Tokens from admin-shared.css only. */
+.ty-cover { margin: 0 0 16px; font-size: 1rem; color: var(--as-text); }
+.ty-cover .ty-open { color: var(--as-warning); }
+.ty-when { white-space: nowrap; color: var(--as-muted); }
+.ty-title { font-weight: 600; color: var(--as-text); }
+.ty-kind { font-weight: 500; color: var(--as-muted); font-size: 0.8125rem; margin-right: 4px; }
+.ty-reason { margin-top: 2px; font-size: 0.875rem; color: var(--as-muted); }
+tr.ty-last > td { background: var(--as-gold-bg); }
+#ty-alerts .alert { margin-bottom: 12px; }
+#ty-alerts .alert .btn { margin-left: 8px; }

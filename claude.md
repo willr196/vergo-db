@@ -52,7 +52,8 @@ Monorepo with three apps:
 ## Admin Panel
 - Location: apps/api/public/
 - Five sections, each page a tab in one (SECTIONS in public/js/admin-nav.js):
-  Inbox (admin-requests, admin-job-applications, admin-screening = CVs Claude flagged,
+  Inbox (admin-today = the morning view, where login lands: next 48h cover and
+  what needs a person, src/ops/today.ts; admin-requests, admin-job-applications, admin-screening = CVs Claude flagged,
   a person decides, admin-quotes, admin-clients, admin-todo = the team's checklist),
   Board (/scheduling/, admin-jobs), People (admin = pipeline, admin-staff-pay =
   the one Staff list, each row opening admin-staff-profile, admin-pay-run,
@@ -61,7 +62,7 @@ Monorepo with three apps:
   Ops (/ops, admin-bookings, admin-sheets = Google Sheets read in, see
   docs/VERGO-OPS.md), Settings (admin-site-content, admin-comms = push,
   broadcast and the Monday email (src/services/weeklyDigest.ts), admin-settings).
-  A new page goes into a section, not onto the sidebar. Login lands on Inbox.
+  A new page goes into a section, not onto the sidebar. Login lands on Inbox > Today.
 - Staff pay: a shift is a Booking row on an Ops booking; no separate Shift table.
   Pay = max(hours, minimum) x the rate copied onto the shift (src/ops/staffPay.ts),
   paid = staffPaidAt, set once StaffPayment allocations cover the shift. Money

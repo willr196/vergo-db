@@ -57,6 +57,7 @@ import adminRightToWork from './routes/adminRightToWork';
 import adminUsers from './routes/adminUsers';
 import adminCandidateGroups from './routes/adminCandidateGroups';
 import adminTodos from './routes/adminTodos';
+import adminToday from './routes/adminToday';
 import adminDigest from './routes/adminDigest';
 import { startWeeklyDigest, stopWeeklyDigest } from './services/weeklyDigest';
 import adminSiteContent from './routes/adminSiteContent';
@@ -593,6 +594,7 @@ app.get([
   '/admin-job-applications',
   '/admin-screening',
   '/admin-todo',
+  '/admin-today',
   '/admin-bookings',
   '/admin-quotes',
   '/admin-requests',
@@ -614,6 +616,7 @@ app.get([
     '/admin-job-applications': 'admin-job-applications.html',
     '/admin-screening': 'admin-screening.html',
     '/admin-todo': 'admin-todo.html',
+    '/admin-today': 'admin-today.html',
     '/admin-bookings': 'admin-bookings.html',
     '/admin-quotes': 'admin-quotes.html',
     '/admin-requests': 'admin-requests.html',
@@ -659,7 +662,7 @@ app.use('/d', documentLinkPages);
 app.use('/api/v1/document-links', documentLinkApi);
 
 // Admin pages that were removed: a bookmark lands on the Inbox.
-app.get(['/admin-analytics', '/admin-marketplace'], (_req, res) => res.redirect(302, '/admin-requests'));
+app.get(['/admin-analytics', '/admin-marketplace'], (_req, res) => res.redirect(302, '/admin-today'));
 
 // The website's staff pages read shifts on their session; same router as the app.
 app.use('/api/v1/user/shifts', mobileShifts);
@@ -719,6 +722,7 @@ app.use('/api/v1/admin/scheduled-emails', adminScheduledEmails);
 
 // Admin: stats, quotes, notifications, bookings
 app.use('/api/v1/admin/stats', adminStats);
+app.use('/api/v1/admin/today', adminToday);
 app.use('/api/v1/admin/quotes', adminQuotes);
 app.use('/api/v1/admin/notifications', adminNotifications);
 app.use('/api/v1/admin/bookings', adminBookings);

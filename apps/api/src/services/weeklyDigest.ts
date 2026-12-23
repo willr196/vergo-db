@@ -255,7 +255,7 @@ export function digestEmail(d: DigestData, siteUrl: string): string {
       ${shifts}
       ${money}
       ${todos}
-      ${primaryButton('Open the admin panel', `${siteUrl}/admin-requests`)}
+      ${primaryButton('Open the admin panel', `${siteUrl}/admin-today`)}
       ${smallPrint('Sent every Monday morning. Preview or send one now from Settings &gt; Comms.')}
     `),
   });

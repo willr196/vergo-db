@@ -12,6 +12,7 @@
   // first tab. The Scheduling board is its own app and has a link back.
   var SECTIONS = [
     { label: 'Inbox', icon: '📥', tabs: [
+      { href: '/admin-today',            label: 'Today' },
       { href: '/admin-requests',         label: 'Website requests' },
       { href: '/admin-job-applications', label: 'Job applications' },
       // CVs Claude flags to reject, held out of Pipeline until someone decides.
@@ -80,7 +81,7 @@
   }
 
   var sidebarHtml = '<div id="admin-sidebar">'
-    + '<div class="as-logo-wrap"><a href="/admin-requests">VERGO</a><span class="as-logo-sub">Admin Panel</span></div>'
+    + '<div class="as-logo-wrap"><a href="/admin-today">VERGO</a><span class="as-logo-sub">Admin Panel</span></div>'
     + '<nav class="as-nav">' + buildNav() + '</nav>'
     + '<div class="as-sidebar-footer">'
     + '<a href="/admin-requests?waiting=1" class="as-todo-link as-waiting-link d-none" id="as-waiting-link">No reply <span class="as-count" id="as-waiting-count"></span></a>'

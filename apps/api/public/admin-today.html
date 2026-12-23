@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Today | VERGO Admin</title>
+  <meta name="theme-color" content="#0a0a0a">
+  <link rel="icon" href="data:,">
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="stylesheet" href="/pages/css/admin-fonts.css">
+  <link rel="stylesheet" href="/pages/css/admin-shared.css">
+  <link rel="stylesheet" href="/pages/css/admin-today.css">
+</head>
+<body class="as-panel">
+  <a href="#as-content" class="as-skip-link">Skip to main content</a>
+
+  <div class="as-main">
+    <header class="as-topbar">
+      <button id="as-menu-btn" aria-label="Toggle navigation">&#9776;</button>
+      <h1 class="as-topbar-title">Inbox</h1>
+      <div class="as-topbar-right"></div>
+    </header>
+
+    <div class="as-content" id="as-content">
+      <p class="ty-cover" id="ty-cover">Loading…</p>
+      <div id="ty-alerts"></div>
+      <div class="as-table-wrap" id="ty-wrap" hidden>
+      <table class="as-cards">
+        <thead>
+          <tr>
+            <th>Urgency</th>
+            <th>When</th>
+            <th>What</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="ty-body"></tbody>
+      </table>
+      </div>
+      <div class="empty-state" id="ty-empty" hidden>Nothing needs you right now.</div>
+    </div>
+  </div>
+
+  <script src="/js/admin-core.js"></script>
+  <script src="/js/admin-nav.js"></script>
+  <script src="/pages/js/admin-today.js"></script>
+</body>
+</html>
