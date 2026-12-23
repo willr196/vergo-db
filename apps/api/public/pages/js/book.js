@@ -1,22 +1,15 @@
 /* /book: the booking request. Posts to /api/v1/quotes as a BOOKING; the server
  * holds it to the same rules checked here (routes/quotes.ts bookingSchema).
- * Success is shown only once the server accepts it. */
+ * Success is shown only once the server accepts it.
+ *
+ * The roles sit in groups (<details>, book.eta). Each group's summary says how
+ * many are in it; the recap lists every line with its price, or "Quoted" for
+ * a role priced per booking, and a total only when every line has a price.
+ * Prices come from quote-calc.js and VERGO_CONFIG.rates: one service level for
+ * the whole booking (pricing.ts bookingLevel). Nothing is ever added for them:
+ * a suggestion is a button they press. */
 (function () {
   'use strict';
-
-  // The curtains (partials/curtains.eta) part by themselves; any tap, key or
-  // scroll hurries them, and they go once they're done.
-  var root = document.documentElement;
-  var curtains = document.querySelector('[data-curtains]');
-  if (curtains && root.classList.contains('curtains-arrive')) {
-    var done = function () { root.classList.remove('curtains-arrive'); };
-    var hurry = function () {
-      if (!curtains.getAnimations) { done(); return; }
-      document.getAnimations().forEach(function (a) { a.playbackRate = 4; });
-    };
-    ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(function (t) { window.addEventListener(t, hurry, { once: true, passive: true }); });
-    curtains.addEventListener('animationend', function (e) { if (e.animationName === 'curtains-gone') done(); });
-  }
 
   var form = document.getElementById('bookForm');
   if (!form) return;
@@ -25,6 +18,9 @@
   var statusBox = document.getElementById('bookStatus');
   var rolesBox = document.getElementById('bookRoles');
   var roleInputs = Array.prototype.slice.call(form.querySelectorAll('input[data-role]'));
+  var customCount = document.getElementById('bookCustomCount');
+  var customWhat = document.getElementById('bookCustom');
+  var groups = Array.prototype.slice.call(form.querySelectorAll('details[data-group]'));
   var recapBox = document.getElementById('bookRecap');
   var recapLine = document.getElementById('bookRecapLine');
   var totalBox = document.getElementById('bookRecapTotal');
@@ -47,7 +43,7 @@
     var start = value('shiftStart');
     var end = value('shiftEnd');
     if (start && end) when.push(start + ' to ' + end + (end <= start ? ' the next day' : ''));
-    var who = staffByRole().map(function (r) { return r.count + ' ' + (r.count === 1 && /s$/.test(r.role) ? r.role.slice(0, -1) : r.role).toLowerCase(); });
+    var who = allLines().map(function (r) { return r.count + ' ' + lineName(r); });
     var guests = guestCount();
     return [when.join(', '), guests ? guests + (guests === 1 ? ' guest' : ' guests') : '', who.join(', ')].filter(Boolean).map(function (s) { return s + '.'; }).join(' ');
   }
@@ -56,71 +52,186 @@
     var n = Number(value('guestCount'));
     return value('guestCount') && Number.isInteger(n) && n >= 1 && n <= 100000 ? n : null;
   }
-  /** A wedding is Premium on the rate card, so it's priced that way here too (the planner's own list, planner-rules.ts). */
-  function serviceLevel() {
+  /** "3 waiting staff", "1 waiting staff", "1 cleaner": the role, singular for one where it reads right. */
+  function lineName(r) {
+    if (r.custom) return r.role.toLowerCase();
+    return (r.count === 1 && /s$/.test(r.role) && !/staff$/i.test(r.role) ? r.role.slice(0, -1) : r.role).toLowerCase();
+  }
+  /** The occasion's level: a wedding is Premium on the rate card (the planner's own list, planner-rules.ts). */
+  function chosenLevel() {
     var cfg = window.VERGO_CONFIG || {};
     var events = (cfg.planner && cfg.planner.options.events) || [];
     var premium = events.some(function (e) { return e.label === value('eventType') && e.level === 'premium'; });
     return premium && cfg.rates.premiumEnabled ? 'premium' : 'standard';
   }
-  /** The estimate at the event's rate, in whole sentences: the figure, then what's in it. Null until there are times and someone with an hourly rate. */
+  /** The booking's one level: the occasion's, or Premium when a cocktail specialist is in it (quote-calc.js bookingLevel). */
+  function serviceLevel() {
+    var rates = window.VERGO_CONFIG && window.VERGO_CONFIG.rates;
+    if (!rates || !window.VergoQuoteCalc || !window.VergoQuoteCalc.bookingLevel) return chosenLevel();
+    return window.VergoQuoteCalc.bookingLevel(chosenLevel(), staffForCalc(), rates);
+  }
+  /** The team as the calculator takes it. */
+  function staffForCalc() {
+    var rates = (window.VERGO_CONFIG && window.VERGO_CONFIG.rates) || {};
+    return allLines().map(function (r) {
+      var input = r.input;
+      var key = input && input.getAttribute('data-rate');
+      return { role: r.role, count: r.count, senior: r.quoted, rate: key && rates[key] ? rates[key] : undefined, premiumRole: Boolean(input && input.hasAttribute('data-premium-role')) };
+    });
+  }
+  /**
+   * The rates this page was drawn with (book.eta data-rates) against the
+   * browser's config. A stale cached copy that disagrees gets no estimate,
+   * only a word to refresh: never a figure the page can't stand behind.
+   */
+  function ratesStale() {
+    var rates = window.VERGO_CONFIG && window.VERGO_CONFIG.rates;
+    var drawn;
+    try { drawn = JSON.parse(form.getAttribute('data-rates') || '{}'); } catch (e) { return true; }
+    if (!rates) return true;
+    return Object.keys(drawn).some(function (k) { return drawn[k] !== null && rates[k] !== undefined && rates[k] !== drawn[k]; });
+  }
+  var pounds = function (n) { return '£' + n.toFixed(2).replace(/\.00$/, '').replace(/\B(?=(\d{3})+(?!\d))/g, ','); };
+  /**
+   * The estimate, line by line: { lines: [{ text, amount | null }], total, complete, why, deposit }.
+   * Null until there are times and someone with an hourly rate. A quoted line has amount null,
+   * so the total is a known subtotal and the deposit waits for the confirmed total.
+   */
   function estimate() {
     var rates = window.VERGO_CONFIG && window.VERGO_CONFIG.rates;
     if (!rates || !window.VergoQuoteCalc) return null;
     var start = value('shiftStart');
     var end = value('shiftEnd');
     if (!start || !end) return null;
-    // Event managers and cocktail specialists have a rate of their own (data-rate).
-    var ownRate = {};
-    roleInputs.forEach(function (i) { var key = i.getAttribute('data-rate'); if (key && rates[key]) ownRate[i.dataset.role] = rates[key]; });
-    var quoted = roleInputs.filter(function (i) { return i.hasAttribute('data-quoted'); }).map(function (i) { return i.dataset.role; });
-    var q = window.VergoQuoteCalc.quoteShift({
-      start: start,
-      end: end,
-      finishesNextDay: end <= start,
-      date: value('eventDate'),
-      level: serviceLevel(),
-      staff: staffByRole().map(function (r) { return { role: r.role, count: r.count, senior: quoted.indexOf(r.role) !== -1, rate: ownRate[r.role] }; })
-    }, rates);
+    if (ratesStale()) return { stale: true };
+    var staff = staffForCalc();
+    var level = serviceLevel();
+    var shift = { start: start, end: end, finishesNextDay: end <= start, date: value('eventDate'), level: level };
+    var q = window.VergoQuoteCalc.quoteShift(Object.assign({ staff: staff }, shift), rates);
     if (!q || !q.pricedPeople) return null;
-    var pounds = function (n) { return '£' + n.toFixed(2).replace(/\.00$/, '').replace(/\B(?=(\d{3})+(?!\d))/g, ','); };
     var hours = q.billedMinutes / 60;
-    // "4 x 5 hours at £21/hr and 1 x 5 hours at £27/hr": one part for each rate in the team.
-    var byRate = [];
-    staffByRole().forEach(function (r) {
-      if (quoted.indexOf(r.role) !== -1) return;
-      var rate = ownRate[r.role] || q.rate;
-      var line = byRate.filter(function (l) { return l.rate === rate; })[0];
-      if (line) line.count += r.count; else byRate.push({ rate: rate, count: r.count });
+    var lines = allLines().map(function (r, i) {
+      if (r.quoted) return { text: r.count + ' ' + lineName(r), amount: null };
+      // Each line on its own, at the booking's level.
+      var one = window.VergoQuoteCalc.quoteShift(Object.assign({ staff: [staff[i]] }, shift), rates);
+      var rate = staff[i].rate || q.rate;
+      return { text: r.count + ' ' + lineName(r) + ' · ' + hours + ' hours at ' + pounds(rate) + '/hr', amount: one ? one.total : null };
     });
-    var why = byRate.map(function (l) { return l.count + ' x ' + hours + ' hours at ' + pounds(l.rate) + '/hr'; }).join(' and ');
-    if (serviceLevel() === 'premium') why += ' (weddings are at our Premium rate)';
-    if (q.workedMinutes < rates.minimumHours * 60) why += ' (the ' + rates.minimumHours + '-hour minimum)';
-    if (q.newYearsEveMinutes) why += ', with ' + pounds(q.uplift) + ' for New Year\'s Eve from ' + (rates.newYearsEveFromHour % 12 || 12) + 'pm';
-    else if (q.afterMidnightMinutes) why += ', with ' + pounds(q.uplift) + ' for the hours after midnight';
-    why += '.';
-    if (q.seniorPeople) why += ' ' + staffByRole().filter(function (r) { return quoted.indexOf(r.role) !== -1; }).map(function (r) { return r.role; }).join(', ').replace(/, ([^,]*)$/, ' and $1') + ' quoted on top.';
+    var complete = !q.seniorPeople;
+    var notes = [];
+    if (level === 'premium' && chosenLevel() !== 'premium') notes.push('Cocktail specialists put the whole booking at our Premium rate.');
+    else if (level === 'premium' && staff.some(function (s) { return !s.senior && !s.rate; })) notes.push('Weddings are at our Premium rate.');
+    if (q.workedMinutes < rates.minimumHours * 60) notes.push('Each person is booked for the ' + rates.minimumHours + '-hour minimum.');
+    if (q.newYearsEveMinutes) notes.push('Includes ' + pounds(q.uplift) + ' for New Year\'s Eve from ' + (rates.newYearsEveFromHour % 12 || 12) + 'pm.');
+    else if (q.afterMidnightMinutes) notes.push('Includes ' + pounds(q.uplift) + ' for the hours after midnight.');
     // A big booking has its own payment and cancellation terms (config/pricing.ts LARGE_BOOKINGS, when on).
     var big = window.VERGO_CONFIG.terms && window.VERGO_CONFIG.terms.largeBookings;
-    if (big && q.total >= big.fromGBP) why += ' ' + big.payment + ' ' + big.cancellation;
-    // The deposit (25% of the total, counting towards it), only on a total with nothing quoted on top.
+    if (big && q.total >= big.fromGBP) notes.push(big.payment + ' ' + big.cancellation);
+    var deposit = null;
     if (rates.depositPct && window.VergoQuoteCalc.depositFor) {
-      if (q.seniorPeople) why += ' ' + rates.depositPct + '% deposit, worked out on the confirmed total.';
+      var note = (window.VERGO_CONFIG.terms && window.VERGO_CONFIG.terms.depositNote) || '';
+      if (!complete) deposit = rates.depositPct + '% deposit, worked out on the confirmed total once the quoted lines are priced. ' + note;
       else {
         var d = window.VergoQuoteCalc.depositFor(q.total, rates.depositPct);
-        why += ' ' + rates.depositPct + '% deposit ' + pounds(d.deposit) + ', balance after deposit ' + pounds(d.balance) + '. Your deposit goes towards the total.';
+        deposit = rates.depositPct + '% deposit ' + pounds(d.deposit) + ', balance ' + pounds(d.balance) + '. ' + note;
       }
     }
-    return { price: 'About ' + pounds(q.total) + (rates.vatRegistered ? ' + VAT' : ''), why: why + ' We confirm the final price in writing.' };
+    return {
+      lines: lines,
+      label: complete ? 'Estimated total' : 'Known so far',
+      price: pounds(q.total) + (rates.vatRegistered ? ' + VAT' : ''),
+      why: notes.concat(complete ? [] : ['The quoted lines come on top.']).join(' '),
+      deposit: deposit,
+      level: level
+    };
   }
+  /** The hourly rate beside each role at the booking's level: £26 for the standard roles at Premium. Own rates never change. */
+  function refreshRates() {
+    var rates = window.VERGO_CONFIG && window.VERGO_CONFIG.rates;
+    if (!rates || ratesStale()) return;
+    var rate = serviceLevel() === 'premium' && rates.premiumRate ? rates.premiumRate : rates.standardRate;
+    Array.prototype.forEach.call(form.querySelectorAll('[data-level-rate]'), function (el) { el.textContent = pounds(rate) + '/hr'; });
+  }
+  /** Each group's summary: how many people are in it, so a closed group still shows what's chosen. */
+  function refreshGroups() {
+    groups.forEach(function (g) {
+      var n = 0;
+      Array.prototype.forEach.call(g.querySelectorAll('input[data-role], input[data-custom-count]'), function (i) { n += count(i); });
+      var badge = g.querySelector('[data-group-count]');
+      badge.hidden = !n;
+      badge.textContent = n ? n + (n === 1 ? ' person' : ' people') : '';
+    });
+  }
+  /**
+   * "We suggest": only from a verified rule (planner-rules.ts ratios with fromGuests, e.g. an event
+   * manager from 100 guests at a wedding or corporate event), and only as a button: never added for them.
+   */
+  var suggestion = null;
+  function refreshSuggestion() {
+    var cfg = window.VERGO_CONFIG || {};
+    var box = document.getElementById('bookSuggest');
+    suggestion = null;
+    var p = cfg.planner;
+    var event = p && (p.options.events || []).filter(function (e) { return e.label === value('eventType'); })[0];
+    var guests = guestCount();
+    var lines = allLines();
+    var leads = lines.some(function (r) { return r.input && /^(supervisor|manager)$/.test(r.input.getAttribute('data-key') || ''); });
+    var rule = event && p.rules && p.rules.approved && p.rules.ratios[event.key] && p.rules.ratios[event.key].manager;
+    if (rule && guests && rule.fromGuests && guests >= rule.fromGuests && lines.length && !leads) {
+      var input = form.querySelector('input[data-key="manager"]');
+      var rate = cfg.rates && cfg.rates.eventManagerRate;
+      if (input) suggestion = { input: input, text: 'For ' + guests + ' guests at ' + event.phrase.replace(/^an? /, 'a ') + ', we usually suggest an event manager to run the team on the day' + (rate ? ' (' + pounds(rate) + '/hr)' : '') + '. It\'s your choice.', button: 'Add an event manager' };
+    }
+    box.hidden = !suggestion;
+    if (suggestion) {
+      document.getElementById('bookSuggestText').textContent = suggestion.text;
+      document.getElementById('bookSuggestAdd').textContent = suggestion.button;
+    }
+  }
+  document.getElementById('bookSuggestAdd').addEventListener('click', function () {
+    if (!suggestion) return;
+    var input = suggestion.input;
+    input.value = String(count(input) + 1);
+    var group = input.closest('details');
+    if (group) group.open = true;
+    refreshRecap();
+    input.focus();
+  });
+
   function refreshRecap() {
+    refreshGroups();
+    refreshRates();
     // Shown once there's a team to read back: before that it would only repeat the date.
-    recapBox.hidden = !staffByRole().length;
+    var lines = allLines();
+    recapBox.hidden = !lines.length;
     recapLine.textContent = recapBox.hidden ? '' : recap();
     var est = recapBox.hidden ? null : estimate();
-    totalBox.hidden = !est;
-    document.getElementById('bookRecapPrice').textContent = est ? est.price : '';
-    document.getElementById('bookRecapWhy').textContent = est ? est.why : '';
+    var list = document.getElementById('bookLines');
+    list.textContent = '';
+    lines.forEach(function (r, i) {
+      var li = document.createElement('li');
+      var what = document.createElement('span');
+      var price = document.createElement('span');
+      price.className = 'book-line-price';
+      var line = est && est.lines ? est.lines[i] : null;
+      what.textContent = line ? line.text : r.count + ' ' + lineName(r);
+      // A quoted line says so: never £0, never left blank to look free.
+      price.textContent = r.quoted ? 'Quoted' : line && line.amount !== null ? pounds(line.amount) : '';
+      li.appendChild(what);
+      li.appendChild(price);
+      list.appendChild(li);
+    });
+    var priced = Boolean(est && !est.stale);
+    totalBox.hidden = !priced;
+    document.getElementById('bookTotalLabel').textContent = priced ? est.label : '';
+    document.getElementById('bookRecapPrice').textContent = priced ? est.price : '';
+    document.getElementById('bookRecapWhy').textContent = est && est.stale
+      ? 'Our prices have changed since this page loaded. Refresh the page to see the estimate.'
+      : priced ? est.why : value('shiftStart') && value('shiftEnd') ? '' : 'Add the start and finish times to see the price.';
+    var dep = document.getElementById('bookDeposit');
+    dep.hidden = !(priced && est.deposit);
+    dep.textContent = priced && est.deposit ? est.deposit : '';
+    refreshSuggestion();
   }
   form.addEventListener('input', refreshRecap);
   form.addEventListener('change', refreshRecap);
@@ -144,13 +255,27 @@
     return el && typeof el.value === 'string' ? el.value.trim() : '';
   }
 
-  function staffByRole() {
-    return roleInputs
-      .map(function (input) {
-        var n = Math.floor(Number(input.value));
-        return { role: input.dataset.role, count: Number.isFinite(n) && n > 0 ? Math.min(n, 500) : 0 };
-      })
+  /** A whole number from 0 to 500 from a count box; anything else is 0. */
+  function count(input) {
+    var n = Math.floor(Number(input && input.value));
+    return Number.isFinite(n) && n > 0 ? Math.min(n, 500) : 0;
+  }
+  /** "Something else: a magician", from the custom line, or null. */
+  function customRole() {
+    var what = customWhat ? customWhat.value.replace(/\s+/g, ' ').trim().slice(0, 80) : '';
+    return what ? 'Something else: ' + what : null;
+  }
+  /** Every line they've counted, in the page's order, the custom line last. */
+  function allLines() {
+    var lines = roleInputs
+      .map(function (input) { return { role: input.dataset.role, count: count(input), quoted: input.hasAttribute('data-quoted'), input: input }; })
       .filter(function (entry) { return entry.count > 0; });
+    if (customCount && count(customCount) && customRole()) lines.push({ role: customRole(), count: count(customCount), quoted: true, custom: true, input: null });
+    return lines;
+  }
+  /** What the server takes: role names and counts, nothing else (no rates, no prices). */
+  function staffByRole() {
+    return allLines().map(function (r) { return { role: r.role, count: r.count }; });
   }
 
   function clearErrors() {
@@ -168,7 +293,7 @@
   function markInvalid(target, message) {
     var input = typeof target === 'string' ? form.elements[target] : target;
     if (!input) return;
-    var wrapper = input.closest ? input.closest('.form-field') : null;
+    var wrapper = input.closest ? (input.closest('.book-role') || input.closest('.form-field')) : null;
     if (input.setAttribute) input.setAttribute('aria-invalid', 'true');
     if (!wrapper) return;
     wrapper.classList.add('field-invalid');
@@ -193,7 +318,9 @@
     if (value('location').length < 3) problems.push(['location', 'Add the venue and postcode.']);
     if (!value('eventType')) problems.push(['eventType', 'Choose the type of event.']);
     if ((value('guestCount') || form.elements.guestCount.validity.badInput) && !guestCount()) problems.push(['guestCount', 'Put a whole number, or leave it blank.']);
-    if (!staffByRole().length) problems.push([roleInputs[0], 'Put a number next to at least one role.']);
+    if (customCount && count(customCount) && !customRole()) problems.push([customWhat, 'Say what the something else is.']);
+    else if (customRole() && !count(customCount)) problems.push([customCount, 'Say how many you need.']);
+    else if (!staffByRole().length) problems.push([roleInputs[0], 'Put a number next to at least one role.']);
     if (value('name').length < 2) problems.push(['name', 'Add your name.']);
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value('email'))) problems.push(['email', 'Add a working email address.']);
     if (!/^[0-9+()\-\s]{7,20}$/.test(value('phone'))) problems.push(['phone', 'Add a phone number.']);
@@ -210,6 +337,9 @@
     var problems = validate();
     if (problems.length) {
       problems.forEach(function (p) {
+        // A problem inside a closed group opens it; nothing typed is lost (a closed group keeps its numbers).
+        var inGroup = p[0] && p[0].closest ? p[0].closest('details') : null;
+        if (inGroup) inGroup.open = true;
         if (p[0] === roleInputs[0]) {
           rolesBox.classList.add('field-invalid');
           var msg = document.createElement('p');

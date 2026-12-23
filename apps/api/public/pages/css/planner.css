@@ -567,6 +567,19 @@ em { font-style: normal; color: var(--vg-accent); }
 .gr-service:hover { color: var(--vg-paper); }
 .gr-service:hover .gr-service-word { color: var(--vg-accent); }
 .gr-service:hover .gr-service-go { transform: translateX(8px); }
+/* Under a row: its own links, and Regular staffing's example. */
+.gr-service-also { margin: -6px 0 clamp(18px, 2.4vw, 28px); font-size: var(--vg-step-0); color: var(--vg-sage); }
+.gr-service-also a { color: var(--vg-paper); text-decoration: underline; text-underline-offset: 3px; }
+.gr-service-proof { margin: -6px 0 clamp(18px, 2.4vw, 28px); padding: 16px 18px; max-width: 62ch; border-left: 2px solid var(--vg-accent); background: color-mix(in srgb, var(--vg-green-deep) 55%, transparent); }
+.gr-service-proof p { margin: 0 0 8px; font-size: var(--vg-step-0); line-height: 1.5; color: var(--vg-sage); }
+.gr-service-proof .cs-label { color: var(--vg-paper); }
+.gr-service-proof .gr-service-scale { color: var(--vg-paper); font-weight: 600; }
+.gr-service-proof .gr-service-also { margin: 0; }
+.gr-services-other { margin: clamp(20px, 3vw, 32px) 0 0; font-size: var(--vg-step-1); color: var(--vg-sage); }
+.gr-services-other a { color: var(--vg-paper); text-decoration: underline; text-underline-offset: 3px; }
+/* The two shortcuts under See my plan: quiet, and plain links. */
+.planner-shortcuts { margin: 0; font-size: var(--vg-step-0); color: var(--vg-sage); }
+.planner-shortcuts a { color: var(--vg-paper); text-decoration: underline; text-underline-offset: 3px; }
 @media (min-width: 1000px) {
   .gr-service { grid-template-columns: minmax(max-content, 1.2fr) minmax(0, 1fr) auto; }
   .gr-service-line { grid-column: 2; }

@@ -15,7 +15,12 @@ browser so a cached page never shows a past one, and the occasion is "a
 Christmas party" only while the Christmas promo's banner is live (otherwise
 the first occasion with no season). Pressing See my plan with nothing chosen opens the first
 picker ("Choose what you're planning") instead of an empty sheet
-(`blankToOpen` in the engine). The header's **Book staff** goes straight to
+(`blankToOpen` in the engine). With no guest number and nobody on the team
+yet (an event type alone, say), it opens the guest picker instead of a sheet
+with no team and no price, keeping what was chosen. It asks every time (owner,
+23 Dec 2026); "Not sure yet" in the picker is the way on without a number. It doesn't ask when a role that adds someone,
+performers or a custom event was chosen; a shared /plan# link opens straight
+onto the sheet. The header's **Book staff** goes straight to
 /book for visitors who already know who they need.
 
 The payment line on the sheet is `SITE_TERMS.paymentTerms` (Admin > Site
@@ -23,9 +28,9 @@ content > Terms), the same value that /hire's rate block and /book show as
 "Payment: ...". The rate block's deposit line comes from `PRICING.depositPct` (25% of the total); a complete estimate shows the total, the deposit and the balance (`depositFor` in `quote-calc.js` and `pricing.ts`).
 
 The **curtains** (owner, 22 Dec 2026, in place of the iron gates) part onto the
-sentence the first time a visit reaches the homepage, and onto /book the same
-way (about three seconds; any tap, key or scroll hurries them), and close and
-part again between See my plan and the Call Sheet. They never play under
+sentence the first time a visit reaches the homepage (about three seconds; any
+tap, key or scroll hurries them), and close and part again between See my plan
+and the Call Sheet. /book shows its form straight away, with no curtains. They never play under
 reduced motion, or for a link into a plan. To see the arrival again, open the
 site in a new tab.
 
@@ -45,7 +50,7 @@ until VERGO confirms it in writing.
 | Prices | `apps/api/src/config/pricing.ts` and Admin > Site content > Rates (never in the planner) |
 | The logic: sheet, prices, share link, enquiry | `apps/api/public/pages/js/planner-engine.js` (tested by `src/__tests__/planner.test.ts`) |
 | Drawing it, the curtains, sending | `apps/api/public/pages/js/planner.js` |
-| The curtains: the drapes, and when they part on arrival | `apps/api/views/partials/curtains.eta`, `public/pages/js/palette.js`; drawing and timing in `public/pages/css/curtains.css` |
+| The curtains: the drapes, and when they part on arrival (homepage only) | `apps/api/views/partials/curtains.eta`, `public/pages/js/palette.js`; drawing and timing in `public/pages/css/curtains.css` |
 | The sentence and its no-JavaScript form | `apps/api/views/partials/planner.eta` |
 | The homepage, and `/plan` | `apps/api/views/pages/index.eta`, `views/pages/plan.eta` |
 | Styles for both | `apps/api/public/pages/css/planner.css` |
@@ -134,6 +139,15 @@ Admin > Site content > Recent work > Add an item.
   private addresses, exact dates or staff names unless the client has said yes.
 - The section and the "Our work" header link appear once **two or more**
   entries are published, and hide below that. Nothing is ever made up to fill it.
+
+## Links that open the planner
+
+A plain URL fills the blanks before the sentence is drawn (planner.js stateFromQuery),
+and is also what the no-JavaScript form sends: `/?event=wedding&guests=75&food=buffet&city=london&need=bar#plan`.
+`event` takes an occasion key or `custom` (the homepage's "Planning something different?"),
+`guests` a band key or an exact whole number up to the limit, `food` a style key
+(seated, buffet, canapes, unsure). Anything else is ignored. The wedding page's
+scenarios link to the encoded share link instead (site/exampleTeams.ts).
 
 ## The share link
 

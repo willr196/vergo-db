@@ -234,6 +234,7 @@
     "              <option value=\"Runners\">Runners</option>" +
     "              <option value=\"Hosts and front of house\">Hosts and front of house</option>" +
     "              <option value=\"Chefs and cooks\">Chefs and cooks</option>" +
+    "              <option value=\"Event supervisors\">Event supervisors</option>" +
     "              <option value=\"Event managers\">Event managers</option>" +
     "              <option value=\"Set-up and pack-down crew\">Set-up and pack-down crew</option>" +
     "              <option value=\"Themed staff and scare actors\">Themed staff and scare actors</option>" +

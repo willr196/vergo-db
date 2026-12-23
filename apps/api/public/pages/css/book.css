@@ -1,6 +1,6 @@
 /*
- * /book: the form drawn as an invitation card (the curtains that open onto
- * it are pages/css/curtains.css) (owner, 22 Dec 2026: "a high class booking form" that "catches people
+ * /book: the form drawn as an invitation card, shown straight away with no
+ * curtains (owner, 22 Dec 2026: "a high class booking form" that "catches people
  * by surprise"). Every colour is a --vg-* token. Scoped to body.page-book.
  */
 
@@ -92,3 +92,62 @@
 .page-book #bookSend { min-height: 58px; font-size: 1.0625rem; letter-spacing: 0.04em; }
 .page-book .form-actions .form-hint { text-align: center; }
 .page-book #bookAsk { text-align: center; }
+
+/* ------------------------------------------------- the roles, in groups */
+/* Each group a <details>: the name, what's inside (or how many are chosen), a chevron. */
+.page-book .book-roles-hint { margin: -8px 0 14px; }
+.page-book .book-group { border-top: 1px solid var(--vg-line-on-green); }
+.page-book .book-group:last-of-type { border-bottom: 1px solid var(--vg-line-on-green); }
+.page-book .book-group summary {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px;
+  min-height: 52px; padding: 14px 32px 14px 0; position: relative;
+  cursor: pointer; list-style: none;
+}
+.page-book .book-group summary::-webkit-details-marker { display: none; }
+.page-book .book-group summary::after {
+  content: ''; position: absolute; right: 6px; top: 50%; width: 9px; height: 9px;
+  border-right: 1.5px solid var(--vg-accent); border-bottom: 1.5px solid var(--vg-accent);
+  transform: translateY(-70%) rotate(45deg); transition: transform 0.2s var(--vg-ease);
+}
+.page-book .book-group[open] summary::after { transform: translateY(-30%) rotate(-135deg); }
+.page-book .book-group summary:focus-visible { outline: 2px solid var(--vg-accent); outline-offset: 2px; }
+.page-book .book-group-name { font-size: 1.125rem; font-weight: 600; color: var(--vg-paper); }
+.page-book .book-group-hint { font-size: var(--vg-step-0); color: var(--vg-sage); }
+.page-book .book-group-count {
+  margin-left: auto; padding: 2px 10px; border-radius: var(--vg-radius);
+  background: var(--vg-accent); color: var(--vg-ink); font-size: 13px; font-weight: 600;
+}
+.page-book .book-group-body { padding: 0 0 18px; }
+.page-book .book-group-note { margin: 0 0 10px; font-size: var(--vg-step-0); color: var(--vg-sage); }
+
+/* A role: name and rate on the leader line, the number at the end, what they do underneath. */
+.page-book .book-role { flex-wrap: wrap; padding: 8px 0; }
+/* The name may wrap; the rate and the leader never run under the number. */
+.page-book .book-roles .book-role label { flex: 1 1 0; min-width: 0; flex-wrap: wrap; row-gap: 2px; }
+.page-book .book-role-name { flex: 0 1 auto; min-width: 0; }
+.page-book .book-roles .book-role label::after { min-width: 12px; }
+.page-book .book-role-rate { order: 2; flex: none; font-family: var(--vg-font-label); font-size: 14px; font-weight: 500; color: var(--vg-accent); }
+.page-book .book-roles .book-role label::after { order: 1; }
+.page-book .book-role-note { flex: 1 0 100%; margin: 2px 0 0; font-size: 14px; line-height: 1.45; color: var(--vg-sage); }
+.page-book .book-custom-what { flex: 1 0 100%; }
+.page-book .book-custom-what input { width: 100%; background: transparent; border: 0; border-bottom: 1px solid var(--vg-line-on-green-strong); padding: 8px 2px; font-size: 1rem; color: var(--vg-paper); }
+.page-book .book-custom-what input:focus { border-color: var(--vg-accent); outline: none; }
+
+/* The recap: what they asked for, line by line, then the total. */
+.page-book .book-recap { text-align: left; }
+.page-book .book-recap .section-label { text-align: center; }
+.page-book .book-recap-line { text-align: center; }
+.page-book .book-recap-head { margin: 22px 0 8px; font-family: var(--vg-font-label); font-size: 12px; font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; color: var(--vg-sage); }
+.page-book .book-lines { list-style: none; margin: 0; padding: 0; }
+.page-book .book-lines li { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; border-bottom: 1px dotted var(--vg-line-on-green-strong); }
+.page-book .book-line-price { flex: none; font-weight: 600; color: var(--vg-paper); }
+.page-book .book-recap-total { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; margin: 12px 0 4px; }
+.page-book .book-recap-total strong { font-family: var(--vg-font-display); font-size: var(--vg-step-3); font-weight: 400; }
+.page-book .book-recap-why,
+.page-book .book-recap-deposit,
+.page-book .book-recap-scope { margin: 6px 0 0; font-size: var(--vg-step-0); color: var(--vg-sage); }
+.page-book .book-suggest { margin-top: 18px; padding: 14px 16px; border-left: 2px solid var(--vg-accent); background: color-mix(in srgb, var(--vg-green-deep) 50%, transparent); }
+.page-book .book-suggest p { margin: 0 0 10px; }
+@media (prefers-reduced-motion: reduce) {
+  .page-book .book-group summary::after { transition: none; }
+}

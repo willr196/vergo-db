@@ -1087,7 +1087,8 @@
     // What they picked in the native controls before this script ran (or with it slow to load).
     readNativeControls();
     // Nothing chosen yet: the words in the sentence are only examples, so open the first picker instead of an empty sheet.
-    var open = E.blankToOpen(state);
+    // No guests and nobody on the team: ask for the guests, keeping what they chose.
+    var open = E.blankToOpen(state, cfg);
     if (open && blanks[open]) {
       track('planner_prompted', { blank: open });
       var b = blanks[open].btn;
@@ -1158,9 +1159,13 @@
     try { q = new URLSearchParams(window.location.search); } catch (e) { return false; }
     var any = false;
     var ev = q.get('event');
-    if (ev && find(O.events, ev)) { state.event = ev; any = true; }
+    if (ev && (ev === 'custom' || find(O.events, ev))) { state.event = ev; any = true; }
     var gu = q.get('guests');
     if (gu && find(O.guests, gu)) { state.guests = { band: gu }; any = true; }
+    // An exact count (the wedding page's scenarios): a whole number, never more than the limit.
+    else if (gu && /^\d{1,6}$/.test(gu) && Number(gu) >= 1 && Number(gu) <= LIMITS.exactGuestsMax) { state.guests = { exact: Number(gu) }; any = true; }
+    var fo = q.get('food');
+    if (fo && find(O.styles || [], fo)) { state.style = fo; any = true; }
     var da = q.get('date');
     if (da && /^\d{4}-\d{2}-\d{2}$/.test(da)) { state.date = da; any = true; }
     var ci = q.get('city');
@@ -1330,6 +1335,17 @@
     // Enquire buttons and "What we do" links stay on the page and open the planner.
     $$('[data-enquire]').forEach(function (a) {
       a.addEventListener('click', function (e) { e.preventDefault(); focusPlanner(null); });
+    });
+    // "Planning something different?": the planner's own custom event, its words box open.
+    $$('[data-preset-event="custom"]').forEach(function (a) {
+      a.addEventListener('click', function (e) {
+        e.preventDefault();
+        if (sheetOpen) showSentence(false);
+        if (state.event !== 'custom') { state.event = 'custom'; changed('event'); }
+        focusPlanner(null);
+        // After focusPlanner has moved focus to the blank, or the pop would close on it.
+        window.setTimeout(function () { openPop('event', '#pop-event-text'); }, reduced ? 10 : 400);
+      });
     });
     $$('[data-preset-need]').forEach(function (a) {
       a.addEventListener('click', function (e) {

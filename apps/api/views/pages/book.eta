@@ -7,17 +7,22 @@
     "robots": "noindex",
     "canonical": "/book"
   },
-  styles: ["/pages/css/curtains.css", "/pages/css/book.css"],
+  styles: ["/pages/css/book.css"],
   bodyClass: "page-book",
   scripts: ["/pages/js/quote-calc.js", "/pages/js/book.js"],
   header: {"focused":"1","back":"/","label":"← Home"}
 }) %>
-<% const roles = ['Waiting staff', 'Bar staff', 'Cocktail specialists', 'Baristas', 'Hosts and front of house', 'Kitchen porters', 'Event supervisors', 'Event managers', 'Chefs', 'Set-up and pack-down crew', 'Cleaners', 'Security'];
-   // Quoted for each booking, so never in the total (pricing.ts quoteShift, "senior").
-   const quoted = ['Set-up and pack-down crew', 'Cleaners', 'Security'];
-   // Their own hourly rate, whatever the event: a name in VERGO_CONFIG.rates.
-   const ownRate = { 'Cocktail specialists': 'premiumRate', 'Event supervisors': 'supervisorRate', 'Event managers': 'eventManagerRate', 'Baristas': 'baristaRate', 'Chefs': 'chefFromRate' }; %>
-<%~ include('/partials/curtains') %>
+<%/* The roles come in groups (website brief, 23 Dec 2026: config/planner-rules.ts BOOK_GROUPS, the planner's own roles and
+     names). Each group is a <details>, so it opens without JavaScript, several can be open at once, and a closed group keeps
+     its numbers. A role priced 'standard' shows its hourly rate; its own rate (rateKey) whatever the level, the level's
+     otherwise, and book.js redraws the level's rate when the booking goes to Premium. Anything else is quoted, never £0.
+     Security isn't part of the standard offering (owner, 23 Dec 2026). */%>
+<% const P = it.pricing;
+   const roleBy = Object.fromEntries(it.planner.roles.map(function (r) { return [r.key, r]; }));
+   const rateOf = function (r) { return r.rateKey ? P[r.rateKey] : P.standardRate; };
+   const money = function (n) { return '£' + (Number.isInteger(n) ? String(n) : n.toFixed(2)); };
+   /* The rates this page was drawn with: book.js holds back the estimate if the browser config disagrees (a stale copy). */
+   const drawnRates = { standardRate: P.standardRate, premiumRate: P.premiumRate, chefFromRate: P.chefFromRate, supervisorRate: P.supervisorRate, eventManagerRate: P.eventManagerRate, baristaRate: P.baristaRate, mixedTeamPricing: P.mixedTeamPricing }; %>
     <section class="page-hero-plain shell-form">
       <h1>Book staff</h1>
       <div class="book-ornament" aria-hidden="true"><span></span></div>
@@ -25,11 +30,11 @@
       <%/* Payment terms: the one config value (SITE_TERMS.paymentTerms, edited in Admin > Site content), as on /hire and the Call Sheet. */%>
       <p class="book-terms" data-payment-terms><%= it.t.PAYMENT_LINE %></p>
       <%~ include('/partials/work-photo', { workPhoto: it.workPhoto, name: 'trade-show-host', alt: 'VERGO host talking with a visitor at a trade show stand', position: 'center 30%', eager: true, sizes: '(min-width: 721px) 680px, calc(100vw - 40px)', cls: 'work-photo--banner' }) %>
-      <p class="book-plan-link">Not sure who you need? <a href="/#plan">Plan it instead <span aria-hidden="true">→</span></a></p>
+      <p class="book-plan-link">Not sure who you need? <a href="/#plan">Help me choose <span aria-hidden="true">→</span></a></p>
     </section>
 
     <section class="section-tight shell-form">
-      <form id="bookForm" novalidate>
+      <form id="bookForm" novalidate data-rates="<%= JSON.stringify(drawnRates) %>">
         <div class="hp-field" aria-hidden="true">
           <label for="bookWebsite">Website</label>
           <input type="text" id="bookWebsite" name="website" tabindex="-1" autocomplete="off">
@@ -71,13 +76,36 @@
           <input type="number" id="bookGuests" name="guestCount" min="1" max="100000" step="1" inputmode="numeric" placeholder="e.g. 120">
         </div>
 
-        <fieldset class="form-field book-roles" id="bookRoles">
+        <fieldset class="form-field book-roles" id="bookRoles" aria-describedby="bookRolesHint">
           <legend class="section-label">How many staff</legend>
-<% roles.forEach(function (role, i) { %>
-          <div class="book-role">
-            <label for="bookRole<%= i %>"><%= role %></label>
-            <input type="number" id="bookRole<%= i %>" data-role="<%= role %>"<%~ quoted.includes(role) ? ' data-quoted' : '' %><%~ ownRate[role] ? ' data-rate="' + ownRate[role] + '"' : '' %> min="0" max="500" step="1" inputmode="numeric" placeholder="0">
-          </div>
+          <p class="form-hint book-roles-hint" id="bookRolesHint">Open the groups you need: you can fill in more than one. <%= P.premiumEnabled && !P.mixedTeamPricing ? 'The whole booking is at one rate: Standard, or Premium for weddings and cocktail service.' : '' %> Chefs, supervisors and managers keep their own rate.</p>
+<% it.planner.bookGroups.forEach(function (g) { %>
+          <details class="book-group" id="bookGroup-<%= g.key %>" data-group="<%= g.key %>">
+            <summary><span class="book-group-name"><%= g.label %></span> <span class="book-group-hint" data-group-hint><%= g.hint %></span><span class="book-group-count" data-group-count hidden></span></summary>
+            <div class="book-group-body">
+<% if (g.note) { %>
+              <p class="book-group-note"><%= g.note %></p>
+<% } %>
+<% g.roles.forEach(function (key) { const r = roleBy[key]; if (!r) return; const priced = r.pricing === 'standard'; const id = 'bookRole-' + key; %>
+              <div class="book-role">
+                <label for="<%= id %>"><span class="book-role-name"><%= r.label %></span><span class="book-role-rate" id="<%= id %>-rate"<%~ priced && !r.rateKey ? ' data-level-rate' : '' %>><%= priced ? money(rateOf(r)) + '/hr' : 'Quoted' %></span></label>
+                <input type="number" id="<%= id %>" data-role="<%= r.label %>" data-key="<%= key %>"<%~ priced ? '' : ' data-quoted' %><%~ r.rateKey ? ' data-rate="' + r.rateKey + '"' : '' %><%~ r.rateKey === 'premiumRate' ? ' data-premium-role' : '' %> min="0" max="500" step="1" inputmode="numeric" placeholder="0" aria-describedby="<%= id %>-rate <%= id %>-note">
+                <p class="book-role-note" id="<%= id %>-note"><%= it.planner.roleNotes[key] || '' %><%= priced ? '' : ' Quoted for each booking.' %></p>
+              </div>
+<% }) %>
+<% if (g.custom) { %>
+              <div class="book-role book-role-custom">
+                <label for="bookCustomCount"><span class="book-role-name">Something else</span><span class="book-role-rate" id="bookCustomCount-rate">Quoted</span></label>
+                <input type="number" id="bookCustomCount" data-custom-count min="0" max="500" step="1" inputmode="numeric" placeholder="0" aria-describedby="bookCustomCount-rate bookCustomHint">
+                <div class="book-custom-what">
+                  <label for="bookCustom" class="sr-only">What else you need</label>
+                  <input type="text" id="bookCustom" name="customRole" maxlength="80" placeholder="Tell us what it is" aria-describedby="bookCustomHint">
+                </div>
+                <p class="book-role-note" id="bookCustomHint">Not on the list? Describe it and how many. Quoted for each booking.</p>
+              </div>
+<% } %>
+            </div>
+          </details>
 <% }) %>
         </fieldset>
 
@@ -105,10 +133,23 @@
         </div>
 
         <%/* Their booking read back before they send it, and what it comes to, filled in by book.js. */%>
+        <%/* You asked (each line, priced or quoted), we suggest (only from a verified rule, never added for them), we confirm. */%>
         <div class="book-recap" id="bookRecap" hidden>
           <p class="section-label">Your booking</p>
           <p class="book-recap-line" id="bookRecapLine"></p>
-          <p class="book-recap-total" id="bookRecapTotal" hidden><strong id="bookRecapPrice"></strong> <span id="bookRecapWhy"></span></p>
+          <h3 class="book-recap-head">You asked for</h3>
+          <ul class="book-lines" id="bookLines"></ul>
+          <p class="book-recap-total" id="bookRecapTotal" hidden><span class="book-total-label" id="bookTotalLabel"></span> <strong id="bookRecapPrice"></strong></p>
+          <p class="book-recap-why" id="bookRecapWhy"></p>
+          <p class="book-recap-deposit" id="bookDeposit" hidden></p>
+          <div class="book-suggest" id="bookSuggest" hidden>
+            <h3 class="book-recap-head">We suggest</h3>
+            <p id="bookSuggestText"></p>
+            <button type="button" class="btn btn-secondary btn-sm" id="bookSuggestAdd"></button>
+          </div>
+          <h3 class="book-recap-head">We confirm</h3>
+          <p>Who's available, the final team and the price, in writing. Nothing is booked or charged before that.</p>
+          <p class="book-recap-scope"><%= it.planner.rules.notIncluded.length ? 'Staff only: ' + it.planner.rules.notIncluded.join(', ').toLowerCase().replace(/, ([^,]*)$/, ' and $1') + " aren't included unless a written quote says so." : '' %></p>
         </div>
 
         <div class="form-actions">

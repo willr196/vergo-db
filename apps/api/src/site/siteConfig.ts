@@ -30,6 +30,7 @@ export function siteConfig() {
       standardRate: PRICING.standardRate,
       premiumEnabled: PRICING.premiumEnabled,
       premiumRate: PRICING.premiumEnabled ? PRICING.premiumRate : null,
+      mixedTeamPricing: PRICING.mixedTeamPricing,
       chefFromRate: PRICING.chefFromRate,
       supervisorRate: PRICING.supervisorRate,
       eventManagerRate: PRICING.eventManagerRate,
@@ -59,6 +60,7 @@ export function siteConfig() {
     terms: {
       confirmationPromise: SITE_TERMS.confirmationPromise,
       paymentTerms: SITE_TERMS.paymentTerms,
+      depositNote: SITE_TERMS.depositNote,
       cancellation: SITE_TERMS.cancellation,
       /** Empty until the owner sets a travel policy. */
       travel: SITE_TERMS.travel,

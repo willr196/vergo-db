@@ -47,7 +47,12 @@
 <% if (it.t.TRAVEL_LINE) { %>
       <p>Travel: <%~ it.t.TRAVEL_LINE %></p>
 <% } %>
+<% if (it.paymentPolicy === 'proposed') { %>
+      <%/* The proposal under review (pricing.ts PROPOSED_PAYMENT): a local server only, never production. */%>
+      <p><%~ it.t.PAYMENT_TERMS %> <%= it.proposedPayment.termsParagraph %></p>
+<% } else { %>
       <p><%~ it.t.PAYMENT_TERMS %> Your first booking is paid in advance once we have confirmed it; after that, invoices are payable within 14 days of the invoice date.</p>
+<% } %>
       <p>For business clients we may charge interest and compensation on late payments under the Late Payment of Commercial Debts (Interest) Act 1998.</p>
 
       <h2>4. Changes and cancellation</h2>

@@ -2,7 +2,7 @@
 <% layout('/layouts/base', {
   meta: {
     "title": "Event Staff and Prices, London | VERGO Staffing",
-    "description": `Waiting staff, bar staff, hosts, kitchen porters, chefs, cleaners and security across London and Birmingham. ${it.t.HEADLINE_RATE} per person, four-hour minimum.`,
+    "description": `Waiting staff, bar staff, hosts, kitchen porters, chefs and cleaners across London and Birmingham. ${it.t.HEADLINE_RATE} per person, four-hour minimum.`,
     "ogImage": "/images/og/hire.jpg",
     "canonical": "/hire"
   },
@@ -13,7 +13,7 @@
       "name": "Event and hospitality staffing",
       "serviceType": "Event and hospitality staffing",
       "url": "https://vergoltd.com/hire",
-      "description": "Waiting staff, bar staff, hosts and front of house, kitchen porters, chefs, cleaners and security for events across London and Birmingham.",
+      "description": "Waiting staff, bar staff, hosts and front of house, kitchen porters, chefs and cleaners for events across London and Birmingham.",
       "areaServed": [
         { "@type": "City", "name": "London" },
         { "@type": "City", "name": "Birmingham" }
@@ -35,7 +35,6 @@
   { id: 'event-supervisors', name: 'Event supervisors', line: 'A lead on the floor, keeping the team to the brief.', price: it.t.SUPERVISOR_RATE + '/hr' },
   { id: 'event-managers', name: 'Event managers', line: 'One person running the team and the timings on the day.', price: it.t.EVENT_MANAGER_RATE + '/hr' },
   { id: 'cleaners', name: 'Cleaners', line: 'Before, during and after. Toilets, floors and bins, venue handed back.', price: 'Quoted per booking' },
-  { id: 'security', name: 'Security', line: 'SIA-licensed door staff. Entry, ID checks, guests out safely.', price: 'Quoted per booking' },
 ]; %>
     <section class="page-hero-plain shell">
       <h1>Event staff and prices</h1>

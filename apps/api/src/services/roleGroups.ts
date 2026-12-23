@@ -13,7 +13,10 @@ export const ROLE_GROUPS: ReadonlyArray<{ label: string; match: RegExp }> = [
   { label: 'Runners', match: /^(runners?|food runners?)$/ },
   { label: 'Hosts and front of house', match: /^(hosts?( and front of house)?|hostess(es)?|front of house|foh)$/ },
   { label: 'Chefs and cooks', match: /^(chefs?( and cooks?)?|cooks?)$/ },
-  // Not 'Supervisor': an Ops role of its own, kept as it is on a worker's profile.
+  // Any supervisor is an event supervisor, at the one supervisor rate (owner,
+  // 23 Dec 2026), so the Ops 'Supervisor' groups here too. Not a door
+  // supervisor: that's Security, below.
+  { label: 'Event supervisors', match: /^((event )?supervisors?)$/ },
   { label: 'Event managers', match: /^(event managers?)$/ },
   { label: 'Set-up and pack-down crew', match: /^(set-?up( and pack-?down)? crew|crew|event crew|riggers?)$/ },
   { label: 'Themed staff and scare actors', match: /^(themed staff( and scare actors)?|scare actors?|actors?|performers?)$/ },

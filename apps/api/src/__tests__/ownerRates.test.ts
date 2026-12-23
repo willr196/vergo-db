@@ -34,9 +34,12 @@ function config() {
 const TODAY = '2027-01-04';
 /** A plain weekday in February, daytime: no special date, no night hours. */
 const DAY = { date: '2027-02-10', start: '10:00', end: '14:00' };
-const sheet = (roles: Array<[string, number]>, over: Record<string, unknown> = {}) =>
-  engine.buildSheet({ ...engine.emptyState(), event: 'corporate', level: 'standard', city: 'london', ...DAY, ...over,
-    roles: roles.map(([key, count]) => ({ key, count, source: 'you_asked' })) }, config(), calc, TODAY);
+const sheet = (roles: Array<[string, number]>, over: Record<string, unknown> = {}, mixed = false) => {
+  const cfg = config();
+  cfg.rates.mixedTeamPricing = mixed;
+  return engine.buildSheet({ ...engine.emptyState(), event: 'corporate', level: 'standard', city: 'london', ...DAY, ...over,
+    roles: roles.map(([key, count]) => ({ key, count, source: 'you_asked' })) }, cfg, calc, TODAY);
+};
 
 test("the owner's table: four daytime hours of each service", () => {
   assert.equal(PRICING.standardRate, 21);
@@ -51,11 +54,17 @@ test("the owner's table: four daytime hours of each service", () => {
   assert.notEqual(PLANNER_ROLES.find((r) => r.key === 'chef')!.rateKey, PLANNER_ROLES.find((r) => r.key === 'supervisor')!.rateKey);
 });
 
-test('one of each of the four services for four hours is £412; a waiter and a cocktail bartender for six hours is £282', () => {
+test('one of each of the four services for four hours: £432 at one level (a cocktail specialist makes it Premium), £412 per role', () => {
+  // One service level for the whole booking (website brief, 23 Dec 2026): the waiter goes to £26, chef and supervisor stay £28.
   const team = sheet([['waiting', 1], ['cocktail', 1], ['chef', 1], ['supervisor', 1]]);
-  assert.equal(team.estimate.amount, 412);
+  assert.equal(team.estimate.amount, 432);
+  assert.equal(team.estimate.level, 'premium');
   assert.equal(team.estimate.label, 'Estimated total');
-  assert.equal(sheet([['waiting', 1], ['cocktail', 1]], { start: '10:00', end: '16:00' }).estimate.amount, 282);
+  assert.ok(team.estimate.notes.includes('Cocktail specialists put the whole booking at our Premium rate.'));
+  assert.equal(sheet([['waiting', 1], ['cocktail', 1]], { start: '10:00', end: '16:00' }).estimate.amount, 312);
+  // The per-role preview (PRICING.mixedTeamPricing): the 22 Dec table's figures.
+  assert.equal(sheet([['waiting', 1], ['cocktail', 1], ['chef', 1], ['supervisor', 1]], {}, true).estimate.amount, 412);
+  assert.equal(sheet([['waiting', 1], ['cocktail', 1]], { start: '10:00', end: '16:00' }, true).estimate.amount, 282);
   // The brief's daytime checks.
   assert.equal(sheet([['waiting', 2]], { start: '10:00', end: '15:00' }).estimate.amount, 210);
   assert.equal(sheet([['waiting', 3]], { start: '10:00', end: '16:00' }).estimate.amount, 378);
@@ -107,9 +116,9 @@ test('the call sheet shows total, deposit and balance on a complete estimate, an
   assert.deepEqual(
     { deposit: s.estimate.deposit.deposit, balance: s.estimate.deposit.balance, total: s.estimate.deposit.total },
     { deposit: 94.5, balance: 283.5, total: 378 });
-  assert.equal(s.estimate.deposit.note, 'Your deposit goes towards the total.');
+  assert.equal(s.estimate.deposit.note, "Your deposit comes off the total. We'll check availability and confirm the details in writing.");
   // With a role still priced by us, the figure is a subtotal and the deposit waits.
-  const open = sheet([['waiting', 3], ['security', 1]], { start: '10:00', end: '16:00' });
+  const open = sheet([['waiting', 3], ['cleaner', 1]], { start: '10:00', end: '16:00' });
   assert.equal(open.estimate.label, 'Estimated subtotal');
   assert.equal(open.estimate.deposit.deferred, true);
   // A guest band gives a range: no deposit figure until the total is agreed.

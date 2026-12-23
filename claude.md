@@ -37,6 +37,10 @@ Monorepo with three apps:
   sent as an ENQUIRY with context "Call sheet". Rules, options and roles in
   src/config/planner-rules.ts; logic in public/pages/js/planner-engine.js. See
   docs/planner.md.
+- /book lists the roles in groups (BOOK_GROUPS and ROLE_NOTES in planner-rules.ts), each
+  with its rate; one service level per booking (pricing.ts bookingLevel: a cocktail
+  specialist makes it Premium; mixedTeamPricing, off, previews per-role pricing). The
+  regular brief is /message?context=Regular staff. See docs/website-simplification.md.
 - Public pages are Eta templates in apps/api/views/pages/, rendered on request
   (routes: VIEW_ROUTES in src/site/view.ts; blog: content/blog/*.md). Prices,
   terms, contact details and the header/footer/rate/guarantee blocks come from

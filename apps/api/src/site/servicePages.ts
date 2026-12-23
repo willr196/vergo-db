@@ -23,7 +23,7 @@
  */
 
 /** A role a service page can list. The template prices it from the rate card. */
-export type ServiceRoleKey = 'waiting' | 'premium' | 'bar' | 'foh' | 'runner' | 'kp' | 'chef' | 'cleaner' | 'security' | 'cocktail' | 'manager' | 'crew' | 'barista';
+export type ServiceRoleKey = 'waiting' | 'premium' | 'bar' | 'foh' | 'runner' | 'kp' | 'chef' | 'cleaner' | 'cocktail' | 'manager' | 'crew' | 'barista';
 
 interface ServiceRole {
   name: string;
@@ -46,7 +46,6 @@ export const SERVICE_ROLES: Record<ServiceRoleKey, ServiceRole> = {
   manager: { name: 'Event managers', line: 'One person running the team and the timings on the day.', price: 'manager' },
   crew: { name: 'Set-up and pack-down crew', line: 'Tables, chairs and kit in before, and out again after.', price: 'quoted' },
   cleaner: { name: 'Cleaners', line: 'Before, during and after. Venue handed back.', price: 'quoted' },
-  security: { name: 'Security', line: 'Entry and the door, and guests out safely at the end.', price: 'quoted' },
 };
 
 /** Real, anonymised work. Never a client's or a production's name. */
@@ -104,8 +103,12 @@ export interface ServicePage {
   level?: 'premium';
   /** Photos of our work (site/workPhotos.ts) in a strip under the hero. Captions say what the event was. */
   photos?: Array<{ name: string; alt: string; caption: string; position?: string }>;
-  /** Example teams by guest count, worked by the planner (site/exampleTeams.ts). */
-  examples?: { event: string; guests: number[] };
+  /**
+   * Example teams by guest count, worked by the planner (site/exampleTeams.ts).
+   * worked: the guest count whose sum is set out line by line, with its assumptions.
+   * consultFrom: from this many guests, a conversation rather than a scenario.
+   */
+  examples?: { event: string; guests: number[]; worked?: number; consultFrom?: number };
   /** The body: a heading and one to three short paragraphs each. HTML, {{TOKENS}} filled. */
   sections: Array<{ heading: string; paragraphs: string[] }>;
   /** Real work this page can point to. Leave it out when there isn't any. */
@@ -138,12 +141,13 @@ export const SERVICE_PAGES: ServicePage[] = [
     slug: 'weddings',
     crumb: 'Weddings',
     title: 'Wedding Staff Hire London | VERGO Staffing',
-    description: 'Waiting staff, bar staff and event managers for weddings in London and Birmingham. See example teams and prices for 100, 250 and 450 guests.',
+    description: 'Waiting staff, bar staff and event managers for weddings in London and Birmingham. Example teams and prices for 30, 75 and 150 guests.',
     h1: 'Wedding staff',
-    intro: 'Waiting staff, bartenders and an event manager for your wedding, in London and Birmingham. From the first drinks to the last table cleared.',
+    // Website brief (23 Dec 2026): 30, 75 and 150 guests lead; 250 and over is a conversation. An event manager from 100 guests, as the planner suggests.
+    intro: 'Waiting staff and bartenders for your wedding, in London and Birmingham, with an event manager from 100 guests. From the first drinks to the last table cleared.',
     roles: ['waiting', 'bar', 'cocktail', 'manager', 'kp', 'chef', 'crew'],
     level: 'premium',
-    examples: { event: 'wedding', guests: [100, 250, 450] },
+    examples: { event: 'wedding', guests: [30, 75, 150], worked: 75, consultFrom: 250 },
     // Our own photos from private parties, captioned as what they were: none is a wedding.
     photos: [
       { name: 'garden-dinner-table', alt: 'A long dinner table dressed with flowers in a garden, laid for a private party', caption: 'Dinner laid for a garden party', position: 'center 55%' },
@@ -167,7 +171,7 @@ export const SERVICE_PAGES: ServicePage[] = [
     ],
     employment: 'line',
     faqs: [
-      { question: 'How many staff does a wedding need?', answer: 'It depends on the guests, the service style and the venue. The example teams above are a starting point, and we confirm yours in writing.' },
+      { question: 'How many staff does a wedding need?', answer: 'It depends on the guests, whether the meal is seated or a buffet, and the venue. The example teams above are a starting point, and we confirm yours in writing.' },
       { question: 'Why are weddings Premium?', answer: 'A wedding needs people with at least two years’ event experience. You can switch to Standard in the planner if you’d rather.', premiumOnly: true },
       { question: 'What will they wear?', answer: 'Whatever your dress code says. We have no uniform, and there’s no uniform fee.' },
       { question: 'What if someone drops out?', answer: '{{NO_SHOW_PROMISE}}' },
@@ -228,7 +232,7 @@ export const SERVICE_PAGES: ServicePage[] = [
     description: 'Waiting staff, bartenders and hosts for receptions, launches, office parties and client dinners in London and Birmingham, briefed on your event.',
     h1: 'Staff for corporate events',
     intro: 'Waiting staff, bar staff and hosts for receptions, launches, office parties and client dinners. For event managers, PR and brand agencies, and the office manager who’s been handed the Christmas party.',
-    roles: ['waiting', 'premium', 'bar', 'foh', 'runner', 'security'],
+    roles: ['waiting', 'premium', 'bar', 'foh', 'runner'],
     sections: [
       {
         heading: 'Briefed on your event',

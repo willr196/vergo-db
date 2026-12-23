@@ -21,7 +21,7 @@
       "legalName": `${it.t.LEGAL_NAME}`,
       "url": "https://vergoltd.com",
       "image": "https://vergoltd.com/images/og/home.jpg",
-      "description": "Event and hospitality staffing across London and Birmingham: waiting staff, bar staff, kitchen porters, runners, hosts and front of house, cleaners and security.",
+      "description": "Event and hospitality staffing across London and Birmingham: waiting staff, bar staff, kitchen porters, runners, hosts and front of house, and cleaners.",
       "telephone": `${it.t.PHONE_E164}`,
       "address": it.postalAddress(it.t.REGISTERED_OFFICE),
       "email": `${it.t.EMAIL}`,
@@ -79,15 +79,17 @@
         </ol>
 <%/* Under the steps: the Google rating and the plain facts (they sat under See my plan until the owner cleared the top, 22 Dec 2026).
      The pay sentence comes from the no-show promise (Admin > Site content), so it can't promise what the terms don't.
-     It opens "If someone drops out": alone, "you only pay for hours worked" would contradict the minimum charge. */%>
+     It opens "If someone drops out": alone, "you only pay for hours worked" would contradict the minimum charge.
+     The replacement clause comes from the same promise ("...replacement wherever we can."), so an edit in Admin carries through. */%>
 <% const rated = it.site.googleRating && it.site.googleReviewCount; %>
 <% const paidLine = (String(it.terms.noShowPromise).match(/[^.]*\bpay\b[^.]*\./i) || [''])[0].trim(); %>
+<% const replacementLine = (String(it.terms.noShowPromise).match(/\breplacement\b[^.]*\./i) || [''])[0].trim(); %>
         <ul class="gr-trust" aria-label="Why book with us">
 <% if (rated) { %>
           <li class="gr-trust-google"><a href="<%= it.site.googleReviewsUrl %>" target="_blank" rel="noopener"><%~ include('/partials/google-g') %><%= it.site.googleRating %> <span class="g-star" aria-hidden="true">★</span> from <%= it.site.googleReviewCount %> Google reviews</a></li>
 <% } %>
 <% if (paidLine) { %>
-          <li>If someone drops out, <%= paidLine.replace(/^You\b/, 'you') %></li>
+          <li>If someone drops out, <%= replacementLine ? 'we arrange a ' + replacementLine + ' ' + paidLine : paidLine.replace(/^You\b/, 'you') %></li>
 <% } %>
           <li><%= it.t.EMPLOYMENT_SHORT %></li>
           <li>Employers' and public liability insured</li>
@@ -96,40 +98,52 @@
       </div>
     </section>
 
-    <%/* What we do: four editorial rows. Hospitality (the whole team) and Experiences pre-fill the planner. */%>
+    <%/* What we do: three editorial rows (website brief, 23 Dec 2026, in place of People, Hospitality, Weddings and
+         Experiences): Staff, Events, Regular staffing, then one quiet line for anything else. The production-catering
+         entry from Recent work (Admin > Site content) sits under Regular staffing, with its scale only if it has one. */%>
+<% const kitchenWork = it.proof.recentWork.find(function (w) { return /production catering/i.test(w.title); }); %>
     <section class="gr-section gr-services" aria-labelledby="services-heading">
       <div class="shell">
         <p class="cs-label" id="services-heading">What we do</p>
         <ul class="gr-services-list">
           <li>
             <a class="gr-service" href="/hire">
-              <span class="gr-service-word">People<span class="gr-dot">.</span></span>
-              <span class="gr-service-line"><strong class="gr-service-lead">The right people.</strong> Waiting, bar, chefs, kitchen porters and hosts. Book the roles, or let us build the team.</span>
+              <span class="gr-service-word">Staff<span class="gr-dot">.</span></span>
+              <span class="gr-service-line">Tell us the roles and hours. We'll select and brief your team.</span>
               <span class="gr-service-go" aria-hidden="true">→</span>
             </a>
           </li>
           <li>
             <a class="gr-service" href="/?need=right_team#plan" data-preset-need="right_team">
-              <span class="gr-service-word">Hospitality<span class="gr-dot">.</span></span>
-              <span class="gr-service-line"><strong class="gr-service-lead">The complete service.</strong> Private dinners, weddings, cocktail receptions and corporate events. We plan the team and run the service.</span>
+              <span class="gr-service-word">Events<span class="gr-dot">.</span></span>
+              <span class="gr-service-line">Planning a party, wedding or corporate reception? We'll recommend the team and agree who runs service on the day.</span>
               <span class="gr-service-go" aria-hidden="true">→</span>
             </a>
+            <p class="gr-service-also"><a href="/hire/weddings">Weddings</a> <span aria-hidden="true">·</span> <a href="/hire/corporate-events">Corporate events</a></p>
           </li>
           <li>
-            <a class="gr-service" href="/hire/weddings">
-              <span class="gr-service-word">Weddings<span class="gr-dot">.</span></span>
-              <span class="gr-service-line"><strong class="gr-service-lead">Your day, staffed.</strong> Waiting, bar and an event manager, with example teams and prices.</span>
+            <a class="gr-service" href="/message?context=Regular%20staff">
+              <span class="gr-service-word">Regular staffing<span class="gr-dot">.</span></span>
+              <span class="gr-service-line">For caterers, venues and production kitchens. Send us a typical week and the shifts you need covered.</span>
               <span class="gr-service-go" aria-hidden="true">→</span>
             </a>
-          </li>
-          <li>
-            <a class="gr-service" href="/?need=performers#plan" data-preset-need="performers">
-              <span class="gr-service-word">Experiences<span class="gr-dot">.</span></span>
-              <span class="gr-service-line"><strong class="gr-service-lead">Something different.</strong> Themed performers, seasonal events and unusual requests. Bring the idea, and we'll find the people.</span>
-              <span class="gr-service-go" aria-hidden="true">→</span>
-            </a>
+<% if (kitchenWork) { %>
+            <div class="gr-service-proof">
+              <p class="cs-label"><%= kitchenWork.title %></p>
+              <p><%= kitchenWork.detail %></p>
+              <p>You run the kitchen and the menu; we supply and brief the staff.</p>
+<% if (kitchenWork.scale) { %>
+              <p class="gr-service-scale"><%= kitchenWork.scale %></p>
+<% } %>
+              <p class="gr-service-also"><a href="/hire/production-catering">Staff for production caterers</a></p>
+            </div>
+<% } else { %>
+            <p class="gr-service-also"><a href="/hire/production-catering">Staff for production caterers</a></p>
+<% } %>
           </li>
         </ul>
+        <%/* Anything else: the planner's "Something different" with JavaScript, a message without. No promise to source anything. */%>
+        <p class="gr-services-other">Planning something different? <a href="/message?context=Something%20different" data-preset-event="custom">Tell us what you have in mind.</a></p>
       </div>
     </section>
 
@@ -138,7 +152,7 @@
 <%/* Recently on the Call Sheet: the published entries in Admin > Site content > Recent work
      ("Service, Area" as the title, one line as the detail). Hidden below two entries: nothing is ever made up.
      An entry about a service with its own page (servicePages.ts recentWorkMatch) links to it; the link looks like the heading until hovered. */%>
-<% const work = it.proof.recentWork; %>
+<% const work = it.proof.recentWork.filter(function (w) { return w !== kitchenWork; }); %>
 <% if (work.length >= it.minRecentWork) { %>
     <section class="gr-section gr-recent" id="our-work" aria-labelledby="recent-heading">
       <div class="shell">
@@ -250,7 +264,6 @@
         </div>
         <p class="gr-closing-assure"><%= it.terms.confirmationPromise %></p>
         <p class="gr-closing-contact"><a href="<%= it.site.whatsappUrl %>" data-whatsapp target="_blank" rel="noopener">WhatsApp</a> · <a href="tel:<%= it.site.phoneE164 %>">Call <%= it.site.phoneDisplay %></a> · <a href="/message">Message us</a></p>
-        <p class="gr-closing-small">Regular staff for your business? <a href="/message?context=Regular%20staff">Tell us what you need</a>.</p>
       </div>
     </section>
 

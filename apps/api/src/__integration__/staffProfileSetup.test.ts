@@ -73,7 +73,8 @@ test('old role names tick the right boxes, and unticking one really takes it awa
       applications: { create: { cvKey: 'cv/legacy.pdf', roles: { create: [{ roleId: waiter.id, experienceLevel: '3-5 years' }] } } },
     },
   });
-  await worker(email, { applicantId: applicant.id }, ['Bartender', 'Supervisor']);
+  // 'Driver' is a role only Ops gives. (Not Supervisor: since 23 Dec 2026 that is the Event supervisors box.)
+  await worker(email, { applicantId: applicant.id }, ['Bartender', 'Driver']);
   const cookie = await login(email);
 
   const got = await call('GET', '/api/v1/user/profile', undefined, { cookie });
@@ -86,7 +87,7 @@ test('old role names tick the right boxes, and unticking one really takes it awa
   const saved = await call('PUT', '/api/v1/user/profile', pageSave(p, ['Waiting staff']), { cookie });
   assert.equal(saved.statusCode, 200, saved.raw);
   const record = await prisma.workerProfile.findFirst({ where: { user: { email } } });
-  assert.deepEqual(record!.roles.sort(), ['Supervisor', 'Waiting staff'], 'Bartender gone, Supervisor kept, no duplicates');
+  assert.deepEqual(record!.roles.sort(), ['Driver', 'Waiting staff'], 'Bartender gone, Driver kept, no duplicates');
 });
 
 test('a phone number Ops typed in (up to 40 characters) saves back unchanged', async () => {
@@ -231,4 +232,16 @@ test('admin sees each worker\'s photo on Ops and People > Staff, and can remove 
   assert.equal((await admin('GET', piaRow.photoUrl)).statusCode, 404);
   assert.equal((await call('GET', '/api/v1/user/profile', undefined, { cookie })).body.data.profileImage, null);
   assert.ok(await prisma.auditLog.findFirst({ where: { action: 'WORKER_PHOTO_REMOVED', entityId: pia.id } }));
+});
+
+test('a bare "Supervisor" from Ops ticks Event supervisors on the profile, and unticking it takes it away (owner, 23 Dec 2026)', async () => {
+  const email = `supervisor.box.${Date.now()}@example.com`;
+  await worker(email, {}, ['Waiting staff', 'Supervisor']);
+  const cookie = await login(email);
+  const p = (await call('GET', '/api/v1/user/profile', undefined, { cookie })).body.data;
+  assert.ok(p.roles.includes('Event supervisors'), JSON.stringify(p.roles));
+  const saved = await call('PUT', '/api/v1/user/profile', pageSave(p, ['Waiting staff']), { cookie });
+  assert.equal(saved.statusCode, 200, saved.raw);
+  const record = await prisma.workerProfile.findFirst({ where: { user: { email } } });
+  assert.deepEqual(record!.roles, ['Waiting staff']);
 });

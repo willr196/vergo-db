@@ -13,6 +13,7 @@ export const STAFF_ROLES = [
   { name: 'Runners', id: 'runner' },
   { name: 'Hosts and front of house', id: 'host' },
   { name: 'Chefs and cooks', id: 'chef' },
+  { name: 'Event supervisors', id: 'supervisor' },
   { name: 'Event managers', id: 'manager' },
   { name: 'Set-up and pack-down crew', id: 'crew' },
   { name: 'Themed staff and scare actors', id: 'themed' },

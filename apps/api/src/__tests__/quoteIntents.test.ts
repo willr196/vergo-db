@@ -490,3 +490,12 @@ test('a request that is neither saved nor emailed is refused, not reported as re
     saveFails = false;
   }
 });
+
+test('the regular brief keeps its line breaks and its "Regular staff" label (website brief, 23 Dec 2026)', async () => {
+  const message = 'Regular staff brief\nRoles: Kitchen porters, Chefs and cooks\nHours a week, roughly: 100\nDays and shifts:\nMon 06:00-14:00 x2 KP\nTue 06:00-14:00 x2 KP';
+  const response = await post(buildApp(), { intent: 'ENQUIRY', source: 'MESSAGE', context: 'Regular staff', message, email: 'kitchen@example.com' });
+  assert.equal(response.statusCode, 201);
+  const row = saved[saved.length - 1];
+  assert.match(row.message, /Days and shifts:\nMon 06:00-14:00 x2 KP\nTue 06:00-14:00 x2 KP/);
+  assert.doesNotMatch(row.message, /Guests|Event date/);
+});

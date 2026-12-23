@@ -15,7 +15,7 @@
 export type RolePricing =
   /** The Standard (or Premium) hourly rate, through VergoQuoteCalc. */
   | 'standard'
-  /** No single public hourly rate: set-up crew, cleaners, security. Shown as "Priced by VERGO". */
+  /** No single public hourly rate: set-up crew, cleaners. Shown as "Priced by VERGO". */
   | 'by_vergo'
   /** Performers and specialist services: "We'll look at this with you". */
   | 'assessment';
@@ -47,9 +47,54 @@ export const PLANNER_ROLES: PlannerRole[] = [
   // No public rate yet (owner to set one): priced per booking.
   { key: 'crew', label: 'Set-up and pack-down crew', one: 'set-up and pack-down crew', pricing: 'by_vergo' },
   { key: 'cleaner', label: 'Cleaners', one: 'cleaner', pricing: 'by_vergo' },
-  { key: 'security', label: 'Security', one: 'security', pricing: 'by_vergo' },
+  // Security came off the standard offering on 23 Dec 2026 (owner). An old share link's
+  // 'security' is dropped like any unknown key.
   { key: 'themed', label: 'Themed staff and characters', one: 'themed staff', pricing: 'assessment' },
 ];
+
+/**
+ * /book's roles, in groups that open one at a time or together (website brief,
+ * 23 Dec 2026). Keys are PLANNER_ROLES', so the names and rates are the
+ * planner's; a role with pricing other than 'standard' is quoted, never £0.
+ * The notes say what each role does, and where staffing stops: kitchen staff
+ * aren't food supply, bar staff aren't a supplied bar.
+ */
+export interface BookGroup {
+  key: string;
+  label: string;
+  /** What's inside, for the closed group: "Waiting staff, hosts, runners". */
+  hint: string;
+  roles: string[];
+  note?: string;
+  /** A free-text line for anything not listed ("Something else"), quoted. */
+  custom?: boolean;
+}
+export const BOOK_GROUPS: BookGroup[] = [
+  { key: 'floor', label: 'Waiting and front of house', hint: 'Waiting staff, hosts, runners', roles: ['waiting', 'foh', 'runner'] },
+  { key: 'bar', label: 'Bar', hint: 'Drinks service, cocktails, baristas', roles: ['bar', 'cocktail', 'barista'],
+    note: "Bar staff serve your drinks. The bar, the stock and the glasses are yours unless a written quote says otherwise." },
+  { key: 'kitchen', label: 'Kitchen', hint: 'Kitchen porters, chefs and cooks', roles: ['kp', 'chef'],
+    note: "Kitchen staff work in your kitchen, to your menu. Food, ingredients and equipment aren't included unless a written quote says so." },
+  { key: 'lead', label: 'Event leadership', hint: 'Supervisor, manager', roles: ['supervisor', 'manager'],
+    note: "We only add someone to lead if you ask for them." },
+  { key: 'other', label: 'Other requirements', hint: 'Set-up, clear-down, cleaning, themed staff, something else', roles: ['crew', 'cleaner', 'themed'], custom: true },
+];
+/** One line on what each role does, under its name on /book. */
+export const ROLE_NOTES: Record<string, string> = {
+  waiting: 'Serving food and drinks, and clearing.',
+  foh: 'Welcoming guests, guest lists and the cloakroom.',
+  runner: 'Taking food and drinks from the kitchen or bar to the floor.',
+  bar: 'Ordinary drinks service: beer, wine, spirits and simple mixed drinks.',
+  cocktail: 'A cocktail menu, made to order, by staff with 2+ years behind a bar.',
+  barista: 'Espresso and coffee drinks, on your machine.',
+  kp: 'Washing up and keeping the kitchen clean and stocked.',
+  chef: 'Chefs and cooks, cooking to your menu.',
+  supervisor: 'Leads the staff on the floor and works alongside them.',
+  manager: 'Runs the whole team and the timings, and is your one contact on the day.',
+  crew: 'Setting up before the event and clearing down after.',
+  cleaner: 'Event cleaning, during or after.',
+  themed: 'Staff and characters in costume, for a themed event.',
+};
 
 export interface PlannerOption {
   key: string;
@@ -128,7 +173,7 @@ export const PLANNER_OPTIONS = {
     { key: 'kitchen', phrase: 'a kitchen team', label: 'Kitchen (chefs, kitchen porters)', roles: ['chef', 'kp'], adds: 'chef' },
     { key: 'performers', phrase: 'performers', label: 'Performers and entertainment', roles: ['themed'], adds: null },
     // Every role (owner, 22 Dec 2026: "we need more of the options").
-    { key: 'mixed', phrase: 'a mixed team', label: 'A mixed team', roles: ['waiting', 'bar', 'cocktail', 'barista', 'foh', 'runner', 'kp', 'supervisor', 'manager', 'chef', 'crew', 'cleaner', 'security', 'themed'], adds: null },
+    { key: 'mixed', phrase: 'a mixed team', label: 'A mixed team', roles: ['waiting', 'bar', 'cocktail', 'barista', 'foh', 'runner', 'kp', 'supervisor', 'manager', 'chef', 'crew', 'cleaner', 'themed'], adds: null },
   ] as NeedOption[],
   /** How the food is served: it sizes the waiting staff (RatioRule seated/buffet). Asked on the sheet. */
   styles: [
@@ -291,5 +336,7 @@ export function plannerConfig(examples: Partial<typeof PLANNER_OPTIONS.examples>
     options: { ...PLANNER_OPTIONS, examples: { ...PLANNER_OPTIONS.examples, ...examples } },
     roles: PLANNER_ROLES,
     rules: PLANNER_RULES,
+    bookGroups: BOOK_GROUPS,
+    roleNotes: ROLE_NOTES,
   };
 }

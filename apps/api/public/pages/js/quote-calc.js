@@ -35,7 +35,19 @@
   }
 
   /**
-   * input: { start, end, finishesNextDay, date, level, staff: [{ role, count, senior, rate }] }
+   * The booking's one service level (pricing.ts bookingLevel): Premium when
+   * chosen, or, while rates.mixedTeamPricing is off, when the team has a
+   * Premium-only role (premiumRole: cocktail specialists).
+   */
+  function bookingLevel(level, staff, rates) {
+    if (!rates.premiumEnabled) return 'standard';
+    if (level === 'premium') return 'premium';
+    if (!rates.mixedTeamPricing && (staff || []).some(function (s) { return s.premiumRole && !s.senior && s.count > 0; })) return 'premium';
+    return 'standard';
+  }
+
+  /**
+   * input: { start, end, finishesNextDay, date, level, staff: [{ role, count, senior, rate, premiumRole }] }
    * (a role's own `rate` is used in place of the level's)
    * rates: { standardRate, premiumEnabled, premiumRate, minimumHours,
    *          overrunBlockMinutes, afterMidnightMultiplier,
@@ -59,8 +71,8 @@
     var earlyNightMinutes = start < until ? Math.max(0, Math.min(end, until) - start) : 0;
     var afterMidnightMinutes = newYearsEveMinutes ? 0 : Math.min(billedMinutes, roundUp(Math.max(0, end - DAY) + earlyNightMinutes));
 
-    var premium = rates.premiumEnabled && input.level === 'premium';
-    var rate = premium ? rates.premiumRate : rates.standardRate;
+    var level = bookingLevel(input.level, input.staff, rates);
+    var rate = level === 'premium' ? rates.premiumRate : rates.standardRate;
     var pricedPeople = 0;
     var seniorPeople = 0;
     var teamHour = 0; // the whole team for an hour, each at their role's own rate or the level's
@@ -76,6 +88,7 @@
       (afterMidnightMinutes / 60) * (rates.afterMidnightMultiplier - 1) +
       (newYearsEveMinutes / 60) * (rates.newYearsEveMultiplier - 1)));
     return {
+      level: level,
       rate: rate,
       workedMinutes: workedMinutes,
       billedMinutes: billedMinutes,
@@ -100,5 +113,5 @@
     return { deposit: depositPence / 100, balance: (totalPence - depositPence) / 100 };
   }
 
-  return { quoteShift: quoteShift, depositFor: depositFor };
+  return { quoteShift: quoteShift, depositFor: depositFor, bookingLevel: bookingLevel };
 });

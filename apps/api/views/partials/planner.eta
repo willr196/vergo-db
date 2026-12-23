@@ -75,9 +75,11 @@
       <div class="planner-actions">
         <%/* See my plan opens their Call Sheet (or, with nothing chosen yet, the first blank's picker).
              Sending the sheet from there is an enquiry, never a booking. */%>
-        <%/* No secondary links under it (owner, 2 Dec 2026): Book staff, Call and WhatsApp are in the header. */%>
         <button type="submit" class="btn btn-primary planner-go" data-planner-go aria-describedby="planner-how">See my plan <span aria-hidden="true">→</span></button>
         <p class="planner-how" id="planner-how">Tap any underlined word to make it yours, then see your team, timings and an estimate straight away. It's a plan, not a booking: nothing to sign.</p>
+        <%/* Two quiet shortcuts (website brief, 23 Dec 2026, in place of "no secondary links", 2 Dec): plain links,
+             so they work without JavaScript. Call and WhatsApp stay in the header. */%>
+        <p class="planner-shortcuts"><a href="/book">Already have a brief?</a> <span aria-hidden="true">·</span> <a href="/message?context=Regular%20staff">Need regular staff?</a></p>
       </div>
     </form>
     <%/* A ticket that fills in as the blanks are chosen. Decorative; the sentence is the real control. */%>

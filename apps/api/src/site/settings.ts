@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { PRICING, SITE_TERMS } from '../config/pricing';
+import { PRICING, SITE_TERMS, PROPOSED_PAYMENT, paymentPolicy } from '../config/pricing';
 import { SITE } from './content';
 
 /**
@@ -166,5 +166,7 @@ export function applySettings(s: SiteSettings): void {
     paymentTerms: s.terms.paymentTerms,
     seniorRolesQuoted: s.terms.seniorRolesQuoted,
   });
+  // The proposed payment policy, on a local server only (pricing.ts paymentPolicy): the live Terms otherwise.
+  if (paymentPolicy() === 'proposed') SITE_TERMS.paymentTerms = PROPOSED_PAYMENT.paymentTerms;
   Object.assign(SITE, s.contact, s.company, s.brand);
 }

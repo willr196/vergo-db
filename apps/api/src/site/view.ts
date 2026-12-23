@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import path from 'node:path';
 import { Eta } from 'eta';
 import type { Response } from 'express';
-import { PRICING, SITE_TERMS, EARLY_BOOKING, formatRate, headlineRateText, nationalLivingWage } from '../config/pricing';
+import { PRICING, SITE_TERMS, EARLY_BOOKING, formatRate, headlineRateText, nationalLivingWage, PROPOSED_PAYMENT, paymentPolicy } from '../config/pricing';
 import { SITE, largeBookingLines, depositLine, exampleBooking, newYearsEveExample, overrunLine, paymentLine, seniorRolesLine, siteTokens } from './content';
 import { siteContent } from './store';
 import type { PhotoContent, PromoContent, TestimonialContent } from './defaults';
@@ -323,6 +323,9 @@ export function pageData(ctx: PageContext) {
     site: SITE,
     pricing: PRICING,
     terms: SITE_TERMS,
+    /** 'live', or 'proposed' on a local server reviewing the payment policy (pricing.ts). */
+    paymentPolicy: paymentPolicy(),
+    proposedPayment: PROPOSED_PAYMENT,
     t: tokens,
     fmt: formatRate,
     headlineRateText: headlineRateText(),

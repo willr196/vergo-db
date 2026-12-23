@@ -114,14 +114,40 @@
 <% }) %>
           </ul>
           <p class="svc-example-price"><strong>About <%= ex.price %></strong> for <%= ex.hours %><% if (ex.styleLabel) { %>, <%= ex.styleLabel.toLowerCase() %><% } %></p>
-<% if (ex.buffet) { %>
-          <p class="svc-example-alt">A buffet: <%= ex.buffet.team %>, about <%= ex.buffet.price %></p>
+<% if (ex.sameForBuffet) { %>
+          <p class="svc-example-alt">Seated or a buffet, it's the same team.</p>
 <% } %>
-          <p class="svc-example-go"><a href="<%= ex.href %>">Change this plan<span class="sr-only"> for <%= ex.guests %> guests</span> <span aria-hidden="true">→</span></a></p>
+<% if (ex.buffet) { %>
+          <p class="svc-example-alt">A buffet instead: <%= ex.buffet.team %>, about <%= ex.buffet.price %></p>
+<% } %>
+          <%/* Seated or buffet: each opens that plan in the planner, ready to change. */%>
+          <p class="svc-example-go"><a href="<%= ex.href %>"><%= ex.buffet ? 'Plan it seated' : 'Change this plan' %><span class="sr-only"> for <%= ex.guests %> guests</span> <span aria-hidden="true">→</span></a><% if (ex.buffet) { %> <span aria-hidden="true">·</span> <a href="<%= ex.buffet.href %>">Plan it as a buffet<span class="sr-only"> for <%= ex.guests %> guests</span> <span aria-hidden="true">→</span></a><% } %></p>
         </li>
 <% }) %>
       </ul>
-      <p class="svc-timing">Chefs and set-up crew are priced on top if you need them. We confirm the team and the final price in writing.</p>
+<% if (s.examples.consultFrom) { %>
+      <%/* The biggest weddings are a conversation, not a scenario (website brief, 23 Dec 2026). */%>
+      <p class="svc-consult"><strong><%= s.examples.consultFrom %> guests or more?</strong> Let's talk it through: <a href="/message?context=Large%20wedding">send us the details</a> or <a href="tel:<%= it.site.phoneE164 %>">call <%= it.site.phoneDisplay %></a>.</p>
+<% } %>
+<% const workedEx = s.examples.worked ? examples.filter(function (ex) { return ex.guests === s.examples.worked; })[0] : null; %>
+<% if (workedEx) { %>
+      <%/* One example set out in full, with what it assumes: every figure from the planner and the rate card. */%>
+      <details class="svc-worked">
+        <summary>How the <%= workedEx.guests %>-guest price is worked out</summary>
+        <ul class="svc-worked-lines">
+<% workedEx.worked.lines.forEach(function (l) { %>
+          <li><span><%= l.text %></span> <span><%= l.amount %></span></li>
+<% }) %>
+          <li class="svc-worked-total"><span>Estimated total</span> <span><%= workedEx.worked.total %></span></li>
+        </ul>
+<% if (workedEx.worked.deposit) { %>
+        <p><%= it.pricing.depositPct %>% deposit <%= workedEx.worked.deposit %>, balance <%= workedEx.worked.balance %>.</p>
+        <p><%= it.terms.depositNote %></p>
+<% } %>
+        <p class="svc-worked-assume">Assumes: <%= workedEx.worked.assumptions.join('; ') %>.</p>
+      </details>
+<% } %>
+      <p class="svc-timing">Chefs and set-up crew aren't in these teams: add them if you need them. We confirm the team and the final price in writing.</p>
     </section>
 <% } %>
 

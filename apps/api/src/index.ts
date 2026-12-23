@@ -903,7 +903,11 @@ app.use((req, res, next) => {
   const route = viewRouteFor(req.path);
   if (!route) return next();
   try {
-    const html = versionAssetUrls(renderView(route.view, { path: route.path }), publicDir);
+    // /message?context=Regular staff draws the regular brief (website brief, 23 Dec 2026). A label, never personal data.
+    const extra = route.path === '/message' && typeof req.query.context === 'string'
+      ? { messageContext: req.query.context.replace(/[^\w\s'·-]/g, '').trim().slice(0, 60) }
+      : {};
+    const html = versionAssetUrls(renderView(route.view, { path: route.path }, extra), publicDir);
     withPageScriptHashes(res, html);
     res.setHeader('Cache-Control', PUBLIC_HTML_CACHE_CONTROL);
     res.type('html').send(html);

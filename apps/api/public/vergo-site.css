@@ -1017,6 +1017,8 @@ fieldset { border: none; padding: 0; margin: 0 0 18px; }
   border-radius: 8px;
   padding: 12px;
 }
+/* A tick or radio wrapped in its label (the regular brief on /message). */
+.form-field label.checkbox-item { display: flex; margin: 0; font-weight: 500; color: var(--text-secondary); font-size: 0.92rem; cursor: pointer; }
 .checkbox-item input { width: 18px; height: 18px; flex-shrink: 0; accent-color: var(--accent); }
 /* Thumb-sized ticks and radios on a phone (the label is a target too). */
 @media (max-width: 640px) {

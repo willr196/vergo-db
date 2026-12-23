@@ -92,7 +92,10 @@ Nothing here is typed into a page; change the source and every page follows.
 - **"What a night comes to"** under the rates: worked from the rate card by `exampleBooking` in
   `src/site/content.ts`. It names a team, never a guest count: teams by guest count are the planner's (docs/planner.md).
 - **The running total on /book**: worked in the browser (`estimate` in `public/pages/js/book.js`) with the same
-  sums as the planner. Chefs, cleaners and security are never in it; the page says they're quoted on top.
+  sums as the planner. Set-up crew and cleaners are never in it; the page says they're quoted on top.
+- **Security** is off the self-service pages (/book, the planner, the service pages, Birmingham, the homepage),
+  23 Dec 2026. Old links and submissions still work, a specialist request goes through Something different, and the
+  staff apply form still lists it. The live /terms wording is unchanged.
 - **After any form is sent, and in the confirmation email**: the reply line is Admin > Site content > Settings, "Reply time".
 - **The deposit** in the Terms, and the cancellation line on the Call Sheet: from the same settings as the rates.
 - **Phones**: /hire, /birmingham and the service pages keep the page's button at the foot of the screen

@@ -10,8 +10,18 @@
   scripts: ["/pages/js/message.js"],
   header: {"focused":"1","back":"/","label":"← Home"}
 }) %>
+<%/* The regular brief (website brief, 23 Dec 2026): /message?context=Regular staff. A typical week, not an event:
+     no guests, no exact date, no upload, no account. message.js writes the answers into the message, one per line,
+     so the inbox shows them as sent, with the context "Regular staff". Nothing here is a weekly quote. */%>
+<% const regular = /^regular staff$/i.test(it.messageContext || ''); %>
+<% const regularRoles = ['Waiting staff', 'Bar staff', 'Baristas', 'Hosts and front of house', 'Kitchen porters', 'Chefs and cooks', 'Cleaners', 'Something else']; %>
     <section class="page-hero-plain shell-form">
+<% if (regular) { %>
+      <h1>Regular staff</h1>
+      <p class="lede">For caterers, venues and production kitchens. Tell us about a typical week and the shifts you need covered. We'll check availability and the commercial terms, then come back to you.</p>
+<% } else { %>
       <h1>Message us</h1>
+<% } %>
     </section>
 
     <section class="section-tight shell-form">
@@ -21,19 +31,74 @@
           <input type="text" id="messageWebsite" name="website" tabindex="-1" autocomplete="off">
         </div>
 
+<% if (regular) { %>
+        <div data-regular>
+          <fieldset class="form-field">
+            <legend>Roles</legend>
+            <div class="checkbox-grid">
+<% regularRoles.forEach(function (r, i) { %>
+              <label class="checkbox-item"><input type="checkbox" name="regularRole" value="<%= r %>"> <%= r %></label>
+<% }) %>
+            </div>
+          </fieldset>
+          <div class="form-field">
+            <label for="regularSite">Site or area</label>
+            <input type="text" id="regularSite" name="regularSite" maxlength="120" placeholder="e.g. Pinewood, or East London">
+          </div>
+          <div class="form-row form-row-2">
+            <div class="form-field">
+              <label for="regularHours">Hours a week <span class="label-note">roughly</span></label>
+              <input type="number" id="regularHours" name="regularHours" min="1" max="2000" step="1" inputmode="numeric" placeholder="e.g. 100">
+            </div>
+            <div class="form-field">
+              <label for="regularHow">How often</label>
+              <select id="regularHow" name="regularHow">
+                <option value="">Choose one</option>
+                <option>Every week</option>
+                <option>Most weeks</option>
+                <option>For a season or a project</option>
+                <option>Not sure yet</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-field">
+            <label for="regularShifts">Days and shifts</label>
+            <textarea id="regularShifts" name="regularShifts" maxlength="800" aria-describedby="regularShiftsHint"></textarea>
+            <p class="form-hint" id="regularShiftsHint">In your own words, or paste your rota as plain text, e.g. "Mon to Fri, 2 kitchen porters 06:00 to 14:00, a cook 05:30 to 13:30".</p>
+          </div>
+          <div class="form-field">
+            <label for="regularStart">When you'd like to start <span class="label-note">optional</span></label>
+            <input type="text" id="regularStart" name="regularStart" maxlength="80" placeholder="e.g. 6 January, or as soon as possible">
+          </div>
+          <div class="form-field">
+            <label for="regularBusiness">Business name <span class="label-note">optional</span></label>
+            <input type="text" id="regularBusiness" name="regularBusiness" maxlength="120" autocomplete="organization">
+          </div>
+        </div>
+<% } %>
         <div class="form-field">
-          <label for="messageText">Your message</label>
-          <textarea id="messageText" name="message" maxlength="2000" aria-describedby="messageHint" required></textarea>
-          <p class="form-hint" id="messageHint">A rough idea is plenty: the date, the place and who you need.</p>
+          <label for="messageText"><%= regular ? 'Anything else' : 'Your message' %><% if (regular) { %> <span class="label-note">optional</span><% } %></label>
+          <textarea id="messageText" name="message" maxlength="<%= regular ? 600 : 2000 %>" aria-describedby="messageHint"<%~ regular ? '' : ' required' %>></textarea>
+          <p class="form-hint" id="messageHint"><%= regular ? 'Uniform, kitchen rules, a typical day: anything that helps.' : 'A rough idea is plenty: the date, the place and who you need.' %></p>
         </div>
 
         <div class="form-field">
           <label for="messageReply">Email or phone</label>
           <input type="text" id="messageReply" name="reply" maxlength="255" autocomplete="email" required>
         </div>
+<% if (regular) { %>
+        <fieldset class="form-field">
+          <legend>Best way to reach you</legend>
+          <div class="checkbox-grid">
+            <label class="checkbox-item"><input type="radio" name="regularReach" value="Email" checked> Email</label>
+            <label class="checkbox-item"><input type="radio" name="regularReach" value="Phone call"> Phone call</label>
+            <label class="checkbox-item"><input type="radio" name="regularReach" value="WhatsApp"> WhatsApp</label>
+          </div>
+        </fieldset>
+<% } %>
 
         <div class="form-actions">
-          <button type="submit" class="btn btn-primary btn-block" id="messageSend">Send</button>
+          <button type="submit" class="btn btn-primary btn-block" id="messageSend"><%= regular ? 'Send my brief' : 'Send' %></button>
 <% if (it.site.replyTime) { %>
           <p class="form-hint">We'll reply <%= it.site.replyTime %>.</p>
 <% } %>
@@ -44,5 +109,5 @@
     </section>
 
     <section class="section-tight shell-form">
-      <p>Or email <a href="mailto:<%~ it.t.EMAIL %>"><%~ it.t.EMAIL %></a>. To book staff, <a href="/book">use the booking form</a>.</p>
+      <p>Or email <a href="mailto:<%~ it.t.EMAIL %>"><%~ it.t.EMAIL %></a>. To book staff for one event, <a href="/book">use the booking form</a>.</p>
     </section>

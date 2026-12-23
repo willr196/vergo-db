@@ -17,6 +17,16 @@ export const PRICING = {
   premiumEnabled: true,
   premiumRate: 26.00,
   /**
+   * One service level for the whole booking (website brief, 23 Dec 2026). While
+   * this is false, a Premium-only role (cocktail specialists) puts the whole
+   * booking at Premium: three waiting staff and a cocktail specialist for six
+   * hours are four at £26, £624. Set it true to preview per-role pricing: the
+   * cocktail specialist at £26 and the rest at £21, £534. Off until the owner
+   * decides. Roles with a rate of their own (chefs, supervisors, managers,
+   * baristas) keep it at either level and never drop to the Premium rate.
+   */
+  mixedTeamPricing: false,
+  /**
    * Chefs and cooks, per hour (owner, 22 Dec 2026: a flat £28, no longer "from").
    * The name is kept so older readers of /vergo-site-config.js still find it.
    */
@@ -121,6 +131,27 @@ export const ON_COSTS = {
 } as const;
 
 /**
+ * A payment policy for the owner and a solicitor to review (website brief,
+ * 23 Dec 2026), never the default: private clients pay in full before the
+ * event, the 25% deposit credited and the 75% balance due on a date agreed
+ * in writing; business clients pay a first booking in advance and are
+ * invoiced on a credit account after that. Shown only on a local server
+ * started with VERGO_PAYMENT_POLICY=proposed, and never in production,
+ * whatever the variable says. docs/website-simplification.md has the
+ * before and after for every place it shows.
+ */
+export const PROPOSED_PAYMENT = {
+  paymentTerms: 'Private clients pay the 25% deposit to book and the other 75% before the event, on a date we agree in writing. Businesses pay a first booking in advance; after that, invoices on a credit account are due within 14 days.',
+  termsParagraph: 'Private clients pay in full before the event: the deposit is credited against the total, and the balance is due on the date we agree in writing. Business clients pay a first booking in advance; once we have opened a credit account for you, invoices are payable within 14 days of the invoice date.',
+} as const;
+
+export type PaymentPolicy = 'live' | 'proposed';
+/** 'live' (the published Terms) unless a local server asks for the proposal. */
+export function paymentPolicy(): PaymentPolicy {
+  return process.env.NODE_ENV !== 'production' && process.env.VERGO_PAYMENT_POLICY === 'proposed' ? 'proposed' : 'live';
+}
+
+/**
  * The wording that has to read the same on every page, in the Terms, the blog
  * and the calculator. Pages pull these through {{TOKENS}}; the consistency test
  * fails any page that carries its own copy.
@@ -128,9 +159,12 @@ export const ON_COSTS = {
 export const SITE_TERMS = {
   premiumDefinition: "2+ years' event experience. Silver service, cocktails, weddings, high-end corporate.",
   /** Follows the chef and event manager rates wherever it shows (site/content.ts seniorRolesLine). */
-  seniorRolesQuoted: 'Cleaners and security quoted per booking.',
+  // Security came off the standard offering on 23 Dec 2026 (owner).
+  seniorRolesQuoted: 'Cleaners quoted per booking.',
   // The deposit counts towards the upfront payment, never on top of it (owner, 22 Dec 2026).
   paymentTerms: 'First booking paid upfront (the 25% deposit counts towards it), then invoices due within 14 days.',
+  /** Under an estimate's deposit on /book and the Call Sheet (website brief, 23 Dec 2026). Not the Terms' wording. */
+  depositNote: "Your deposit comes off the total. We'll check availability and confirm the details in writing.",
   cancellation: 'Free 48h+ before. 10% within 48h, 25% within 24h.',
   /**
    * What travel costs the client, as one line ("No travel charge in central London. ...").
@@ -270,10 +304,13 @@ export interface ShiftQuoteInput {
   level?: ServiceLevel;
   /** People per role. Senior roles are listed but priced outside the total. */
   /** rate: the role's own hourly rate (event managers, cocktail specialists), in place of the level's. */
-  staff: Array<{ role: string; count: number; senior?: boolean; rate?: number }>;
+  /** premiumRole: only offered at Premium (cocktail specialists); see bookingLevel(). */
+  staff: Array<{ role: string; count: number; senior?: boolean; rate?: number; premiumRole?: boolean }>;
 }
 
 export interface ShiftQuote {
+  /** The level the booking was priced at, after bookingLevel(). */
+  level: ServiceLevel;
   rate: number;
   workedMinutes: number;
   /** Per person, after the minimum and the overrun blocks. */
@@ -312,6 +349,18 @@ function clockMinutes(value: string): number | null {
  * public/pages/js/quote-calc.js is the browser copy of this function; the
  * pricing tests run both over the same cases so they cannot drift.
  */
+/**
+ * The booking's one service level: Premium when chosen, or, while
+ * mixedTeamPricing is off, when the team has a Premium-only role in it.
+ * quote-calc.js bookingLevel() is the browser's copy.
+ */
+export function bookingLevel(level: ServiceLevel | undefined, staff: ShiftQuoteInput['staff']): ServiceLevel {
+  if (!PRICING.premiumEnabled) return 'standard';
+  if (level === 'premium') return 'premium';
+  if (!PRICING.mixedTeamPricing && staff.some((s) => s.premiumRole && !s.senior && s.count > 0)) return 'premium';
+  return 'standard';
+}
+
 export function quoteShift(input: ShiftQuoteInput): ShiftQuote | null {
   const start = clockMinutes(input.start);
   const endClock = clockMinutes(input.end);
@@ -328,7 +377,7 @@ export function quoteShift(input: ShiftQuoteInput): ShiftQuote | null {
   const earlyNightMinutes = start < PRICING.afterMidnightUntilHour * 60 ? Math.max(0, Math.min(end, PRICING.afterMidnightUntilHour * 60) - start) : 0;
   const afterMidnightMinutes = newYearsEveMinutes ? 0 : Math.min(billedMinutes, roundUp(Math.max(0, end - 24 * 60) + earlyNightMinutes));
 
-  const level = PRICING.premiumEnabled && input.level === 'premium' ? 'premium' : 'standard';
+  const level = bookingLevel(input.level, input.staff);
   const rate = level === 'premium' ? PRICING.premiumRate : PRICING.standardRate;
   const pricedPeople = input.staff.filter((s) => !s.senior).reduce((n, s) => n + Math.max(0, s.count), 0);
   const seniorPeople = input.staff.filter((s) => s.senior).reduce((n, s) => n + Math.max(0, s.count), 0);
@@ -340,6 +389,7 @@ export function quoteShift(input: ShiftQuoteInput): ShiftQuote | null {
     (afterMidnightMinutes / 60) * (PRICING.afterMidnightMultiplier - 1) +
     (newYearsEveMinutes / 60) * (PRICING.newYearsEveMultiplier - 1)));
   return {
+    level,
     rate,
     workedMinutes,
     billedMinutes,

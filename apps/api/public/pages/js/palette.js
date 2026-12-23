@@ -27,17 +27,16 @@ document.documentElement.classList.add('js');
   } catch (e) { /* ignore */ }
   if (chosen && PALETTES.indexOf(chosen) !== -1) document.documentElement.setAttribute('data-palette', chosen);
 
-  // The curtains part onto the homepage and onto /book the first time a visit
-  // reaches each (pages/css/curtains.css). Decided here, before paint, so the
-  // page never shows and then gets covered. On the homepage, not for a link
-  // into a plan or a preset blank; nowhere where storage is blocked, or they'd
-  // play on every page view.
+  // The curtains part onto the homepage the first time a visit reaches it
+  // (pages/css/curtains.css). Decided here, before paint, so the page never
+  // shows and then gets covered. Not for a link into a plan or a preset blank;
+  // not where storage is blocked, or they'd play on every page view. /book
+  // shows its form straight away (owner, 23 Dec 2026).
   try {
     var loc = window.location;
-    var key = loc.pathname === '/' ? 'vergo-curtains-home' : loc.pathname === '/book' ? 'vergo-curtains' : '';
-    if (key && store && !store.getItem(key)) {
-      store.setItem(key, '1');
-      if (key === 'vergo-curtains' || (!loc.hash && !/[?&](event|guests|date|city|need)=/.test(loc.search))) {
+    if (loc.pathname === '/' && store && !store.getItem('vergo-curtains-home')) {
+      store.setItem('vergo-curtains-home', '1');
+      if (!loc.hash && !/[?&](event|guests|date|city|need)=/.test(loc.search)) {
         document.documentElement.classList.add('curtains-arrive');
       }
     }

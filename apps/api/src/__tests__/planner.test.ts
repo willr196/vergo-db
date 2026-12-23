@@ -129,12 +129,23 @@ test('a team the visitor sets is used exactly as given and priced by the calcula
   assert.ok(short.estimate.notes.some((n: string) => /minimum/.test(n)));
 });
 
+test('security is off the standard offering: not a planner role, and an old link\'s security is dropped', () => {
+  const cfg = config();
+  assert.ok(!cfg.planner.roles.some((r: { key: string }) => r.key === 'security'));
+  assert.ok(!cfg.planner.options.needs.some((n: { roles: string[] }) => n.roles.includes('security')));
+  const link = engine.encodeState(state({ event: 'corporate', roles: [{ key: 'bar', count: 2, source: 'you_asked' }] })).replace(/^#?/, '#');
+  const json = JSON.parse(Buffer.from(link.split('.')[1], 'base64url').toString());
+  json.r = [...(json.r || []), ['security', 1, 0]];
+  const old = engine.decodeState('#v1.' + Buffer.from(JSON.stringify(json)).toString('base64url'), cfg);
+  assert.deepEqual(old.roles.map((r: { key: string }) => r.key), ['bar']);
+});
+
 test('an unpriced line makes the figure a subtotal; "total" only when every line is priced', () => {
-  const sheet = sheetFor({ roles: [{ key: 'bar', count: 2, source: 'you_asked' }, { key: 'security', count: 1, source: 'you_asked' }], start: '18:00', end: '23:00' });
+  const sheet = sheetFor({ roles: [{ key: 'bar', count: 2, source: 'you_asked' }, { key: 'cleaner', count: 1, source: 'you_asked' }], start: '18:00', end: '23:00' });
   assert.equal(sheet.estimate.label, 'Estimated subtotal');
-  assert.match(sheet.estimate.excludes, /security/);
-  const security = sheet.team.find((t: { key: string }) => t.key === 'security');
-  assert.equal(security.amount, null, 'a role with no hourly public rate never gets a figure');
+  assert.match(sheet.estimate.excludes, /cleaner/);
+  const cleaner = sheet.team.find((t: { key: string }) => t.key === 'cleaner');
+  assert.equal(cleaner.amount, null, 'a role with no hourly public rate never gets a figure');
   // Setup timing is never charged, so an all-staff plan is a total even while it's "VERGO to confirm" (22 Dec 2026, for the deposit breakdown).
   assert.equal(sheetFor({ roles: [{ key: 'bar', count: 2, source: 'you_asked' }], start: '18:00', end: '23:00' }).estimate.label, 'Estimated total');
 });
@@ -320,6 +331,31 @@ test('an untouched sentence opens the first picker instead of an empty sheet (fi
   }
 });
 
+test('with no guests and nobody on the team, See my plan asks for the guests every time, keeping the choices', () => {
+  const cfg = config();
+  // An event type only: the team would be empty, so the guest picker opens first.
+  const eventOnly = state({ event: 'wedding' });
+  assert.equal(engine.teamFor(eventOnly, cfg).length, 0);
+  assert.equal(engine.blankToOpen(eventOnly, cfg), 'guests');
+  assert.equal(eventOnly.event, 'wedding', 'what they chose is kept');
+  // Every time (owner, 23 Dec 2026): pressing again asks again; "Not sure yet" is the way on.
+  assert.equal(engine.blankToOpen(eventOnly, cfg), 'guests');
+  assert.equal(engine.blankToOpen(state({ event: 'wedding', guests: { band: 'unsure' } }), cfg), null);
+  // With guests, a team and a price appear.
+  const withGuests = state({ event: 'wedding', guests: { exact: 80 } });
+  assert.equal(engine.blankToOpen(withGuests, cfg), null);
+  assert.ok(engine.teamFor(withGuests, cfg).length > 0);
+  const priced = sheetFor({ event: 'wedding', guests: { exact: 80 } }).estimate;
+  assert.ok(priced && priced.state === 'priced' && priced.amount > 0, 'a price on the sheet: ' + JSON.stringify(priced));
+  // Not asked: a role that adds someone, performers, a custom event, "not sure" guests.
+  assert.equal(engine.blankToOpen(engine.chooseNeed(state({ event: 'wedding' }), 'bar', cfg), cfg), null);
+  assert.equal(engine.blankToOpen(state({ event: 'wedding', need: 'performers' }), cfg), null);
+  assert.equal(engine.blankToOpen(state({ event: 'custom', eventText: 'A murder mystery' }), cfg), null);
+  assert.equal(engine.blankToOpen(state({ event: 'wedding', guests: { band: 'unsure' } }), cfg), null);
+  // Nothing chosen still opens the event picker first; the examples are never choices.
+  assert.equal(engine.blankToOpen(state(), cfg), 'event');
+});
+
 test('choosing a need that stands for one role puts that role on as 1, "you asked" (fix 4)', () => {
   const cfg = config();
   const pick = (key: string, from: Record<string, unknown> = {}) => engine.chooseNeed(state(from), key, cfg);
@@ -336,8 +372,8 @@ test('choosing a need that stands for one role puts that role on as 1, "you aske
   // Picking the same need again changes nothing (they may have stepped it down to 0 on purpose).
   assert.deepEqual(roles(pick('bar', { need: 'bar', roles: [] })), []);
   // Switching need drops the old group's counts, keeps roles added on the sheet, and adds the new role.
-  const switched = pick('bar', { need: 'kitchen', roles: [{ key: 'chef', count: 2, source: 'you_asked' }, { key: 'security', count: 1, source: 'you_asked', addedOnSheet: true }] });
-  assert.deepEqual(roles(switched), [['security', 1, 'you_asked'], ['bar', 1, 'you_asked']]);
+  const switched = pick('bar', { need: 'kitchen', roles: [{ key: 'chef', count: 2, source: 'you_asked' }, { key: 'cleaner', count: 1, source: 'you_asked', addedOnSheet: true }] });
+  assert.deepEqual(roles(switched), [['cleaner', 1, 'you_asked'], ['bar', 1, 'you_asked']]);
   // A role they removed earlier comes back when they choose it again.
   assert.deepEqual(pick('bar', { dismissed: ['bar'] }).dismissed, []);
   // Every role a need adds is a real role in its own group.

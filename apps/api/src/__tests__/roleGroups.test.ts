@@ -20,7 +20,11 @@ test('old and new wording land in the apply form group', () => {
   assert.equal(roleGroupLabel('Mixologist'), 'Cocktail specialists');
   assert.equal(roleGroupLabel('Scare actor'), 'Themed staff and scare actors');
   assert.equal(roleGroupLabel('Event manager'), 'Event managers');
-  assert.equal(roleGroupLabel('Supervisor'), 'Supervisor');
+  // Event supervisors (Dec 2026): the singular and a bare Supervisor too; a door supervisor stays Security.
+  assert.equal(roleGroupLabel('Supervisor'), 'Event supervisors');
+  assert.equal(roleGroupLabel('Event supervisor'), 'Event supervisors');
+  assert.equal(roleGroupLabel('event  Supervisors'), 'Event supervisors');
+  assert.equal(roleGroupLabel('Door supervisor'), 'Security');
   assert.equal(roleGroupLabel('Set-up crew'), 'Set-up and pack-down crew');
 });
 
@@ -45,6 +49,17 @@ test('options merge counts, apply form order first, empty roles dropped', () => 
     { label: 'Bar staff', count: 5 },
     { label: 'Magician', count: 1 }
   ]);
+});
+
+test('Event supervisors: on the apply form just before Event managers, filtered with the singular and a bare Supervisor, not a door supervisor', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { STAFF_ROLE_NAMES } = require('../config/staffRoles');
+  const names = [...STAFF_ROLE_NAMES];
+  assert.equal(names.indexOf('Event supervisors'), names.indexOf('Event managers') - 1);
+  const held = ['Event supervisors', 'Event supervisor', 'Supervisor', 'Door supervisor', 'Event managers'];
+  assert.deepEqual(roleNamesForLabel('Event supervisors', held), ['Event supervisors', 'Event supervisor', 'Supervisor']);
+  assert.deepEqual(groupRoleCounts([{ name: 'Event supervisor', count: 2 }, { name: 'Event supervisors', count: 1 }, { name: 'Event managers', count: 1 }]),
+    [{ label: 'Event supervisors', count: 3 }, { label: 'Event managers', count: 1 }]);
 });
 
 test('every role on the apply form is its own group label', () => {

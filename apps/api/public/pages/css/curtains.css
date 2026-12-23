@@ -1,7 +1,8 @@
 /*
  * The curtains (partials/curtains.eta): velvet drapes under a pelmet that part
- * onto the homepage planner and onto /book the first time a visit reaches each
- * (owner, 22 Dec 2026, in place of the iron gates), and close and part again
+ * onto the homepage planner the first time a visit reaches it (owner, 22 Dec
+ * 2026, in place of the iron gates; /book shows its form straight away since
+ * 23 Dec), and close and part again
  * between See my plan and the Call Sheet. Over everything, header included,
  * for a moment; never takes a tap. Not shown at all under reduced motion.
  * Arriving: .curtains-arrive on <html> (palette.js, before paint). See my

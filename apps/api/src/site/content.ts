@@ -45,7 +45,6 @@ export const SITE = {
     'Hosts and front of house',
     'Chefs and cooks',
     'Cleaners',
-    'Security',
   ],
   legal: {
     /** Empty removes the "registered with the ICO" sentence. */
@@ -68,7 +67,7 @@ function formatHour(hour: number): string {
   return `${h}${hour < 12 ? 'am' : 'pm'}`;
 }
 
-/** "Chefs £28/hr; event supervisors £28/hr; event managers £32/hr; cleaners and security quoted per booking." One sentence. */
+/** "Chefs £28/hr; event supervisors £28/hr; event managers £32/hr; cleaners quoted per booking." One sentence. */
 export function seniorRolesLine(): string {
   const rest = SITE_TERMS.seniorRolesQuoted;
   return `Chefs ${wholePounds(PRICING.chefFromRate)}/hr; event supervisors ${wholePounds(PRICING.supervisorRate)}/hr; event managers ${wholePounds(PRICING.eventManagerRate)}/hr; ${rest.charAt(0).toLowerCase()}${rest.slice(1)}`;

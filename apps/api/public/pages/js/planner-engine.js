@@ -148,11 +148,19 @@
   /**
    * What the main button should do. With nothing chosen in the sentence, the
    * name of the blank to open first, so an untouched sentence (all examples)
-   * never becomes an empty sheet. With any blank chosen, null: draw the sheet.
+   * never becomes an empty sheet. Given the config: with no guest number and
+   * nobody on the team so far, 'guests', every time (owner, 23 Dec 2026), so
+   * the sheet never opens with no team and no price; "Not sure yet" in the
+   * picker is the way on without a number. Never for performers or a custom
+   * event. Otherwise null: draw the sheet.
    */
-  function blankToOpen(state) {
-    for (var i = 0; i < BLANK_ORDER.length; i++) if (state[BLANK_ORDER[i]]) return null;
-    return BLANK_ORDER[0];
+  function blankToOpen(state, cfg) {
+    var any = false;
+    for (var i = 0; i < BLANK_ORDER.length; i++) if (state[BLANK_ORDER[i]]) any = true;
+    if (!any) return BLANK_ORDER[0];
+    if (!cfg) return null;
+    if (state.guests || state.event === 'custom' || state.need === 'performers') return null;
+    return teamFor(state, cfg).length ? null : 'guests';
   }
 
   /**
@@ -322,7 +330,7 @@
       return {
         key: r.key, label: role.label, one: role.one, count: r.count, max: r.max, source: r.source,
         type: role.pricing === 'assessment' ? 'assessment' : 'provided',
-        pricing: role.pricing, rate: (role.rateKey && cfg.rates[role.rateKey]) || undefined, amount: null, amountMax: null,
+        pricing: role.pricing, rate: (role.rateKey && cfg.rates[role.rateKey]) || undefined, premiumRole: role.rateKey === 'premiumRate', amount: null, amountMax: null,
         hours: ownHours(state, r.key)
       };
     });
@@ -351,7 +359,7 @@
     // their times, worked at the occasion's typical shift, and the sheet says so.
     var times = Boolean(clockMinutes(state.start) !== null && clockMinutes(state.end) !== null && state.start !== state.end);
     var endsNextDay = times && clockMinutes(state.end) <= clockMinutes(state.start);
-    var level = levelFor(state, cfg);
+    var chosenLevel = levelFor(state, cfg);
     var style = styleFor(state, cfg);
     var shift = times ? { start: state.start, end: state.end, assumed: false } : null;
     if (!shift && !state.start && !state.end && p.rules.approved) {
@@ -361,6 +369,9 @@
     // A New Year's Eve party with no date yet is still on New Year's Eve.
     var priceDate = isDate(state.date) ? state.date : state.event === 'new_years_eve' ? String(today).slice(0, 4) + '-12-31' : undefined;
     var priced = team.filter(function (t) { return t.pricing === 'standard' && t.count > 0; });
+    // One service level for the whole booking: a cocktail specialist puts it at Premium (pricing.ts bookingLevel).
+    var level = calc.bookingLevel ? calc.bookingLevel(chosenLevel, priced, cfg.rates) : chosenLevel;
+    var levelByRole = level === 'premium' && chosenLevel !== 'premium';
     var quote = null;
     var open = priced.some(function (t) { return t.max === null; });
     var ranged = open || priced.some(function (t) { return t.max > t.count; });
@@ -376,7 +387,7 @@
           date: priceDate, level: level, staff: staff
         }, cfg.rates);
       };
-      var staffAt = function (field) { return function (t) { return { role: t.key, count: t[field], rate: t.rate }; }; };
+      var staffAt = function (field) { return function (t) { return { role: t.key, count: t[field], rate: t.rate, premiumRole: t.premiumRole }; }; };
       priced.forEach(function (t) {
         var q = quoteFor([staffAt('count')(t)], t.hours);
         if (!q) return;
@@ -456,8 +467,9 @@
       if (style && !style.chosen) notes.push('Waiting staff sized for ' + find(o.styles, style.value).phrase + '. Change it above if the food is served another way.');
       if (style && style.value === 'unsure') notes.push('Waiting staff sized for a seated meal. A buffet usually needs fewer.');
       if (style && style.value === 'canapes' && pending.length) notes.push('We\'ll confirm how many waiting staff drinks and canapés need.');
-      if (level === 'premium' && !state.level) notes.push(event.label + 's are priced at our Premium rate. You can switch to Standard.');
-      var ownRate = priced.filter(function (t) { return t.rate && t.rate !== quote.rate; }).map(function (t) { return t.label.toLowerCase(); });
+      if (levelByRole) notes.push('Cocktail specialists put the whole booking at our Premium rate.');
+      else if (level === 'premium' && !state.level) notes.push(event.label + 's are priced at our Premium rate. You can switch to Standard.');
+      var ownRate = priced.filter(function (t) { return t.rate && t.rate !== quote.rate && !(t.premiumRole && level === 'premium'); }).map(function (t) { return t.label.toLowerCase(); });
       if (ownRate.length) notes.push('Includes ' + ownRate.join(' and ') + ' at their own rate.');
       if (quote.afterMidnightMinutes > 0) notes.push('Includes the after-midnight rate from 00:00.');
       if (quote.newYearsEveMinutes > 0) notes.push('Includes the New Year\'s Eve rate from ' + (cfg.rates.newYearsEveFromHour > 12 ? (cfg.rates.newYearsEveFromHour - 12) + 'pm' : cfg.rates.newYearsEveFromHour + 'am') + '.');
@@ -520,10 +532,11 @@
     var pct = cfg.rates && cfg.rates.depositPct;
     if (!pct) return null;
     if (total === null || !(total > 0) || !calc.depositFor) {
-      return { pct: pct, deferred: true, text: pct + '% deposit, worked out on the confirmed total. It goes towards the total.' };
+      return { pct: pct, deferred: true, text: pct + '% deposit, worked out on the confirmed total. It comes off the total.' };
     }
     var d = calc.depositFor(total, pct);
-    return { pct: pct, deferred: false, total: total, deposit: d.deposit, balance: d.balance, note: 'Your deposit goes towards the total.' };
+    var note = (cfg.terms && cfg.terms.depositNote) || 'Your deposit comes off the total.';
+    return { pct: pct, deferred: false, total: total, deposit: d.deposit, balance: d.balance, note: note };
   }
 
   function formatHours(minutes) {

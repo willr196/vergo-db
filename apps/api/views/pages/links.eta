@@ -2,7 +2,7 @@
 <% layout('/layouts/base', {
   meta: {
     "title": "Links | VERGO Staffing",
-    "description": "Get a quote, message us on WhatsApp, book a full event or work for VERGO.",
+    "description": "Get a quote, message us on WhatsApp, book staff or work for VERGO.",
     "canonical": "/links",
     "robots": "noindex, follow"
   },

@@ -1497,7 +1497,7 @@ r.put("/profile", requireUser, async (req, res) => {
       }
 
       // Roles from the website replace only the options the page offers; any
-      // other role Ops gave them ("Supervisor", say) stays on their record.
+      // other role Ops gave them stays on their record.
       if (input.roles !== undefined) {
         const staffRecord = await tx.workerProfile.findUnique({ where: { userId }, select: { roles: true } });
         if (staffRecord) {

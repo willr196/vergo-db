@@ -363,7 +363,7 @@ test('every £ amount on a public page comes from config', () => {
     // The worker pay line: the National Living Wage of the day.
     ...money(nationalLivingWage()),
     // Example teams, worked by the planner (site/exampleTeams.ts).
-    ...SERVICE_PAGES.flatMap((s) => (s.examples ? exampleTeams(s.examples.event, s.examples.guests).flatMap((e) => [e.price, ...(e.buffet ? [e.buffet.price] : [])]) : [])),
+    ...SERVICE_PAGES.flatMap((s) => (s.examples ? exampleTeams(s.examples.event, s.examples.guests).flatMap((e) => [e.price, ...(e.buffet ? [e.buffet.price] : []), ...e.worked.lines.map((l) => l.amount), e.worked.total, e.worked.deposit || '', e.worked.balance || '']) : [])),
     // Worked from the special-events rates, so they move with them.
     ...Object.values(specialEventCharges()),
     // The worked examples, under the rates and on the New Year's Eve page: sums done by quoteShift.

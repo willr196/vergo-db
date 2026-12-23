@@ -130,7 +130,8 @@ test('an Ops worker is invited, sets a password, signs in and updates their own 
   assert.ok(profile.body.data.roleOptions.includes('Waiting staff'));
 
   // Ops gave them a role the website doesn't offer; it must survive their edits.
-  await prisma.workerProfile.update({ where: { userId: workerId }, data: { roles: ['Waiting staff', 'Supervisor'] } });
+  // (Not Supervisor: since 23 Dec 2026 that is the Event supervisors box, owner's review.)
+  await prisma.workerProfile.update({ where: { userId: workerId }, data: { roles: ['Waiting staff', 'Driver'] } });
 
   const saved = await asUser('PUT', '/profile', {
     phone: '07700900456', postcode: 'E1 6AN', roles: ['Runners', 'Bar staff'],
@@ -138,14 +139,14 @@ test('an Ops worker is invited, sets a password, signs in and updates their own 
   }, cookie);
   assert.equal(saved.statusCode, 200, saved.raw);
   assert.equal(saved.body.data.emergencyContactName, 'Jo Staff');
-  assert.deepEqual(saved.body.data.roles, ['Bar staff', 'Runners', 'Supervisor'], 'ticked roles in page order, Ops-only roles kept');
+  assert.deepEqual(saved.body.data.roles, ['Bar staff', 'Runners', 'Driver'], 'ticked roles in page order, Ops-only roles kept');
 
   const notARole = await asUser('PUT', '/profile', { roles: ['Astronaut'] }, cookie);
   assert.equal(notARole.statusCode, 400);
 
   // What they saved is what Ops sees.
   const inOps = await admin('GET', `/workers/${workerId}`);
-  assert.deepEqual(inOps.body.data.roles, ['Bar staff', 'Runners', 'Supervisor']);
+  assert.deepEqual(inOps.body.data.roles, ['Bar staff', 'Runners', 'Driver']);
   assert.equal(inOps.body.data.emergencyContactName, 'Jo Staff');
   assert.equal(inOps.body.data.emergencyContactPhone, '07700900789');
   assert.equal(inOps.body.data.phone, '07700900456');

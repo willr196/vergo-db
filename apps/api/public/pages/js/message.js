@@ -14,8 +14,28 @@
   var context = '';
   try { context = (new URLSearchParams(window.location.search).get('context') || '').replace(/[^\w\s'·-]/g, '').trim().slice(0, 60); } catch (e) { /* ignore */ }
   // An empty box is the hardest thing on the page: say what's enough to start.
-  if (/^regular staff$/i.test(context)) {
-    document.getElementById('messageHint').textContent = 'A rough idea is plenty: which roles, which days and where.';
+  // The regular brief (message.eta draws its fields from ?context=Regular staff).
+  var regular = Boolean(form.querySelector('[data-regular]'));
+  if (/^something different$/i.test(context)) {
+    document.getElementById('messageHint').textContent = 'Tell us the idea, the date if you have one, and roughly how many people.';
+  }
+  /** The brief as the inbox will read it: one answer per line, the empty ones left out. */
+  function regularBrief() {
+    var f = form.elements;
+    var roles = Array.prototype.slice.call(form.querySelectorAll('input[name="regularRole"]:checked')).map(function (i) { return i.value; });
+    var reach = form.querySelector('input[name="regularReach"]:checked');
+    var lines = ['Regular staff brief'];
+    var add = function (label, value) { value = String(value || '').trim(); if (value) lines.push(label + ': ' + value); };
+    add('Business', f.regularBusiness.value);
+    add('Roles', roles.join(', '));
+    add('Site or area', f.regularSite.value);
+    add('Hours a week, roughly', f.regularHours.value);
+    add('How often', f.regularHow.value);
+    if (f.regularShifts.value.trim()) lines.push('Days and shifts:\n' + f.regularShifts.value.trim());
+    add('Start', f.regularStart.value);
+    add('Best way to reach them', reach && reach.value);
+    if (f.message.value.trim()) lines.push('Anything else:\n' + f.message.value.trim());
+    return { text: lines.join('\n'), enough: Boolean(roles.length || f.regularShifts.value.trim()) };
   }
 
   function showStatus(message, state) {
@@ -29,21 +49,23 @@
     if (sending) return;
     if (form.elements.website.value) return; // honeypot: drop it quietly
 
-    var message = form.elements.message.value.trim();
+    var brief = regular ? regularBrief() : null;
+    var message = brief ? brief.text : form.elements.message.value.trim();
     var reply = form.elements.reply.value.trim();
     var email;
     var phone;
     if (reply.indexOf('@') >= 0) email = reply;
     else if (reply) phone = reply;
 
-    var problem = message.length < 2 ? 'Write your message first.'
+    var problem = brief && !brief.enough ? 'Tick the roles you need, or describe the days and shifts.'
+      : message.length < 2 ? 'Write your message first.'
       : !email && !phone ? 'Add an email or phone number so we can reply.'
       : email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? "That email address doesn't look right."
       : phone && !/^[0-9+()\-\s]{7,20}$/.test(phone) ? "That phone number doesn't look right."
       : null;
     if (problem) {
       showStatus(problem, 'error');
-      (message.length < 2 ? form.elements.message : form.elements.reply).focus();
+      (brief && !brief.enough ? form.querySelector('input[name="regularRole"]') : message.length < 2 ? form.elements.message : form.elements.reply).focus();
       return;
     }
 
@@ -77,7 +99,14 @@
         }
         form.reset();
         var terms = (window.VERGO_CONFIG && window.VERGO_CONFIG.terms) || {};
-        showStatus('Thanks, we\'ve got it. ' + (terms.replyTime ? 'We\'ll reply ' + terms.replyTime + '.' : 'We\'ll be in touch soon.'), 'success');
+        var when = terms.replyTime ? 'We\'ll reply ' + terms.replyTime + '.' : 'We\'ll be in touch soon.';
+        if (regular) {
+          // One clear success state, and the form gone, so it can't be sent twice by accident.
+          Array.prototype.forEach.call(form.children, function (el) { if (el !== statusBox) el.hidden = true; });
+          showStatus('Thanks, we\'ve got your brief. We\'ll check availability and the commercial terms, then come back to you. ' + when + ' Nothing is booked or charged until we agree it in writing.', 'success');
+        } else {
+          showStatus('Thanks, we\'ve got it. ' + when, 'success');
+        }
         statusBox.setAttribute('tabindex', '-1');
         statusBox.focus();
       })

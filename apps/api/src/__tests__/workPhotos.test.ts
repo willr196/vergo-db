@@ -41,7 +41,7 @@ function images(html: string) {
   return [...html.matchAll(/<img\s([^>]*)>/g)].map((m) => Object.fromEntries([...m[1].matchAll(/([\w-]+)="([^"]*)"/g)].map((a) => [a[1], a[2]])));
 }
 
-test('the homepage case studies run in order, three with photos, two text only', () => {
+test('the homepage case studies run in order, three with photos, one text only; production catering sits under Regular staffing', () => {
   const html = renderView('index', { path: '/' });
   const section = html.slice(html.indexOf('id="our-work"'), html.indexOf('</section>', html.indexOf('id="our-work"')));
   const heads = [...section.matchAll(/<h3 class="cs-strip-head">([\s\S]*?)<\/h3>/g)].map((m) => m[1].replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim());
@@ -49,9 +49,15 @@ test('the homepage case studies run in order, three with photos, two text only',
     'Trade show · ExCeL London',
     'Halloween · London',
     'Private parties · London',
-    'Film and TV production catering · London',
     'Private event · Mayfair',
   ]);
+  // Moved beside Regular staffing (website brief, 23 Dec 2026), its scale from the content source.
+  const services = html.slice(html.indexOf('class="gr-services-list"'), html.indexOf('</ul>', html.indexOf('class="gr-services-list"')));
+  const proof = services.slice(services.indexOf('class="gr-service-proof"'));
+  assert.ok(services.indexOf('Regular staffing') < services.indexOf('class="gr-service-proof"'));
+  assert.match(proof, /Film and TV production catering, London/);
+  assert.match(proof, /Recurring: 100\+ staff hours a week/);
+  assert.match(proof, /You run the kitchen and the menu; we supply and brief the staff\./);
   const imgs = images(section);
   assert.deepEqual(imgs.map((i) => i.alt), [
     'VERGO team in black suits at a trade show at ExCeL London',
@@ -69,7 +75,7 @@ test('the homepage case studies run in order, three with photos, two text only',
   // The text-only entries carry no empty frame.
   assert.equal((section.match(/class="work-photo/g) || []).length, 3);
   assert.equal((section.match(/callsheet-strip--photo/g) || []).length, 3);
-  assert.match(section, /Recurring: 100\+ staff hours a week/);
+  assert.doesNotMatch(section, /production catering/i, "shown under Regular staffing instead");
 });
 
 test('/work shows the trade show crew under its hero', () => {
