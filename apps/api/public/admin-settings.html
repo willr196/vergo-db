@@ -23,7 +23,13 @@
       <div class="as-tabs" id="settings-tabs">
         <button class="as-tab active" data-tab="account">Account security</button>
         <button class="as-tab" data-tab="admins">Admin users</button>
+        <button class="as-tab" data-tab="pay">Pay and pension</button>
+        <button class="as-tab" data-tab="terms">Client terms</button>
       </div>
+
+      <!-- ── Pay and pension, Client terms (admin-settings-ops.js; were Ops > Settings) ── -->
+      <div id="pay-tab" class="tab-content"><div id="pay-body"><div class="as-skeleton"></div></div></div>
+      <div id="terms-tab" class="tab-content"><div id="terms-body"><div class="as-skeleton"></div></div></div>
 
       <!-- ── Account Security ───────────────────────── -->
       <div id="account-tab" class="tab-content active">
@@ -98,5 +104,6 @@
   <script src="/js/admin-core.js"></script>
   <script src="/js/admin-nav.js"></script>
   <script src="/pages/js/admin-settings.js"></script>
+  <script src="/pages/js/admin-settings-ops.js"></script>
 </body>
 </html>

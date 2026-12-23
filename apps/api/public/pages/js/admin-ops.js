@@ -1519,7 +1519,7 @@
     if (tab === 'templates') return viewTemplates();
     var d = await api('/documents-terms');
     var c = d.counts;
-    var review = d.commercialReview.reviewed ? '' : alertBox('warning', d.commercialReview.label + ': the transfer fee, extended hire, payment and cancellation defaults have not been confirmed. Terms of Business cannot be issued until they are.', '#/settings');
+    var review = d.commercialReview.reviewed ? '' : alertBox('warning', d.commercialReview.label + ': the transfer fee, extended hire, payment and cancellation defaults have not been confirmed. Terms of Business cannot be issued until they are.', '/admin-settings?tab=terms');
     var html = docTabs(tab) + review;
 
     if (tab === 'overview') {
@@ -1749,99 +1749,9 @@
     form.addEventListener('submit', function (e) { e.preventDefault(); setQuery('audit', Object.fromEntries(new FormData(form))); });
   }
 
-  async function viewSettings() {
-    var both = await Promise.all([api('/settings'), api('/commercial-terms')]);
-    var d = both[0], ct = both[1];
-    var s = d.settings;
-    var k = s.kidPayExample, t = s.clientCommercialTerms;
-    var years = Object.keys(s.pensionThresholds).sort().reverse();
-    main.innerHTML = '<h2>Ops settings</h2><div class="ops-lede">Current tax year: ' + esc(d.currentTaxYear) + '. These drive the pension review alerts only. Nothing here enrols anyone or makes a declaration.</div>' +
-      '<div class="ops-card"><h3 style="margin-top:0">Workplace pension</h3><div class="ops-form" id="pension-settings">' +
-        field('Pension duties start date', 'pensionDutiesStartDate', s.pensionDutiesStartDate, 'date', { hint: "VERGO's duties start (staging) date from The Pensions Regulator." }) +
-        field('Pay frequency', 'payFrequency', s.payFrequency, 'select', { options: ['weekly', 'fortnightly', 'four_weekly', 'monthly'] }) +
-        field('Pay day (date of the month)', 'payDayOfMonth', s.payDayOfMonth, 'number', { hint: 'Monthly pay only. Shown to staff on their Earnings page. 29 to 31 mean the last day in shorter months.', attrs: ' min="1" max="31" step="1"' }) +
-        field('State Pension age', 'statePensionAge', s.statePensionAge, 'number') +
-        '<div class="wide"><button class="btn btn-sm btn-primary" id="save-pension">Save</button></div></div></div>' +
-      '<div class="ops-card"><h3 style="margin-top:0">Pension thresholds by tax year</h3><p class="text-muted fs-sm mb-2">Annual figures in pounds. Tick verified once checked against The Pensions Regulator.</p><div id="thresholds">' +
-        table(['Tax year', 'Lower qualifying earnings', 'Earnings trigger', 'Upper qualifying earnings', 'Verified'], years.map(function (y) {
-          var t = s.pensionThresholds[y];
-          return '<tr data-year="' + esc(y) + '"><td>' + esc(y) + '</td><td><input class="as-input" data-k="lowerQualifyingAnnual" type="number" value="' + t.lowerQualifyingAnnual + '"></td><td><input class="as-input" data-k="earningsTriggerAnnual" type="number" value="' + t.earningsTriggerAnnual + '"></td><td><input class="as-input" data-k="upperQualifyingAnnual" type="number" value="' + t.upperQualifyingAnnual + '"></td><td><input type="checkbox" data-k="verified"' + (t.verified ? ' checked' : '') + '></td></tr>';
-        })) + '</div><div class="ops-actions" style="margin-top:10px"><button class="btn btn-sm btn-ghost" id="add-year">Add ' + esc(d.currentTaxYear) + '</button><button class="btn btn-sm btn-primary" id="save-thresholds">Save thresholds</button></div></div>' +
-      '<div class="ops-card"><h3 style="margin-top:0">Key Information Document: pay example</h3><p class="text-muted fs-sm mb-2">The representative payslip in the KID. Every figure is shown as illustrative. Leave a deduction empty to show it as depending on the worker\'s circumstances rather than inventing a tax result. Saving makes a new KID version (workers on the old one are flagged to be re-issued).</p><div class="ops-form" id="kid-example">' +
-        field('Hours in the pay period', 'hours', k.hours, 'number') +
-        field('Hourly base pay (£)', 'hourlyRate', k.hourlyRate, 'number', { hint: 'Never below the legal minimum that applies.' }) +
-        field('Holiday pay %', 'holidayPayPercent', k.holidayPayPercent, 'number') +
-        field('Income Tax (£, illustrative)', 'incomeTax', k.incomeTax, 'number') +
-        field('Employee NI (£, illustrative)', 'employeeNi', k.employeeNi, 'number') +
-        field('Pension (£, illustrative)', 'pension', k.pension, 'number') +
-        field('Other deductions (£)', 'otherDeductions', k.otherDeductions, 'number') +
-        field('Note shown under the example', 'note', k.note, 'text', { wide: true }) +
-        '<div class="wide"><button class="btn btn-sm btn-primary" id="save-kid-example">Save and make new KID version</button></div></div></div>' +
-      '<div class="ops-card"><h3 style="margin-top:0">Commercial terms (business Terms of Business) ' + (ct.reviewed ? chip('Reviewed by ' + ct.review.reviewedBy + ', ' + when(ct.review.reviewedAt), 'ok') : chip(ct.label, 'bad')) + '</h3>' +
-        '<p class="text-muted fs-sm mb-2">Frozen into each Terms version. Saving a change makes a new Terms version marked as a material change, so clients must accept it, and needs the owner\'s review again before Terms can be issued. A transfer fee is only payable within the relevant period the Conduct Regulations allow, and the hirer always has the extended-hire option instead.</p><div class="ops-form" id="commercial">' +
-        field('Payment terms (days after invoice)', 'paymentTermsDays', t.paymentTermsDays, 'number') +
-        field('First booking paid in advance', 'firstBookingAdvancePayment', t.firstBookingAdvancePayment, 'checkbox') +
-        field('Cancellation charges', 'cancellation', t.cancellation.map(function (c) { return c.withinHours + 'h:' + c.percent + '%'; }).join(', '), 'text', { wide: true, hint: 'Within N hours of the start : % of the cancelled charges, e.g. "48h:10%, 24h:25%". Earlier notice is free.' }) +
-        field('No-show replacement window (minutes)', 'replacementWindowMinutes', t.replacementWindowMinutes, 'number') +
-        field('Transfer fee (% of anticipated gross remuneration)', 'transferFeePercent', t.transferFeePercent, 'number') +
-        field('Transfer fee basis (months of remuneration)', 'transferFeeRemunerationMonths', t.transferFeeRemunerationMonths, 'number') +
-        field('Extended hire option (weeks)', 'extendedHireWeeks', t.extendedHireWeeks, 'number') +
-        '<div class="wide ops-actions"><button class="btn btn-sm btn-primary" id="save-commercial">Save and make new Terms version</button>' +
-        (ct.reviewed ? '' : '<button class="btn btn-sm btn-warning" id="review-commercial">I am the owner and have reviewed these terms</button>') + '</div></div></div>';
-
-    main.querySelector('#save-kid-example').addEventListener('click', async function () {
-      var f = readForm(main.querySelector('#kid-example'));
-      try {
-        var r = await api('/settings/kidPayExample', { method: 'PUT', body: { value: f } });
-        toast('Saved' + (r.newVersion ? '; KID is now v' + r.newVersion.version : '')); viewSettings();
-      } catch (err) { fail(err); }
-    });
-    main.querySelector('#save-commercial').addEventListener('click', async function () {
-      var f = readForm(main.querySelector('#commercial'));
-      try {
-        f.cancellation = String(f.cancellation || '').split(',').map(function (part) {
-          var m = part.trim().match(/^(\d+)\s*h?\s*:\s*(\d+(?:\.\d+)?)\s*%?$/i);
-          if (!m) throw new Error('Cancellation charges should look like "48h:10%, 24h:25%".');
-          return { withinHours: Number(m[1]), percent: Number(m[2]) };
-        });
-        if (!(await confirmDialog('Saving makes a new Terms of Business version. Clients will need to accept it, and the owner must review the terms again. Continue?', 'Save'))) return;
-        var r = await api('/settings/clientCommercialTerms', { method: 'PUT', body: { value: f } });
-        toast('Saved' + (r.newVersion ? '; Terms are now v' + r.newVersion.version : '')); viewSettings();
-      } catch (err) { fail(err); }
-    });
-    var reviewBtn = main.querySelector('#review-commercial');
-    if (reviewBtn) reviewBtn.addEventListener('click', async function () {
-      if (!(await confirmDialog('Confirm you are the owner and have reviewed the payment, cancellation, no-show, transfer fee and extended hire terms shown. This is recorded in the audit log.', 'Confirm review'))) return;
-      try { await api('/commercial-terms/review', { method: 'POST', body: { confirm: true } }); toast('Review recorded'); viewSettings(); } catch (err) { fail(err); }
-    });
-
-    main.querySelector('#save-pension').addEventListener('click', async function () {
-      var f = readForm(main.querySelector('#pension-settings'));
-      try {
-        await api('/settings/pensionDutiesStartDate', { method: 'PUT', body: { value: f.pensionDutiesStartDate } });
-        await api('/settings/payFrequency', { method: 'PUT', body: { value: f.payFrequency } });
-        await api('/settings/payDayOfMonth', { method: 'PUT', body: { value: f.payDayOfMonth == null ? null : Math.round(f.payDayOfMonth) } });
-        await api('/settings/statePensionAge', { method: 'PUT', body: { value: f.statePensionAge } });
-        toast('Saved'); viewSettings();
-      } catch (err) { fail(err); }
-    });
-    var addYear = main.querySelector('#add-year');
-    if (s.pensionThresholds[d.currentTaxYear]) addYear.remove();
-    else addYear.addEventListener('click', async function () {
-      var latest = s.pensionThresholds[years[0]] || { lowerQualifyingAnnual: 0, earningsTriggerAnnual: 0, upperQualifyingAnnual: 0 };
-      var next = Object.assign({}, s.pensionThresholds);
-      next[d.currentTaxYear] = Object.assign({}, latest, { verified: false });
-      try { await api('/settings/pensionThresholds', { method: 'PUT', body: { value: next } }); toast('Added ' + d.currentTaxYear + ' (copied, unverified): check the figures'); viewSettings(); } catch (err) { fail(err); }
-    });
-    main.querySelector('#save-thresholds').addEventListener('click', async function () {
-      var value = {};
-      main.querySelectorAll('#thresholds tr[data-year]').forEach(function (tr) {
-        var row = {};
-        tr.querySelectorAll('[data-k]').forEach(function (inp) { row[inp.dataset.k] = inp.type === 'checkbox' ? inp.checked : Number(inp.value); });
-        value[tr.dataset.year] = row;
-      });
-      try { await api('/settings/pensionThresholds', { method: 'PUT', body: { value: value } }); toast('Saved'); viewSettings(); } catch (err) { fail(err); }
-    });
+  // Ops settings are in Settings now: Pay and pension, and Client terms.
+  function viewSettings() {
+    location.replace('/admin-settings?tab=pay');
   }
 
   // ── Rota ────────────────────────────────────────────────────────────────

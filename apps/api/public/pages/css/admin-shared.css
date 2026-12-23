@@ -1472,3 +1472,11 @@ body.as-panel .kpi-value { font-size: 2rem; line-height: 1.15; }
   .as-cards .applicant-link { padding: 4px 0; }
   .btn-link { padding: 10px 6px; }
 }
+
+/* Settings > Pay and pension, Client terms (admin-settings-ops.js) */
+.st-card { background: var(--as-card); border: 1px solid var(--as-border); border-radius: 12px; padding: 18px 20px; margin: 0 0 16px; max-width: 960px; }
+.st-card h2 { margin: 0 0 8px; font-size: 1.05rem; }
+.st-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 4px 16px; margin: 10px 0 12px; }
+.st-grid .st-wide { grid-column: 1 / -1; }
+.st-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.st-card table .as-input { min-width: 90px; }

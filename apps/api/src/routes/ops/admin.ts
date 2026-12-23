@@ -131,11 +131,11 @@ r.get('/dashboard', handle(async (_req, res) => {
   if (rtwUnconfirmed.length) alerts.push({ level: 'warning', message: `${rtwUnconfirmed.length} worker(s) cleared by a check recorded without confirmation that the prescribed check was performed`, link: '#/rtw' });
   const withPensionAlerts = active.filter((w) => w.pensionAlerts.some((a) => a.level === 'warning' && !a.message.startsWith('No pension status')));
   if (withPensionAlerts.length) alerts.push({ level: 'warning', message: `${withPensionAlerts.length} worker(s) need a pension review`, link: '#/workers?pension=review' });
-  if (!settings.pensionDutiesStartDate) alerts.push({ level: 'info', message: 'Workplace pension duties start date not recorded, so age/pay pension alerts are off', link: '#/settings' });
+  if (!settings.pensionDutiesStartDate) alerts.push({ level: 'info', message: 'Workplace pension duties start date not recorded, so age/pay pension alerts are off', link: '/admin-settings?tab=pay' });
   const year = taxYearOf(today);
   const th = thresholdsFor(settings.pensionThresholds, year);
-  if (!th || !th.exact) alerts.push({ level: 'info', message: `Pension thresholds for ${year} not recorded${th ? ` (using ${th.year})` : ''}`, link: '#/settings' });
-  else if (!th.thresholds.verified) alerts.push({ level: 'info', message: `Pension thresholds for ${year} not marked verified`, link: '#/settings' });
+  if (!th || !th.exact) alerts.push({ level: 'info', message: `Pension thresholds for ${year} not recorded${th ? ` (using ${th.year})` : ''}`, link: '/admin-settings?tab=pay' });
+  else if (!th.thresholds.verified) alerts.push({ level: 'info', message: `Pension thresholds for ${year} not marked verified`, link: '/admin-settings?tab=pay' });
   for (const t of templates) {
     if (needsWording(t.body)) alerts.push({ level: 'warning', message: `${DOC_TYPE_LABELS[t.type as OpsDocType]} needs VERGO's approved wording before it can be issued`, link: '#/documents' });
   }
@@ -147,8 +147,8 @@ r.get('/dashboard', handle(async (_req, res) => {
   const awrWarn = awr.filter((a) => a.level !== 'none');
 
   // Documents & Terms counts (termsPositions above): business clients only, private consumers never get the B2B Terms.
-  if (!commercial.reviewed) alerts.push({ level: 'warning', message: `${OWNER_REVIEW_LABEL}: transfer fee, extended hire, payment and cancellation defaults. Terms of Business cannot be issued until confirmed.`, link: '#/settings' });
-  if (settings.payFrequency !== 'monthly') alerts.push({ level: 'info', message: `Pay frequency in Settings is ${settings.payFrequency.replace('_', '-')}, but the KID and employment agreement say workers are paid monthly. Check which is right.`, link: '#/settings' });
+  if (!commercial.reviewed) alerts.push({ level: 'warning', message: `${OWNER_REVIEW_LABEL}: transfer fee, extended hire, payment and cancellation defaults. Terms of Business cannot be issued until confirmed.`, link: '/admin-settings?tab=terms' });
+  if (settings.payFrequency !== 'monthly') alerts.push({ level: 'info', message: `Pay frequency in Settings is ${settings.payFrequency.replace('_', '-')}, but the KID and employment agreement say workers are paid monthly. Check which is right.`, link: '/admin-settings?tab=pay' });
 
   res.json({
     ok: true,
