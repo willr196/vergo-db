@@ -40,14 +40,7 @@ routes `src/routes/ops/quotes.ts`, client copy `/ops/print/quote/:id`
   making v2, a replaced/withdrawn/expired version refused, two clicks one
   approval, the client copy free of pay and notes, Today.
 
-## Not done yet (needs Will)
+## Billing the actual night
 
-The rest of the brief's piece 4 bills the actual night (section 10's £333.38),
-and that rests on rules Ops doesn't have today:
-
-- **Minimum per position, not per person.** Ops charges every person their own
-  4-hour minimum, so a replacement (worker D) or someone who left early (B)
-  each carries a minimum: about £396 for section 10's night instead of £333.38.
-- **Extensions in started 30-minute blocks**, and a **credit for uncovered time**.
-
-These change what clients are invoiced, so they wait for Will's decision.
+The actual night is billed by position (Will, 23 December 2026): see
+[run-o-position-billing.md](run-o-position-billing.md). The brief's section 10 night is charged £333.38.

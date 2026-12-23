@@ -82,6 +82,9 @@ Monorepo with three apps:
 - Quotes: an Ops booking issues numbered quote versions, frozen when issued; approval is
   recorded against one version; the client copy (/ops/print/quote/:id) has no pay or costs
   (src/ops/quotes.ts, docs/run-o-quotes.md).
+- Clients are charged by position from 24 Dec 2026: one minimum per position, a replacement
+  fills the leaver's position, uncovered time not charged, overruns in started 30-min blocks
+  (src/ops/positionBilling.ts, docs/run-o-position-billing.md). Staff pay is unchanged.
 - One way to do each thing on every admin page (public/js/admin-core.js):
   AdminCore.confirm / AdminCore.ask, never confirm() or prompt();
   AdminCore.onRefresh(loader) for the top bar's "Updated 14:05 ↻";

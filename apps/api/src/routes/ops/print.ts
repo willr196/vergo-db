@@ -15,6 +15,14 @@ import { toNum } from '../../ops/service';
 import { PRICING } from '../../config/pricing';
 import { signingContext, signingRecordHtml } from '../../ops/signedAgreement';
 import { clientViewOf } from '../../ops/quotes';
+import { billsByPosition } from '../../ops/positionBilling';
+
+/** How hours are charged, in the client's words (ops/positionBilling.ts). */
+function chargingWords(eventYmd: string): string {
+  return billsByPosition(eventYmd)
+    ? 'Charges are for the hours actually worked in each position, with the minimum applying once per position: a replacement worker does not add a second minimum, and time nobody covered is not charged. Time worked after the booked finish is charged in started 30-minute blocks. VAT is added where applicable.'
+    : 'Charges are for hours actually worked, subject to the minimum per shift. VAT is added where applicable.';
+}
 
 const r = Router();
 
@@ -155,9 +163,9 @@ r.get('/booking/:id', async (req, res, next) => {
 <p>${esc(companyValues()['company.legalName'])} trading as ${esc(companyValues()['company.tradingName'])} confirms the following Booking under its Terms of Business for Temporary Staff Supply${b.termsVersionAtBooking ? ` (${esc(b.termsVersionAtBooking)})` : ''}.</p>
 <p>Reference: <strong>${esc(b.reference)}</strong><br>Client: ${esc(b.client.companyName)}${b.client.tradingName ? ` t/a ${esc(b.client.tradingName)}` : ''}<br>Date: ${esc(longDate(dateKey(b.eventDate)) ?? '')}<br>Times: ${esc(b.startTime)} to ${esc(b.expectedFinish)}<br>Venue: ${esc([b.venue, b.address].filter(Boolean).join(', ') || 'To be confirmed')}<br>On-site contact: ${esc([b.onSiteContactName, b.onSiteContactPhone].filter(Boolean).join(', ') || 'To be confirmed')}</p>
 <h2>Charges</h2>
-<table><thead><tr><th>Role</th><th>Staff</th><th>Charge rate</th><th>Minimum per shift</th><th>Overtime</th><th>After midnight</th><th>Other</th></tr></thead><tbody>${rows || '<tr><td colspan="7">No roles added yet.</td></tr>'}</tbody></table>
+<table><thead><tr><th>Role</th><th>Staff</th><th>Charge rate</th><th>${billsByPosition(dateKey(b.eventDate)) ? 'Minimum per position' : 'Minimum per shift'}</th><th>Overtime</th><th>After midnight</th><th>Other</th></tr></thead><tbody>${rows || '<tr><td colspan="7">No roles added yet.</td></tr>'}</tbody></table>
 ${extras ? `<h2>Other agreed charges</h2><ul>${extras}</ul>` : ''}
-<p>Charges are for hours actually worked, subject to the minimum per shift. VAT is added where applicable.</p>
+<p>${esc(chargingWords(dateKey(b.eventDate)))}</p>
 <h2>Payment</h2>
 <p>${b.advancePaymentRequired ? 'Payment is required in advance of the event. Staff are supplied once payment has cleared.' : `Invoice payable within ${days ?? 'the number of'} days${days == null ? ' set out in the Terms of Business' : ''} of the invoice date.`}</p>`;
     res.setHeader('Cache-Control', 'private, no-store');
@@ -180,7 +188,7 @@ r.get('/quote/:id', async (req, res, next) => {
     const hrs = (h: number) => `${Number(h.toFixed(2))} h`;
     const rows = q.lines.map((l) => {
       const night = l.afterMidnightHours > 0 ? `<br><small>${hrs(l.afterMidnightHours)} after midnight at +${l.afterMidnightPct}%</small>` : '';
-      const minimum = l.billableHours > l.hours ? `<br><small>Minimum ${hrs(l.minimumHours)} a person</small>` : '';
+      const minimum = l.billableHours > l.hours ? `<br><small>Minimum ${hrs(l.minimumHours)} per position</small>` : '';
       return `<tr><td>${esc(l.role)}${l.duties ? `<br><small>${esc(l.duties)}</small>` : ''}</td><td>${l.quantity}</td><td>${esc(l.start)}–${esc(l.finish)}${l.breakMins ? `<br><small>${l.breakMins} min unpaid break</small>` : ''}</td><td>${hrs(l.billableHours)}${minimum}${night}</td><td>${gbp(l.ratePence)}/h</td><td style="text-align:right">${gbp(l.linePence)}</td></tr>`;
     }).join('');
     const charges = q.charges.map((c) => `<tr><td colspan="5">${esc(c.description)}</td><td style="text-align:right">${gbp(c.amountPence)}</td></tr>`).join('');
@@ -194,7 +202,7 @@ ${q.changeReason ? `<p><strong>What changed:</strong> ${esc(q.changeReason)}</p>
 <tr><td colspan="5"><strong>Estimated total</strong></td><td style="text-align:right"><strong>${gbp(q.totalPence)}</strong></td></tr>
 <tr><td colspan="5">${q.depositPct}% deposit</td><td style="text-align:right">${gbp(q.depositPence)}</td></tr>
 <tr><td colspan="5">Balance after deposit</td><td style="text-align:right">${gbp(q.balancePence)}</td></tr></tbody></table>
-<p>Your deposit goes towards the total. Charges are for hours actually worked, subject to the minimum per shift. VAT is added where applicable.</p>
+<p>Your deposit goes towards the total. ${esc(chargingWords(e.date))}</p>
 <h2>Payment</h2><p>${esc(q.payment)}</p>
 <h2>Next step</h2><p>To go ahead, reply to say you accept quote ${esc(q.quoteRef)}. We'll check availability and confirm the booking in writing.</p>`;
     const banner = found.status === 'SUPERSEDED' ? 'This version has been replaced by a newer one and can no longer be accepted.'

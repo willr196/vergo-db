@@ -988,15 +988,35 @@
       field('Risk control measures', 'riskControls', r.riskControls, 'textarea', { wide: true });
   }
 
+  // How the client is charged, position by position (ops/positionBilling.ts):
+  // who covered it, time nobody covered, extensions in 30-minute blocks, the minimum.
+  function billingHtml(bl) {
+    var mins = function (m) { var h = Math.floor(m / 60), r = Math.round(m % 60); return (h ? h + ' h' : '') + (h && r ? ' ' : '') + (r ? r + ' min' : '') || '0 min'; };
+    var money = function (exact) { return gbp(Math.floor(exact + 0.5 + 1e-9)); };
+    return '<details class="ops-billing"><summary>Charged by position</summary><ul>' + bl.positions.map(function (p) {
+      var notes = [];
+      if (p.uncoveredMinutes) notes.push(mins(p.uncoveredMinutes) + ' nobody covered (−' + money(p.creditExactPence) + ')');
+      if (p.extensionMinutes) {
+        var over = p.shifts.filter(function (s) { return s.overrunMinutes; }).map(function (s) { return esc(s.name) + ' to ' + esc(s.to); }).join(', ');
+        notes.push(over + ': ' + mins(p.extensionMinutes) + ' extension (+' + money(p.extensionExactPence) + ')');
+      }
+      if (p.minimumMinutes) notes.push(mins(p.minimumMinutes) + ' to reach the minimum');
+      if (p.extra) notes.push('more people than the role asks for');
+      return '<li><span><strong>' + esc(p.role) + ' ' + p.number + '</strong>: ' + p.shifts.map(function (s) { return esc(s.name) + ' ' + esc(s.from) + '–' + esc(s.to); }).join(', then ') + '</span>' +
+        '<span class="num">' + gbp(p.pence) + '</span>' + (notes.length ? '<div class="text-muted fs-sm">' + notes.join(' · ') + '</div>' : '') + '</li>';
+    }).join('') + '</ul><div class="text-muted fs-sm">One minimum per position; a replacement fills the position of the person who left. Time worked past the finish is charged in started 30-minute blocks.</div></details>';
+  }
+
   function profitPanel(b) {
     var p = b.profit;
     var basis = function (k) { return p.basis[k] === 'actual' ? chip('actual', 'ok') : '<span class="ops-estimate">Estimate</span>'; };
     var line = function (label, pence, tag) { return '<tr><td>' + esc(label) + (tag || '') + '</td><td class="num">' + gbp(pence) + '</td></tr>'; };
     return '<div class="ops-card"><h3 style="margin-top:0">Profit ' + (p.isEstimate ? '<span class="ops-estimate">Estimate</span>' : chip('Actual figures', 'ok')) + '</h3>' +
-      '<p class="text-muted fs-sm mb-2">' + p.countedAssignments + ' shift(s), ' + p.billableHours + ' billable hours. Not payroll: it does not work out anyone\'s tax.</p>' +
+      '<p class="text-muted fs-sm mb-2">' + p.countedAssignments + ' shift(s), ' + Number(p.billableHours.toFixed(2)) + ' billable hours. Not payroll: it does not work out anyone\'s tax.</p>' +
       '<table class="ops-table ops-money">' +
         line('Hours × charge rate', p.revenue.hoursPence) + line('After-midnight uplift', p.revenue.afterMidnightPence) + line('Agreed additional charges', p.revenue.chargesPence) +
         '<tr class="total"><td>Revenue</td><td class="num">' + gbp(p.revenuePence) + '</td></tr>' +
+        (p.billing ? '<tr><td colspan="2">' + billingHtml(p.billing) + '</td></tr>' : '') +
         line('Worker wages', p.workerWagesPence, ' ' + basis('wages')) + line('Holiday pay', p.holidayPayPence, ' ' + basis('holidayPay')) +
         line('Employer costs (NI, pension)', p.employerCostsPence, ' ' + basis('employerCosts')) +
         line('Travel and expenses', p.workerTravelExpensesPence) + line('Other worker costs', p.otherWorkerCostsPence) +

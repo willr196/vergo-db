@@ -5,7 +5,7 @@
  * queries, not 300 of them.
  */
 
-import { Prisma } from '@prisma/client';
+import { Prisma, type OpsRequirement } from '@prisma/client';
 import { randomBytes } from 'crypto';
 import bcrypt from 'bcrypt';
 import { prisma } from '../prisma';
@@ -15,7 +15,8 @@ import {
   opsRtwStatus, rtwExpiryBucket, contractPosition, kidPosition, computeReadiness, docPackStatus, type IssuedDoc, type VersionInfo,
 } from './compliance';
 import { pensionAlerts, type PayFrequency } from './pension';
-import { bookingProfit, type ProfitAssignment, type ProfitExtra } from './profit';
+import { bookingProfit, COUNTED_STATUSES, type ProfitAssignment, type ProfitExtra } from './profit';
+import { billPositions, billsByPosition, type PositionBilling } from './positionBilling';
 import { afterMidnightHours, dateKey, londonClock, londonDateKey, addDays } from './time';
 import { loadOpsSettings, type OpsSettings } from './settings';
 import type { OpsDocType } from './documents';
@@ -367,13 +368,47 @@ export function opsBookingProfit(booking: {
   actualWagesPence: number | null;
   actualHolidayPayPence: number | null;
   actualEmployerCostsPence: number | null;
+  /** With these, a booking from POSITION_BILLING.from is charged by position (ops/positionBilling.ts). */
+  eventDate?: Date;
+  startTime?: string;
+  expectedFinish?: string;
+  requirements?: OpsRequirement[];
 }) {
   const extras: ProfitExtra[] = booking.costs.map((c) => ({ kind: c.kind, category: c.category, amountPence: c.amountPence }));
-  return bookingProfit(booking.assignments.map(profitAssignment), extras, {
+  const rows = booking.assignments.map(profitAssignment);
+  const profit = bookingProfit(rows, extras, {
     wagesPence: booking.actualWagesPence,
     holidayPayPence: booking.actualHolidayPayPence,
     employerCostsPence: booking.actualEmployerCostsPence,
   });
+  if (!booking.eventDate || !booking.startTime || !booking.expectedFinish || !booking.requirements || !billsByPosition(dateKey(booking.eventDate))) {
+    return { ...profit, billing: null as PositionBilling | null };
+  }
+  const billing = billPositions({
+    startTime: booking.startTime,
+    expectedFinish: booking.expectedFinish,
+    requirements: booking.requirements.map((r) => ({
+      id: r.id, role: r.role, quantity: r.quantity, minimumHours: toNum(r.minimumHours), afterMidnightMultiplier: toNum(r.afterMidnightMultiplier),
+      breakMins: r.breakMins, ratePence: toPence(r.clientChargeRate),
+    })),
+    shifts: booking.assignments.flatMap((a, i) => (COUNTED_STATUSES.has(a.status) ? [{
+      id: a.id, name: `${a.staff.firstName} ${a.staff.lastName}`.trim(), requirementId: a.requirementId,
+      startClock: a.checkedInAt ? londonClock(a.checkedInAt) : a.shiftStart, netHours: rows[i].hours, breakMins: a.breakMins ?? 0,
+      ratePence: toPence(a.hourlyRateCharged),
+    }] : [])),
+  });
+  const chargesPence = profit.revenue.chargesPence;
+  const revenuePence = billing.totalPence + chargesPence;
+  const grossContributionPence = profit.grossContributionPence + (revenuePence - profit.revenuePence);
+  return {
+    ...profit,
+    revenuePence,
+    revenue: { hoursPence: billing.totalPence - billing.nightPence, afterMidnightPence: billing.nightPence, chargesPence },
+    grossContributionPence,
+    grossMargin: revenuePence > 0 ? grossContributionPence / revenuePence : null,
+    billableHours: billing.billedMinutes / 60,
+    billing: billing as PositionBilling | null,
+  };
 }
 
 export const opsBookingInclude = {

@@ -211,6 +211,18 @@ export function nationalLivingWage(day?: string): number {
  * hours. Shifts dated before `from` keep the pay they were booked at.
  * Private: never shown on a public page.
  */
+/**
+ * Clients are charged by position, not by person (owner, 23 December 2026:
+ * "bill per position"): one minimum per requested position, a replacement
+ * fills the position of the worker who left, time nobody covered isn't
+ * charged, and time worked past the booking's finish is charged in started
+ * 30-minute blocks (ops/positionBilling.ts). Bookings dated before `from` keep
+ * the minimum per person they were booked under.
+ */
+export const POSITION_BILLING = {
+  from: '2026-12-24',
+};
+
 export const STAFF_NIGHT_PAY = {
   upliftPct: 25,
   from: '2026-12-22',

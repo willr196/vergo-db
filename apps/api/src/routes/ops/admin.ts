@@ -119,7 +119,8 @@ r.get('/dashboard', handle(async (_req, res) => {
   const monthLabour = monthBookings.reduce((s, b) => s + b.profit.directLabourCostPence, 0) + standaloneProfit.directLabourCostPence;
   const monthContribution = monthBookings.reduce((s, b) => s + b.profit.grossContributionPence, 0) + standaloneProfit.grossContributionPence;
 
-  const outstandingOpsPence = invoicedOps.reduce((s, b) => s + bookingProfit(b.assignments.map(profitAssignment), b.costs).revenuePence, 0);
+  // An invoice's total is fixed when it is invoiced (payments.ts); older ones fall back to the shifts.
+  const outstandingOpsPence = invoicedOps.reduce((s, b) => s + (b.invoiceTotalPence ?? bookingProfit(b.assignments.map(profitAssignment), b.costs).revenuePence), 0);
   const outstandingStandalonePence = invoicedStandalone.reduce((s, b) => s + Math.round(Number(b.totalEstimated ?? 0) * 100), 0);
 
   const alerts: Array<{ level: 'danger' | 'warning' | 'info'; message: string; link?: string }> = [];
@@ -611,7 +612,7 @@ r.get('/exports/:name', handle(async (req, res) => {
       csv = toCsv(
         ['source', 'reference', 'invoice_ref', 'client', 'event_date', 'invoiced_at', 'amount', 'days_outstanding'],
         [
-          ...ops.map((b) => ['ops', b.reference, b.invoiceRef, b.client.companyName, dateKey(b.eventDate), b.invoicedAt, pounds(bookingProfit(b.assignments.map(profitAssignment), b.costs).revenuePence), Math.floor((Date.now() - b.invoicedAt!.getTime()) / 86400000)]),
+          ...ops.map((b) => ['ops', b.reference, b.invoiceRef, b.client.companyName, dateKey(b.eventDate), b.invoicedAt, pounds(b.invoiceTotalPence ?? bookingProfit(b.assignments.map(profitAssignment), b.costs).revenuePence), Math.floor((Date.now() - b.invoicedAt!.getTime()) / 86400000)]),
           ...standalone.map((b) => ['shift', b.id, b.invoiceRef, b.client.companyName, dateKey(b.eventDate), b.invoicedAt, Number(b.totalEstimated ?? 0).toFixed(2), Math.floor((Date.now() - b.invoicedAt!.getTime()) / 86400000)]),
         ],
       );

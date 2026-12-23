@@ -203,7 +203,7 @@ export function quoteChanges(before: QuoteDraft, after: QuoteDraft): string[] {
     if (!a || !b) continue;
     if (a.quantity !== b.quantity) out.push(`${role}: ${a.quantity} → ${b.quantity} ${b.quantity === 1 ? 'person' : 'people'}.`);
     if (a.ratePence !== b.ratePence) out.push(`${role} rate: ${gbp(a.ratePence)} → ${gbp(b.ratePence)} an hour.`);
-    if (a.minimumHours !== b.minimumHours) out.push(`${role} minimum: ${a.minimumHours} → ${b.minimumHours} hours a person.`);
+    if (a.minimumHours !== b.minimumHours) out.push(`${role} minimum: ${a.minimumHours} → ${b.minimumHours} hours per position.`);
     if (a.breakMins !== b.breakMins) out.push(`${role} unpaid break: ${a.breakMins} → ${b.breakMins} minutes.`);
     if (a.afterMidnightHours !== b.afterMidnightHours && e0.finish === e1.finish && e0.start === e1.start) out.push(`${role}: after-midnight hours ${a.afterMidnightHours} → ${b.afterMidnightHours}.`);
   }
