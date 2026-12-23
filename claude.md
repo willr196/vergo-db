@@ -63,7 +63,8 @@ Monorepo with three apps:
   admin-hours = who worked: board crew + Ops shifts, gaps, log hours onto the board,
   and the timesheets (confirm times, dispute, resolve, client approval; /ops#/timesheets lands here);
   admin-staff is the old directory, off the tabs, linked from Staff),
-  Ops (/ops, admin-clients = the one Clients list: app sign-ups to approve + Ops
+  Ops (tabs: Bookings, Rota, Right to work, Documents and More are /ops#/... screens
+  with no menu of their own, admin-nav.js picks the tab from the hash; admin-clients = the one Clients list: app sign-ups to approve + Ops
   clients with type, terms and bookings, /ops#/clients lands here; admin-bookings,
   admin-sheets = Google Sheets read in, see
   docs/VERGO-OPS.md), Settings (admin-site-content, admin-comms = push,

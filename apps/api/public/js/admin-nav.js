@@ -37,11 +37,16 @@
       // Staff courses (My training in the staff area): who has passed what.
       { href: '/admin-training',         label: 'Training' },
     ] },
+    // Ops' screens are tabs like any other; on /ops the hash route picks the tab.
     { label: 'Ops', icon: '🧭', tabs: [
-      { href: '/ops',                    label: 'VERGO Ops' },
-      { href: '/admin-clients',          label: 'Clients' },
+      { href: '/ops#/bookings',          label: 'Bookings', routes: ['bookings', 'booking', ''] },
+      { href: '/ops#/rota',              label: 'Rota', routes: ['rota'] },
+      { href: '/admin-clients',          label: 'Clients', routes: ['client', 'new-client'] },
+      { href: '/ops#/rtw',               label: 'Right to work', routes: ['rtw', 'worker'] },
+      { href: '/ops#/documents',         label: 'Documents', routes: ['documents'] },
       { href: '/admin-bookings',         label: 'App bookings' },
       { href: '/admin-sheets',           label: 'Google Sheets' },
+      { href: '/ops#/more',              label: 'More', routes: ['more', 'dashboard', 'leads', 'import', 'awr', 'direct-hire', 'exports', 'audit'] },
     ] },
     { label: 'Settings', icon: '⚙️', tabs: [
       { href: '/admin-site-content',     label: 'Site content' },
@@ -53,12 +58,17 @@
   function slug(path) { return path.replace(/^\/|\.html$|\/$/g, ''); }
   var currentSlug = slug(window.location.pathname);
 
+  // On /ops the tab is the hash route's: #/booking/<id> is under Bookings.
+  function opsRoute() { return window.location.hash.replace(/^#\/?/, '').split(/[/?]/)[0]; }
+
   function isCurrent(t) {
+    if (currentSlug === 'ops' && t.routes) return t.routes.indexOf(opsRoute()) !== -1;
+    if (t.href.indexOf('#') !== -1) return false;
     return slug(t.href) === currentSlug || (t.also || []).indexOf(currentSlug) !== -1;
   }
 
   var currentSection = SECTIONS.filter(function (s) {
-    return s.tabs.some(isCurrent);
+    return currentSlug === 'ops' ? s.label === 'Ops' : s.tabs.some(isCurrent);
   })[0];
 
   function buildNav() {
@@ -99,6 +109,12 @@
 
   var topbar = document.querySelector('.as-topbar');
   if (topbar) topbar.insertAdjacentHTML('afterend', buildTabs());
+  if (currentSlug === 'ops') {
+    window.addEventListener('hashchange', function () {
+      var old = document.querySelector('.as-section-tabs');
+      if (old) old.outerHTML = buildTabs();
+    });
+  }
 
   // ── The sidebar's two counts ───────────────────────────
   // One small read per page: open to-dos, and website enquiries still New a day

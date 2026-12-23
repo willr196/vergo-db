@@ -286,7 +286,7 @@
     var d = await api('/dashboard');
     var w = d.workers, a = d.assignments, m = d.money;
     main.innerHTML =
-      '<div class="ops-head"><div><h2>Dashboard</h2><div class="ops-lede">Today, ' + day(d.today) + '. Figures for ' + day(d.month.start) + ' to ' + day(d.month.end) + ' are estimates.</div></div></div>' +
+      '<div class="ops-head"><div><h2>Overview</h2><div class="ops-lede">Today, ' + day(d.today) + '. Figures for ' + day(d.month.start) + ' to ' + day(d.month.end) + ' are estimates.</div></div></div>' +
       (d.alerts.length ? '<h3>Alerts</h3>' + d.alerts.map(function (x) { return alertBox(x.level, x.message, x.link); }).join('') : alertBox('info', 'No compliance alerts.')) +
       '<div class="kpi-section-title">Workers</div><div class="kpi-grid ops-kpis">' +
         kpi('Active workers', w.active, null, null, '#/workers?active=ACTIVE') +
@@ -645,6 +645,22 @@
       field('Billing address', 'billingAddress', c.billingAddress, 'textarea', { wide: true }) +
       field('Venue addresses', 'venueAddresses', c.venueAddresses || [], 'lines', { wide: true, hint: 'One address per line' }) +
       field('Notes', 'adminNotes', c.adminNotes, 'textarea', { wide: true });
+  }
+
+  // Ops > More: the monthly and one-off screens, each a line on what it is for.
+  function viewMore() {
+    var items = [
+      ['#/dashboard', 'Overview', 'This month in figures: workers ready, compliance, bookings, revenue and contribution, with the checks that need a look.'],
+      ['#/leads', 'Leads', 'Companies you have approached for work, kept out of the client list until converted.'],
+      ['#/import', 'Import', 'Bring bookings kept elsewhere (the desktop tool, the Scheduling board) into Ops.'],
+      ['#/awr', 'AWR', 'Agency Workers Regulations: who is near or past 12 weeks with one hirer.'],
+      ['#/direct-hire', 'Direct hire', 'Transfer and direct hire: workers a client takes on themselves, and the transfer fee.'],
+      ['#/exports', 'Exports', 'CSV files for Excel or Sheets; every download is recorded in the audit log.'],
+      ['#/audit', 'Audit log', 'Every material change in Ops, by whom and when.'],
+    ];
+    main.innerHTML = '<h2>More</h2><div class="ops-more-list">' + items.map(function (i) {
+      return '<a class="ops-card ops-more-item" href="' + i[0] + '"><strong>' + esc(i[1]) + '</strong><span class="text-muted fs-sm">' + esc(i[2]) + '</span></a>';
+    }).join('') + '</div>';
   }
 
   // The client list is Ops > Clients (/admin-clients), with the app sign-ups.
@@ -2036,7 +2052,7 @@
   // ── Router ──────────────────────────────────────────────────────────────
 
   var ROUTES = {
-    'new-client': viewNewClient,
+    'new-client': viewNewClient, more: viewMore,
     dashboard: viewDashboard, workers: viewWorkers, worker: viewWorker, rtw: viewRtw,
     clients: viewClients, client: viewClient, bookings: viewBookings, booking: viewBooking,
     rota: viewRota, leads: viewLeads, import: viewImport,
@@ -2044,14 +2060,16 @@
     payroll: viewPayroll, exports: viewExports, audit: viewAudit, settings: viewSettings,
   };
   var NAV_OF = { worker: 'workers', client: 'clients', booking: 'bookings' };
+  // The section tab each screen sits under (admin-nav.js), for the page title.
+  var TAB_OF = { bookings: 'Bookings', booking: 'Bookings', rota: 'Rota', rtw: 'Right to work', worker: 'Right to work', documents: 'Documents', client: 'Clients', 'new-client': 'Clients' };
 
   async function route() {
-    var hash = location.hash.replace(/^#\/?/, '') || 'dashboard';
+    var hash = location.hash.replace(/^#\/?/, '') || 'bookings';
     var qIndex = hash.indexOf('?');
     var pathPart = qIndex >= 0 ? hash.slice(0, qIndex) : hash;
     var query = parseQuery(qIndex >= 0 ? hash.slice(qIndex + 1) : '');
     var parts = pathPart.split('/');
-    var name = ROUTES[parts[0]] ? parts[0] : 'dashboard';
+    var name = ROUTES[parts[0]] ? parts[0] : 'bookings';
     document.querySelectorAll('#ops-subnav a').forEach(function (a) {
       a.classList.toggle('active', a.dataset.route === (NAV_OF[name] || name));
     });
@@ -2061,7 +2079,7 @@
     main.innerHTML = '<div class="as-skeleton" style="max-width:240px"></div>';
     try {
       await ROUTES[name](parts[1] ? decodeURIComponent(parts[1]) : query, query);
-      document.title = 'VERGO Ops · ' + words(NAV_OF[name] || name);
+      document.title = (TAB_OF[name] || 'More') + ' | VERGO Admin';
     } catch (err) {
       main.innerHTML = alertBox('danger', 'Could not load this page: ' + (err.message || err));
     }

@@ -179,3 +179,8 @@ a:hover > .ops-photo, a:focus-visible > .ops-photo { border-color: #D4AF37; }
 .ops-ledger { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px 16px; margin: 0 0 12px; }
 .ops-ledger dt { color: var(--as-muted); font-size: 12px; }
 .ops-ledger dd { margin: 2px 0 0; font-size: 16px; }
+
+/* Ops > More: the monthly and one-off screens */
+.ops-more-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; margin-top: 12px; }
+a.ops-more-item { display: flex; flex-direction: column; gap: 4px; text-decoration: none; color: var(--as-text); }
+a.ops-more-item:hover { border-color: var(--as-gold); }
