@@ -51,12 +51,31 @@ at +£13.125. Under the old rule B and D each carried a minimum: about £396.
 Tests: `src/__tests__/positionBilling.test.ts`,
 `src/__integration__/positionBilling.test.ts`.
 
-## Open: Terms of Business v9, clause 6.2
+## Terms of Business v9, clause 6.2: to update
 
-Clause 6.2 says charges are "for the hours actually worked by each Worker, subject to
-any minimum hours in the Booking Confirmation". Charging an overrun in started
-30-minute blocks charges for minutes nobody worked. The Booking Confirmation now
-states the block rule, but clause 6.2 doesn't provide for rounding. That needs Will,
-and the solicitor, before the block rule is relied on. Charging by position is
-otherwise within the terms: one minimum per position charges less than clause 6.1's
-"minimum … per Worker per shift".
+Will, 23 December 2026: **keep the 30-minute blocks.** Clause 6.2 says charges are
+"for the hours actually worked by each Worker, subject to any minimum hours in the
+Booking Confirmation". It doesn't provide for rounding an overrun up to a 30-minute
+block, so the terms need updating through the solicitor. The live terms are not
+changed by this work. Clause 6.1 also still describes a minimum "per Worker per
+shift"; charging one per position charges less, so it's within the terms, but the
+wording should match.
+
+Draft for the solicitor (not in use):
+
+> 6.1 The Charges are those in the Booking Confirmation. They may include: the hourly
+> charge rate for each role; a minimum number of chargeable hours for each position
+> booked; an overtime rate and when it applies; an uplift for hours worked after
+> midnight; specialist rates; travel, expenses and any other agreed charges.
+>
+> 6.2 Charges are for the hours worked in each position booked, subject to any
+> minimum hours in the Booking Confirmation, which apply once to each position. Where
+> a Worker is replaced during a Shift, the replacement continues the same position
+> and no further minimum applies. Time in the booked hours that no Worker covers is
+> not charged. Time worked after the booked finish, at the Client's request or with
+> its agreement, is charged in started periods of 30 minutes. VAT is added where
+> applicable.
+
+The new wording goes in as a new terms version (owner review, then the
+solicitor), and clients accept it in the usual way. Until then the Booking
+Confirmation states the block rule for each booking.
