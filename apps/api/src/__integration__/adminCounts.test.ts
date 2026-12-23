@@ -70,6 +70,20 @@ test('client totals add up, whatever statuses are missing', async () => {
   });
 });
 
+test('Ops > Clients: one list with the client type, terms position and Ops bookings, filtered by type', async () => {
+  await createClient({ status: 'PENDING', clientType: 'PRIVATE_CONSUMER', companyName: 'Bloom Weddings' } as any);
+  await createClient({ status: 'APPROVED', clientType: 'VENUE', companyName: 'Oak Venue' } as any);
+  const all = await get('/api/v1/admin/clients');
+  assert.equal(all.clients.length, 2);
+  const oak = all.clients.find((c: any) => c.companyName === 'Oak Venue');
+  assert.equal(oak.clientType, 'VENUE');
+  assert.equal(oak._count.opsBookings, 0);
+  assert.ok('terms' in oak, 'every row says where it stands on the Terms');
+  const venues = await get('/api/v1/admin/clients?type=VENUE');
+  assert.deepEqual(venues.clients.map((c: any) => c.companyName), ['Oak Venue']);
+  assert.equal((await inject(admin, { method: 'GET', url: '/api/v1/admin/clients?type=NONSENSE' })).statusCode, 400);
+});
+
 test('neither answers without an admin session', async () => {
   const visitor = createApp(false);
   for (const url of ['/api/v1/admin/stats/sidebar', '/api/v1/admin/stats', '/api/v1/admin/clients/stats']) {

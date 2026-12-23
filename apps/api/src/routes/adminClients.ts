@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "../prisma";
 import { adminAuth } from "../middleware/adminAuth";
 import { sendClientApprovalEmail, sendClientRejectionEmail } from "../services/email";
+import { clientTermsPositions } from "../ops/documentService";
 import { authLogger } from "../services/logger";
 
 const r = Router();
@@ -18,6 +19,8 @@ const listQuerySchema = z.object({
   subscriptionTier: z.enum(["STANDARD", "PREMIUM"]).optional(),
   subscriptionStatus: z.enum(["ACTIVE", "PAUSED", "CANCELLED", "EXPIRED"]).optional(),
   search: z.string().max(100).optional(),
+  /** Ops' client type (business hirer, private consumer...). */
+  type: z.enum(["BUSINESS_HIRER", "PRIVATE_CONSUMER", "AGENCY", "VENUE", "CATERER", "PRODUCTION", "OTHER"]).optional(),
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20)
 });
@@ -37,6 +40,10 @@ r.get("/", async (req, res, next) => {
       where.status = query.status;
     }
 
+    if (query.type) {
+      where.clientType = query.type;
+    }
+
     if (query.subscriptionTier) {
       where.subscriptionTier = query.subscriptionTier;
     }
@@ -49,7 +56,8 @@ r.get("/", async (req, res, next) => {
       where.OR = [
         { companyName: { contains: query.search, mode: "insensitive" } },
         { email: { contains: query.search, mode: "insensitive" } },
-        { contactName: { contains: query.search, mode: "insensitive" } }
+        { contactName: { contains: query.search, mode: "insensitive" } },
+        { tradingName: { contains: query.search, mode: "insensitive" } }
       ];
     }
     
@@ -81,16 +89,21 @@ r.get("/", async (req, res, next) => {
           subscriptionExpiresAt: true,
           createdAt: true,
           lastLoginAt: true,
+          tradingName: true,
+          clientType: true,
+          termsAcceptedAt: true,
           _count: {
-            select: { quoteRequests: true }
+            select: { quoteRequests: true, opsBookings: true }
           }
         }
       }),
       prisma.client.count({ where })
     ]);
     
+    // Where each business client stands on the Terms of Business (as in Ops).
+    const positions = await clientTermsPositions(clients.map((c) => c.id));
     const payload = {
-      clients,
+      clients: clients.map((c) => ({ ...c, terms: positions.get(c.id) ?? null })),
       pagination: {
         page: query.page,
         limit: query.limit,

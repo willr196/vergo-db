@@ -54,7 +54,7 @@ Monorepo with three apps:
 - Five sections, each page a tab in one (SECTIONS in public/js/admin-nav.js):
   Inbox (admin-today = the morning view, where login lands: next 48h cover and
   what needs a person, src/ops/today.ts; admin-requests, admin-job-applications, admin-screening = CVs Claude flagged,
-  a person decides, admin-quotes, admin-clients, admin-todo = the team's checklist),
+  a person decides, admin-quotes, admin-todo = the team's checklist),
   Board (/scheduling/, admin-jobs), People (admin = pipeline, admin-staff-pay =
   the one Staff list (the Ops roster /ops#/workers lands here with its filters;
   Add person and Login link live here), each row opening admin-staff-profile, admin-pay-run,
@@ -63,7 +63,9 @@ Monorepo with three apps:
   admin-hours = who worked: board crew + Ops shifts, gaps, log hours onto the board,
   and the timesheets (confirm times, dispute, resolve, client approval; /ops#/timesheets lands here);
   admin-staff is the old directory, off the tabs, linked from Staff),
-  Ops (/ops, admin-bookings, admin-sheets = Google Sheets read in, see
+  Ops (/ops, admin-clients = the one Clients list: app sign-ups to approve + Ops
+  clients with type, terms and bookings, /ops#/clients lands here; admin-bookings,
+  admin-sheets = Google Sheets read in, see
   docs/VERGO-OPS.md), Settings (admin-site-content, admin-comms = push,
   broadcast and the Monday email (src/services/weeklyDigest.ts), admin-settings: account,
   admin users, Pay and pension, Client terms; the last two were Ops > Settings, /ops#/settings lands there).

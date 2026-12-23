@@ -14,6 +14,34 @@
 
   var debounceSearch = AdminCore.debounce(function () { loadClients(1); }, 300);
 
+  // Ops > Clients: the one client list (Ops' own list and Inbox > Client
+  // sign-ups were two). Account is the app sign-up's approval; Open goes to the
+  // client's Ops record (terms, bookings, documents).
+  var TYPE_WORDS = { BUSINESS_HIRER: 'Business hirer', PRIVATE_CONSUMER: 'Private consumer', AGENCY: 'Agency', VENUE: 'Venue', CATERER: 'Caterer', PRODUCTION: 'Production', OTHER: 'Other' };
+  var STATUS_WORDS = { PENDING: 'Awaiting approval', APPROVED: 'Approved', REJECTED: 'Rejected', SUSPENDED: 'Suspended' };
+  function termsText(c) {
+    if (c.clientType === 'PRIVATE_CONSUMER') return c.termsAcceptedAt ? 'Consumer terms recorded' : '<span class="text-warning">Consumer terms needed</span>';
+    var t = c.terms;
+    if (!t) return '-';
+    if (t.status === 'accepted') return 'Accepted v' + esc(String(t.acceptedVersion)) + (t.newerVersionAvailable ? ' <span class="text-warning">(older)</span>' : '');
+    if (t.status === 'issued') return '<span class="text-warning">v' + esc(String(t.pendingVersion)) + ' sent, not accepted</span>';
+    if (t.status === 'reacceptance_required') return '<span class="text-error">Must accept again</span>';
+    return '<span class="text-muted">Not sent</span>';
+  }
+  function syncUrl() {
+    var u = new URLSearchParams();
+    [['status', 'filter-status'], ['type', 'filter-type'], ['search', 'filter-search']].forEach(function (p) {
+      var v = document.getElementById(p[1]).value.trim(); if (v) u.set(p[0], v);
+    });
+    history.replaceState(null, '', location.pathname + (u.toString() ? '?' + u.toString() : ''));
+  }
+  (function fromUrl() {
+    var q = new URLSearchParams(location.search);
+    if (q.get('status')) document.getElementById('filter-status').value = q.get('status');
+    if (q.get('type')) document.getElementById('filter-type').value = q.get('type');
+    if (q.get('search')) document.getElementById('filter-search').value = q.get('search');
+  }());
+
   // ── Stats ────────────────────────────────────────────────
   async function loadStats() {
     try {
@@ -31,10 +59,13 @@
     currentPage = page;
     var status = document.getElementById('filter-status').value;
     var search = document.getElementById('filter-search').value;
+    var type = document.getElementById('filter-type').value;
+    syncUrl();
 
     var params = new URLSearchParams({ page: page, limit: 25 });
     if (status) params.append('status', status);
     if (search) params.append('search', search);
+    if (type) params.append('type', type);
 
     var tbody = document.getElementById('clients-table');
     tbody.innerHTML = '<tr><td colspan="8" class="loading"><div class="as-skeleton"></div></td></tr>';
@@ -63,16 +94,20 @@
         return '<tr>'
           + '<td class="checkbox-col"><input type="checkbox" class="row-check" aria-label="Select ' + esc(c.companyName || 'client') + '" data-id="' + esc(c.id) + '"' + (selectedIds.has(c.id) ? ' checked' : '') + '></td>'
           + '<td><strong>' + esc(c.companyName) + '</strong>'
+            + (c.tradingName ? '<div class="text-muted fs-sm">t/a ' + esc(c.tradingName) + '</div>' : '')
             + '<div class="text-muted fs-sm">' + esc(c.industry || '') + '</div></td>'
-          + '<td><div>' + esc(c.contactName)
-            + (c.emailVerified ? '' : '<div class="text-muted fs-sm">Email not verified</div>')
-            + '</div></td>'
-          + '<td class="fs-sm">' + esc(c.email) + '</td>'
-          + '<td><span class="badge badge-' + esc(c.status) + '">' + esc(c.status) + '</span></td>'
-          + '<td class="text-muted fs-sm">' + fmtD(c.createdAt) + '</td>'
-          + '<td class="text-muted fs-sm">' + quoteCount + '</td>'
+          + '<td><div>' + esc(c.contactName) + '</div><div class="text-muted fs-sm">' + esc(c.email) + '</div>'
+            + (c.status === 'PENDING' && !c.emailVerified ? '<div class="text-muted fs-sm">Email not verified yet</div>' : '')
+            + '</td>'
+          + '<td class="fs-sm">' + esc(TYPE_WORDS[c.clientType] || '-') + '</td>'
+          + '<td><span class="badge badge-' + esc(c.status) + '">' + esc(STATUS_WORDS[c.status] || c.status) + '</span>'
+            + '<div class="text-muted fs-sm">Since ' + fmtD(c.createdAt) + '</div></td>'
+          + '<td class="fs-sm">' + termsText(c) + '</td>'
+          + '<td class="fs-sm">' + (c._count && c._count.opsBookings ? c._count.opsBookings + ' in Ops' : '-')
+            + (quoteCount ? '<div class="text-muted fs-sm">' + quoteCount + ' app request' + (quoteCount === 1 ? '' : 's') + '</div>' : '') + '</td>'
           + '<td><div class="as-row-actions">'
-            + '<button class="btn btn-ghost btn-sm" data-action="view-client" data-id="' + esc(c.id) + '">View</button>'
+            + '<a class="btn btn-ghost btn-sm" href="/ops#/client/' + encodeURIComponent(c.id) + '">Open</a>'
+            + '<button class="btn btn-ghost btn-sm" data-action="view-client" data-id="' + esc(c.id) + '">Account</button>'
             + (c.status === 'PENDING' && c.emailVerified
                 ? '<button class="btn btn-primary btn-sm" data-action="approve-client" data-id="' + esc(c.id) + '">Approve</button>'
                   + '<button class="btn btn-danger-quiet btn-sm" data-action="open-reject" data-id="' + esc(c.id) + '">Reject</button>'
@@ -366,6 +401,7 @@
   // Filters apply as they change, as on every list page.
   document.getElementById('filter-search')?.addEventListener('input', debounceSearch);
   document.getElementById('filter-status')?.addEventListener('change', function () { loadClients(1); });
+  document.getElementById('filter-type')?.addEventListener('change', function () { loadClients(1); });
 
   // ── Init ─────────────────────────────────────────────────
   async function init() {

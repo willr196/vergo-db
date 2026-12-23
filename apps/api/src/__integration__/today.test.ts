@@ -48,7 +48,7 @@ const key = () => `test-key-${Date.now()}-${++keyNo}`;
 test.beforeEach(async () => {
   await ensureAdminAccount();
   await resetDatabase();
-  await truncate('TRUNCATE TABLE "DocumentLink", "ClientDocument", "WorkerDocument", "DocumentTemplate", "OpsSetting", "AuditLog", "HistoricPayment", "DirectHireTracking", "OpsBookingCost", "OpsBookingSeries", "OpsBooking", "OpsRequirement", "WorkerProfile", "Applicant", "RightToWorkCheck", "DocumentRequest", "Contact", "QuoteRequest", "AdminTodo" RESTART IDENTITY CASCADE');
+  await truncate('TRUNCATE TABLE "DocumentLink", "ClientDocument", "WorkerDocument", "DocumentTemplate", "OpsSetting", "AuditLog", "HistoricPayment", "DirectHireTracking", "OpsBookingCost", "OpsBookingSeries", "OpsBooking", "OpsRequirement", "WorkerProfile", "Applicant", "RightToWorkCheck", "DocumentRequest", "Contact", "QuoteRequest", "AdminTodo", "Client" RESTART IDENTITY CASCADE');
 });
 
 test.after(async () => {
@@ -124,6 +124,9 @@ test('Today: cover for the next 48 hours, one item per booking with gaps, times 
   const done = await job(client.id, daysFromToday(-7));
   await workedShift(done, ana.id, 5);
 
+  // A client who signed up in the app and verified their email, waiting for approval.
+  await prisma.client.create({ data: { companyName: 'Bloom Weddings', contactName: 'Sam Bloom', email: 'sam@bloom.example', passwordHash: 'x', status: 'PENDING', emailVerified: true } as any });
+
   // A website enquiry two days old with no reply.
   await prisma.contact.create({ data: { name: 'Priya Shah', email: 'priya@example.com', type: 'STAFF_REQUEST', message: 'Staff for a launch?', createdAt: new Date(Date.now() - 2 * 86400_000) } as any });
 
@@ -153,6 +156,11 @@ test('Today: cover for the next 48 hours, one item per booking with gaps, times 
   assert.match(waiting.reason, /Priya Shah/);
   // Same urgency: the empty places before the unanswered enquiry.
   if (open.level === 'soon') assert.ok(t.items.indexOf(open) < t.items.indexOf(waiting), 'staffing before enquiries');
+
+  const signUp = t.items.find((i: any) => i.key === 'enquiries:sign-ups');
+  assert.ok(signUp, 'sign-ups to approve');
+  assert.match(signUp.reason, /Bloom Weddings/);
+  assert.equal(signUp.href, '/admin-clients?status=PENDING');
 
   // Urgent first: now before soon before later.
   const order = { now: 0, soon: 1, later: 2 } as Record<string, number>;

@@ -927,6 +927,7 @@ textarea { resize: vertical; min-height: 80px; }
 .text-gold    { color: var(--as-gold); }
 .text-success { color: var(--as-success); }
 .text-error   { color: var(--as-error); }
+.text-warning { color: var(--as-warning); }
 .mb-1 { margin-bottom: 8px; }
 .mb-2 { margin-bottom: 16px; }
 .mb-3 { margin-bottom: 24px; }

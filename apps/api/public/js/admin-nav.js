@@ -18,7 +18,6 @@
       // CVs Claude flags to reject, held out of Pipeline until someone decides.
       { href: '/admin-screening',        label: 'Screening' },
       { href: '/admin-quotes',           label: 'App requests' },
-      { href: '/admin-clients',          label: 'Client sign-ups' },
       // The team's own checklist; the sidebar shows how many are open.
       { href: '/admin-todo',             label: 'To do' },
     ] },
@@ -40,6 +39,7 @@
     ] },
     { label: 'Ops', icon: '🧭', tabs: [
       { href: '/ops',                    label: 'VERGO Ops' },
+      { href: '/admin-clients',          label: 'Clients' },
       { href: '/admin-bookings',         label: 'App bookings' },
       { href: '/admin-sheets',           label: 'Google Sheets' },
     ] },

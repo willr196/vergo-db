@@ -647,26 +647,24 @@
       field('Notes', 'adminNotes', c.adminNotes, 'textarea', { wide: true });
   }
 
-  async function viewClients(query) {
-    var data = await api('/clients' + (query.search || query.type ? '?' + new URLSearchParams(query) : ''));
-    main.innerHTML = '<div class="ops-head"><div><h2>Clients and hirers</h2><div class="ops-lede">Current business Terms of Business: ' + esc(data.currentTermsVersion || 'none yet') + '. Private consumers need separate consumer booking terms. Sign-ups from the client app are here too; approve them in <a href="/admin-clients">Inbox &gt; Client sign-ups</a>.</div></div><button class="btn btn-primary" id="new-client">Add client</button></div>' +
-      '<form class="as-filters" id="filters"><div class="as-filter-group"><label>Search</label><input type="search" name="search" value="' + esc(query.search || '') + '"></div>' +
-      '<div class="as-filter-group"><label>Type</label><select name="type">' + options(CLIENT_TYPES, query.type, 'Any') + '</select></div></form>' +
-      '<div class="as-table-wrap">' + table(['Client', 'Type', 'Contact', 'Terms', '>Bookings'], data.clients.map(function (c) {
-        var terms = c.clientType === 'PRIVATE_CONSUMER'
-          ? (c.termsAcceptedAt ? chip('Consumer terms recorded', 'ok') : chip('Consumer booking terms required', 'warn'))
-          : termsChip(c.terms);
-        return '<tr class="clickable" data-href="#/client/' + esc(c.id) + '"><td><strong>' + esc(c.companyName) + '</strong>' + (c.tradingName ? '<div class="text-muted fs-sm">t/a ' + esc(c.tradingName) + '</div>' : '') + '</td><td>' + esc(words(c.clientType)) + '</td><td>' + esc(c.contactName) + '<div class="text-muted fs-sm">' + esc(c.email) + '</div></td><td>' + terms + '</td><td class="num">' + c._count.opsBookings + '</td></tr>';
-      }), 'No clients.') + '</div>';
-    var form = main.querySelector('#filters');
-    form.addEventListener('change', function () { setQuery('clients', Object.fromEntries(new FormData(form))); });
-    form.addEventListener('submit', function (e) { e.preventDefault(); setQuery('clients', Object.fromEntries(new FormData(form))); });
-    on(main, 'tr[data-href]', 'click', function (_e, el) { location.hash = el.dataset.href; });
-    main.querySelector('#new-client').addEventListener('click', function () {
-      openModal('Add client', '<div class="ops-form">' + clientFields() + '</div>', [{ label: 'Add client', onClick: async function (b) {
-        var c = await api('/clients', { method: 'POST', body: compact(readForm(b)) });
+  // The client list is Ops > Clients (/admin-clients), with the app sign-ups.
+  function viewClients(query) {
+    var u = new URLSearchParams();
+    if (query.search) u.set('search', query.search);
+    if (query.type) u.set('type', query.type);
+    location.replace('/admin-clients' + (u.toString() ? '?' + u.toString() : ''));
+  }
+
+  // Add client: from Clients' "+ Add client".
+  function viewNewClient() {
+    main.innerHTML = '<a href="/admin-clients" class="text-muted fs-sm">← Clients</a><h2>Add client</h2>' +
+      '<div class="ops-card"><div class="ops-form" id="new-client-form">' + clientFields() + '</div>' +
+      '<div class="ops-actions" style="margin-top:12px"><button class="btn btn-primary" id="add-client">Add client</button></div></div>';
+    main.querySelector('#add-client').addEventListener('click', async function () {
+      try {
+        var c = await api('/clients', { method: 'POST', body: compact(readForm(main.querySelector('#new-client-form'))) });
         toast('Client added'); location.hash = '#/client/' + c.id;
-      } }]);
+      } catch (err) { fail(err); }
     });
   }
 
@@ -674,7 +672,7 @@
     var both = await Promise.all([api('/clients/' + encodeURIComponent(id)), api('/clients/' + encodeURIComponent(id) + '/terms')]);
     var c = both[0], t = both[1];
     var consumer = c.clientType === 'PRIVATE_CONSUMER';
-    main.innerHTML = '<a href="#/clients" class="text-muted fs-sm">← Clients</a><h2>' + esc(c.companyName) + '</h2><div class="ops-lede">' + esc(words(c.clientType)) + '</div>' +
+    main.innerHTML = '<a href="/admin-clients" class="text-muted fs-sm">← Clients</a><h2>' + esc(c.companyName) + '</h2><div class="ops-lede">' + esc(words(c.clientType)) + '</div>' +
       (consumer ? alertBox('warning', 'Private consumer: the B2B Terms of Business must not be used. Bookings for this client are flagged as needing separate consumer booking terms.') : '') +
       '<div class="ops-grid-2"><div class="ops-card"><h3 style="margin-top:0">Details</h3><div class="ops-form" id="client-form">' + clientFields(c) +
       '<div class="wide"><button class="btn btn-primary btn-sm" id="save-client">Save</button></div></div></div>' +
@@ -2038,6 +2036,7 @@
   // ── Router ──────────────────────────────────────────────────────────────
 
   var ROUTES = {
+    'new-client': viewNewClient,
     dashboard: viewDashboard, workers: viewWorkers, worker: viewWorker, rtw: viewRtw,
     clients: viewClients, client: viewClient, bookings: viewBookings, booking: viewBooking,
     rota: viewRota, leads: viewLeads, import: viewImport,

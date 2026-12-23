@@ -148,9 +148,11 @@ async function times(now: Date): Promise<TodayItem[]> {
 
 /** Website enquiries with no reply for a day, and new requests from the client app. */
 async function enquiries(now: Date): Promise<TodayItem[]> {
-  const [waiting, quotes] = await Promise.all([
+  const [waiting, quotes, signUps] = await Promise.all([
     prisma.contact.findMany({ where: waitingWhere(now), orderBy: { createdAt: 'asc' }, select: { name: true, createdAt: true } }),
     prisma.quoteRequest.findMany({ where: { status: 'NEW' }, orderBy: { createdAt: 'asc' }, select: { createdAt: true } }),
+    // Client sign-ups with a verified email, waiting for someone to approve them.
+    prisma.client.findMany({ where: { status: 'PENDING', emailVerified: true }, orderBy: { createdAt: 'asc' }, select: { companyName: true, createdAt: true } }),
   ]);
   const items: TodayItem[] = [];
   if (waiting.length) {
@@ -168,6 +170,14 @@ async function enquiries(now: Date): Promise<TodayItem[]> {
       title: `${plural(quotes.length, 'request')} from the client app not looked at`,
       reason: 'Quote them, or say no.',
       at: quotes[0].createdAt.toISOString(), href: '/admin-quotes', action: 'Open',
+    });
+  }
+  if (signUps.length) {
+    items.push({
+      key: 'enquiries:sign-ups', level: 'soon', kind: 'Enquiries',
+      title: `${plural(signUps.length, 'client sign-up')} to approve`,
+      reason: signUps.slice(0, 3).map((c) => c.companyName).join(', ') + (signUps.length > 3 ? ` and ${signUps.length - 3} more` : '') + '. They can\'t book in the app until approved.',
+      at: signUps[0].createdAt.toISOString(), href: '/admin-clients?status=PENDING', action: 'Review',
     });
   }
   return items;
