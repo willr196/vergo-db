@@ -36,8 +36,7 @@
       var weekEl = document.getElementById('kpi-week-sub');
       if (weekEl) weekEl.textContent = '+' + data.applicants.newThisWeek + ' this week';
 
-      var el = document.getElementById('as-refresh-label');
-      if (el) el.textContent = 'Updated ' + new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+      AdminCore.stampUpdated();
 
       renderAttention(data.alerts, data.onboarding);
     } catch (e) {
@@ -475,7 +474,6 @@
     if (!el) return;
     var action = el.dataset.action;
 
-    if (action === 'refresh-stats')      return reload();
     if (action === 'toggle-attention')   return setAttentionOpen(!attentionOpen);
     if (action === 'apply-filters')      return applyFilters();
     if (action === 'clear-filters')      return clearFilters();
@@ -570,6 +568,7 @@
 
   // ── Init ─────────────────────────────────────────────────
   async function init() {
+    AdminCore.onRefresh(reload);
     await Promise.all([
       reload(),
       AdminCore.loadRoleOptions(document.getElementById('filter-role'), 'pipeline'),

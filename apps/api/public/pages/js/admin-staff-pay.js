@@ -54,8 +54,7 @@
       var waiting = rows.reduce(function (n, r) { return n + (r.docsWaiting || 0); }, 0);
       el('stat-docs').textContent = toCheck;
       el('stat-docs-sub').textContent = waiting ? waiting + ' more asked for, not sent yet' : 'Sent back by staff';
-      var label = el('as-refresh-label');
-      if (label) label.textContent = 'Updated ' + new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+      AdminCore.stampUpdated();
       render();
     } catch (e) {
       el('staff-body').innerHTML = '<tr><td colspan="6" class="empty-state">Failed to load: ' + esc(e.message) + '</td></tr>';
@@ -222,7 +221,6 @@
   document.addEventListener('click', function (e) {
     var a = e.target.closest('[data-action]');
     if (!a) return;
-    if (a.dataset.action === 'reload') load();
     if (a.dataset.action === 'import') openImport();
     if (a.dataset.action === 'export-csv') {
       AdminCore.exportCSV(visible().map(function (r) {
@@ -376,5 +374,6 @@
     if (q.get('add') != null) openAdd(q.get('add'));
   }());
 
+  AdminCore.onRefresh(load);
   load();
 }());

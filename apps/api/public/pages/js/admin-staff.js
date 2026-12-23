@@ -158,8 +158,7 @@
       document.getElementById('stat-expiring').textContent = expiring;
       document.getElementById('stat-nologin').textContent  = noLogin;
 
-      var el = document.getElementById('as-refresh-label');
-      if (el) el.textContent = 'Updated ' + new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+      AdminCore.stampUpdated();
     } catch (e) {
       toast('Failed to load counts: ' + e.message, 'error');
     }
@@ -312,7 +311,6 @@
     if (!el) return;
     var action = el.dataset.action;
 
-    if (action === 'refresh-stats') return reload();
     if (action === 'apply-filters') return applyFilters();
     if (action === 'clear-filters') return clearFilters();
     if (action === 'export-csv')    return exportCsv(el);
@@ -360,6 +358,7 @@
 
   // ── Init ─────────────────────────────────────────────────
   async function init() {
+    AdminCore.onRefresh(reload);
     await Promise.all([
       reload(),
       AdminCore.loadRoleOptions(document.getElementById('filter-role'), 'staff'),

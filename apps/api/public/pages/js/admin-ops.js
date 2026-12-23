@@ -238,9 +238,10 @@
     }
   }
 
-  function table(headers, rows, emptyText) {
+  // cards: on a phone each row is a card (as-cards; call AdminCore.labelCards once drawn).
+  function table(headers, rows, emptyText, cards) {
     if (!rows.length) return '<div class="ops-empty">' + esc(emptyText || 'Nothing here.') + '</div>';
-    return '<div class="ops-scroll"><table class="ops-table"><thead><tr>' +
+    return '<div class="ops-scroll"><table class="ops-table' + (cards ? ' as-cards' : '') + '"><thead><tr>' +
       headers.map(function (h) { return '<th' + (h.charAt(0) === '>' ? ' class="num"' : '') + '>' + esc(h.replace(/^>/, '')) + '</th>'; }).join('') +
       '</tr></thead><tbody>' + rows.join('') + '</tbody></table></div>';
   }
@@ -929,22 +930,26 @@
       '<nav class="ops-tabs" aria-label="Quick lists">' + [['', 'All'], ['INVOICED', 'Awaiting payment'], ['COMPLETED', 'Completed, not invoiced'], ['PAID', 'Paid']].map(function (t) {
         return '<a href="#/bookings' + (t[0] ? '?status=' + t[0] : '') + '"' + ((query.status || '') === t[0] ? ' class="active"' : '') + '>' + t[1] + '</a>';
       }).join('') + '</nav>' +
-      '<form class="as-filters" id="filters">' +
+      // Search and dates in view; the rest fold under More filters (open while one is set).
+      '<form id="filters"><div class="as-filters">' +
         '<div class="as-filter-group"><label>Search</label><input type="search" name="search" value="' + esc(query.search || '') + '" placeholder="Reference, venue, client"></div>' +
         '<div class="as-filter-group"><label>From</label><input type="date" name="from" value="' + esc(query.from || '') + '"></div>' +
         '<div class="as-filter-group"><label>To</label><input type="date" name="to" value="' + esc(query.to || '') + '"></div>' +
+        '<div class="as-filter-actions"><button class="btn btn-ghost btn-sm" type="button" id="clear">Clear</button></div>' +
+      '</div><details class="as-more-filters"' + (['clientId', 'venue', 'eventType', 'status', 'staffed', 'minMargin'].some(function (k) { return query[k]; }) ? ' open' : '') + '><summary>More filters</summary><div class="as-filters">' +
         '<div class="as-filter-group"><label>Client</label><select name="clientId">' + options(clients.map(function (c) { return [c.id, c.companyName]; }), query.clientId, 'Any') + '</select></div>' +
         '<div class="as-filter-group"><label>Venue</label><input type="text" name="venue" value="' + esc(query.venue || '') + '"></div>' +
         '<div class="as-filter-group"><label>Event type</label><input type="text" name="eventType" value="' + esc(query.eventType || '') + '"></div>' +
         '<div class="as-filter-group"><label>Status</label><select name="status">' + options(BOOKING_STATUSES, query.status, 'Any') + '</select></div>' +
         '<div class="as-filter-group"><label>Staffing</label><select name="staffed">' + options([['full', 'Fully staffed'], ['not_full', 'Not fully staffed']], query.staffed, 'Any') + '</select></div>' +
         '<div class="as-filter-group"><label>Min margin %</label><input type="text" name="minMargin" value="' + esc(query.minMargin ? Math.round(query.minMargin * 100) : '') + '"></div>' +
-        '<div class="as-filter-actions"><button class="btn btn-ghost btn-sm" type="button" id="clear">Clear</button></div>' +
-      '</form>' +
+      '</div></details></form>' +
       '<div class="as-table-wrap">' + table(['Reference', 'Date', 'Client', 'Event', 'Venue', 'Status', 'Staffed', '>Revenue', '>Margin'], bookings.map(function (b) {
         return '<tr class="clickable" data-href="#/booking/' + esc(b.id) + '"><td><strong>' + esc(b.reference) + '</strong>' + (b.series ? ' ' + chip('Repeats', b.series.active ? 'info' : 'muted') : '') + (b.consumerTermsRequired ? '<div>' + chip('Consumer terms', 'warn') + '</div>' : '') + '</td><td>' + day(b.eventDate) + '<div class="text-muted fs-sm">' + esc(b.startTime + '–' + b.expectedFinish) + '</div></td><td>' + esc(b.client.companyName) + '</td><td>' + esc(b.eventType || '—') + '</td><td>' + esc(b.venue || '—') + '</td><td>' + chip(words(b.status), CHIPS.booking[b.status]) + '</td><td>' +
           chip(b.staffing.confirmed + '/' + b.staffing.required, b.staffing.fullyStaffed ? 'ok' : b.staffing.required ? 'warn' : 'muted') + '</td><td class="num">' + gbp(b.profit.revenuePence) + '</td><td class="num">' + pct(b.profit.grossMargin) + (b.profit.isEstimate ? '<div class="text-muted fs-sm">est.</div>' : '') + '</td></tr>';
-      }), 'No bookings match.') + '</div>';
+      }), 'No bookings match.', true) + '</div>';
+    var list = main.querySelector('table.as-cards');
+    if (list) AdminCore.labelCards(list);
 
     var form = main.querySelector('#filters');
     var apply = function () {
@@ -2079,6 +2084,7 @@
     main.innerHTML = '<div class="as-skeleton" style="max-width:240px"></div>';
     try {
       await ROUTES[name](parts[1] ? decodeURIComponent(parts[1]) : query, query);
+      AdminCore.stampUpdated();
       document.title = (TAB_OF[name] || 'More') + ' | VERGO Admin';
     } catch (err) {
       main.innerHTML = alertBox('danger', 'Could not load this page: ' + (err.message || err));
@@ -2086,5 +2092,6 @@
   }
 
   window.addEventListener('hashchange', route);
+  AdminCore.onRefresh(route);
   route();
 })();

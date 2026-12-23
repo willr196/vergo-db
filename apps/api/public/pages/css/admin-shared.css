@@ -1481,3 +1481,8 @@ body.as-panel .kpi-value { font-size: 2rem; line-height: 1.15; }
 .st-grid .st-wide { grid-column: 1 / -1; }
 .st-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
 .st-card table .as-input { min-width: 90px; }
+
+/* Filters used now and then fold under "More filters" (a <details> after the main row). */
+.as-more-filters { margin: -6px 0 14px; font-size: 0.85rem; }
+.as-more-filters > summary { cursor: pointer; color: var(--as-muted); margin-bottom: 8px; }
+.as-more-filters[open] > summary { margin-bottom: 10px; }
