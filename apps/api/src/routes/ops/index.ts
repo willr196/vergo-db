@@ -17,6 +17,7 @@ import sheets from './sheets';
 import appJobs from './appJobs';
 import hours from './hours';
 import training from './training';
+import quotes from './quotes';
 import { syncOpsAppJobs } from '../../ops/appJobs';
 
 const r = Router();
@@ -44,5 +45,6 @@ r.use(sheets);
 r.use(appJobs);
 r.use(hours);
 r.use(training);
+r.use(quotes);
 
 export default r;

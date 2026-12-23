@@ -14,6 +14,7 @@ import { londonDateKey, dateKey } from '../../ops/time';
 import { toNum } from '../../ops/service';
 import { PRICING } from '../../config/pricing';
 import { signingContext, signingRecordHtml } from '../../ops/signedAgreement';
+import { clientViewOf } from '../../ops/quotes';
 
 const r = Router();
 
@@ -162,6 +163,46 @@ ${extras ? `<h2>Other agreed charges</h2><ul>${extras}</ul>` : ''}
     res.setHeader('Cache-Control', 'private, no-store');
     res.send(page(`Booking Confirmation ${b.reference}`, `Prepared ${londonDateKey(new Date())}. Booking status: ${b.status.toLowerCase().replace(/_/g, ' ')}.`, body,
       ['DRAFT', 'QUOTED'].includes(b.status) ? 'This booking is not confirmed yet. This is a draft, not a Booking Confirmation.' : undefined));
+  } catch (error) { next(error); }
+});
+
+/**
+ * The client's copy of one quote version: built from the frozen client view
+ * only, so it can't show pay, cost or internal notes. A local preview to send
+ * or print; there is no live signature service, approval is recorded in Ops.
+ */
+r.get('/quote/:id', async (req, res, next) => {
+  try {
+    const found = await clientViewOf(req.params.id);
+    if (!found) return res.status(404).send('Quote not found');
+    const q = found.view;
+    const gbp = (p: number) => `£${(p / 100).toFixed(2)}`;
+    const hrs = (h: number) => `${Number(h.toFixed(2))} h`;
+    const rows = q.lines.map((l) => {
+      const night = l.afterMidnightHours > 0 ? `<br><small>${hrs(l.afterMidnightHours)} after midnight at +${l.afterMidnightPct}%</small>` : '';
+      const minimum = l.billableHours > l.hours ? `<br><small>Minimum ${hrs(l.minimumHours)} a person</small>` : '';
+      return `<tr><td>${esc(l.role)}${l.duties ? `<br><small>${esc(l.duties)}</small>` : ''}</td><td>${l.quantity}</td><td>${esc(l.start)}–${esc(l.finish)}${l.breakMins ? `<br><small>${l.breakMins} min unpaid break</small>` : ''}</td><td>${hrs(l.billableHours)}${minimum}${night}</td><td>${gbp(l.ratePence)}/h</td><td style="text-align:right">${gbp(l.linePence)}</td></tr>`;
+    }).join('');
+    const charges = q.charges.map((c) => `<tr><td colspan="5">${esc(c.description)}</td><td style="text-align:right">${gbp(c.amountPence)}</td></tr>`).join('');
+    const e = q.event;
+    const body = `<h1>Quote ${esc(q.quoteRef)}</h1>
+<p>${esc(companyValues()['company.tradingName'])} · Version ${q.version} · Issued ${esc(longDate(q.issuedOn) ?? q.issuedOn)} to ${esc(q.issuedTo)}<br><strong>Valid until ${esc(longDate(q.expiresOn) ?? q.expiresOn)}</strong></p>
+<p>Client: ${esc(q.client.name)}${q.client.tradingName ? ` t/a ${esc(q.client.tradingName)}` : ''}<br>Event: ${esc(e.type ?? 'Event')}${e.guests ? `, ${e.guests} guests` : ''}<br>Date: ${esc(longDate(e.date) ?? e.date)}, ${esc(e.start)} to ${esc(e.finish)}<br>Venue: ${esc([e.venue, e.address].filter(Boolean).join(', ') || 'To be confirmed')}</p>
+${q.changeReason ? `<p><strong>What changed:</strong> ${esc(q.changeReason)}</p>` : ''}
+<h2>Staff</h2>
+<table><thead><tr><th>Role</th><th>Staff</th><th>Times</th><th>Hours each</th><th>Rate</th><th style="text-align:right">Amount</th></tr></thead><tbody>${rows}${charges}
+<tr><td colspan="5"><strong>Estimated total</strong></td><td style="text-align:right"><strong>${gbp(q.totalPence)}</strong></td></tr>
+<tr><td colspan="5">${q.depositPct}% deposit</td><td style="text-align:right">${gbp(q.depositPence)}</td></tr>
+<tr><td colspan="5">Balance after deposit</td><td style="text-align:right">${gbp(q.balancePence)}</td></tr></tbody></table>
+<p>Your deposit goes towards the total. Charges are for hours actually worked, subject to the minimum per shift. VAT is added where applicable.</p>
+<h2>Payment</h2><p>${esc(q.payment)}</p>
+<h2>Next step</h2><p>To go ahead, reply to say you accept quote ${esc(q.quoteRef)}. We'll check availability and confirm the booking in writing.</p>`;
+    const banner = found.status === 'SUPERSEDED' ? 'This version has been replaced by a newer one and can no longer be accepted.'
+      : found.status === 'WITHDRAWN' ? 'This quote was withdrawn.'
+      : found.expired ? 'This quote has expired.'
+      : found.status === 'ACCEPTED' ? 'Accepted.' : undefined;
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.send(page(`Quote ${q.quoteRef}`, `${companyValues()['company.legalName']} · Quote ${q.quoteRef}, version ${q.version}.${q.termsVersion ? ` Terms of Business ${q.termsVersion}.` : ''}`, body, banner, `Client copy · Quote ${q.quoteRef}`));
   } catch (error) { next(error); }
 });
 

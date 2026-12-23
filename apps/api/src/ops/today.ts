@@ -148,11 +148,18 @@ async function times(now: Date): Promise<TodayItem[]> {
 
 /** Website enquiries with no reply for a day, and new requests from the client app. */
 async function enquiries(now: Date): Promise<TodayItem[]> {
-  const [waiting, quotes, signUps] = await Promise.all([
+  const today = londonDateKey(now);
+  const [waiting, quotes, signUps, openQuotes] = await Promise.all([
     prisma.contact.findMany({ where: waitingWhere(now), orderBy: { createdAt: 'asc' }, select: { name: true, createdAt: true } }),
     prisma.quoteRequest.findMany({ where: { status: 'NEW' }, orderBy: { createdAt: 'asc' }, select: { createdAt: true } }),
     // Client sign-ups with a verified email, waiting for someone to approve them.
     prisma.client.findMany({ where: { status: 'PENDING', emailVerified: true }, orderBy: { createdAt: 'asc' }, select: { companyName: true, createdAt: true } }),
+    // Quotes with no answer that expire within two days, or did in the last fortnight (ops/quotes.ts).
+    prisma.opsQuote.findMany({
+      where: { status: 'ISSUED', expiresOn: { gte: new Date(`${addDays(today, -14)}T00:00:00Z`), lte: new Date(`${addDays(today, 2)}T00:00:00Z`) } },
+      orderBy: { expiresOn: 'asc' },
+      select: { version: true, expiresOn: true, issuedTo: true, totalPence: true, opsBookingId: true, opsBooking: { select: { reference: true, status: true, client: { select: { companyName: true } } } } },
+    }),
   ]);
   const items: TodayItem[] = [];
   if (waiting.length) {
@@ -170,6 +177,17 @@ async function enquiries(now: Date): Promise<TodayItem[]> {
       title: `${plural(quotes.length, 'request')} from the client app not looked at`,
       reason: 'Quote them, or say no.',
       at: quotes[0].createdAt.toISOString(), href: '/admin-quotes', action: 'Open',
+    });
+  }
+  for (const q of openQuotes) {
+    if (q.opsBooking.status === 'CANCELLED') continue;
+    const expires = dateKey(q.expiresOn);
+    const gone = expires < today;
+    items.push({
+      key: `enquiries:quote:${q.opsBookingId}`, level: 'soon', kind: 'Enquiries',
+      title: `Quote ${q.opsBooking.reference}-Q${q.version} for ${q.opsBooking.client.companyName}: no answer`,
+      reason: `£${(q.totalPence / 100).toFixed(2)}, sent to ${q.issuedTo}. ${gone ? `Expired ${day(expires)}; issue a new version if they still want it.` : expires === today ? 'Expires today.' : `Expires ${day(expires)}.`} Follow up, or withdraw it.`,
+      at: q.expiresOn.toISOString(), href: `/ops#/booking/${q.opsBookingId}`, action: 'Open',
     });
   }
   if (signUps.length) {

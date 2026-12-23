@@ -184,3 +184,9 @@ a:hover > .ops-photo, a:focus-visible > .ops-photo { border-color: #D4AF37; }
 .ops-more-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; margin-top: 12px; }
 a.ops-more-item { display: flex; flex-direction: column; gap: 4px; text-decoration: none; color: var(--as-text); }
 a.ops-more-item:hover { border-color: var(--as-gold); }
+
+/* Booking > Quote */
+.ops-quote-live { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: flex-start; margin: 8px 0 12px; }
+.ops-quote-costing, .ops-quote-history { margin-top: 12px; }
+.ops-quote-costing > summary, .ops-quote-history > summary { cursor: pointer; color: var(--as-muted); }
+.ops-quote-costing .ops-table { max-width: 420px; }

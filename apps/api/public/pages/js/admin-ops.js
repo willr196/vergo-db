@@ -1203,6 +1203,7 @@
           }), 'Nobody assigned yet.') + '</div>';
       }).join('') : '<div class="ops-empty">Add a requirement (role, quantity and rates) before assigning workers.</div>') +
       '</div>' +
+      '<div class="ops-card" id="quote-card"><div class="as-skeleton" style="max-width:200px"></div></div>' +
       '<div class="ops-card" id="running-order"><div class="as-skeleton" style="max-width:200px"></div></div>' +
 
       '<div class="ops-grid-2">' + profitPanel(b) +
@@ -1218,6 +1219,7 @@
 
     var reload = function () { return viewBooking(id); };
     loadRunningOrder(id, b.reference);
+    loadQuote(b);
     bindSeries(b, reload);
     main.querySelector('#copy-booking').addEventListener('click', function () { copyBookingModal(b); });
 
@@ -1894,6 +1896,112 @@
 
   // ── Running order (on a booking) ────────────────────────────────────────
   // What happens when on the day. Not shifts: editing it never changes pay.
+
+  // ── Quote (Run O piece 4, ops/quotes.ts) ───────────────────────────────
+  // Issue a numbered version from the booking as it stands, print the client's
+  // copy, record the client's approval against that exact version. Later
+  // edits never change an issued version; they show here as "Since vN" and
+  // go out as the next version. The private costing never leaves this card.
+  var QUOTE_STATUS = { ISSUED: ['Waiting for an answer', 'warn'], ACCEPTED: ['Accepted', 'ok'], SUPERSEDED: ['Replaced', 'muted'], WITHDRAWN: ['Withdrawn', 'muted'] };
+  var ACCEPT_METHODS = ['Email', 'Signed copy', 'Phone call', 'In person', 'WhatsApp', 'Other'];
+
+  function quoteCostingHtml(c, label) {
+    var pct = function (m) { return m == null ? '—' : (m * 100).toFixed(1) + '%'; };
+    return '<details class="ops-quote-costing"><summary>Private costing (' + esc(label) + ')</summary>' +
+      '<table class="ops-table"><tbody>' +
+      '<tr><td>Revenue</td><td class="num">' + gbp(c.revenuePence) + '</td></tr>' +
+      '<tr><td>Wages and holiday pay</td><td class="num">' + gbp(c.wagesPence + c.holidayPayPence) + '</td></tr>' +
+      '<tr><td class="text-muted">of which night pay</td><td class="num text-muted">' + gbp(c.nightPayPence) + '</td></tr>' +
+      '<tr><td>Travel and expenses</td><td class="num">' + gbp(c.travelExpensesPence) + '</td></tr>' +
+      '<tr><td>Other costs</td><td class="num">' + gbp(c.otherCostsPence) + '</td></tr>' +
+      '<tr><td><strong>Contribution</strong></td><td class="num"><strong>' + gbp(c.contributionPence) + '</strong> (' + pct(c.margin) + ')</td></tr>' +
+      '</tbody></table>' +
+      '<div class="text-muted fs-sm">' + esc(c.basis) + (c.missing.length ? ' Not included yet: ' + esc(c.missing.join('; ')) + '.' : '') + '</div></details>';
+  }
+
+  async function loadQuote(b) {
+    var slot = main.querySelector('#quote-card');
+    if (!slot) return;
+    var q;
+    try { q = await api('/bookings/' + encodeURIComponent(b.id) + '/quotes'); } catch (err) { slot.innerHTML = alertBox('danger', 'Could not load the quote: ' + err.message); return; }
+    var live = q.versions.filter(function (v) { return v.status === 'ISSUED' || v.status === 'ACCEPTED'; })[0] || null;
+    var next = (q.versions[0] ? q.versions[0].version : 0) + 1;
+    var changed = !live || q.changes.length > 0;
+    var d = q.draft;
+    var head = '<div class="ops-head"><h3 style="margin:0">Quote</h3><div class="ops-actions">' +
+      (changed && !q.blockers.length ? '<button class="btn btn-sm ' + (live ? 'btn-ghost' : 'btn-primary') + '" id="issue-quote">Issue v' + next + '</button>' : '') + '</div></div>';
+    var body = '';
+    if (q.blockers.length) body += alertBox('warning', q.blockers.join(' '));
+    if (!live) {
+      body += '<p>No quote waiting or in force. ' + (q.blockers.length ? '' : 'A quote now would be <strong>' + gbp(d.totalPence) + '</strong>: ' + d.depositPct + '% deposit ' + gbp(d.depositPence) + ', balance ' + gbp(d.balancePence) + '.') + '</p>';
+    } else {
+      var st = QUOTE_STATUS[live.status];
+      body += '<div class="ops-quote-live"><div><strong>' + esc(live.clientView.quoteRef) + '</strong> ' + chip(live.expired ? 'Expired' : st[0], live.expired ? 'bad' : st[1]) +
+        '<div class="fs-sm">' + gbp(live.totalPence) + ' · deposit ' + gbp(live.depositPence) + ' · balance ' + gbp(live.totalPence - live.depositPence) + '</div>' +
+        '<div class="text-muted fs-sm">Issued ' + day(live.issuedAt) + ' to ' + esc(live.issuedTo) + ' by ' + esc(live.issuedBy) +
+        (live.status === 'ACCEPTED' ? ' · Accepted by ' + esc(live.acceptedByName) + ' (' + esc(live.acceptedMethod) + ', ' + day(live.acceptedAt) + ')' : ' · Valid until ' + day(live.expiresOn)) + '</div></div>' +
+        '<div class="ops-actions"><a class="btn btn-sm btn-ghost" target="_blank" rel="noopener" href="/ops/print/quote/' + esc(live.id) + '">Client copy</a>' +
+        (live.status === 'ISSUED' && !live.expired ? '<button class="btn btn-sm btn-ghost" data-accept-quote="' + esc(live.id) + '">Record approval</button>' : '') +
+        (live.status === 'ISSUED' ? '<button class="btn btn-sm btn-danger-quiet" data-withdraw-quote="' + esc(live.id) + '">Withdraw</button>' : '') +
+        '</div></div>';
+      if (q.changes.length) {
+        body += '<div class="ops-alert ops-alert-info"><span><strong>Since v' + live.version + ':</strong> ' + q.changes.map(esc).join(' ') +
+          ' The client still has v' + live.version + '; issue v' + next + ' to send them the new figures.</span></div>';
+      }
+    }
+    body += quoteCostingHtml(live && !q.changes.length ? live.costing : q.costing, live && !q.changes.length ? 'v' + live.version : 'as the booking stands');
+    if (q.versions.length) {
+      body += '<details class="ops-quote-history"><summary>All versions (' + q.versions.length + ')</summary>' +
+        table(['Version', 'Status', '>Total', 'Issued', 'Answer or reason', ''], q.versions.map(function (v) {
+          var st2 = QUOTE_STATUS[v.status];
+          var why = v.status === 'ACCEPTED' ? 'Accepted by ' + v.acceptedByName + ': ' + v.acceptedEvidence
+            : v.closedReason || (v.expired ? 'Expired ' + v.expiresOn : 'Valid until ' + v.expiresOn);
+          return '<tr><td>v' + v.version + '</td><td>' + chip(v.expired ? 'Expired' : st2[0], v.expired ? 'bad' : st2[1]) + '</td><td class="num">' + gbp(v.totalPence) + '</td>' +
+            '<td>' + day(v.issuedAt) + '<div class="text-muted fs-sm">' + esc(v.issuedTo) + '</div>' + (v.changeReason ? '<div class="text-muted fs-sm">Why: ' + esc(v.changeReason) + '</div>' : '') + '</td>' +
+            '<td class="fs-sm">' + esc(why) + '</td><td><a class="btn btn-sm btn-ghost" target="_blank" rel="noopener" href="/ops/print/quote/' + esc(v.id) + '">Client copy</a></td></tr>';
+        }), '') + '</details>';
+    }
+    slot.innerHTML = head + body;
+
+    var reload = function () { return loadQuote(b); };
+    var issueBtn = slot.querySelector('#issue-quote');
+    if (issueBtn) issueBtn.addEventListener('click', function () {
+      var expiry = new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10);
+      var form = openModal('Issue quote v' + next + ' (' + b.reference + ')',
+        '<p>' + gbp(d.totalPence) + ' in total: ' + d.depositPct + '% deposit ' + gbp(d.depositPence) + ', balance ' + gbp(d.balancePence) + '. ' +
+          'What the client is shown is fixed when you issue it; later edits make the next version.</p>' +
+          (live && q.changes.length ? '<p class="fs-sm"><strong>Changes from v' + live.version + ':</strong> ' + q.changes.map(esc).join(' ') + '</p>' : '') +
+          '<div class="ops-form">' + field('Issued to (name, email)', 'issuedTo', '', 'text', { required: true, wide: true }) +
+          field('Valid until', 'expiresOn', expiry, 'date', { required: true }) +
+          (q.versions.length ? field('Why it changed (the client sees this)', 'changeReason', '', 'textarea', { required: true, wide: true }) : '') + '</div>',
+        [{ label: 'Issue v' + next, onClick: async function (root) {
+          var body2 = readForm(root);
+          await api('/bookings/' + b.id + '/quotes', { method: 'POST', body: { issuedTo: body2.issuedTo, expiresOn: body2.expiresOn, changeReason: body2.changeReason || null } });
+          toast('Quote v' + next + ' issued'); reload();
+        } }]);
+      return form;
+    });
+    on(slot, '[data-accept-quote]', 'click', function (_e, el) {
+      var v = q.versions.filter(function (x) { return x.id === el.dataset.acceptQuote; })[0];
+      openModal('Record approval of ' + v.clientView.quoteRef,
+        '<p>Record that the client approved <strong>version ' + v.version + ' at ' + gbp(v.totalPence) + '</strong>. This doesn\'t confirm the booking: check staff are available, then confirm it.</p>' +
+        '<div class="ops-form">' + field('Approved by', 'acceptedByName', '', 'text', { required: true }) +
+        field('How', 'method', 'Email', 'select', { options: ACCEPT_METHODS.map(function (m) { return [m, m]; }) }) +
+        field('Evidence (what they sent, and when)', 'evidence', '', 'textarea', { required: true, wide: true }) +
+        field('The client approved version ' + v.version + ' at ' + gbp(v.totalPence), 'confirmed', false, 'checkbox', { wide: true }) + '</div>',
+        [{ label: 'Record approval', onClick: async function (root) {
+          var f = readForm(root);
+          if (!f.confirmed) { toast('Tick to confirm the client approved this version', 'error'); return false; }
+          await api('/quotes/' + v.id + '/accept', { method: 'POST', body: { acceptedByName: f.acceptedByName, method: f.method, evidence: f.evidence, confirmed: true } });
+          toast('Approval recorded'); reload();
+        } }]);
+    });
+    on(slot, '[data-withdraw-quote]', 'click', async function (_e, el) {
+      var reason = await AdminCore.ask('Why is this quote being withdrawn?', { title: 'Withdraw quote', label: 'Reason', multiline: true, ok: 'Withdraw', danger: true });
+      if (!reason || !reason.trim()) return;
+      try { await api('/quotes/' + el.dataset.withdrawQuote + '/withdraw', { method: 'POST', body: { reason: reason.trim() } }); toast('Quote withdrawn'); reload(); } catch (err) { fail(err); }
+    });
+  }
 
   async function loadRunningOrder(bookingId, reference) {
     var slot = main.querySelector('#running-order');

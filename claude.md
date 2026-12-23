@@ -79,6 +79,9 @@ Monorepo with three apps:
   midnight (STAFF_NIGHT_PAY, docs/run-o-night-pay.md). API in src/routes/ops/pay.ts. Ops shifts are invoiced in
   Ops and paid only in Pay run: App bookings (admin-bookings) lists and acts on
   client-app bookings only (opsBookingId null).
+- Quotes: an Ops booking issues numbered quote versions, frozen when issued; approval is
+  recorded against one version; the client copy (/ops/print/quote/:id) has no pay or costs
+  (src/ops/quotes.ts, docs/run-o-quotes.md).
 - One way to do each thing on every admin page (public/js/admin-core.js):
   AdminCore.confirm / AdminCore.ask, never confirm() or prompt();
   AdminCore.onRefresh(loader) for the top bar's "Updated 14:05 ↻";

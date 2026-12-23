@@ -1444,11 +1444,59 @@ model OpsBooking {
   series                   OpsBookingSeries?  @relation("SeriesDays", fields: [seriesId], references: [id], onDelete: SetNull)
   /// Repeating bookings that copy this booking for each new day.
   patternFor               OpsBookingSeries[] @relation("SeriesPattern")
+  /// Quotes issued for this booking, one row per version (ops/quotes.ts).
+  quotes                   OpsQuote[]
 
   @@unique([seriesId, eventDate])
   @@index([clientId])
   @@index([eventDate])
   @@index([status])
+}
+
+enum OpsQuoteStatus {
+  ISSUED
+  ACCEPTED
+  SUPERSEDED
+  WITHDRAWN
+}
+
+/// One issued version of a quote for an Ops booking (Run O piece 4,
+/// ops/quotes.ts). What the client was shown is frozen in clientView when it
+/// is issued: a later edit to the booking's rates, times or roles never
+/// changes it, it makes the next version. costing is VERGO's private view of
+/// the same version (wages, contribution) and is never part of anything a
+/// client sees. Approval is recorded against one exact version; issuing a new
+/// version supersedes an unanswered one, and an accepted one stays in force
+/// until the new version is accepted.
+model OpsQuote {
+  id                 String         @id @default(cuid())
+  createdAt          DateTime       @default(now())
+  opsBookingId       String
+  version            Int
+  status             OpsQuoteStatus @default(ISSUED)
+  issuedAt           DateTime       @default(now())
+  issuedBy           String         @db.VarChar(100)
+  /// Who it was given to (name, email), as the person issuing it typed it.
+  issuedTo           String         @db.VarChar(200)
+  /// London calendar date; the quote can't be accepted after it.
+  expiresOn          DateTime       @db.Date
+  /// For a second or later version: why it changed.
+  changeReason       String?        @db.VarChar(500)
+  totalPence         Int
+  depositPence       Int
+  clientView         Json
+  costing            Json
+  acceptedAt         DateTime?
+  acceptedByName     String?        @db.VarChar(120)
+  acceptedMethod     String?        @db.VarChar(60)
+  acceptedEvidence   String?        @db.VarChar(500)
+  acceptedRecordedBy String?        @db.VarChar(100)
+  closedAt           DateTime?
+  closedReason       String?        @db.VarChar(500)
+  opsBooking         OpsBooking     @relation(fields: [opsBookingId], references: [id], onDelete: Restrict)
+
+  @@unique([opsBookingId, version])
+  @@index([status, expiresOn])
 }
 
 /// A booking that repeats on set weekdays (an ongoing contract). Ops keeps
