@@ -17,9 +17,9 @@ export const SITE = {
   publicEmail: 'booking@vergoltd.com',
   /** jobs@vergoltd.com once it exists; empty means applicants use publicEmail. */
   jobsEmail: '',
-  phoneDisplay: '07944 505783',
-  phoneE164: '+447944505783',
-  whatsappUrl: 'https://wa.me/447944505783',
+  phoneDisplay: '07956 014923',
+  phoneE164: '+447956014923',
+  whatsappUrl: 'https://wa.me/447956014923',
   instagram: 'https://www.instagram.com/vergo.ltd/',
   instagramHandle: '@vergo.ltd',
   /** The Google Business Profile review link. Empty hides every Google link. */
