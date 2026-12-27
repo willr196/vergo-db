@@ -17,7 +17,7 @@
  *   roles      [{ key, count, source, auto }]      source: you_asked | we_suggest;
  *              auto: put on as 1 by choosing a need, not counted by the visitor
  *   dismissed  role keys whose suggestion was removed
- *   start, end 'HH:MM' | null                      level 'standard' | 'premium' | null (the occasion's own)
+ *   start, end 'HH:MM' | null                      level 'standard' | 'premium' | null (standard); unused where the occasion fixes it
  *   extras     extra keys                          idea  free text
  *   followUps  { when, people, budget, where }     free text / band keys
  *
@@ -54,13 +54,6 @@
     return n >= 0 && n < 1440 ? n : null;
   }
 
-  /** 'YYYY-MM-DD' that many months on, as a string to compare (day not clamped: it only orders). */
-  function addMonths(day, months) {
-    var y = Number(String(day).slice(0, 4)), m = Number(String(day).slice(5, 7)) - 1 + months;
-    var mm = m % 12;
-    return (y + Math.floor(m / 12)) + '-' + (mm < 9 ? '0' : '') + (mm + 1) + String(day).slice(7, 10);
-  }
-
   function isDate(value) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(String(value || ''))) return false;
     var d = new Date(value + 'T12:00:00Z');
@@ -70,13 +63,14 @@
   var DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-  /** "Sat 19 Dec" (and the year, when it isn't this one or next). */
-  function dateLabel(value, today) {
+  /** "Sat 19 Dec" (and the year, when it isn't this one or next, or always with withYear: the Call Sheet). */
+  function dateLabel(value, today, withYear) {
     if (value === 'tbc') return 'Date not fixed yet';
     if (!isDate(value)) return '';
     var d = new Date(value + 'T12:00:00Z');
     var label = DAYS[d.getUTCDay()] + ' ' + d.getUTCDate() + ' ' + MONTHS[d.getUTCMonth()];
     var thisYear = Number(String(today || '').slice(0, 4)) || new Date().getFullYear();
+    if (withYear) return label + ' ' + d.getUTCFullYear();
     if (d.getUTCFullYear() !== thisYear && d.getUTCFullYear() !== thisYear + 1) label += ' ' + d.getUTCFullYear();
     return label;
   }
@@ -269,12 +263,17 @@
     return h && clockMinutes(h.start) !== null && clockMinutes(h.end) !== null && h.start !== h.end ? { start: h.start, end: h.end } : null;
   }
 
-  /** The service level: the visitor's choice, or the one their occasion starts at (weddings are Premium). */
+  /** Whether the occasion sets the level itself: weddings are Premium, with no switch (owner, 27 Dec 2026). */
+  function levelIsFixed(state, cfg) {
+    var event = find(cfg.planner.options.events, state.event);
+    return Boolean(cfg.rates.premiumEnabled && event && event.level);
+  }
+
+  /** The service level: the occasion's own (a wedding, whatever an old link says), or the visitor's choice. */
   function levelFor(state, cfg) {
     if (!cfg.rates.premiumEnabled) return 'standard';
-    if (state.level) return state.level;
-    var event = find(cfg.planner.options.events, state.event);
-    return (event && event.level) || 'standard';
+    if (levelIsFixed(state, cfg)) return find(cfg.planner.options.events, state.event).level;
+    return state.level || 'standard';
   }
 
   /**
@@ -319,7 +318,7 @@
       var band = find(o.guests, state.guests.band);
       if (band) summary.push({ key: 'guests', label: 'Guests', value: band.label, big: band.key !== 'unsure' });
     }
-    if (state.date) summary.push({ key: 'date', label: 'Date', value: dateLabel(state.date, today) });
+    if (state.date) summary.push({ key: 'date', label: 'Date', value: dateLabel(state.date, today, true) });
     if (city) summary.push({ key: 'city', label: 'Where', value: city.label });
     if (state.need === 'custom') summary.push({ key: 'need', label: 'You need', value: clean(state.needText, 300) || 'Something different' });
     else if (need) summary.push({ key: 'need', label: 'You need', value: need.label });
@@ -369,66 +368,23 @@
     // A New Year's Eve party with no date yet is still on New Year's Eve.
     var priceDate = isDate(state.date) ? state.date : state.event === 'new_years_eve' ? String(today).slice(0, 4) + '-12-31' : undefined;
     var priced = team.filter(function (t) { return t.pricing === 'standard' && t.count > 0; });
-    // One service level for the whole booking: a cocktail specialist puts it at Premium (pricing.ts bookingLevel).
-    var level = calc.bookingLevel ? calc.bookingLevel(chosenLevel, priced, cfg.rates) : chosenLevel;
+    // Every sum is quote-calc.js priceTeam, the one /book uses too, so the two can't disagree.
+    var sum = calc.priceTeam({
+      event: state.event, date: priceDate, today: today, level: chosenLevel,
+      start: shift && !custom ? shift.start : null, end: shift && !custom ? shift.end : null, lines: priced
+    }, cfg.rates, cfg.terms && cfg.terms.earlyBooking);
+    var level = sum.level;
     var levelByRole = level === 'premium' && chosenLevel !== 'premium';
-    var quote = null;
-    var open = priced.some(function (t) { return t.max === null; });
-    var ranged = open || priced.some(function (t) { return t.max > t.count; });
-    var highTotal = null;
-    // A role with hours of its own is priced on them; the rest on the team's.
-    var mixedHours = priced.some(function (t) { return t.hours; });
-    var lineQuotes = [];
-    if (shift && priced.length && !custom) {
-      var quoteFor = function (staff, own) {
-        var sh = own || shift;
-        return calc.quoteShift({
-          start: sh.start, end: sh.end, finishesNextDay: clockMinutes(sh.end) <= clockMinutes(sh.start),
-          date: priceDate, level: level, staff: staff
-        }, cfg.rates);
-      };
-      var staffAt = function (field) { return function (t) { return { role: t.key, count: t[field], rate: t.rate, premiumRole: t.premiumRole }; }; };
-      priced.forEach(function (t) {
-        var q = quoteFor([staffAt('count')(t)], t.hours);
-        if (!q) return;
-        lineQuotes.push(q);
-        t.amount = q.total;
-        t.amountMax = t.max === null ? null : quoteFor([staffAt('max')(t)], t.hours).total;
-      });
-      if (!mixedHours) {
-        quote = quoteFor(priced.map(staffAt('count')));
-        if (quote && !open) highTotal = quoteFor(priced.map(staffAt('max'))).total;
-      } else if (lineQuotes.length === priced.length) {
-        // The lines added up, with the notes any one of them needs.
-        var sum = function (f) { return Math.round(priced.reduce(function (n, t) { return n + t[f]; }, 0) * 100) / 100; };
-        quote = {
-          total: sum('amount'), rate: lineQuotes[0].rate,
-          afterMidnightMinutes: Math.max.apply(null, lineQuotes.map(function (q) { return q.afterMidnightMinutes; })),
-          newYearsEveMinutes: Math.max.apply(null, lineQuotes.map(function (q) { return q.newYearsEveMinutes; })),
-          minimumApplied: lineQuotes.some(function (q) { return q.billedMinutes > q.workedMinutes && q.billedMinutes === cfg.rates.minimumHours * 60; })
-        };
-        if (!open) highTotal = sum('amountMax');
-      }
-    }
-
-    // Early booking: so much off some roles when the date is far enough ahead. Its own line.
-    var discount = null;
-    var early = cfg.terms && cfg.terms.earlyBooking;
-    if (quote && early && early.events.indexOf(state.event) !== -1 && isDate(state.date) && state.date >= addMonths(today, early.monthsAhead)) {
-      var off = priced.filter(function (t) { return early.roles.indexOf(t.key) !== -1 && t.amount; });
-      if (off.length) {
-        // Whole pounds, so the total stays in whole pounds too.
-        var cut = function (f) { return Math.round(off.reduce(function (n, t) { return n + (t[f] || 0); }, 0) * early.pct / 100); };
-        var low = cut('amount');
-        var high = highTotal === null ? null : cut('amountMax');
-        quote.total = Math.round((quote.total - low) * 100) / 100;
-        if (high !== null) highTotal = Math.round((highTotal - high) * 100) / 100;
-        discount = {
-          amount: low, amountMax: high,
-          text: 'Early booking: ' + early.pct + '% off ' + off.map(function (t) { return t.label.toLowerCase(); }).join(' and ') + ', −' + moneyRange(low, high) + '.'
-        };
-      }
-    }
+    var quote = sum.quote;
+    var ranged = sum.ranged;
+    var highTotal = sum.highTotal;
+    var mixedHours = sum.mixedHours;
+    sum.lines.forEach(function (l, i) { priced[i].amount = l.amount; priced[i].amountMax = l.amountMax; });
+    // Early booking: its own line on the sheet.
+    var discount = sum.discount && {
+      amount: sum.discount.amount, amountMax: sum.discount.amountMax,
+      text: 'Early booking: ' + sum.discount.pct + '% off ' + sum.discount.roles.map(function (r) { return r.toLowerCase(); }).join(' and ') + ', −' + moneyRange(sum.discount.amount, sum.discount.amountMax) + '.'
+    };
 
     // Everything else on the sheet, each with a type and a source.
     var rules = p.rules;
@@ -468,7 +424,7 @@
       if (style && style.value === 'unsure') notes.push('Waiting staff sized for a seated meal. A buffet usually needs fewer.');
       if (style && style.value === 'canapes' && pending.length) notes.push('We\'ll confirm how many waiting staff drinks and canapés need.');
       if (levelByRole) notes.push('Cocktail specialists put the whole booking at our Premium rate.');
-      else if (level === 'premium' && !state.level) notes.push(event.label + 's are priced at our Premium rate. You can switch to Standard.');
+      else if (levelIsFixed(state, cfg)) notes.push(event.label + 's are priced at our Premium rate.');
       var ownRate = priced.filter(function (t) { return t.rate && t.rate !== quote.rate && !(t.premiumRole && level === 'premium'); }).map(function (t) { return t.label.toLowerCase(); });
       if (ownRate.length) notes.push('Includes ' + ownRate.join(' and ') + ' at their own rate.');
       if (quote.afterMidnightMinutes > 0) notes.push('Includes the after-midnight rate from 00:00.');
@@ -489,7 +445,7 @@
         excludes: excludes.length ? 'Not included: ' + excludes.join(', ') + '.' : '',
         notes: notes,
         discount: discount,
-        deposit: depositLines(cfg, calc, complete && !ranged ? quote.total : null),
+        deposit: depositLines(cfg, calc, complete && !ranged ? quote.total : null, isDate(state.date) ? state.date : null, today),
         level: level
       };
     } else if (anyStandard && !times) {
@@ -518,25 +474,34 @@
       estimate: estimate,
       level: level,
       style: style,
-      premiumEnabled: Boolean(cfg.rates.premiumEnabled)
+      premiumEnabled: Boolean(cfg.rates.premiumEnabled),
+      levelFixed: levelIsFixed(state, cfg)
     };
   }
 
   /**
    * The deposit on an estimate (owner, 22 Dec 2026: 25% of the total, counting
    * towards it). Worked only on a complete, single total; with a range or
-   * anything still to price, it waits for the confirmed total. Nothing is paid
-   * through the planner.
+   * anything still to price, it waits for the confirmed total. The balance is due
+   * a set number of days before the event; an event that close is paid in full to
+   * confirm it (pricing.ts BOOKING_TERMS). Nothing is paid through the planner.
    */
-  function depositLines(cfg, calc, total) {
+  function depositLines(cfg, calc, total, date, today) {
     var pct = cfg.rates && cfg.rates.depositPct;
     if (!pct) return null;
-    if (total === null || !(total > 0) || !calc.depositFor) {
-      return { pct: pct, deferred: true, text: pct + '% deposit, worked out on the confirmed total. It comes off the total.' };
+    var days = cfg.terms && cfg.terms.balanceDaysBefore;
+    var schedule = calc.paymentSchedule ? calc.paymentSchedule(date, today, days) : null;
+    var known = total !== null && total > 0 && Boolean(calc.depositFor);
+    if (schedule && schedule.full) {
+      return { pct: pct, full: true, deferred: !known, total: known ? total : null, text: 'Full amount due to confirm', note: 'The event is ' + days + ' days away or less.' };
+    }
+    var due = 'Balance due ' + (schedule ? schedule.dueLabel : days + ' days before your event');
+    if (!known) {
+      return { pct: pct, deferred: true, due: due, text: pct + '% deposit, worked out on the confirmed total. It comes off the total. ' + due + '.' };
     }
     var d = calc.depositFor(total, pct);
     var note = (cfg.terms && cfg.terms.depositNote) || 'Your deposit comes off the total.';
-    return { pct: pct, deferred: false, total: total, deposit: d.deposit, balance: d.balance, note: note };
+    return { pct: pct, deferred: false, total: total, deposit: d.deposit, balance: d.balance, due: due, note: note };
   }
 
   function formatHours(minutes) {
@@ -544,13 +509,13 @@
     return (Number.isInteger(h) ? String(h) : h.toFixed(1)) + ' hours';
   }
 
-  /** "CHRISTMAS PARTY · SAT 19 DEC · LONDON · 80 GUESTS", the strip under the title. */
+  /** "CHRISTMAS PARTY · SAT 19 DEC 2026 · LONDON · 80 GUESTS", the strip under the title. */
   function headline(state, cfg, today) {
     var o = cfg.planner.options;
     var parts = [];
     if (state.event === 'custom') parts.push('Custom brief');
     else if (find(o.events, state.event)) parts.push(find(o.events, state.event).label);
-    if (isDate(state.date)) parts.push(dateLabel(state.date, today));
+    if (isDate(state.date)) parts.push(dateLabel(state.date, today, true));
     var city = find(o.cities, state.city);
     if (city && city.key !== 'elsewhere') parts.push(city.label);
     if (state.guests && state.guests.exact) parts.push(state.guests.exact + ' guests');
@@ -636,6 +601,8 @@
     if (clockMinutes(s.f) !== null) state.end = s.f;
     if (s.l === 'p' && cfg.rates.premiumEnabled) state.level = 'premium';
     if (s.l === 's') state.level = 'standard';
+    // A wedding link made when it could be switched to Standard: it opens at Premium.
+    if (levelIsFixed(state, cfg)) state.level = null;
     var styleKey = { s: 'seated', b: 'buffet', c: 'canapes', u: 'unsure' }[s.m];
     if (styleKey && find(p.options.styles, styleKey)) state.style = styleKey;
     if (Array.isArray(s.h)) {
@@ -731,7 +698,8 @@
       lines.push(sheet.estimate.label + ': ' + sheet.estimate.text + ' (' + sheet.estimate.covers + (sheet.estimate.excludes ? ' ' + sheet.estimate.excludes : '') + (sheet.estimate.assumedTimes ? ' No times given: ' + sheet.estimate.notes[0] : '') + ')');
       if (sheet.estimate.discount) lines.push(sheet.estimate.discount.text);
       var dep = sheet.estimate.deposit;
-      if (dep && !dep.deferred) lines.push(dep.pct + '% deposit: ' + money(dep.deposit) + ', balance after deposit ' + money(dep.balance) + '.');
+      if (dep && dep.full) lines.push(dep.text + (dep.deferred ? '' : ': ' + money(dep.total)) + '.');
+      else if (dep && !dep.deferred) lines.push(dep.pct + '% deposit: ' + money(dep.deposit) + '. ' + dep.due + ': ' + money(dep.balance) + '.');
     }
     if (sheet.toConfirm.length) lines.push('Still to confirm: ' + sheet.toConfirm.join(', '));
 

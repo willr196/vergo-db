@@ -102,6 +102,81 @@
     };
   }
 
+  /** 'YYYY-MM-DD' that many months on, as a string to compare (day not clamped: it only orders). */
+  function addMonths(day, months) {
+    var y = Number(String(day).slice(0, 4)), m = Number(String(day).slice(5, 7)) - 1 + months;
+    var mm = m % 12;
+    return (y + Math.floor(m / 12)) + '-' + (mm < 9 ? '0' : '') + (mm + 1) + String(day).slice(7, 10);
+  }
+
+  /**
+   * A whole team's price: the one sum behind the planner's Call Sheet and /book, so the
+   * same booking can't come to two totals.
+   *
+   * input: { event, date, today, level, start, end, lines: [{ label, key, count, max, rate, premiumRole, senior, hours: { start, end } }] }
+   *   event: the planner's key ('wedding'). max: a range's upper count, null for open-ended,
+   *   left out for an exact count. senior: quoted per booking, so never in the figure.
+   *   hours: the line's own times, when they aren't the team's.
+   * early: pricing.ts EARLY_BOOKING. Its discount is worked in whole pounds, off the total, as its own line.
+   *
+   * Returns { level, ranged, mixedHours, lines: [{ amount, amountMax, rate }], quote, highTotal, discount };
+   * quote (null until there are times and someone to price) is quoteShift's, its total after the discount.
+   */
+  function priceTeam(input, rates, early) {
+    var lines = input.lines || [];
+    var top = function (l) { return l.max === undefined ? l.count : l.max; };
+    var level = bookingLevel(input.level, lines, rates);
+    var open = lines.some(function (l) { return top(l) === null; });
+    var out = {
+      level: level, ranged: open || lines.some(function (l) { return top(l) > l.count; }),
+      mixedHours: lines.some(function (l) { return l.hours; }),
+      lines: lines.map(function () { return { amount: null, amountMax: null, rate: null }; }),
+      quote: null, highTotal: null, discount: null
+    };
+    if (!lines.length || !input.start || !input.end) return out;
+    var quoteFor = function (staff, own) {
+      var sh = own || input;
+      return quoteShift({ start: sh.start, end: sh.end, finishesNextDay: clockMinutes(sh.end) <= clockMinutes(sh.start), date: input.date, level: level, staff: staff }, rates);
+    };
+    var staffAt = function (n) { return function (l) { return { count: n(l), rate: l.rate, premiumRole: l.premiumRole, senior: l.senior }; }; };
+    var low = staffAt(function (l) { return l.count; });
+    var high = staffAt(top);
+    var quotes = lines.map(function (l, i) {
+      var q = quoteFor([low(l)], l.hours);
+      if (!q || l.senior) return q;
+      out.lines[i] = { amount: q.total, amountMax: top(l) === null ? null : quoteFor([high(l)], l.hours).total, rate: l.rate || q.rate };
+      return q;
+    });
+    if (!quotes.every(Boolean)) return out;
+    if (!out.mixedHours) {
+      out.quote = quoteFor(lines.map(low));
+      if (!open) out.highTotal = quoteFor(lines.map(high)).total;
+    } else {
+      // The lines added up, with the notes any one of them needs.
+      var sum = function (field) { return round2(out.lines.reduce(function (n, l) { return n + (l[field] || 0); }, 0)); };
+      var most = function (field) { return Math.max.apply(null, quotes.map(function (q) { return q[field]; })); };
+      out.quote = {
+        total: sum('amount'), rate: quotes[0].rate, afterMidnightMinutes: most('afterMidnightMinutes'), newYearsEveMinutes: most('newYearsEveMinutes'),
+        minimumApplied: quotes.some(function (q) { return q.billedMinutes > q.workedMinutes && q.billedMinutes === rates.minimumHours * 60; })
+      };
+      if (!open) out.highTotal = sum('amountMax');
+    }
+
+    // Early booking: so much off some roles when the date is far enough ahead.
+    if (early && early.events.indexOf(input.event) !== -1 && /^\d{4}-\d{2}-\d{2}$/.test(String(input.date || '')) && input.today && input.date >= addMonths(input.today, early.monthsAhead)) {
+      var off = lines.map(function (l, i) { return { label: l.label, key: l.key, amount: out.lines[i].amount, amountMax: out.lines[i].amountMax }; })
+        .filter(function (l) { return early.roles.indexOf(l.key) !== -1 && l.amount; });
+      if (off.length) {
+        // Whole pounds, so the total stays in whole pounds too.
+        var cut = function (field) { return Math.round(off.reduce(function (n, l) { return n + (l[field] || 0); }, 0) * early.pct / 100); };
+        out.discount = { pct: early.pct, roles: off.map(function (l) { return l.label; }), amount: cut('amount'), amountMax: out.highTotal === null ? null : cut('amountMax') };
+        out.quote.total = round2(out.quote.total - out.discount.amount);
+        if (out.highTotal !== null) out.highTotal = round2(out.highTotal - out.discount.amountMax);
+      }
+    }
+    return out;
+  }
+
   /**
    * A total's deposit and balance (pricing.ts depositFor): the deposit worked
    * once on the final total, in pence, rounded half up; the balance what's
@@ -113,5 +188,22 @@
     return { deposit: depositPence / 100, balance: (totalPence - depositPence) / 100 };
   }
 
-  return { quoteShift: quoteShift, depositFor: depositFor, bookingLevel: bookingLevel };
+  var DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+  /**
+   * When an event on eventDate is paid for, if it were confirmed today (pricing.ts
+   * paymentSchedule): { full, due, dueLabel }. full: it's daysBefore away or less,
+   * so the whole amount confirms it. dueLabel: "Sat 17 Jul 2027". Null without a date.
+   */
+  function paymentSchedule(eventDate, today, daysBefore) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(eventDate || '')) || !today || !daysBefore) return null;
+    var d = new Date(eventDate + 'T12:00:00Z');
+    if (isNaN(d.getTime())) return null;
+    d.setUTCDate(d.getUTCDate() - daysBefore);
+    var due = d.toISOString().slice(0, 10);
+    return { full: due <= today, due: due, dueLabel: DAYS[d.getUTCDay()] + ' ' + d.getUTCDate() + ' ' + MONTHS[d.getUTCMonth()] + ' ' + d.getUTCFullYear() };
+  }
+
+  return { quoteShift: quoteShift, priceTeam: priceTeam, depositFor: depositFor, paymentSchedule: paymentSchedule, bookingLevel: bookingLevel };
 });

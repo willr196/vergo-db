@@ -32,13 +32,13 @@
   }
   if (/^\d{4}-\d{2}-\d{2}$/.test(today())) form.elements.eventDate.min = today();
 
-  /** "Sat 26 Dec, 18:00 to 01:00 the next day. 3 waiting staff, 1 bar staff." Says only what they've filled in. */
+  /** "Sat 26 Dec 2026, 18:00 to 01:00 the next day. 3 waiting staff, 1 bar staff." Says only what they've filled in. */
   function recap() {
     var when = [];
     var date = value('eventDate');
     if (/^\d{4}-\d{2}-\d{2}$/.test(date)) {
       var day = new Date(date + 'T00:00:00Z');
-      if (!isNaN(day)) when.push(day.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }));
+      if (!isNaN(day)) when.push(day.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }));
     }
     var start = value('shiftStart');
     var end = value('shiftEnd');
@@ -57,12 +57,17 @@
     if (r.custom) return r.role.toLowerCase();
     return (r.count === 1 && /s$/.test(r.role) && !/staff$/i.test(r.role) ? r.role.slice(0, -1) : r.role).toLowerCase();
   }
+  /** The planner's own entry for the type of event they chose (book.eta data-event), or null. */
+  function plannerEvent() {
+    var cfg = window.VERGO_CONFIG || {};
+    var option = form.elements.eventType.options[form.elements.eventType.selectedIndex];
+    var key = option && option.getAttribute('data-event');
+    return ((key && cfg.planner && cfg.planner.options.events) || []).filter(function (e) { return e.key === key; })[0] || null;
+  }
   /** The occasion's level: a wedding is Premium on the rate card (the planner's own list, planner-rules.ts). */
   function chosenLevel() {
-    var cfg = window.VERGO_CONFIG || {};
-    var events = (cfg.planner && cfg.planner.options.events) || [];
-    var premium = events.some(function (e) { return e.label === value('eventType') && e.level === 'premium'; });
-    return premium && cfg.rates.premiumEnabled ? 'premium' : 'standard';
+    var event = plannerEvent();
+    return event && event.level === 'premium' && window.VERGO_CONFIG.rates.premiumEnabled ? 'premium' : 'standard';
   }
   /** The booking's one level: the occasion's, or Premium when a cocktail specialist is in it (quote-calc.js bookingLevel). */
   function serviceLevel() {
@@ -76,7 +81,7 @@
     return allLines().map(function (r) {
       var input = r.input;
       var key = input && input.getAttribute('data-rate');
-      return { role: r.role, count: r.count, senior: r.quoted, rate: key && rates[key] ? rates[key] : undefined, premiumRole: Boolean(input && input.hasAttribute('data-premium-role')) };
+      return { key: input ? input.getAttribute('data-key') : null, label: r.role, count: r.count, senior: r.quoted, rate: key && rates[key] ? rates[key] : undefined, premiumRole: Boolean(input && input.hasAttribute('data-premium-role')) };
     });
   }
   /**
@@ -93,29 +98,31 @@
   }
   var pounds = function (n) { return '£' + n.toFixed(2).replace(/\.00$/, '').replace(/\B(?=(\d{3})+(?!\d))/g, ','); };
   /**
-   * The estimate, line by line: { lines: [{ text, amount | null }], total, complete, why, deposit }.
+   * The estimate, line by line: { lines: [{ text, amount | null }], discount, total, complete, why, deposit }.
    * Null until there are times and someone with an hourly rate. A quoted line has amount null,
    * so the total is a known subtotal and the deposit waits for the confirmed total.
    */
   function estimate() {
     var rates = window.VERGO_CONFIG && window.VERGO_CONFIG.rates;
-    if (!rates || !window.VergoQuoteCalc) return null;
+    if (!rates || !window.VergoQuoteCalc || !window.VergoQuoteCalc.priceTeam) return null;
     var start = value('shiftStart');
     var end = value('shiftEnd');
     if (!start || !end) return null;
     if (ratesStale()) return { stale: true };
     var staff = staffForCalc();
-    var level = serviceLevel();
-    var shift = { start: start, end: end, finishesNextDay: end <= start, date: value('eventDate'), level: level };
-    var q = window.VergoQuoteCalc.quoteShift(Object.assign({ staff: staff }, shift), rates);
+    var event = plannerEvent();
+    // The same sum as the planner's Call Sheet (quote-calc.js priceTeam), early-booking discount included.
+    var sum = window.VergoQuoteCalc.priceTeam({
+      event: event && event.key, date: value('eventDate'), today: today(), level: chosenLevel(), start: start, end: end, lines: staff
+    }, rates, window.VERGO_CONFIG.terms && window.VERGO_CONFIG.terms.earlyBooking);
+    var level = sum.level;
+    var q = sum.quote;
     if (!q || !q.pricedPeople) return null;
     var hours = q.billedMinutes / 60;
     var lines = allLines().map(function (r, i) {
       if (r.quoted) return { text: r.count + ' ' + lineName(r), amount: null };
-      // Each line on its own, at the booking's level.
-      var one = window.VergoQuoteCalc.quoteShift(Object.assign({ staff: [staff[i]] }, shift), rates);
-      var rate = staff[i].rate || q.rate;
-      return { text: r.count + ' ' + lineName(r) + ' · ' + hours + ' hours at ' + pounds(rate) + '/hr', amount: one ? one.total : null };
+      var line = sum.lines[i];
+      return { text: r.count + ' ' + lineName(r) + ' · ' + hours + ' hours at ' + pounds(line.rate) + '/hr', amount: line.amount };
     });
     var complete = !q.seniorPeople;
     var notes = [];
@@ -130,14 +137,19 @@
     var deposit = null;
     if (rates.depositPct && window.VergoQuoteCalc.depositFor) {
       var note = (window.VERGO_CONFIG.terms && window.VERGO_CONFIG.terms.depositNote) || '';
-      if (!complete) deposit = rates.depositPct + '% deposit, worked out on the confirmed total once the quoted lines are priced. ' + note;
+      var days = window.VERGO_CONFIG.terms && window.VERGO_CONFIG.terms.balanceDaysBefore;
+      var schedule = window.VergoQuoteCalc.paymentSchedule ? window.VergoQuoteCalc.paymentSchedule(value('eventDate'), today(), days) : null;
+      // Too close for a deposit: the whole amount confirms it.
+      if (schedule && schedule.full) deposit = 'Full amount due to confirm, as the event is ' + days + ' days away or less.';
+      else if (!complete) deposit = rates.depositPct + '% deposit, worked out on the confirmed total once the quoted lines are priced. ' + note;
       else {
         var d = window.VergoQuoteCalc.depositFor(q.total, rates.depositPct);
-        deposit = rates.depositPct + '% deposit ' + pounds(d.deposit) + ', balance ' + pounds(d.balance) + '. ' + note;
+        deposit = rates.depositPct + '% deposit ' + pounds(d.deposit) + ', balance ' + pounds(d.balance) + ' due ' + (schedule ? schedule.dueLabel : days + ' days before your event') + '. ' + note;
       }
     }
     return {
       lines: lines,
+      discount: sum.discount && { text: 'Early booking: ' + sum.discount.pct + '% off ' + sum.discount.roles.join(' and ').toLowerCase(), amount: sum.discount.amount },
       label: complete ? 'Estimated total' : 'Known so far',
       price: pounds(q.total) + (rates.vatRegistered ? ' + VAT' : ''),
       why: notes.concat(complete ? [] : ['The quoted lines come on top.']).join(' '),
@@ -172,7 +184,7 @@
     var box = document.getElementById('bookSuggest');
     suggestion = null;
     var p = cfg.planner;
-    var event = p && (p.options.events || []).filter(function (e) { return e.label === value('eventType'); })[0];
+    var event = plannerEvent();
     var guests = guestCount();
     var lines = allLines();
     var leads = lines.some(function (r) { return r.input && /^(supervisor|manager)$/.test(r.input.getAttribute('data-key') || ''); });
@@ -198,8 +210,27 @@
     input.focus();
   });
 
+  /** The − and + either side of each count: − stops at none, + at the most a line takes. */
+  function refreshSteppers() {
+    Array.prototype.forEach.call(form.querySelectorAll('[data-step]'), function (b) {
+      var n = count(b.parentNode.querySelector('input'));
+      b.disabled = b.getAttribute('data-step') === '-1' ? n <= 0 : n >= 500;
+    });
+  }
+  form.addEventListener('click', function (event) {
+    var b = event.target.closest ? event.target.closest('[data-step]') : null;
+    if (!b) return;
+    var input = b.parentNode.querySelector('input');
+    var n = Math.min(500, Math.max(0, count(input) + Number(b.getAttribute('data-step'))));
+    input.value = n ? String(n) : '';
+    refreshRecap();
+    // − just reached none and switched itself off: focus stays with this role.
+    if (b.disabled) input.focus({ preventScroll: true });
+  });
+
   function refreshRecap() {
     refreshGroups();
+    refreshSteppers();
     refreshRates();
     // Shown once there's a team to read back: before that it would only repeat the date.
     var lines = allLines();
@@ -221,6 +252,14 @@
       li.appendChild(price);
       list.appendChild(li);
     });
+    if (est && est.discount) {
+      var off = document.createElement('li');
+      off.className = 'book-line-discount';
+      off.innerHTML = '<span></span><span class="book-line-price"></span>';
+      off.firstChild.textContent = est.discount.text;
+      off.lastChild.textContent = '−' + pounds(est.discount.amount);
+      list.appendChild(off);
+    }
     var priced = Boolean(est && !est.stale);
     totalBox.hidden = !priced;
     document.getElementById('bookTotalLabel').textContent = priced ? est.label : '';
@@ -232,7 +271,41 @@
     dep.hidden = !(priced && est.deposit);
     dep.textContent = priced && est.deposit ? est.deposit : '';
     refreshSuggestion();
+    refreshRunning(priced ? est : null);
   }
+
+  /**
+   * Phones: the total in a slim bar at the foot of the screen, once there's a date, times and
+   * someone priced. It sits in the form just above the summary (position: sticky), so it is
+   * never over the summary or the send button, and it goes while the summary is on screen.
+   */
+  var running = document.getElementById('bookRunning');
+  var lastUsed = null;
+  function refreshRunning(est) {
+    var was = running.hidden;
+    running.hidden = !(est && /^\d{4}-\d{2}-\d{2}$/.test(value('eventDate')));
+    document.getElementById('bookRunningLabel').textContent = running.hidden ? '' : est.label;
+    document.getElementById('bookRunningPrice').textContent = running.hidden ? '' : est.price;
+    if (was && !running.hidden) keepClear(lastUsed || document.activeElement);
+  }
+  /** Moves the page up if the bar has landed on what they're using. */
+  function keepClear(el) {
+    if (!el || el === running || !form.contains(el)) return;
+    requestAnimationFrame(function () {
+      if (running.hidden || running.classList.contains('is-away') || getComputedStyle(running).display === 'none') return;
+      var bar = running.getBoundingClientRect();
+      var box = el.getBoundingClientRect();
+      if (box.bottom > bar.top - 8 && box.top < bar.bottom && bar.bottom >= window.innerHeight - 2) window.scrollBy(0, box.bottom - bar.top + 16);
+    });
+  }
+  form.addEventListener('focusin', function (event) { lastUsed = event.target; keepClear(event.target); });
+  form.addEventListener('pointerdown', function (event) { lastUsed = event.target.closest('button, input, select, textarea, summary') || lastUsed; });
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(function (entries) {
+      running.classList.toggle('is-away', entries[entries.length - 1].isIntersecting);
+    }).observe(recapBox);
+  }
+
   form.addEventListener('input', refreshRecap);
   form.addEventListener('change', refreshRecap);
 

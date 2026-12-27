@@ -70,6 +70,10 @@ export const SERVICE_EVIDENCE = {
     heading: 'Kitchen porter, London',
     text: 'A kitchen porter on a weekly rota in a film studio kitchen, working alongside the cooks we supply to a production caterer.',
   },
+  exhibition: {
+    heading: 'Trade show, ExCeL London',
+    text: 'Stand hosts and front of house for international exhibitors at a trade show at ExCeL London.',
+  },
   regular: {
     heading: 'A weekly rota, London',
     text: 'Cooks and a kitchen porter for a production caterer, every week, with the chefs and the porter on staggered start times.',
@@ -113,6 +117,10 @@ export interface ServicePage {
   sections: Array<{ heading: string; paragraphs: string[] }>;
   /** Real work this page can point to. Leave it out when there isn't any. */
   evidence?: ServiceEvidenceKey;
+  /** Which reviews suit it (view.ts leadReview); general if absent. all: every one of them, in full. */
+  review?: { topic: 'parties' | 'kitchen' | 'general'; nth?: number; all?: boolean };
+  /** The heading over the roles and rates. "What’s included" if absent. */
+  rolesHeading?: string;
   /** Which approved employment line the page carries (SITE_TERMS). Pages that sell chefs or cooks say the long one. */
   employment: 'short' | 'line';
   faqs: ServiceFaq[];
@@ -121,9 +129,9 @@ export interface ServicePage {
   /**
    * The main action. 'planner': Plan your event (homepage planner, pre-filled
    * with plannerQuery), then Book staff. 'regular': Talk to us about regular
-   * staff (/message), then the planner.
+   * staff (/message), then the planner. 'book': Book staff (/book), then regular staff.
    */
-  cta: 'planner' | 'regular';
+  cta: 'planner' | 'regular' | 'book';
   /** The planner's own query (planner.js stateFromQuery): need=bar, event=corporate. */
   plannerQuery: string;
   /** schema.org Service.serviceType */
@@ -172,7 +180,7 @@ export const SERVICE_PAGES: ServicePage[] = [
     employment: 'line',
     faqs: [
       { question: 'How many staff does a wedding need?', answer: 'It depends on the guests, whether the meal is seated or a buffet, and the venue. The example teams above are a starting point, and we confirm yours in writing.' },
-      { question: 'Why are weddings Premium?', answer: 'A wedding needs people with at least two years’ event experience. You can switch to Standard in the planner if you’d rather.', premiumOnly: true },
+      { question: 'Why are weddings Premium?', answer: 'A wedding needs people with at least two years’ event experience.', premiumOnly: true },
       { question: 'What will they wear?', answer: 'Whatever your dress code says. We have no uniform, and there’s no uniform fee.' },
       { question: 'What if someone drops out?', answer: '{{NO_SHOW_PROMISE}}' },
     ],
@@ -185,6 +193,7 @@ export const SERVICE_PAGES: ServicePage[] = [
   },
   {
     slug: 'production-catering',
+    review: { topic: 'kitchen' },
     crumb: 'Production catering',
     title: 'Production Catering Staff London | VERGO Staffing',
     description: 'Cooks and kitchen porters for production caterers feeding cast and crew in London. Weekly rotas and staggered start times, every person briefed.',
@@ -221,9 +230,6 @@ export const SERVICE_PAGES: ServicePage[] = [
     serviceType: 'Production catering kitchen staffing',
     areaServed: ['London'],
     recentWorkMatch: /production catering/i,
-    confirm: [
-      'Are the cooks on the production catering rota employed on PAYE? SITE_TERMS.employmentLine says chefs and cooks may be self-employed, so this page carries that line, not "all PAYE".',
-    ],
   },
   {
     slug: 'corporate-events',
@@ -265,6 +271,7 @@ export const SERVICE_PAGES: ServicePage[] = [
   },
   {
     slug: 'bar-staff',
+    review: { topic: 'parties' },
     crumb: 'Bar staff',
     title: 'Bar Staff & Bartender Hire London | VERGO Staffing',
     description: 'Bar staff and bartenders for private parties, receptions and events in London and Birmingham. Your drinks list, poured or made to spec.',
@@ -303,6 +310,7 @@ export const SERVICE_PAGES: ServicePage[] = [
   },
   {
     slug: 'waiting-staff',
+    review: { topic: 'parties', nth: 1 },
     crumb: 'Waiting staff',
     title: 'Waiting Staff Hire London | VERGO Staffing',
     description: 'Waiting staff for receptions, canapés, seated dinners and private parties in London and Birmingham. For private hosts, caterers and venues.',
@@ -339,6 +347,7 @@ export const SERVICE_PAGES: ServicePage[] = [
   },
   {
     slug: 'kitchen-porters',
+    review: { topic: 'kitchen' },
     crumb: 'Kitchen porters',
     title: 'Kitchen Porter Hire London | VERGO Staffing',
     description: 'Kitchen porters for caterers, restaurants and event kitchens in London and Birmingham: the wash-up, the waste and the kitchen cleared down.',
@@ -375,6 +384,7 @@ export const SERVICE_PAGES: ServicePage[] = [
   },
   {
     slug: 'regular-staff',
+    review: { topic: 'kitchen' },
     crumb: 'Regular staff',
     title: 'Regular Hospitality Staff for Businesses | VERGO Staffing',
     description: 'Hospitality staff on a recurring rota for caterers, venues and hospitality businesses in London: waiting, bar, kitchen porters and cooks.',
@@ -401,7 +411,7 @@ export const SERVICE_PAGES: ServicePage[] = [
     faqs: [
       { question: 'Will we get the same people each week?', answer: 'We keep the same faces where we can, so the team learns how you work. Ask for staff you liked by name.' },
       { question: 'How do we change the rota?', answer: 'Tell us what’s changed by message or phone. {{CONFIRMATION_PROMISE}}' },
-      { question: 'How does payment work?', answer: '{{PAYMENT_TERMS}} The cancellation terms are with the rates, above.' },
+      { question: 'How does payment work?', answer: 'Regular staffing is invoiced on the terms we agree with you in writing. The deposit in the rates above is for one-off events.' },
     ],
     related: ['production-catering', 'kitchen-porters', 'waiting-staff'],
     cta: 'regular',
@@ -413,6 +423,114 @@ export const SERVICE_PAGES: ServicePage[] = [
       'Is there a contract or a minimum term for regular staff? The page says nothing about one.',
       'Do you take regular work in Birmingham? The page says London only.',
     ],
+  },
+  // Round 2 (owner's brief, 27 Dec 2026): private parties, exhibitions and baristas. The wording is the brief's.
+  {
+    slug: 'private-parties',
+    crumb: 'Private parties',
+    title: 'Private Party Staff London | VERGO Staffing',
+    description: 'Waiting staff, bartenders and kitchen help for parties at home in London and Birmingham. They serve, pour and clear while you see your guests.',
+    h1: 'Staff for private parties',
+    intro: 'Waiting staff, bartenders and kitchen help for parties at home, in London and Birmingham. They serve, pour and clear, so you can spend the evening with your guests.',
+    rolesHeading: 'Who we send',
+    roles: ['waiting', 'bar', 'cocktail', 'kp', 'chef'],
+    review: { topic: 'parties', all: true },
+    photos: [
+      { name: 'private-party-waiter', alt: 'VERGO waiter serving food at a private party', caption: 'Food service, private party', position: 'center 25%' },
+      { name: 'bartender-shaker', alt: 'VERGO bartender holding a cocktail shaker at a party in a client’s home', caption: 'Cocktails, private party', position: 'center 25%' },
+      { name: 'garden-dinner-table', alt: 'A long dinner table dressed with flowers in a garden, laid for a private party', caption: 'Dinner laid for a garden party', position: 'center 55%' },
+    ],
+    sections: [
+      {
+        heading: 'At your home',
+        paragraphs: ['Tell us how the kitchen works, where the drinks will be and what you’d like the team to wear. They arrive briefed, set up before your guests come and clear down before they go.'],
+      },
+      {
+        heading: 'Plans change',
+        paragraphs: ['More guests, a later start, a different menu: tell us as soon as you know and we’ll adjust the team where we can.'],
+      },
+    ],
+    employment: 'line',
+    faqs: [
+      { question: 'How many staff do I need?', answer: 'Tell the <a href="/?event=private_party#plan">planner</a> your guest numbers and it will suggest a team.' },
+      { question: 'Do you bring the food, drink or glasses?', answer: 'We supply the staff. If you need glassware, ask us and we’ll quote for it.' },
+      { question: 'What will they wear?', answer: 'Whatever you ask for. If you have no preference, smart black.' },
+    ],
+    related: ['waiting-staff', 'bar-staff'],
+    cta: 'planner',
+    plannerQuery: 'event=private_party',
+    serviceType: 'Private party staff hire',
+    areaServed: ['London', 'Birmingham'],
+  },
+  {
+    slug: 'exhibitions',
+    crumb: 'Exhibitions',
+    title: 'Exhibition & Trade Show Staff London | VERGO Staffing',
+    description: 'Stand hosts and front of house for exhibitors at trade shows in London and Birmingham, including the NEC. Each person is briefed before they arrive.',
+    h1: 'Exhibition and trade show staff',
+    intro: 'Stand hosts and front of house for exhibitors, in London and Birmingham.',
+    rolesHeading: 'Who we send',
+    roles: ['foh', 'runner', 'barista', 'waiting', 'crew'],
+    photos: [
+      { name: 'stand-host', alt: 'VERGO host welcoming a visitor to a trade show stand', caption: 'Front of house, trade show', position: 'center 35%' },
+      { name: 'trade-show-team', alt: 'VERGO team in black suits at a trade show at ExCeL London', caption: 'Stand hosts, ExCeL London', position: 'center 45%' },
+      { name: 'trade-show-host', alt: 'VERGO host talking with a visitor at a trade show stand', caption: 'Stand host, trade show', position: 'center 30%' },
+    ],
+    sections: [
+      {
+        heading: 'What they do',
+        paragraphs: ['Welcome visitors to the stand, hand out material, take details, serve drinks and keep the stand tidy. You brief them on what you do; they start the conversation and bring in your sales team.'],
+      },
+      {
+        heading: 'Before the show',
+        paragraphs: ['Send us the stand number, the show hours, the dress code and what you’d like visitors to hear. Each person is briefed before they arrive.'],
+      },
+    ],
+    evidence: 'exhibition',
+    employment: 'short',
+    faqs: [
+      { question: 'Can we have the same people every day of the show?', answer: 'Ask when you book. We keep the same team where we can.' },
+      { question: 'Can they wear our branded clothing?', answer: 'Yes. We have no uniform of our own.' },
+      { question: 'Do you cover the NEC?', answer: 'Yes, we’re taking bookings in <a href="/birmingham">Birmingham</a>, including the NEC.' },
+    ],
+    related: ['corporate-events', 'baristas'],
+    cta: 'planner',
+    plannerQuery: 'event=exhibition',
+    serviceType: 'Exhibition and trade show staffing',
+    areaServed: ['London', 'Birmingham'],
+  },
+  {
+    slug: 'baristas',
+    crumb: 'Baristas',
+    title: 'Barista Hire London | VERGO Staffing',
+    description: 'Baristas for events, offices, exhibition stands and cafés that need cover, in London and Birmingham. Book one day, or regular cover on your rota.',
+    h1: 'Baristas',
+    intro: 'Baristas for events, offices, exhibition stands and cafés that need cover, in London and Birmingham.',
+    roles: ['barista'],
+    sections: [
+      {
+        heading: 'What they do',
+        paragraphs: ['Espresso and filter coffee, served at the bar or the table, and the machine and station cleaned down at the end.'],
+      },
+      {
+        heading: 'One day or every week',
+        paragraphs: ['Book a barista for a single event, or send us your rota for <a href="/hire/regular-staff">regular cover</a>.'],
+      },
+      {
+        heading: 'What we need from you',
+        paragraphs: ['The machine, the coffee and the milk. Tell us which machine you have and your busiest hours, and we’ll brief the barista before they arrive.'],
+      },
+    ],
+    employment: 'short',
+    faqs: [
+      { question: 'Do you bring a coffee machine?', answer: 'No, we supply the barista. If you need a machine, tell us and we’ll talk it through.' },
+      { question: 'Can they work to our recipes?', answer: 'Yes. Send them with the booking.' },
+    ],
+    related: ['exhibitions', 'corporate-events'],
+    cta: 'book',
+    plannerQuery: 'need=right_team',
+    serviceType: 'Barista hire',
+    areaServed: ['London', 'Birmingham'],
   },
 ];
 

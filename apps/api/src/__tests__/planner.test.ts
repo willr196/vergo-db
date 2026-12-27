@@ -97,10 +97,20 @@ test('every occasion and guest band gives a team and a figure, bar the open-ende
   }
 });
 
-test('weddings start at Premium and nothing else does; the visitor can switch', () => {
+test('weddings are always Premium, with no switch, even from an old Standard link; nothing else is fixed', () => {
   const guests = { band: '51_100' };
   assert.equal(sheetFor({ event: 'wedding', guests }).level, 'premium');
-  assert.equal(sheetFor({ event: 'wedding', guests, level: 'standard' }).level, 'standard');
+  assert.equal(sheetFor({ event: 'wedding', guests, level: 'standard' }).level, 'premium');
+  assert.equal(sheetFor({ event: 'wedding', guests }).levelFixed, true);
+  assert.equal(sheetFor({ event: 'corporate', guests }).levelFixed, false);
+  assert.equal(sheetFor({ event: 'corporate', guests, level: 'premium' }).level, 'premium');
+  // A link as the planner wrote it before 27 Dec 2026, switched to Standard ("l":"s").
+  const old = 'v1.' + Buffer.from(JSON.stringify({ e: 'wedding', g: 75, d: '2027-07-24', c: 'london', n: 'right_team', s: '15:00', f: '23:00', l: 's' })).toString('base64url');
+  const opened = engine.decodeState('#' + old, config());
+  const plan = engine.buildSheet(opened, config(), calc, '2027-03-01');
+  assert.equal(plan.level, 'premium');
+  assert.equal(plan.estimate.amount, 1664);
+  assert.ok(!plan.estimate.notes.join(' ').includes('switch'));
   for (const event of ['private_party', 'corporate', 'christmas_party']) assert.equal(sheetFor({ event, guests }).level, 'standard', event);
 });
 
@@ -399,7 +409,7 @@ test('payment terms are one value: the sheet, /hire and /book all read SITE_TERM
   const original = SITE_TERMS.paymentTerms;
   const probe = 'Probe terms: paid on the night.';
   try {
-    // Admin > Site content writes here (site/settings.ts applySettings); every reader follows.
+    // Worked from BOOKING_TERMS (config/pricing.ts); every reader follows.
     SITE_TERMS.paymentTerms = probe;
     assert.equal(config().terms.paymentTerms, probe, 'the Call Sheet');
     // /hire and /book carry it as their Payment line.

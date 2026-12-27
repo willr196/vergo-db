@@ -37,6 +37,10 @@ Monorepo with three apps:
   sent as an ENQUIRY with context "Call sheet". Rules, options and roles in
   src/config/planner-rules.ts; logic in public/pages/js/planner-engine.js. See
   docs/planner.md.
+- One price function: priceTeam in public/pages/js/quote-calc.js (early-booking discount included), used by the
+  planner and /book; neither works out a price itself (roundTwo.test.ts prices the same bookings both ways).
+- Reviews are one list (Admin > Site content > Reviews); each is ticked for the pages it suits: forParties,
+  forKitchen, forGeneral. A page asks for its topic (`review` in servicePages.ts and workPages.ts; view.ts leadReview).
 - /book lists the roles in groups (BOOK_GROUPS and ROLE_NOTES in planner-rules.ts), each
   with its rate; one service level per booking (pricing.ts bookingLevel: a cocktail
   specialist makes it Premium; mixedTeamPricing, off, previews per-role pricing). The
@@ -86,6 +90,9 @@ Monorepo with three apps:
 - Quotes: an Ops booking issues numbered quote versions, frozen when issued; approval is
   recorded against one version; the client copy (/ops/print/quote/:id) has no pay or costs
   (src/ops/quotes.ts, docs/run-o-quotes.md).
+- Payment and cancellation for one-off events: BOOKING_TERMS in src/config/pricing.ts (25% deposit, the rest
+  7 days before, 25/50/100% inside 14 days/7 days/48 hours). Every page, the Call Sheet, quotes and the
+  Terms are built from it; not editable in Admin. Regular staffing keeps its agreed terms.
 - Clients are charged by position from 24 Dec 2026: one minimum per position, a replacement
   fills the leaver's position, uncovered time not charged, overruns in started 30-min blocks
   (src/ops/positionBilling.ts, docs/run-o-position-billing.md). Staff pay is unchanged.

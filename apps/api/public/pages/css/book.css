@@ -151,3 +151,31 @@
 @media (prefers-reduced-motion: reduce) {
   .page-book .book-group summary::after { transition: none; }
 }
+
+/* The counts: − number +, as on the Call Sheet. The number can still be typed. */
+.page-book .stepper { flex: none; display: inline-flex; align-items: center; border: 1px solid var(--vg-line-on-green-strong); border-radius: var(--radius-pill); }
+.page-book .stepper:focus-within { border-color: var(--vg-accent); }
+.page-book .step-btn { width: 44px; height: 44px; border: 0; border-radius: 50%; background: transparent; color: var(--vg-paper); font: 500 22px/1 var(--vg-font-body); cursor: pointer; touch-action: manipulation; }
+.page-book .step-btn:hover:not([disabled]) { color: var(--vg-accent); }
+.page-book .step-btn[disabled] { opacity: 0.35; cursor: default; }
+.page-book .book-role .stepper input { width: 38px; padding: 0; border: 0; font-family: var(--vg-font-label); font-size: 16px; appearance: textfield; -moz-appearance: textfield; }
+.page-book .book-role .stepper input::-webkit-inner-spin-button,
+.page-book .book-role .stepper input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.page-book .book-line-discount, .page-book .book-line-discount .book-line-price { color: var(--vg-accent); }
+
+/* Phones: the running total. Sticky above the summary, so it's never over the summary or the send button. */
+.book-running { display: none; }
+@media (max-width: 768px) {
+  .page-book .book-running:not([hidden]) {
+    position: sticky; bottom: 0; z-index: 90;
+    display: flex; align-items: baseline; gap: 10px;
+    margin: 24px calc(50% - 50vw) 0; padding: 12px 20px calc(12px + env(safe-area-inset-bottom));
+    background: var(--vg-green-deep); border-top: 1px solid var(--vg-line-on-green-strong);
+    color: var(--vg-paper); font-size: 14px; text-decoration: none;
+  }
+  .page-book .book-running.is-away { visibility: hidden; }
+  .page-book .book-running strong { font-size: 18px; font-weight: 600; }
+  .page-book .book-running-go { margin-left: auto; color: var(--vg-accent); text-decoration: underline; }
+  .page-book #bookForm :is(input, select, textarea, button, summary) { scroll-margin-bottom: 72px; }
+}
+@media print { .page-book .book-running { display: none !important; } }

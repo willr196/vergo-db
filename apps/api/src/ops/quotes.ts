@@ -21,13 +21,14 @@
 
 import { Prisma } from '@prisma/client';
 import { prisma } from '../prisma';
-import { PRICING, depositFor } from '../config/pricing';
+import { BOOKING_TERMS, PRICING, depositFor, paymentSchedule } from '../config/pricing';
 import { shiftHours } from '../lib/money';
 import { bookingProfit } from './profit';
 import { toNum, toPence } from './service';
 import { afterMidnightHours, dateKey, londonDateKey } from './time';
 import { nightPayOf } from './staffPay';
 import { writeAudit } from './audit';
+import { longDate } from './documents';
 
 export const ACCEPTANCE_METHODS = ['Email', 'Signed copy', 'Phone call', 'In person', 'WhatsApp', 'Other'] as const;
 
@@ -66,6 +67,12 @@ export interface QuoteClientView {
   depositPence: number;
   balancePence: number;
   payment: string;
+  /**
+   * DEPOSIT: a one-off event, balance due on balanceDueOn. AGREED: regular staffing or
+   * terms agreed with the client, so no deposit is shown. Absent on quotes issued before 27 Dec 2026.
+   */
+  paymentPlan?: 'DEPOSIT' | 'AGREED';
+  balanceDueOn?: string | null;
   termsVersion: string | null;
   changeReason: string | null;
 }
@@ -93,8 +100,27 @@ type BookingForQuote = Prisma.OpsBookingGetPayload<{ include: { client: true; re
 
 const bookingInclude = { client: true, requirements: { orderBy: { createdAt: 'asc' as const } }, costs: { orderBy: { createdAt: 'asc' as const } } };
 
-function paymentWords(b: BookingForQuote): string {
+/** Too close for a deposit, on the printed quote and the Booking Confirmation. */
+export const FULL_PAYMENT_WORDS = 'The event is close, so the full amount is due to confirm the booking.';
+
+type PaymentFields = { seriesId?: string | null; paymentTermsDays: number | null; advancePaymentRequired: boolean; eventDate: Date };
+
+/** A one-off event takes the deposit; a repeating booking, or one with its own payment days or advance payment set, keeps what was agreed. */
+export function paymentPlanOf(b: PaymentFields): 'DEPOSIT' | 'AGREED' {
+  return b.seriesId || b.paymentTermsDays != null || b.advancePaymentRequired ? 'AGREED' : 'DEPOSIT';
+}
+
+/** How a booking is paid for, as the quote and the Booking Confirmation say it. Never depends on today, so an open quote doesn't look changed tomorrow.
+ * bookedOn: the day it was issued or booked, once there is one, when the balance date has already gone. */
+export function paymentWords(b: PaymentFields, bookedOn?: string): string {
   if (b.advancePaymentRequired) return 'Payment is required in advance of the event. Staff are supplied once payment has cleared.';
+  if (paymentPlanOf(b) === 'DEPOSIT') {
+    const event = dateKey(b.eventDate);
+    const schedule = paymentSchedule(event, bookedOn ?? event);
+    if (bookedOn && schedule.full) return FULL_PAYMENT_WORDS;
+    const due = longDate(schedule.due);
+    return `A ${BOOKING_TERMS.depositPct}% deposit confirms the booking and counts towards the total. The balance is due by ${due}. If we confirm the booking on or after that date, the full amount is due to confirm it.`;
+  }
   const days = b.paymentTermsDays;
   return days == null
     ? 'Invoice payable within the number of days set out in the Terms of Business.'
@@ -162,6 +188,8 @@ export function draftQuote(b: BookingForQuote): { draft: QuoteDraft; costing: Qu
       depositPence,
       balancePence: totalPence - depositPence,
       payment: paymentWords(b),
+      paymentPlan: paymentPlanOf(b),
+      balanceDueOn: paymentPlanOf(b) === 'DEPOSIT' ? paymentSchedule(date, date).due : null,
       termsVersion: b.termsVersionAtBooking ?? null,
     },
     costing: {

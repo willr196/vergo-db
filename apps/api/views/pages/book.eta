@@ -27,7 +27,7 @@
       <h1>Book staff</h1>
       <div class="book-ornament" aria-hidden="true"><span></span></div>
       <p class="lede">We confirm the team in writing before anything is booked or charged.</p>
-      <%/* Payment terms: the one config value (SITE_TERMS.paymentTerms, edited in Admin > Site content), as on /hire and the Call Sheet. */%>
+      <%/* Payment terms: the one config value (BOOKING_TERMS in config/pricing.ts), as on /hire and the Call Sheet. */%>
       <p class="book-terms" data-payment-terms><%= it.t.PAYMENT_LINE %></p>
       <%~ include('/partials/work-photo', { workPhoto: it.workPhoto, name: 'trade-show-host', alt: 'VERGO host talking with a visitor at a trade show stand', position: 'center 30%', eager: true, sizes: '(min-width: 721px) 680px, calc(100vw - 40px)', cls: 'work-photo--banner' }) %>
       <p class="book-plan-link">Not sure who you need? <a href="/#plan">Help me choose <span aria-hidden="true">→</span></a></p>
@@ -63,10 +63,14 @@
           <label for="bookType">Type of event</label>
           <select id="bookType" name="eventType" required>
             <option value="">Choose one</option>
-            <option>Wedding</option>
-            <option>Private party</option>
-            <option>Corporate event</option>
-            <option>Christmas party</option>
+            <%/* data-event: the planner's key for the occasion (planner-rules.ts), which sets its level, discount and suggestions. */%>
+            <option data-event="wedding">Wedding</option>
+            <option data-event="private_party">Private party</option>
+            <option data-event="corporate">Corporate event</option>
+            <option data-event="christmas_party">Christmas party</option>
+            <option data-event="festival">Festival or outdoor event</option>
+            <option data-event="exhibition">Trade show or exhibition</option>
+            <option data-event="brand_activation">Brand activation</option>
             <option>Film or TV</option>
             <option>Other</option>
           </select>
@@ -89,14 +93,14 @@
 <% g.roles.forEach(function (key) { const r = roleBy[key]; if (!r) return; const priced = r.pricing === 'standard'; const id = 'bookRole-' + key; %>
               <div class="book-role">
                 <label for="<%= id %>"><span class="book-role-name"><%= r.label %></span><span class="book-role-rate" id="<%= id %>-rate"<%~ priced && !r.rateKey ? ' data-level-rate' : '' %>><%= priced ? money(rateOf(r)) + '/hr' : 'Quoted' %></span></label>
-                <input type="number" id="<%= id %>" data-role="<%= r.label %>" data-key="<%= key %>"<%~ priced ? '' : ' data-quoted' %><%~ r.rateKey ? ' data-rate="' + r.rateKey + '"' : '' %><%~ r.rateKey === 'premiumRate' ? ' data-premium-role' : '' %> min="0" max="500" step="1" inputmode="numeric" placeholder="0" aria-describedby="<%= id %>-rate <%= id %>-note">
+                <div class="stepper" role="group" aria-label="<%= r.label.toLowerCase() %>"><button type="button" class="step-btn" data-step="-1" aria-label="One fewer: <%= r.label.toLowerCase() %>" disabled>−</button><input type="number" id="<%= id %>" data-role="<%= r.label %>" data-key="<%= key %>"<%~ priced ? '' : ' data-quoted' %><%~ r.rateKey ? ' data-rate="' + r.rateKey + '"' : '' %><%~ r.rateKey === 'premiumRate' ? ' data-premium-role' : '' %> min="0" max="500" step="1" inputmode="numeric" placeholder="0" aria-describedby="<%= id %>-rate <%= id %>-note"><button type="button" class="step-btn" data-step="1" aria-label="One more: <%= r.label.toLowerCase() %>">+</button></div>
                 <p class="book-role-note" id="<%= id %>-note"><%= it.planner.roleNotes[key] || '' %><%= priced ? '' : ' Quoted for each booking.' %></p>
               </div>
 <% }) %>
 <% if (g.custom) { %>
               <div class="book-role book-role-custom">
                 <label for="bookCustomCount"><span class="book-role-name">Something else</span><span class="book-role-rate" id="bookCustomCount-rate">Quoted</span></label>
-                <input type="number" id="bookCustomCount" data-custom-count min="0" max="500" step="1" inputmode="numeric" placeholder="0" aria-describedby="bookCustomCount-rate bookCustomHint">
+                <div class="stepper" role="group" aria-label="something else"><button type="button" class="step-btn" data-step="-1" aria-label="One fewer: something else" disabled>−</button><input type="number" id="bookCustomCount" data-custom-count min="0" max="500" step="1" inputmode="numeric" placeholder="0" aria-describedby="bookCustomCount-rate bookCustomHint"><button type="button" class="step-btn" data-step="1" aria-label="One more: something else">+</button></div>
                 <div class="book-custom-what">
                   <label for="bookCustom" class="sr-only">What else you need</label>
                   <input type="text" id="bookCustom" name="customRole" maxlength="80" placeholder="Tell us what it is" aria-describedby="bookCustomHint">
@@ -109,7 +113,7 @@
 <% }) %>
         </fieldset>
 
-        <%~ include('/partials/lead-review', { review: it.leadReview }) %>
+        <%~ include('/partials/lead-review', { review: it.leadReview() }) %>
 
         <h2 class="section-label">Your details</h2>
         <div class="form-field">
@@ -131,6 +135,9 @@
           <label for="bookNotes">Notes <span class="label-note">optional</span></label>
           <textarea id="bookNotes" name="notes" maxlength="1500" placeholder="The running order, dress code, parking, anything else"></textarea>
         </div>
+
+        <%/* Phones: the total so far, in reach while they fill the form in (book.js refreshRunning). */%>
+        <a class="book-running" id="bookRunning" href="#bookRecap" hidden><span id="bookRunningLabel"></span> <strong id="bookRunningPrice"></strong> <span class="book-running-go">See the details</span></a>
 
         <%/* Their booking read back before they send it, and what it comes to, filled in by book.js. */%>
         <%/* You asked (each line, priced or quoted), we suggest (only from a verified rule, never added for them), we confirm. */%>
@@ -154,7 +161,7 @@
 
         <div class="form-actions">
           <button type="submit" class="btn btn-primary btn-block" id="bookSend">Send booking request</button>
-          <p class="form-hint">Nothing is booked or charged until we confirm in writing. Cancellation: <%= it.terms.cancellation.charAt(0).toLowerCase() + it.terms.cancellation.slice(1) %></p>
+          <p class="form-hint">Nothing is booked or charged until we confirm in writing. <%= it.t.CANCELLATION_LINE %></p>
         </div>
 
         <div class="form-status" id="bookStatus" role="status" aria-live="polite" hidden></div>

@@ -100,16 +100,16 @@
     rates.premiumRate = rateOf('premium');
     var promises = readSetting(document.querySelector('form[data-setting="promises"]'));
     var booking = readSetting(document.querySelector('form[data-setting="terms"]'));
-    var cfgRates = (window.VERGO_CONFIG && window.VERGO_CONFIG.rates) || {};
+    // Payment and cancellation are set in config/pricing.ts BOOKING_TERMS, not here.
+    var cfgTerms = (window.VERGO_CONFIG && window.VERGO_CONFIG.terms) || {};
+    var lower = function (s) { s = String(s || ''); return s.charAt(0).toLowerCase() + s.slice(1); };
     var terms = [
       (booking.minimumChargeHours || 0) + '-hour minimum',
       'Overruns: billed in ' + (booking.overrunBlockMinutes || 0) + '-minute blocks at the booked rate.',
       '+' + (rates.afterMidnightUpliftPct || 0) + '% after midnight',
       'No booking or uniform fees', booking.seniorRolesQuoted,
-      // The deposit is set in config/pricing.ts, not here.
-      cfgRates.depositPct ? 'Deposit: ' + cfgRates.depositPct + '% of the total, refundable, confirms your booking and goes towards the total.' : '',
-      'Payment: ' + String(booking.paymentTerms || '').charAt(0).toLowerCase() + String(booking.paymentTerms || '').slice(1),
-      'Cancellation: ' + booking.cancellation,
+      'Payment: ' + lower(cfgTerms.paymentTerms),
+      'Cancellation: ' + lower(cfgTerms.cancellation),
     ];
     var html = '<h2>Rates</h2>';
     if (rates.premiumEnabled) {
@@ -181,7 +181,8 @@
       rows: function () { return state.testimonials; },
       summary: function (t) {
         return '<p>“' + esc(t.quote) + '”</p><p class="sc-meta">' + esc(t.name) + ', ' + esc(t.context) +
-          (t.showOnHome ? ' · on the homepage' : '') + (t.showOnHire ? ' · on /hire' : '') + '</p>';
+          (t.showOnHome ? ' · on the homepage' : '') + (t.showOnHire ? ' · on /hire' : '') +
+          (t.forParties ? ' · party, waiting and bar pages' : '') + (t.forKitchen ? ' · kitchen and regular staff pages' : '') + (t.forGeneral ? ' · other pages' : '') + '</p>';
       },
       fields: [
         { name: 'quote', label: 'Quote', type: 'textarea', max: 1000, limit: 'reviewWords', required: true },
@@ -192,6 +193,9 @@
         { name: 'stars', label: 'Stars (optional, only if the review shows them)', type: 'number', min: 1, max: 5 },
         { name: 'showOnHome', label: 'Show on the homepage (up to three; the first also on the Christmas and New Year’s Eve pages)', type: 'checkbox' },
         { name: 'showOnHire', label: 'Show on /hire', type: 'checkbox', default: true },
+        { name: 'forParties', label: 'Suits private party, waiting staff and bar staff pages', type: 'checkbox' },
+        { name: 'forKitchen', label: 'Suits kitchen porter, production catering, kitchen work and regular staff pages', type: 'checkbox' },
+        { name: 'forGeneral', label: 'Suits every other page (weddings, corporate, exhibitions, baristas, Book staff, Our work)', type: 'checkbox' },
         { name: 'published', label: 'Published', type: 'checkbox', default: true },
       ],
     },

@@ -11,7 +11,7 @@ process.env.SESSION_SECRET ||= 'test-session-0123456789-abcdefghij';
 process.env.DATABASE_URL ||= 'postgresql://user:pass@127.0.0.1:1/none';
 
 /* eslint-disable @typescript-eslint/no-require-imports */
-const { draftQuote, quoteChanges } = require('../ops/quotes') as typeof import('../ops/quotes');
+const { FULL_PAYMENT_WORDS, draftQuote, paymentWords, quoteChanges } = require('../ops/quotes') as typeof import('../ops/quotes');
 /* eslint-enable @typescript-eslint/no-require-imports */
 
 type Booking = Parameters<typeof draftQuote>[0];
@@ -74,6 +74,22 @@ test('the private costing counts night pay once, from the pay rate', () => {
   assert.equal(costing.contributionPence, 33075 - 25200);
   assert.ok(costing.margin! > 0.23 && costing.margin! < 0.24);
   assert.ok(costing.missing.some((m) => /Employer NI/.test(m)), 'employer costs show as missing, not nought');
+});
+
+test('a one-off event is quoted on the deposit terms; regular staffing keeps what was agreed', () => {
+  const oneOff = draftQuote(booking({ paymentTermsDays: null, eventDate: new Date('2027-07-24T00:00:00Z') })).draft;
+  assert.equal(oneOff.paymentPlan, 'DEPOSIT');
+  assert.equal(oneOff.balanceDueOn, '2027-07-17');
+  assert.match(oneOff.payment, /^A 25% deposit confirms the booking.*balance is due by .*17 July 2027.*full amount is due to confirm it\.$/);
+  // The Booking Confirmation knows the day it was booked: 7 days away or less, and there's no balance date left to give.
+  const oneOffBooking = { seriesId: null, paymentTermsDays: null, advancePaymentRequired: false, eventDate: new Date('2027-07-24T00:00:00Z') };
+  assert.match(paymentWords(oneOffBooking, '2027-07-16'), /balance is due by .*17 July 2027/);
+  assert.equal(paymentWords(oneOffBooking, '2027-07-17'), FULL_PAYMENT_WORDS);
+  const regular = draftQuote(booking({ paymentTermsDays: null, seriesId: 's1' })).draft;
+  assert.equal(regular.paymentPlan, 'AGREED');
+  assert.equal(regular.balanceDueOn, null);
+  assert.doesNotMatch(regular.payment, /deposit/);
+  assert.equal(draftQuote(booking()).draft.payment, 'Invoice payable within 14 days of the invoice date.');
 });
 
 test('nothing to quote is a blocker, not a £0 quote', () => {

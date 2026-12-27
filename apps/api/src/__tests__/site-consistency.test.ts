@@ -12,7 +12,7 @@ import { PRICING, SITE_TERMS, formatRate, nationalLivingWage } from '../config/p
 import { renderPublicSource } from '../lib/publicHtml';
 import { renderView, VIEW_ROUTES } from '../site/view';
 import { loadBlog, publishedPosts, renderBlogPage } from '../site/blog';
-import { depositLine, exampleBooking, newYearsEveExample, paymentLine, specialEventCharges } from '../site/content';
+import { cancellationLine, exampleBooking, newYearsEveExample, paymentLine, specialEventCharges } from '../site/content';
 import { SERVICE_PAGES, servicePath } from '../site/servicePages';
 import { exampleTeams } from '../site/exampleTeams';
 
@@ -281,7 +281,7 @@ const BUDGETS: Record<string, number> = {
   // three folded FAQs the owner added for search depth (Nov 2026; SIX_FAQS).
   '/links': 60,
   '/about': 150,
-  '/work': 180,
+  '/work': 185,
   '/book': 80,
   '/message': 40,
   '/work/apply': 80,
@@ -333,7 +333,8 @@ test('paragraphs run to two sentences at most, and FAQs to three (six on the mai
       return false;
     };
     for (const para of all(main, byTag('p')).filter((n) => !inBlock(n))) {
-      const t = text(para).replace(/\s+/g, ' ').trim().replace(/\be\.g\./g, 'eg');
+      // The payment line is the owner's wording, three short sentences that go together: it counts as one.
+      const t = text(para).replace(/\s+/g, ' ').trim().replace(SITE_TERMS.paymentTerms, 'Payment terms.').replace(/\be\.g\./g, 'eg');
       const sentences = t.split(/(?<=[.!?])\s+(?=[A-Z"£0-9])/).filter((s) => s.trim());
       if (sentences.length > 2) problems.push(`${p.rel}: ${sentences.length} sentences: "${t.slice(0, 70)}…"`);
     }
@@ -393,6 +394,16 @@ test('Premium is shown only while it is enabled', () => {
   }
 });
 
+test('no page keeps the payment, cancellation or self-employed wording replaced on 27 December 2026', () => {
+  const OLD = /first booking (is )?paid|paid upfront|invoices? (are )?(due|payable) within|14 days of the invoice|48h\+|within (24|48)h|10% within|refundable|may be self-employed|switch to Standard|Confirmed in writing by VERGO/i;
+  assert.ok(pages.length > 30);
+  // The whole source, so structured data and descriptions count too.
+  assert.deepEqual(pages.filter((p) => OLD.test(p.html)).map((p) => `${p.url}: ${p.html.match(OLD)![0]}`), []);
+  for (const js of ['planner.js', 'planner-engine.js', 'book.js', 'quote-calc.js']) {
+    assert.doesNotMatch(fs.readFileSync(path.join(publicDir, 'pages', 'js', js), 'utf8'), OLD, js);
+  }
+});
+
 test('rate, guarantee and employment wording matches config exactly', () => {
   const ratePages = ['/hire', '/birmingham'];
   for (const url of ratePages) {
@@ -402,7 +413,7 @@ test('rate, guarantee and employment wording matches config exactly', () => {
     const t = text(blocks[0]).replace(/\s+/g, ' ');
     assert.ok(t.includes(`Standard, ${formatRate(PRICING.standardRate)}.`), `${url}: standard rate`);
     if (PRICING.premiumEnabled) assert.ok(t.includes(`Premium, ${formatRate(PRICING.premiumRate)}.`), `${url}: premium rate`);
-    assert.ok(t.includes(paymentLine()) && t.includes(depositLine()) && t.includes(SITE_TERMS.cancellation), `${url}: terms small print`);
+    assert.ok(t.includes(paymentLine()) && t.includes(cancellationLine()), `${url}: terms small print`);
   }
 
   const problems: string[] = [];

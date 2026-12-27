@@ -109,7 +109,7 @@ export interface PlannerOption {
   season?: string;
   /** How food is usually served at this occasion, for sizing waiting staff until the visitor says. Buffet if absent. */
   style?: 'seated' | 'buffet';
-  /** The service level this occasion starts at, matching the Premium line on the rate card. Standard if absent; the visitor can switch. */
+  /** The service level this occasion is always priced at, with no switch (owner, 27 Dec 2026: weddings). Absent: Standard, and the visitor can switch. */
   level?: 'premium';
 }
 

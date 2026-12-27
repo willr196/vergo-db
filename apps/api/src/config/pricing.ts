@@ -6,6 +6,79 @@
  * gets them through the generated /vergo-site-config.js.
  */
 
+/**
+ * Payment and cancellation for one-off events (owner, 27 Dec 2026). The one
+ * place these numbers live: the wording on every page, the Terms, the Call
+ * Sheet, /book, Ops quotes and the Ops Terms of Business are built from here.
+ * After a change, publish a new terms version (site/termsVersion.ts).
+ *
+ * Regular weekly staffing stays on the terms agreed with that client.
+ */
+export const BOOKING_TERMS = {
+  /**
+   * The day these terms went live, YYYY-MM-DD: "Last updated" on /terms, and the
+   * first day an Ops booking is made under them. SET THIS TO THE DEPLOY DAY.
+   */
+  from: '2026-12-27',
+  /** This share of the agreed total confirms the booking, and counts towards it. */
+  depositPct: 25,
+  /** The rest is due this many days before. An event this close or closer is paid in full to confirm. */
+  balanceDaysBefore: 7,
+  /** After a reminder about an unpaid balance, how long before we can cancel. */
+  overdueGraceHours: 24,
+  /** Less notice than `noticeHours` before the booked start costs `pct` of the total. Longest first; more notice than the first is free. */
+  cancellation: [
+    { noticeHours: 14 * 24, pct: 25 },
+    { noticeHours: 7 * 24, pct: 50 },
+    { noticeHours: 48, pct: 100 },
+  ],
+};
+
+/** 336 as "14 days", 48 as "48 hours". */
+export function noticeLabel(hours: number): string {
+  return hours > 48 && hours % 24 === 0 ? `${hours / 24} days` : `${hours} hours`;
+}
+
+/** "25% deposit to book, the rest 7 days before. Booking within 7 days? Paid in full to confirm." */
+export function paymentSummary(t = BOOKING_TERMS): string {
+  return `${t.depositPct}% deposit to book, the rest ${t.balanceDaysBefore} days before. Booking within ${t.balanceDaysBefore} days? Paid in full to confirm.`;
+}
+
+/** "Free up to 14 days before. 25% inside 14 days, 50% inside 7 days, 100% inside 48 hours." */
+export function cancellationSummary(t = BOOKING_TERMS): string {
+  return `Free up to ${noticeLabel(t.cancellation[0].noticeHours)} before. ${t.cancellation.map((c) => `${c.pct}% inside ${noticeLabel(c.noticeHours)}`).join(', ')}.`;
+}
+
+/**
+ * When a one-off event is paid for, from its date and the day it's confirmed
+ * (both YYYY-MM-DD): in full to confirm it when it's balanceDaysBefore away or
+ * less, otherwise the balance by `due`. quote-calc.js has the browser's copy.
+ */
+export function paymentSchedule(eventDate: string, confirmedOn: string, daysBefore: number = BOOKING_TERMS.balanceDaysBefore): { full: boolean; due: string } {
+  const d = new Date(`${eventDate}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - daysBefore);
+  const due = d.toISOString().slice(0, 10);
+  return { full: due <= confirmedOn, due };
+}
+
+/**
+ * What a client who cancels owes, in pence. `start` and `cancelledAt` are
+ * London clock times ("2027-07-24T15:00"), so 7 days is the same time 7 days
+ * earlier even when the clocks change. For fewer staff, pass the total for the
+ * people removed. Anything already paid comes off it, and what VERGO saves by
+ * placing the team elsewhere is taken off by hand.
+ */
+export function cancellationCharge(totalPence: number, start: string, cancelledAt: string): { pct: number; chargePence: number } {
+  const at = (local: string) => {
+    const ms = Date.parse(`${local}:00Z`);
+    if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(local) || Number.isNaN(ms)) throw new Error(`Not a date and time: ${local}`);
+    return ms;
+  };
+  const notice = (at(start) - at(cancelledAt)) / 3_600_000;
+  const pct = BOOKING_TERMS.cancellation.reduce((worst, c) => (notice < c.noticeHours ? Math.max(worst, c.pct) : worst), 0);
+  return { pct, chargePence: Math.floor((totalPence * pct + 50) / 100) };
+}
+
 export const PRICING = {
   /** Waiting staff, bar staff, kitchen porters, runners, hosts and front of house. */
   standardRate: 21.00,
@@ -44,7 +117,7 @@ export const PRICING = {
    * The deposit for a new booking: this share of the agreed total, counting
    * towards it (owner, 22 Dec 2026; was a fixed £50). See depositFor().
    */
-  depositPct: 25,
+  depositPct: BOOKING_TERMS.depositPct,
   /** Applies to the hours worked after midnight, not to the whole shift. */
   afterMidnightMultiplier: 1.25,
   /**
@@ -131,27 +204,6 @@ export const ON_COSTS = {
 } as const;
 
 /**
- * A payment policy for the owner and a solicitor to review (website brief,
- * 23 Dec 2026), never the default: private clients pay in full before the
- * event, the 25% deposit credited and the 75% balance due on a date agreed
- * in writing; business clients pay a first booking in advance and are
- * invoiced on a credit account after that. Shown only on a local server
- * started with VERGO_PAYMENT_POLICY=proposed, and never in production,
- * whatever the variable says. docs/website-simplification.md has the
- * before and after for every place it shows.
- */
-export const PROPOSED_PAYMENT = {
-  paymentTerms: 'Private clients pay the 25% deposit to book and the other 75% before the event, on a date we agree in writing. Businesses pay a first booking in advance; after that, invoices on a credit account are due within 14 days.',
-  termsParagraph: 'Private clients pay in full before the event: the deposit is credited against the total, and the balance is due on the date we agree in writing. Business clients pay a first booking in advance; once we have opened a credit account for you, invoices are payable within 14 days of the invoice date.',
-} as const;
-
-export type PaymentPolicy = 'live' | 'proposed';
-/** 'live' (the published Terms) unless a local server asks for the proposal. */
-export function paymentPolicy(): PaymentPolicy {
-  return process.env.NODE_ENV !== 'production' && process.env.VERGO_PAYMENT_POLICY === 'proposed' ? 'proposed' : 'live';
-}
-
-/**
  * The wording that has to read the same on every page, in the Terms, the blog
  * and the calculator. Pages pull these through {{TOKENS}}; the consistency test
  * fails any page that carries its own copy.
@@ -161,11 +213,11 @@ export const SITE_TERMS = {
   /** Follows the chef and event manager rates wherever it shows (site/content.ts seniorRolesLine). */
   // Security came off the standard offering on 23 Dec 2026 (owner).
   seniorRolesQuoted: 'Cleaners quoted per booking.',
-  // The deposit counts towards the upfront payment, never on top of it (owner, 22 Dec 2026).
-  paymentTerms: 'First booking paid upfront (the 25% deposit counts towards it), then invoices due within 14 days.',
+  /** Both worked from BOOKING_TERMS, never typed or edited anywhere else. */
+  paymentTerms: paymentSummary(),
   /** Under an estimate's deposit on /book and the Call Sheet (website brief, 23 Dec 2026). Not the Terms' wording. */
   depositNote: "Your deposit comes off the total. We'll check availability and confirm the details in writing.",
-  cancellation: 'Free 48h+ before. 10% within 48h, 25% within 24h.',
+  cancellation: cancellationSummary(),
   /**
    * What travel costs the client, as one line ("No travel charge in central London. ...").
    * Empty until the owner decides (brief D5, Dec 2026): set it and it shows in the rates
@@ -186,7 +238,7 @@ export const SITE_TERMS = {
   /** Marketing pages. */
   employmentShort: 'Hospitality staff on our own payroll, paid through PAYE.',
   /** Terms §6 and the blog FAQ only. */
-  employmentLine: 'Our hospitality staff are casual workers on our own payroll, paid through PAYE, with payslips, holiday pay and a pension where it applies. Some specialist roles (chefs and cooks) may be self-employed, and we confirm this in writing when you book.',
+  employmentLine: 'Our hospitality staff are casual workers on our own payroll, paid through PAYE, with payslips, holiday pay and a pension where it applies.',
   // {{NATIONAL_LIVING_WAGE}} moves by itself each April (nationalLivingWage below).
   workerPayLine: 'From {{NATIONAL_LIVING_WAGE}}/hr plus 12.07% holiday pay. More with experience.',
 };

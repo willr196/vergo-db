@@ -791,7 +791,7 @@
       field('VERGO lead', 'vergoLead', b.vergoLead) +
       field('Address', 'address', b.address, 'textarea', { wide: true }) +
       field('Payment in advance required', 'advancePaymentRequired', b.advancePaymentRequired, 'checkbox', { hint: 'Defaults on for a client\'s first booking when Settings say so.' }) +
-      field('Payment terms (days)', 'paymentTermsDays', b.paymentTermsDays, 'number', { hint: 'Empty uses the Terms of Business default.' }) +
+      field('Payment terms (days)', 'paymentTermsDays', b.paymentTermsDays, 'number', { hint: 'Empty means a one-off event: 25% deposit, the rest 7 days before. Fill it in for a client on agreed terms.' }) +
       field('Notes', 'notes', b.notes, 'textarea', { wide: true });
   }
 
@@ -1336,6 +1336,12 @@
         toast('Payment reversed. Staff pay is not affected.'); reload();
       } catch (err) { fail(err); }
     });
+  }
+
+  /** ": 25% deposit £416.00, balance £1,248.00 due 17 Jul 2027", or the agreed terms when there's no deposit. */
+  function quoteSplit(d) {
+    if (d.paymentPlan === 'AGREED') return ', on the agreed payment terms';
+    return ': ' + d.depositPct + '% deposit ' + gbp(d.depositPence) + ', balance ' + gbp(d.balancePence) + (d.balanceDueOn ? ' due ' + day(d.balanceDueOn) : '');
   }
 
   // ── Client payments (money received; ops/payments.ts) ───────────────────
@@ -1953,11 +1959,11 @@
     var body = '';
     if (q.blockers.length) body += alertBox('warning', q.blockers.join(' '));
     if (!live) {
-      body += '<p>No quote waiting or in force. ' + (q.blockers.length ? '' : 'A quote now would be <strong>' + gbp(d.totalPence) + '</strong>: ' + d.depositPct + '% deposit ' + gbp(d.depositPence) + ', balance ' + gbp(d.balancePence) + '.') + '</p>';
+      body += '<p>No quote waiting or in force. ' + (q.blockers.length ? '' : 'A quote now would be <strong>' + gbp(d.totalPence) + '</strong>' + quoteSplit(d) + '.') + '</p>';
     } else {
       var st = QUOTE_STATUS[live.status];
       body += '<div class="ops-quote-live"><div><strong>' + esc(live.clientView.quoteRef) + '</strong> ' + chip(live.expired ? 'Expired' : st[0], live.expired ? 'bad' : st[1]) +
-        '<div class="fs-sm">' + gbp(live.totalPence) + ' · deposit ' + gbp(live.depositPence) + ' · balance ' + gbp(live.totalPence - live.depositPence) + '</div>' +
+        '<div class="fs-sm">' + gbp(live.totalPence) + (live.clientView.paymentPlan === 'AGREED' ? '' : ' · deposit ' + gbp(live.depositPence) + ' · balance ' + gbp(live.totalPence - live.depositPence)) + '</div>' +
         '<div class="text-muted fs-sm">Issued ' + day(live.issuedAt) + ' to ' + esc(live.issuedTo) + ' by ' + esc(live.issuedBy) +
         (live.status === 'ACCEPTED' ? ' · Accepted by ' + esc(live.acceptedByName) + ' (' + esc(live.acceptedMethod) + ', ' + day(live.acceptedAt) + ')' : ' · Valid until ' + day(live.expiresOn)) + '</div></div>' +
         '<div class="ops-actions"><a class="btn btn-sm btn-ghost" target="_blank" rel="noopener" href="/ops/print/quote/' + esc(live.id) + '">Client copy</a>' +
@@ -1988,7 +1994,7 @@
     if (issueBtn) issueBtn.addEventListener('click', function () {
       var expiry = new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10);
       var form = openModal('Issue quote v' + next + ' (' + b.reference + ')',
-        '<p>' + gbp(d.totalPence) + ' in total: ' + d.depositPct + '% deposit ' + gbp(d.depositPence) + ', balance ' + gbp(d.balancePence) + '. ' +
+        '<p>' + gbp(d.totalPence) + ' in total' + quoteSplit(d) + '. ' +
           'What the client is shown is fixed when you issue it; later edits make the next version.</p>' +
           (live && q.changes.length ? '<p class="fs-sm"><strong>Changes from v' + live.version + ':</strong> ' + q.changes.map(esc).join(' ') + '</p>' : '') +
           '<div class="ops-form">' + field('Issued to (name, email)', 'issuedTo', '', 'text', { required: true, wide: true }) +

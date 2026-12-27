@@ -19,6 +19,7 @@
 
 import { createHash } from 'crypto';
 import { SITE } from '../site/content';
+import { BOOKING_TERMS, noticeLabel } from '../config/pricing';
 import { AGREEMENT_BODY, ASSIGNMENT_CONFIRMATION_BODY, CLIENT_TERMS_BODY, KID_BODY } from './legalTemplates';
 import type { CommercialTerms, KidPayExample, OpsSettings } from './settings';
 
@@ -132,12 +133,12 @@ export function kidExampleValues(example: KidPayExample): Record<string, string>
   };
 }
 
-/** "within 24 hours of the start: 25%". Tighter windows first, then a line for earlier notice. */
+/** "Less than 7 days but at least 48 hours before the start: 50%". Tightest first, then the notice that costs nothing. */
 export function cancellationLines(tiers: CommercialTerms['cancellation']): string {
   const sorted = [...tiers].sort((a, b) => a.withinHours - b.withinHours);
-  const lines = sorted.map((t) => `- Cancelled within ${t.withinHours} hours of the start: ${t.percent}% of the Charges for the cancelled shifts`);
+  const lines = sorted.map((t, i) => `- Less than ${noticeLabel(t.withinHours)}${i ? ` but at least ${noticeLabel(sorted[i - 1].withinHours)}` : ''} before the start: ${t.percent}% of the Charges for the cancelled shifts`);
   const longest = sorted[sorted.length - 1]?.withinHours;
-  if (longest) lines.push(`- Cancelled more than ${longest} hours before the start: no charge`);
+  if (longest) lines.push(`- ${noticeLabel(longest)} or more before the start: no charge, and any deposit is refunded in full`);
   return lines.join('\n');
 }
 
@@ -146,6 +147,9 @@ export function commercialTermsValues(terms: CommercialTerms): Record<string, st
   const window = minutes % 60 === 0 ? `${minutes / 60} hour${minutes === 60 ? '' : 's'}` : `${minutes} minutes`;
   return {
     'terms.paymentDays': String(terms.paymentTermsDays),
+    'terms.depositPercent': `${BOOKING_TERMS.depositPct}%`,
+    'terms.balanceDays': String(BOOKING_TERMS.balanceDaysBefore),
+    'terms.overdueHours': String(BOOKING_TERMS.overdueGraceHours),
     'terms.advancePaymentLine': terms.firstBookingAdvancePayment
       ? "VERGO may require payment in advance for a Client's first Booking, or where the Booking Confirmation says so; Workers are supplied once that payment has cleared."
       : 'VERGO may require payment in advance where the Booking Confirmation says so.',

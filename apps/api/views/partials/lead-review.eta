@@ -1,7 +1,7 @@
 <%/*
-  One client, one sentence, beside a decision: the first homepage review's
-  opening line (site/view.ts leadReview). Real words from Admin > Site content
-  > Reviews; none ticked for the homepage, or none short enough, no line.
+  One client, beside a decision: the review that suits the page (site/view.ts
+  leadReview, or reviewsFor for the whole of it). Real words from Admin > Site
+  content > Reviews; none that suits, or none short enough, no line.
   it: review
 */%>
 <% if (it.review) { %>

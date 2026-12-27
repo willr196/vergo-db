@@ -85,14 +85,12 @@
 
             <form class="sc-card" data-setting="terms">
               <div class="as-section-hdr"><span class="as-section-title">Booking terms</span></div>
-              <p class="text-muted fs-sm mb-2">The minimum and the overrun blocks also set what Ops charges on bookings, not only what the site says.</p>
+              <p class="text-muted fs-sm mb-2">The minimum and the overrun blocks also set what Ops charges on bookings, not only what the site says. The deposit, the balance date and the cancellation charges are set in the code (BOOKING_TERMS), because the Call Sheet and quotes work them out.</p>
               <div class="sc-fields">
                 <label class="as-label">Minimum hours per person<input class="as-input" name="minimumChargeHours" type="number" step="1" min="1" max="10" required></label>
                 <label class="as-label">Overrun billed in blocks of
                   <select class="as-input" name="overrunBlockMinutes" data-number><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="60">60 minutes</option></select></label>
                 <label class="as-label">New Year's Eve surcharge starts at (hour, 24-hour clock)<input class="as-input" name="newYearsEveFromHour" type="number" step="1" min="12" max="23" required></label>
-                <label class="as-label">Cancellation<textarea class="as-input" name="cancellation" rows="2" maxlength="200" required></textarea></label>
-                <label class="as-label">Payment terms<input class="as-input" name="paymentTerms" maxlength="200" required></label>
                 <label class="as-label">Roles quoted separately<input class="as-input" name="seniorRolesQuoted" maxlength="200" required></label>
               </div>
               <button class="btn btn-primary" type="submit">Save terms</button>

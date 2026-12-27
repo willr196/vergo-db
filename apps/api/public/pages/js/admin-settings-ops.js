@@ -130,8 +130,8 @@
       box.innerHTML =
         '<section class="st-card"><h2>Commercial terms <span style="font-size:0.8rem">' + status + '</span></h2>'
         + '<p class="text-muted fs-sm">The business Terms of Business values, frozen into each Terms version. Saving a change makes a new version marked as a material change, so clients must accept it, and the owner must review it again before Terms can be issued.</p><div class="st-grid">'
-        + input('ct-days', 'Payment terms (days after invoice)', t.paymentTermsDays, 'number', { attrs: ' min="0" step="1"' })
-        + input('ct-cancel', 'Cancellation charges', t.cancellation.map(function (c) { return c.withinHours + 'h:' + c.percent + '%'; }).join(', '), 'text', { wide: true, hint: 'Within N hours of the start : % of the cancelled charges, e.g. 48h:50%, 24h:100%' })
+        + input('ct-days', 'Regular staffing: payment days after invoice', t.paymentTermsDays, 'number', { attrs: ' min="0" step="1"' })
+        + input('ct-cancel', 'Cancellation charges', t.cancellation.map(function (c) { return c.withinHours + 'h:' + c.percent + '%'; }).join(', '), 'text', { wide: true, hint: 'Within N hours of the start : % of the cancelled charges, e.g. 336h:25%, 168h:50%, 48h:100% (336h is 14 days)' })
         + input('ct-window', 'No-show replacement window (minutes)', t.replacementWindowMinutes, 'number', { attrs: ' min="0" step="1"' })
         + input('ct-fee', 'Transfer fee (% of anticipated gross pay)', t.transferFeePercent, 'number', { attrs: ' min="0" step="0.1"' })
         + input('ct-months', 'Transfer fee basis (months of pay)', t.transferFeeRemunerationMonths, 'number', { attrs: ' min="0" step="1"' })

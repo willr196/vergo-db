@@ -20,6 +20,10 @@ export interface TestimonialContent {
   stars?: number | null;
   showOnHome: boolean;
   showOnHire: boolean;
+  /** The pages it suits: parties, waiting and bar staff; kitchens and regular staff; everywhere else (view.ts reviewsFor). */
+  forParties: boolean;
+  forKitchen: boolean;
+  forGeneral: boolean;
 }
 
 export interface RecentWorkContent {
@@ -83,6 +87,9 @@ export function defaultTestimonials(): TestimonialContent[] {
     // client's review, so it stays off the homepage until it has an attribution.
     showOnHome: typeof t.showOnHome === 'boolean' ? t.showOnHome : Boolean(t.featured),
     showOnHire: true,
+    forParties: Boolean(t.forParties),
+    forKitchen: Boolean(t.forKitchen),
+    forGeneral: Boolean(t.forGeneral),
   }));
 }
 

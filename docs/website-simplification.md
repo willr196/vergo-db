@@ -143,6 +143,9 @@ once in pence and then subtracted.
 
 ## 4. Payment: the live default against the proposal
 
+**Replaced on 27 Dec 2026** by `BOOKING_TERMS` (docs/editing-the-site.md, "Payment and cancellation").
+The proposal and its `VERGO_PAYMENT_POLICY` switch are gone; what follows is the record.
+
 The live Terms remain the default. The proposal shows only on a local
 server started with `VERGO_PAYMENT_POLICY=proposed`. It never shows in
 production, whatever that variable says (`paymentPolicy()` in pricing.ts).

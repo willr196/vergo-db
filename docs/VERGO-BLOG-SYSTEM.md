@@ -70,7 +70,7 @@ Everything below is confirmed. Use it freely. Anything not here needs to come fr
 - No booking fees, no uniform charges, no surcharges.
 - Premium (silver service, cocktails, weddings): £26.00/hr. Event managers: £32.00/hr. Chefs from £28/hr.
 - In a post write `{{STANDARD_RATE}}`, never the figure. Supervisors, cleaners and security are quoted.
-- Payment terms: within 30 days. No cancellation fee.
+- Payment and cancellation: write `{{PAYMENT_TERMS}}` and `{{CANCELLATION}}`, never the figures.
 - Guarantee 1: same-day confirmation for enquiries between 8am and 10pm.
 - Guarantee 2: replacement on site within one hour on a no-show, or that shift isn't charged.
 

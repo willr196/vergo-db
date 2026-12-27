@@ -84,6 +84,7 @@
           <p>Work that fits your availability.</p>
         </div>
       </div>
+      <p>Questions? <a href="mailto:<%~ it.t.JOBS_EMAIL %>"><%~ it.t.JOBS_EMAIL %></a>.</p>
     </section>
 
     <section class="section shell" aria-labelledby="faq-heading">

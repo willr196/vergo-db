@@ -284,7 +284,7 @@ test('a booking warns when the business client has not accepted the Terms, and s
   const c = await newClient();
   const b = await bookingFor(c.id);
   assert.ok(b.warnings.some((x: string) => x.startsWith('Client Terms not accepted')), JSON.stringify(b.warnings));
-  assert.equal(b.advancePaymentRequired, true, 'a first booking defaults to payment in advance');
+  assert.equal(b.advancePaymentRequired, false, 'a one-off booking takes the deposit, so a first booking has no rule of its own');
 
   const consumer = await newClient('PRIVATE_CONSUMER', 'Pat Jones');
   const cb = await bookingFor(consumer.id);

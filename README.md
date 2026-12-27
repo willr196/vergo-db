@@ -76,8 +76,7 @@ before it takes visitors, so a deploy doesn't show the built-in values.
   promo line as `{{RATE_SANTA}}`. Quote-only and inactive rates never reach
   the site or `GET /api/v1/rates`.
 - **Settings**: the Premium switch and surcharges, the promises, booking terms
-  (minimum hours, overrun blocks, New Year's Eve start, cancellation, payment
-  terms), contact details, company details and slogan. The minimum and overrun
+  (minimum hours, overrun blocks, New Year's Eve start), contact details, company details and slogan. The minimum and overrun
   blocks also set what Ops charges. The preview shows the rate and guarantee
   blocks as they'll read before you save.
 - **Reviews**: add, edit, reorder; tick where each one shows (homepage, /hire).

@@ -173,11 +173,15 @@ test('the KID pay example never invents a tax result', () => {
 test('commercial terms render into the Terms and every placeholder is filled', () => {
   const values = commercialTermsValues(DEFAULT_SETTINGS.clientCommercialTerms);
   assert.equal(cancellationLines([{ withinHours: 48, percent: 10 }, { withinHours: 24, percent: 25 }]),
-    '- Cancelled within 24 hours of the start: 25% of the Charges for the cancelled shifts\n- Cancelled within 48 hours of the start: 10% of the Charges for the cancelled shifts\n- Cancelled more than 48 hours before the start: no charge');
+    '- Less than 24 hours before the start: 25% of the Charges for the cancelled shifts\n- Less than 48 hours but at least 24 hours before the start: 10% of the Charges for the cancelled shifts\n- 48 hours or more before the start: no charge, and any deposit is refunded in full');
+  // By default, the public site's own terms.
+  assert.match(values['terms.cancellationList'], /Less than 48 hours before the start: 100%[^\n]*\n- Less than 7 days but at least 48 hours before the start: 50%[^\n]*\n- Less than 14 days but at least 7 days before the start: 25%[^\n]*\n- 14 days or more/);
   const body = DEFAULT_TEMPLATES.CLIENT_TERMS_OF_BUSINESS.body;
   const rendered = renderTemplate(body, { ...companyValues(), ...values, today: 'today', 'doc.version': 1, 'doc.effectiveDate': 'today', 'client.legalName': 'Acme Ltd' });
   assert.ok(!rendered.includes('[not recorded'), rendered.match(/\[not recorded[^\]]*\]/)?.[0]);
   assert.ok(rendered.includes('15% of the Worker\'s anticipated gross remuneration for the first 12 months'));
+  assert.ok(rendered.includes('A deposit of 25% of the agreed total confirms the Booking'));
+  assert.ok(rendered.includes('The rest is due 7 days before the event'));
   assert.ok(rendered.includes('extended period of hire'));
   assert.ok(rendered.includes('8 weeks'));
   assert.ok(rendered.includes('No transfer fee is payable for an Engagement that begins after the Relevant Period'));

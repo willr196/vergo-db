@@ -82,11 +82,11 @@ test('the first screen is the sentence, See my plan and two plain-link shortcuts
   assert.deepEqual(words, ['Staff', 'Events', 'Regular staffing']);
   assert.match(services, /<a class="gr-service" href="\/hire">/);
   assert.match(services, /href="\/hire\/weddings">Weddings<\/a>[\s\S]*href="\/hire\/corporate-events">Corporate events<\/a>/);
-  assert.match(services, /<a class="gr-service" href="\/message\?context=Regular%20staff">/);
+  assert.match(services, /<a class="gr-service" href="\/hire\/regular-staff">/);
   assert.match(services, /Planning something different\? <a href="\/message\?context=Something%20different" data-preset-event="custom">/);
   assert.doesNotMatch(strip(services), /Experiences|Hospitality\.|find the people/);
   // One regular-staff route on the page, not three.
-  assert.equal((html.match(/context=Regular%20staff/g) || []).length, 2, 'the shortcut and the row');
+  assert.equal((html.match(/context=Regular%20staff/g) || []).length, 1, 'the shortcut; the row goes to the service page');
 });
 
 test('/message?context=Regular staff is a short regular brief: no guests, date, upload or account, and no weekly price', () => {

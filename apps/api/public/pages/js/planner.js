@@ -56,6 +56,7 @@
   var ticket = root.querySelector('[data-ticket]');
   var bar = document.querySelector('[data-contact-bar]');
   var whatsappBase = (cfg.contact && cfg.contact.whatsappUrl) || '';
+  var generalWhatsapp = whatsappBase && whatsappBase + '?text=' + encodeURIComponent("Hi, I'd like to enquire about staff for an event."); // vergo-whatsapp.js
 
   var state = E.emptyState();
   // Roles whose "Different hours" is open but not yet filled in: kept out of the plan until both times are set.
@@ -651,7 +652,7 @@
 
     // The figure, third: after what they told us and the team, before what is still open.
     var est = '';
-    if (sheet.premiumEnabled && !custom) {
+    if (sheet.premiumEnabled && !custom && !sheet.levelFixed) {
       est += '<div class="cs-level" role="group" aria-label="Service level">' +
         '<button type="button" class="cs-level-btn" data-level="standard" data-fk="lv-s" aria-pressed="' + (sheet.level === 'standard') + '">Standard</button>' +
         '<button type="button" class="cs-level-btn" data-level="premium" data-fk="lv-p" aria-pressed="' + (sheet.level === 'premium') + '">Premium</button></div>';
@@ -660,11 +661,15 @@
     // The deposit, by the figure: deposit and balance on a complete total, otherwise a line saying when.
     function depositHtml(d) {
       if (!d) return '';
+      if (d.full) {
+        return '<dl class="cs-deposit"><div><dt>' + esc(d.text) + '</dt><dd>' + (d.deferred ? '' : esc(E.money(d.total))) + '</dd></div></dl>' +
+          '<p class="cs-covers">' + esc(d.note) + '</p>';
+      }
       if (d.deferred) return '<p class="cs-covers cs-deposit-later">' + esc(d.text) + '</p>';
       return '<dl class="cs-deposit">' +
         '<div><dt>Estimated total</dt><dd>' + esc(E.money(d.total)) + '</dd></div>' +
         '<div><dt>' + esc(d.pct + '% deposit') + '</dt><dd>' + esc(E.money(d.deposit)) + '</dd></div>' +
-        '<div><dt>Balance after deposit</dt><dd>' + esc(E.money(d.balance)) + '</dd></div>' +
+        '<div><dt>' + esc(d.due) + '</dt><dd>' + esc(E.money(d.balance)) + '</dd></div>' +
         '</dl><p class="cs-covers">' + esc(d.note) + '</p>';
     }
     if (e && e.state === 'priced') {
@@ -673,7 +678,7 @@
         (e.discount ? '<p class="cs-covers cs-discount">' + esc(e.discount.text) + '</p>' : '') +
         depositHtml(e.deposit) +
         e.notes.map(function (n) { return '<p class="cs-covers">' + esc(n) + '</p>'; }).join('') +
-        '<p class="cs-confirmed">Confirmed in writing by VERGO.</p>';
+        '<p class="cs-confirmed">We\'ll confirm this in writing.</p>';
     } else if (e && e.state === 'custom') {
       est += '<p class="cs-figure cs-figure--words">We\'ll come back with ideas and a price.</p>';
     } else if (e && e.state === 'needs_times') {
@@ -730,8 +735,9 @@
     // A big booking's own payment and cancellation terms, once the estimate reaches them (when they're on).
     var lb = cfg.terms && cfg.terms.largeBookings;
     var big = lb && e && e.state === 'priced' && (e.amountMax || e.amount) >= lb.fromGBP;
-    h += row('sheet-disclaimer', '<p>This is a plan, not a booking. Send it and we\'ll confirm availability and a final price in writing. ' + esc((cfg.terms && cfg.terms.paymentTerms) || '') + '</p>' +
-      (cfg.terms && cfg.terms.cancellation ? '<p>Cancellation: ' + esc(cfg.terms.cancellation) + '</p>' : '') +
+    h += row('sheet-disclaimer', '<p>This is a plan, not a booking. Send it and we\'ll confirm availability and a final price in writing.</p>' +
+      (cfg.terms && cfg.terms.paymentTerms ? '<p>Payment: ' + esc(lowerFirst(cfg.terms.paymentTerms)) + '</p>' : '') +
+      (cfg.terms && cfg.terms.cancellation ? '<p>Cancellation: ' + esc(lowerFirst(cfg.terms.cancellation)) + '</p>' : '') +
       (cfg.terms && cfg.terms.travel ? '<p>Travel: ' + esc(cfg.terms.travel) + '</p>' : '') +
       (big ? '<p>' + esc(cfg.terms.largeBookings.payment) + ' ' + esc(cfg.terms.largeBookings.cancellation) + '</p>' : ''));
 
@@ -751,12 +757,20 @@
     stage.innerHTML = h;
     printedOnce = true;
     wireSheet(sheet);
-    var wa = $('[data-wa]', stage);
-    if (wa && whatsappBase) wa.href = whatsappBase + '?text=' + encodeURIComponent(E.whatsappText(state, sheet, planUrl()));
+    linkWhatsapp(sheet);
     if (focusKey) { var back = $('[data-fk="' + focusKey + '"]', stage); if (back) back.focus(); }
     syncUrl();
     saveDraft();
     updateBar();
+  }
+
+  function lowerFirst(text) { return text.charAt(0).toLowerCase() + text.slice(1); }
+
+  /** "Continue on WhatsApp" and the phone bar's WhatsApp button open the same message: this plan and its link. */
+  function linkWhatsapp(sheet) {
+    if (!whatsappBase) return;
+    var href = whatsappBase + '?text=' + encodeURIComponent(E.whatsappText(state, sheet, planUrl()));
+    [$('[data-wa]', stage), bar && $('[data-bar-wa]', bar)].forEach(function (a) { if (a) a.href = href; });
   }
 
   function sendFormHtml() {
@@ -1111,6 +1125,9 @@
     stage.innerHTML = '';
     hero.hidden = false;
     root.classList.remove('has-sheet');
+    // No plan on screen: the bar goes back to the page's own message.
+    var barWa = bar && $('[data-bar-wa]', bar);
+    if (barWa && generalWhatsapp) barWa.href = generalWhatsapp;
     refreshBlanks();
     updateBar();
     if (focusFirst) {
@@ -1234,8 +1251,7 @@
     if (send) send.addEventListener('click', function () { if (sheetOpen) openSend(); });
     var wa = $('[data-bar-wa]', bar);
     if (wa) wa.addEventListener('click', function () {
-      if (!sheetOpen || !whatsappBase) return;
-      wa.href = whatsappBase + '?text=' + encodeURIComponent(E.whatsappText(state, E.buildSheet(state, cfg, calc, today()), planUrl()));
+      if (!sheetOpen) return;
       track('plan_whatsapp', { plan_type: E.isCustom(state) ? 'custom' : 'standard', from: 'bar' });
     });
   }

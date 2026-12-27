@@ -246,6 +246,9 @@ const testimonialBody = z.object({
   stars: z.number().int().min(1).max(5).optional().nullable(),
   showOnHome: z.boolean().default(false),
   showOnHire: z.boolean().default(true),
+  forParties: z.boolean().default(false),
+  forKitchen: z.boolean().default(false),
+  forGeneral: z.boolean().default(false),
   published: z.boolean().default(true),
 });
 

@@ -23,9 +23,16 @@ performers or a custom event was chosen; a shared /plan# link opens straight
 onto the sheet. The header's **Book staff** goes straight to
 /book for visitors who already know who they need.
 
-The payment line on the sheet is `SITE_TERMS.paymentTerms` (Admin > Site
-content > Terms), the same value that /hire's rate block and /book show as
-"Payment: ...". The rate block's deposit line comes from `PRICING.depositPct` (25% of the total); a complete estimate shows the total, the deposit and the balance (`depositFor` in `quote-calc.js` and `pricing.ts`).
+The payment and cancellation lines on the sheet come from `BOOKING_TERMS`
+(`config/pricing.ts`), as on /hire and /book. A complete estimate shows the total,
+the deposit, the balance and the date it's due (`depositFor` and `paymentSchedule`
+in `quote-calc.js` and `pricing.ts`). An event 7 days away or less shows "Full
+amount due to confirm" instead; with no date, "Balance due 7 days before your event".
+
+Every sum is `priceTeam` in `quote-calc.js`, which /book uses too, so the same
+booking can't come to two totals.
+
+Weddings are always Premium: no switch, and an old link that chose Standard opens at Premium.
 
 The **curtains** (owner, 22 Dec 2026, in place of the iron gates) part onto the
 sentence the first time a visit reaches the homepage (about three seconds; any

@@ -236,6 +236,9 @@ async function loadFromDatabase(): Promise<SiteContent | null> {
       stars: t.stars,
       showOnHome: t.showOnHome,
       showOnHire: t.showOnHire,
+      forParties: t.forParties,
+      forKitchen: t.forKitchen,
+      forGeneral: t.forGeneral,
     })),
     recentWork: recentWork.map((w) => ({
       title: w.title,

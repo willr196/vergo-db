@@ -12,9 +12,9 @@ import { prisma } from '../../prisma';
 import { DOC_TYPE_LABELS, companyValues, frozenValues, longDate, renderTemplate, type OpsDocType } from '../../ops/documents';
 import { londonDateKey, dateKey } from '../../ops/time';
 import { toNum } from '../../ops/service';
-import { PRICING } from '../../config/pricing';
+import { BOOKING_TERMS, PRICING } from '../../config/pricing';
 import { signingContext, signingRecordHtml } from '../../ops/signedAgreement';
-import { clientViewOf } from '../../ops/quotes';
+import { FULL_PAYMENT_WORDS, clientViewOf, paymentWords } from '../../ops/quotes';
 import { billsByPosition } from '../../ops/positionBilling';
 
 /** How hours are charged, in the client's words (ops/positionBilling.ts). */
@@ -159,6 +159,8 @@ r.get('/booking/:id', async (req, res, next) => {
     }).join('');
     const extras = b.costs.map((c) => `<li>${esc(c.category)}${c.description ? `: ${esc(c.description)}` : ''} — ${gbp(c.amountPence / 100)}</li>`).join('');
     const days = b.paymentTermsDays;
+    // A booking made before the deposit terms keeps the ones it was made under.
+    const newTerms = londonDateKey(b.createdAt) >= BOOKING_TERMS.from;
     const body = `<h1>Booking Confirmation</h1>
 <p>${esc(companyValues()['company.legalName'])} trading as ${esc(companyValues()['company.tradingName'])} confirms the following Booking under its Terms of Business for Temporary Staff Supply${b.termsVersionAtBooking ? ` (${esc(b.termsVersionAtBooking)})` : ''}.</p>
 <p>Reference: <strong>${esc(b.reference)}</strong><br>Client: ${esc(b.client.companyName)}${b.client.tradingName ? ` t/a ${esc(b.client.tradingName)}` : ''}<br>Date: ${esc(longDate(dateKey(b.eventDate)) ?? '')}<br>Times: ${esc(b.startTime)} to ${esc(b.expectedFinish)}<br>Venue: ${esc([b.venue, b.address].filter(Boolean).join(', ') || 'To be confirmed')}<br>On-site contact: ${esc([b.onSiteContactName, b.onSiteContactPhone].filter(Boolean).join(', ') || 'To be confirmed')}</p>
@@ -167,7 +169,7 @@ r.get('/booking/:id', async (req, res, next) => {
 ${extras ? `<h2>Other agreed charges</h2><ul>${extras}</ul>` : ''}
 <p>${esc(chargingWords(dateKey(b.eventDate)))}</p>
 <h2>Payment</h2>
-<p>${b.advancePaymentRequired ? 'Payment is required in advance of the event. Staff are supplied once payment has cleared.' : `Invoice payable within ${days ?? 'the number of'} days${days == null ? ' set out in the Terms of Business' : ''} of the invoice date.`}</p>`;
+<p>${newTerms ? esc(paymentWords(b, londonDateKey(b.createdAt))) : b.advancePaymentRequired ? 'Payment is required in advance of the event. Staff are supplied once payment has cleared.' : `Invoice payable within ${days ?? 'the number of'} days${days == null ? ' set out in the Terms of Business' : ''} of the invoice date.`}</p>`;
     res.setHeader('Cache-Control', 'private, no-store');
     res.send(page(`Booking Confirmation ${b.reference}`, `Prepared ${londonDateKey(new Date())}. Booking status: ${b.status.toLowerCase().replace(/_/g, ' ')}.`, body,
       ['DRAFT', 'QUOTED'].includes(b.status) ? 'This booking is not confirmed yet. This is a draft, not a Booking Confirmation.' : undefined));
@@ -193,6 +195,13 @@ r.get('/quote/:id', async (req, res, next) => {
     }).join('');
     const charges = q.charges.map((c) => `<tr><td colspan="5">${esc(c.description)}</td><td style="text-align:right">${gbp(c.amountPence)}</td></tr>`).join('');
     const e = q.event;
+    // Quotes issued before the deposit terms have no plan: they keep the lines they were issued with.
+    const full = Boolean(q.balanceDueOn && q.balanceDueOn <= q.issuedOn);
+    const takesDeposit = q.paymentPlan !== 'AGREED' && !full;
+    const line = (label: string, pence: number) => `<tr><td colspan="5">${esc(label)}</td><td style="text-align:right">${gbp(pence)}</td></tr>`;
+    const split = full ? line('Full amount due to confirm', q.totalPence)
+      : takesDeposit ? line(`${q.depositPct}% deposit`, q.depositPence) + line(q.balanceDueOn ? `Balance due ${longDate(q.balanceDueOn)}` : 'Balance after deposit', q.balancePence)
+      : '';
     const body = `<h1>Quote ${esc(q.quoteRef)}</h1>
 <p>${esc(companyValues()['company.tradingName'])} · Version ${q.version} · Issued ${esc(longDate(q.issuedOn) ?? q.issuedOn)} to ${esc(q.issuedTo)}<br><strong>Valid until ${esc(longDate(q.expiresOn) ?? q.expiresOn)}</strong></p>
 <p>Client: ${esc(q.client.name)}${q.client.tradingName ? ` t/a ${esc(q.client.tradingName)}` : ''}<br>Event: ${esc(e.type ?? 'Event')}${e.guests ? `, ${e.guests} guests` : ''}<br>Date: ${esc(longDate(e.date) ?? e.date)}, ${esc(e.start)} to ${esc(e.finish)}<br>Venue: ${esc([e.venue, e.address].filter(Boolean).join(', ') || 'To be confirmed')}</p>
@@ -200,10 +209,9 @@ ${q.changeReason ? `<p><strong>What changed:</strong> ${esc(q.changeReason)}</p>
 <h2>Staff</h2>
 <table><thead><tr><th>Role</th><th>Staff</th><th>Times</th><th>Hours each</th><th>Rate</th><th style="text-align:right">Amount</th></tr></thead><tbody>${rows}${charges}
 <tr><td colspan="5"><strong>Estimated total</strong></td><td style="text-align:right"><strong>${gbp(q.totalPence)}</strong></td></tr>
-<tr><td colspan="5">${q.depositPct}% deposit</td><td style="text-align:right">${gbp(q.depositPence)}</td></tr>
-<tr><td colspan="5">Balance after deposit</td><td style="text-align:right">${gbp(q.balancePence)}</td></tr></tbody></table>
-<p>Your deposit goes towards the total. ${esc(chargingWords(e.date))}</p>
-<h2>Payment</h2><p>${esc(q.payment)}</p>
+${split}</tbody></table>
+<p>${takesDeposit ? 'Your deposit goes towards the total. ' : ''}${esc(chargingWords(e.date))}</p>
+<h2>Payment</h2><p>${esc(full ? FULL_PAYMENT_WORDS : q.payment)}</p>
 <h2>Next step</h2><p>To go ahead, reply to say you accept quote ${esc(q.quoteRef)}. We'll check availability and confirm the booking in writing.</p>`;
     const banner = found.status === 'SUPERSEDED' ? 'This version has been replaced by a newer one and can no longer be accepted.'
       : found.status === 'WITHDRAWN' ? 'This quote was withdrawn.'

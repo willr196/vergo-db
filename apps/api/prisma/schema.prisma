@@ -1013,6 +1013,10 @@ model Testimonial {
   stars      Int?
   showOnHome Boolean  @default(false)
   showOnHire Boolean  @default(true)
+  /// Which pages it's shown beside a decision on (site/view.ts reviewsFor)
+  forParties Boolean  @default(false)
+  forKitchen Boolean  @default(false)
+  forGeneral Boolean  @default(false)
   order      Int      @default(0)
   published  Boolean  @default(true)
   createdAt  DateTime @default(now())

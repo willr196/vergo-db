@@ -387,8 +387,8 @@ In these Terms: "Assignment" means a period during which a Worker is supplied to
 7.3 Hours genuinely worked remain payable even if a timesheet has not been approved. The Client's failure to approve a timesheet does not relieve it of the obligation to pay for hours worked.
 
 ## 8. Payment
-8.1 Invoices are payable within {{terms.paymentDays}} days of the invoice date, unless the Booking Confirmation says otherwise.
-8.2 {{terms.advancePaymentLine}}
+8.1 **One-off events.** A deposit of {{terms.depositPercent}} of the agreed total confirms the Booking and counts towards the total. The rest is due {{terms.balanceDays}} days before the event. If the event is {{terms.balanceDays}} days away or less when VERGO confirms the Booking, the full amount is due to confirm it. If the balance is not paid on time, VERGO will remind the Client and give it {{terms.overdueHours}} hours to pay. If it is still unpaid after that, VERGO may cancel the Booking and the charges in clause 9 apply.
+8.2 **Regular staffing.** Invoices are payable within {{terms.paymentDays}} days of the invoice date, unless VERGO and the Client agree otherwise in writing. {{terms.advancePaymentLine}}
 8.3 If the Client pays late, VERGO may charge interest and compensation under the Late Payment of Commercial Debts (Interest) Act 1998 where it applies, and may suspend further supply until overdue amounts are paid.
 8.4 The Client may not withhold or set off any amount except a genuinely disputed amount notified under clause 7.2.
 
@@ -396,7 +396,9 @@ In these Terms: "Assignment" means a period during which a Worker is supplied to
 9.1 If the Client cancels a confirmed Booking, or reduces the number of Workers or hours, the following cancellation charges apply, as a percentage of the Charges for the cancelled shifts:
 {{terms.cancellationList}}
 9.2 The notice period is measured to the start time of the shift. Cancellation must be by email or phone to VERGO.
-9.3 These charges are a genuine pre-estimate of VERGO's loss, including wages it may still owe to Workers.
+9.3 These charges reflect the Workers VERGO has committed to the Booking and the work it has turned down for it, including wages it may still owe to Workers. If VERGO can place the Workers on another booking, it will take what it saves off the charge.
+9.4 Anything the Client has already paid counts towards the charge, and VERGO will refund the rest.
+9.5 If VERGO cancels a Booking, other than for non-payment under clause 8.1, it will refund everything the Client has paid for it.
 
 ## 10. No-show and replacement
 10.1 If a Worker does not arrive for a confirmed shift, VERGO will use reasonable endeavours to provide a replacement on site within {{terms.replacementWindow}} of being told.

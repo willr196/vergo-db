@@ -809,13 +809,12 @@ export const LEGACY_REDIRECTS: Record<string, string> = {
 
   // The role and occasion pages, folded into /hire the same day: a role lands
   // on its card, an occasion on the page. Waiting staff, bar staff, kitchen
-  // porters, production catering, corporate events and weddings came back as service
-  // pages in December (site/servicePages.ts), so they serve, not redirect.
+  // porters, production catering, corporate events, weddings and private parties came back
+  // as service pages in December (site/servicePages.ts), so they serve, not redirect.
   '/hire/front-of-house': '/hire#front-of-house',
   '/hire/event-chefs': '/hire#event-chefs',
   '/hire/cleaners': '/hire#cleaners',
   '/hire/security': '/hire#security',
-  '/hire/private-parties': '/hire',
 
   // Worker side. /apply still shows in search describing self-employed work.
   '/apply': '/work/apply',

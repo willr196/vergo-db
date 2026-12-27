@@ -6,18 +6,26 @@
  *
  * Changing the terms means a new version, never an edit to an old one. Publish
  * it with a migration that inserts the version (as
- * prisma/migrations/20261222180000_terms_v9 does), or `npm run seed:terms`.
+ * prisma/migrations/20261227120000_terms_v10 does), or `npm run seed:terms`.
  * termsVersion.test.ts holds the migration to what this builds.
  */
-import { PRICING, SITE_TERMS, formatRate, EARLY_BOOKING } from '../config/pricing';
-import { largeBookingLines } from './content';
+import { PRICING, SITE_TERMS, BOOKING_TERMS, formatRate, EARLY_BOOKING } from '../config/pricing';
+import { largeBookingLines, cancellationParagraphs, paymentParagraphs } from './content';
 
-export const TERMS_VERSION = 'v9';
-export const TERMS_EFFECTIVE_DATE = '2026-12-22T00:00:00.000Z';
+export const TERMS_VERSION = 'v10';
+/** The day they went live (BOOKING_TERMS.from). The migration dates the version the day it runs. */
+export const TERMS_EFFECTIVE_DATE = `${BOOKING_TERMS.from}T00:00:00.000Z`;
+
+/** "27 December 2026", for "Last updated" on /terms. */
+export function termsUpdatedLabel(): string {
+  return new Date(TERMS_EFFECTIVE_DATE).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+}
 
 export interface TermsSection { key: string; heading: string; items: string[]; note?: string }
 
 export function termsSections(): TermsSection[] {
+  const pay = paymentParagraphs();
+  const cancel = cancellationParagraphs();
   return [
     {
       key: 'rates-and-charges',
@@ -41,17 +49,18 @@ export function termsSections(): TermsSection[] {
     {
       key: 'changes-and-cancellation',
       heading: 'Changes and cancellation',
-      items: [SITE_TERMS.cancellation, ...(largeBookingLines() ? [largeBookingLines()!.cancellation] : [])],
-      note: "These tiers apply to the booking as a whole. If you need to reduce staff numbers rather than cancel entirely, tell us as early as possible and we'll agree a fair adjustment.",
+      items: [cancel.intro, ...cancel.tiers, cancel.paid, cancel.fewer, cancel.byUs, ...(largeBookingLines() ? [largeBookingLines()!.cancellation] : [])],
     },
     {
       key: 'payment',
       heading: 'Payment',
       items: [
-        `A refundable deposit of ${PRICING.depositPct}% of the agreed total confirms your booking and goes towards the total`,
+        pay.deposit,
+        // A version has headings, not section numbers.
+        pay.overdue.replace('the charges in section 4', 'the charges under Changes and cancellation'),
         ...(largeBookingLines() ? [largeBookingLines()!.payment] : []),
       ],
-      note: SITE_TERMS.paymentTerms,
+      note: pay.regular,
     },
   ];
 }

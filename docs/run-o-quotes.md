@@ -10,8 +10,9 @@ routes `src/routes/ops/quotes.ts`, client copy `/ops/print/quote/:id`
   times at its charge rate, the minimum per person, the after-midnight uplift and
   the booking's agreed charges. The same calculation as the invoice
   (`ops/profit.ts`), so a fully staffed job invoices at the quoted figure.
-  The total shows the 25% deposit and the balance after it (`depositFor`, worked
-  once on the total, half up to the penny).
+  A one-off event shows the 25% deposit and the balance with its due date (`depositFor`,
+  worked once on the total, half up to the penny; `paymentSchedule`). A repeating booking,
+  or one with its own payment days, shows neither (`paymentPlanOf`).
 - **Frozen when issued.** `OpsQuote.clientView` is what the client is shown;
   `OpsQuote.costing` is VERGO's private view of the same version. Editing the
   booking never changes an issued version: the card shows "Since vN: ..." in

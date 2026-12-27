@@ -10,7 +10,7 @@
     <section class="page-hero-plain shell">
       <span class="eyebrow">Terms of business</span>
       <h1>Terms of business</h1>
-      <p class="legal-updated">Last updated 20 December 2026.</p>
+      <p class="legal-updated">Last updated <%= it.termsUpdated %>.</p>
     </section>
 
     <section class="section-tight shell legal-content">
@@ -40,18 +40,15 @@
       </ul>
 
       <h2>3. Payment</h2>
-      <p>A refundable deposit of <%~ it.t.DEPOSIT %> of the agreed total confirms your booking and goes towards the total.</p>
+      <%/* The figures come from BOOKING_TERMS (config/pricing.ts), the wording from site/content.ts. */%>
+      <p><%= it.paymentText.deposit %></p>
+      <p><%= it.paymentText.overdue %></p>
+      <p><%= it.paymentText.regular %></p>
 <% if (it.t.LARGE_PAYMENT_LINE) { %>
       <p><%~ it.t.LARGE_PAYMENT_LINE %></p>
 <% } %>
 <% if (it.t.TRAVEL_LINE) { %>
       <p>Travel: <%~ it.t.TRAVEL_LINE %></p>
-<% } %>
-<% if (it.paymentPolicy === 'proposed') { %>
-      <%/* The proposal under review (pricing.ts PROPOSED_PAYMENT): a local server only, never production. */%>
-      <p><%~ it.t.PAYMENT_TERMS %> <%= it.proposedPayment.termsParagraph %></p>
-<% } else { %>
-      <p><%~ it.t.PAYMENT_TERMS %> Your first booking is paid in advance once we have confirmed it; after that, invoices are payable within 14 days of the invoice date.</p>
 <% } %>
       <p>For business clients we may charge interest and compensation on late payments under the Late Payment of Commercial Debts (Interest) Act 1998.</p>
 
@@ -59,8 +56,15 @@
 <% if (it.t.LARGE_CANCELLATION_LINE) { %>
       <p><%~ it.t.LARGE_CANCELLATION_LINE %></p>
 <% } %>
-      <p><%~ it.t.CANCELLATION %> The percentage is of the confirmed booking charge, and the time is counted back from when the booking starts.</p>
-      <p>These tiers apply to the booking as a whole. If you need to reduce staff numbers rather than cancel entirely, tell us as early as possible and we'll agree a fair adjustment.</p>
+      <p><%= it.cancellationText.intro %></p>
+      <ul class="check-list">
+<% it.cancellationText.tiers.forEach(function (tier) { %>
+        <li><%= tier %></li>
+<% }) %>
+      </ul>
+      <p><%= it.cancellationText.paid %></p>
+      <p><%= it.cancellationText.fewer %></p>
+      <p><%= it.cancellationText.byUs %></p>
 
       <h2>5. Staff selection and replacements</h2>
       <p><strong>Selected for your booking.</strong> <%~ it.t.CONFIRMATION_PROMISE %></p>

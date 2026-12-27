@@ -10,6 +10,13 @@
    const premiumOn = it.pricing.premiumEnabled;
    const planHref = '/?' + s.plannerQuery + '#plan';
    const regularHref = '/message?context=Regular%20staff';
+   /* The two ways on, the phone bar and the closing call, by what the page asks for. */
+   const go = {
+     planner: { href: planHref, label: 'Plan your event', altHref: '/book', alt: 'Or book staff directly', bar: 'Plan your event', closing: 'Got a date?' },
+     regular: { href: regularHref, label: 'Talk to us about regular staff', altHref: planHref, alt: 'Or plan an event', bar: 'Talk to us', closing: 'Need people every week?' },
+     book: { href: '/book', label: 'Book staff', altHref: '/hire/regular-staff', alt: 'Or ask about regular staff', bar: 'Book staff', closing: 'Got a date?' }
+   }[s.cta];
+   const review = s.review || {};
    const premiumLevel = premiumOn && s.level === 'premium';
    const examples = s.examples ? it.exampleTeams(s.examples.event, s.examples.guests) : [];
    const priceOf = function (r) {
@@ -73,18 +80,13 @@
       <h1 id="svc-title" class="svc-title"><%= s.h1 %></h1>
       <p class="svc-intro"><%~ f(s.intro) %></p>
       <div class="svc-actions">
-<% if (s.cta === 'regular') { %>
-        <a class="btn btn-primary btn-xl" href="<%= regularHref %>">Talk to us about regular staff <span aria-hidden="true">→</span></a>
-        <a class="svc-alt" href="<%= planHref %>">Or plan an event</a>
-<% } else { %>
-        <a class="btn btn-primary btn-xl" href="<%= planHref %>">Plan your event <span aria-hidden="true">→</span></a>
-        <a class="svc-alt" href="/book">Or book staff directly</a>
-<% } %>
+        <a class="btn btn-primary btn-xl" href="<%= go.href %>"><%= go.label %> <span aria-hidden="true">→</span></a>
+        <a class="svc-alt" href="<%= go.altHref %>"><%= go.alt %></a>
       </div>
       <%/* The price and the way out, where the decision is made. Both from config. */%>
       <ul class="svc-assure">
-        <li><%= premiumLevel ? 'Waiting and bar staff ' + it.t.PREMIUM_RATE + '/hr' : 'Staff ' + it.t.HEADLINE_RATE_LOWER %> each, no booking or uniform fees</li>
-        <li>Cancellation: <%= it.terms.cancellation.charAt(0).toLowerCase() + it.terms.cancellation.slice(1) %></li>
+        <li><%= premiumLevel ? 'Waiting and bar staff ' + it.t.PREMIUM_RATE + '/hr' : s.roles.join() === 'barista' ? 'Baristas ' + it.t.BARISTA_RATE + '/hr' : 'Staff ' + it.t.HEADLINE_RATE_LOWER %> each, no booking or uniform fees</li>
+        <li><%= it.t.CANCELLATION_LINE %></li>
       </ul>
     </section>
 
@@ -141,7 +143,7 @@
           <li class="svc-worked-total"><span>Estimated total</span> <span><%= workedEx.worked.total %></span></li>
         </ul>
 <% if (workedEx.worked.deposit) { %>
-        <p><%= it.pricing.depositPct %>% deposit <%= workedEx.worked.deposit %>, balance <%= workedEx.worked.balance %>.</p>
+        <p><%= it.pricing.depositPct %>% deposit <%= workedEx.worked.deposit %>, balance <%= workedEx.worked.balance %> due <%= it.balanceDaysBefore %> days before.</p>
         <p><%= it.terms.depositNote %></p>
 <% } %>
         <p class="svc-worked-assume">Assumes: <%= workedEx.worked.assumptions.join('; ') %>.</p>
@@ -152,7 +154,7 @@
 <% } %>
 
     <section class="svc-included shell" aria-labelledby="included-heading">
-      <h2 id="included-heading" class="cs-label">What’s included</h2>
+      <h2 id="included-heading" class="cs-label"><%= s.rolesHeading || 'What’s included' %></h2>
       <ul class="svc-roles">
 <% roles.forEach(function (r) { %>
         <li class="svc-role">
@@ -181,7 +183,10 @@
 <%~ include('/partials/how-we-work', { terms: it.terms, employment: s.employment }) %>
         </section>
 
-        <%~ include('/partials/lead-review', { review: it.leadReview }) %>
+<% const pageReviews = review.all ? it.reviewsFor(review.topic) : [it.leadReview(review.topic, review.nth)]; %>
+<% pageReviews.forEach(function (r) { %>
+        <%~ include('/partials/lead-review', { review: r }) %>
+<% }) %>
 
 <% if (evidence) { %>
         <section class="svc-block" aria-labelledby="svc-work">
@@ -208,11 +213,7 @@
       </div>
     </div>
 
-    <%~ include('/partials/book-bar', { site: it.site, href: s.cta === 'regular' ? regularHref : planHref, button: s.cta === 'regular' ? 'Talk to us' : 'Plan your event' }) %>
+    <%~ include('/partials/book-bar', { site: it.site, href: go.href, button: go.bar }) %>
     </div>
 
-<% if (s.cta === 'regular') { %>
-    <%~ it.blocks["cta"]({ "heading": "Need people every week?", "button": "Talk to us about regular staff", "href": regularHref, "line": it.terms.confirmationPromise }) %>
-<% } else { %>
-    <%~ it.blocks["cta"]({ "heading": "Got a date?", "button": "Plan your event", "href": planHref, "line": it.terms.confirmationPromise }) %>
-<% } %>
+    <%~ it.blocks["cta"]({ "heading": go.closing, "button": go.label, "href": go.href, "line": it.terms.confirmationPromise }) %>

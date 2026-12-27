@@ -1,4 +1,4 @@
-import { PRICING, SITE_TERMS, LARGE_BOOKINGS, EARLY_BOOKING, nationalLivingWage, formatRate, formatPriceLine, headlineRateText, quoteShift } from '../config/pricing';
+import { PRICING, SITE_TERMS, BOOKING_TERMS, noticeLabel, LARGE_BOOKINGS, EARLY_BOOKING, nationalLivingWage, formatRate, formatPriceLine, headlineRateText, quoteShift } from '../config/pricing';
 import { rateTokens } from './rates';
 import { PLANNER_RULES } from '../config/planner-rules';
 
@@ -15,7 +15,7 @@ export const SITE = {
   registeredOffice: '96 Sulivan Court, London, SW6 3DB',
   founderName: 'Will Robb',
   publicEmail: 'booking@vergoltd.com',
-  /** jobs@vergoltd.com once it exists; empty means applicants use publicEmail. */
+  /** Shown on /work. Empty means applicants use publicEmail: jobs@vergoltd.com has no mailbox yet (Will, 27 Dec 2026). Once it does, set it in Admin > Site content. */
   jobsEmail: '',
   phoneDisplay: '07944 505783',
   phoneE164: '+447944505783',
@@ -73,7 +73,7 @@ export function seniorRolesLine(): string {
   return `Chefs ${wholePounds(PRICING.chefFromRate)}/hr; event supervisors ${wholePounds(PRICING.supervisorRate)}/hr; event managers ${wholePounds(PRICING.eventManagerRate)}/hr; ${rest.charAt(0).toLowerCase()}${rest.slice(1)}`;
 }
 
-/** "Payment: first booking upfront, then invoices due within 14 days.", from SITE_TERMS.paymentTerms. */
+/** "Payment: 25% deposit to book, the rest 7 days before. ...", from SITE_TERMS.paymentTerms. */
 export function paymentLine(): string {
   const terms = SITE_TERMS.paymentTerms;
   return `Payment: ${terms.charAt(0).toLowerCase()}${terms.slice(1)}`;
@@ -89,8 +89,34 @@ export function largeBookingLines(): { payment: string; cancellation: string } |
   };
 }
 
-export function depositLine(): string {
-  return `Deposit: ${PRICING.depositPct}% of the total, refundable, confirms your booking and goes towards the total.`;
+/** "Cancellation: free up to 14 days before. ...", from SITE_TERMS.cancellation. */
+export function cancellationLine(): string {
+  const terms = SITE_TERMS.cancellation;
+  return `Cancellation: ${terms.charAt(0).toLowerCase()}${terms.slice(1)}`;
+}
+
+/** Sections 3 and 4 of the Terms, and the terms version a booking records: the figures all from BOOKING_TERMS. */
+export function paymentParagraphs(): { deposit: string; overdue: string; regular: string } {
+  const t = BOOKING_TERMS;
+  return {
+    deposit: `A deposit of ${t.depositPct}% of the agreed total confirms your booking and goes towards the total. The rest is due ${t.balanceDaysBefore} days before your event. If your event is ${t.balanceDaysBefore} days away or less when we confirm it, the full amount is due to confirm the booking.`,
+    overdue: `If the balance isn't paid on time, we'll remind you and give you ${t.overdueGraceHours} hours to pay. If it is still unpaid after that, we can cancel the booking, and the charges in section 4 apply.`,
+    regular: 'Regular staffing is invoiced on the terms we agree with you in writing.',
+  };
+}
+
+export function cancellationParagraphs(): { intro: string; tiers: string[]; paid: string; fewer: string; byUs: string } {
+  const c = BOOKING_TERMS.cancellation;
+  return {
+    intro: 'You can cancel at any time by email or WhatsApp. What you pay depends on how much notice you give, counted back from the booked start time:',
+    tiers: [
+      `${noticeLabel(c[0].noticeHours)} or more: nothing, and we refund your deposit in full`,
+      ...c.map((tier, i) => `Less than ${noticeLabel(tier.noticeHours)}${c[i + 1] ? ` but at least ${noticeLabel(c[i + 1].noticeHours)}` : ''}: ${tier.pct}% of the total`),
+    ],
+    paid: "Anything you've already paid counts towards the charge, and we refund the rest. These charges reflect the staff we have committed to your date and the work we have turned down for it. If we can place your team on another booking, we take what we save off your charge.",
+    fewer: 'If you need fewer staff, the same scale applies to the people you remove.',
+    byUs: "If we have to cancel, we refund everything you've paid.",
+  };
 }
 
 export function overrunLine(): string {
@@ -181,15 +207,15 @@ export function siteTokens(): Record<string, string> {
     NYE_FROM: formatHour(PRICING.newYearsEveFromHour),
     SENIOR_ROLES: seniorRolesLine(),
     PAYMENT_TERMS: SITE_TERMS.paymentTerms,
-    /** "Payment: first booking upfront, then invoices due within 14 days." The rates' line, and /book's. */
+    /** "Payment: 25% deposit to book, the rest 7 days before. ..." The rates' line, and /book's. */
     PAYMENT_LINE: paymentLine(),
     /** "25%": the deposit's share of the total. */
     DEPOSIT: `${PRICING.depositPct}%`,
-    /** "Deposit: 25% of the total, refundable, confirms your booking and goes towards the total." */
-    DEPOSIT_LINE: depositLine(),
     /** "Overruns: billed in 30-minute blocks at the booked rate." */
     OVERRUN_LINE: overrunLine(),
     CANCELLATION: SITE_TERMS.cancellation,
+    /** "Cancellation: free up to 14 days before. ..." */
+    CANCELLATION_LINE: cancellationLine(),
     CONFIRMATION_PROMISE: SITE_TERMS.confirmationPromise,
     NO_SHOW_PROMISE: SITE_TERMS.noShowPromise + SITE_TERMS.noShowExtra,
     FAVOURITES_PROMISE: SITE_TERMS.favouritesPromise,

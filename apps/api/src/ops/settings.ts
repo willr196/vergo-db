@@ -8,6 +8,7 @@ import { createHash } from 'crypto';
 import { z } from 'zod';
 import { prisma } from '../prisma';
 import { MIN_RATE } from '../site/settings';
+import { BOOKING_TERMS } from '../config/pricing';
 import type { PensionThresholds, PayFrequency } from './pension';
 
 const thresholdsSchema = z.record(
@@ -96,7 +97,7 @@ export interface OpsSettings {
  * page asks someone to confirm them, and add the 2026-27 figures.
  *
  * Commercial terms: payment and cancellation follow the policy on the public
- * site (SITE_TERMS in config/pricing.ts); the transfer fee and extended hire
+ * site (BOOKING_TERMS in config/pricing.ts); the transfer fee and extended hire
  * are VERGO's proposed defaults, which need the owner's review before use.
  */
 export const DEFAULT_SETTINGS: OpsSettings = {
@@ -120,8 +121,9 @@ export const DEFAULT_SETTINGS: OpsSettings = {
   },
   clientCommercialTerms: {
     paymentTermsDays: 14,
-    firstBookingAdvancePayment: true,
-    cancellation: [{ withinHours: 48, percent: 10 }, { withinHours: 24, percent: 25 }],
+    // Every one-off booking takes a deposit now (BOOKING_TERMS), so a first booking needs no rule of its own.
+    firstBookingAdvancePayment: false,
+    cancellation: BOOKING_TERMS.cancellation.map((c) => ({ withinHours: c.noticeHours, percent: c.pct })),
     replacementWindowMinutes: 60,
     transferFeePercent: 15,
     transferFeeRemunerationMonths: 12,

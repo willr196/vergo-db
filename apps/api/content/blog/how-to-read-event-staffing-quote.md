@@ -58,7 +58,7 @@ Use this as a checklist. Send every agency the same questions, and put the answe
 | Late nights | Is there an uplift, and from what time? | A time and a percentage. Ours is {{UPLIFT_PCT}} per cent after midnight, and {{NYE_UPLIFT_PCT}} per cent from {{NYE_FROM}} on New Year's Eve. |
 | No-shows | What happens if someone doesn't arrive? | A written remedy. {{NO_SHOW_PROMISE}} |
 | Cancellation | What do I pay if the event moves or is called off? | Fixed notice periods. {{CANCELLATION}} |
-| Payment terms | When is the invoice due? | A date you can plan around. {{PAYMENT_TERMS}} |
+| Payment terms | How much is due up front, and when is the rest due? | Dates you can plan around. {{PAYMENT_TERMS}} |
 | Hiring someone permanently | What happens if I want to take a worker on? | A written choice. Ours is {{TRANSFER_WEEKS}} more weeks of hire and then free, or a fee of {{TRANSFER_FEE}}. |
 | Vetting | Who interviewed the person coming, and what were they asked? | A person and a process, not "all our staff are vetted". |
 

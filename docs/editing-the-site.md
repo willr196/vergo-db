@@ -32,7 +32,7 @@ surcharge are on the **Settings** tab, under "Premium and surcharges".
 - **Contact details**: booking email, jobs email, phone (as shown, and in
   +44 form for the call links), WhatsApp link, Instagram.
 - **Booking terms**: minimum hours, overrun blocks, when the New Year's Eve
-  surcharge starts, cancellation, payment terms. The minimum hours and
+  surcharge starts. The minimum hours and
   overrun blocks also change what Ops charges on bookings.
 - **Company details**: company name, number, registered office.
 - **Promises** and **Slogan**: the guarantee wording and the strapline.
@@ -104,10 +104,30 @@ Nothing here is typed into a page; change the source and every page follows.
 No countdowns, "only 2 left" or invented numbers: they're banned practices in UK consumer law, and
 `src/__tests__/buyerPages.test.ts` fails a page that uses them.
 
+## Reviews
+
+Admin > Site content > Reviews is the one list. Add a review once and tick the pages it suits:
+private party, waiting and bar staff pages; kitchen porter, production catering, kitchen work and
+regular staff pages; or every other page. A page with none ticked shows a general one. Most pages
+quote the first sentence; the private parties page shows its reviews in full.
+
+## Payment and cancellation
+
+`BOOKING_TERMS` in `apps/api/src/config/pricing.ts` holds the deposit (25%), when the balance is
+due (7 days before), the 24 hours after a reminder, and the cancellation scale (25% inside 14 days,
+50% inside 7 days, 100% inside 48 hours). The wording on every page, the Terms, the Call Sheet,
+/book, Ops quotes and the Ops Terms of Business are all built from it. It isn't in Admin > Site
+content, because the sums use it too. Regular staffing stays on the terms agreed with the client.
+
+To change them: edit `BOOKING_TERMS`, set `from` to the day it goes live ("Last updated" on /terms),
+raise `TERMS_VERSION` in `src/site/termsVersion.ts` and add a migration that inserts the version,
+as `20261227120000_terms_v10` does. Bookings already confirmed keep the terms of their day.
+
 ## Big bookings: deposit, balance and cancellation
 
 `LARGE_BOOKINGS` in `apps/api/src/config/pricing.ts`: from a booking size (£2,000), 25% to book,
-the balance 30 days before, and longer cancellation notice. It is **off** (`approved: false`) until
+the balance 30 days before, and longer cancellation notice. It is **off** (`approved: false`), and
+since 27 Dec 2026 `BOOKING_TERMS` covers every one-off event whatever its size. It stays off until
 the owner's solicitor has read the wording. Turned on, it shows on /terms, with the rates on /hire
 and the service pages, on the Call Sheet and in the /book total once an estimate reaches the size.
 Then publish a new terms version (`npm run seed:terms`, after bumping the version in

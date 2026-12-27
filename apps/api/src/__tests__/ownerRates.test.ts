@@ -126,7 +126,7 @@ test('the call sheet shows total, deposit and balance on a complete estimate, an
   if (ranged.estimate && ranged.estimate.state === 'priced' && ranged.estimate.ranged) assert.equal(ranged.estimate.deposit.deferred, true);
   // The enquiry carries the breakdown for the team.
   const enquiry = engine.buildEnquiry({ ...engine.emptyState(), event: 'corporate', level: 'standard', city: 'london', ...DAY, start: '10:00', end: '16:00', roles: [{ key: 'waiting', count: 3, source: 'you_asked' }] }, s, { name: 'Test Person', email: 't@example.com' }, config(), '');
-  assert.match(JSON.stringify(enquiry), /25% deposit: £94\.50, balance after deposit £283\.50\./);
+  assert.match(JSON.stringify(enquiry), /25% deposit: £94\.50\. Balance due [A-Z][a-z]{2} \d{1,2} [A-Z][a-z]{2} 20\d\d: £283\.50\./);
 });
 
 test('every role keeps its own name on the sheet and in the enquiry: none becomes a waiter', () => {
@@ -149,7 +149,7 @@ test('the public pages agree: chefs a flat £28, event supervisors £28, the dep
     assert.doesNotMatch(page, /deposit of £50|Deposit: £50/);
   }
   assert.match(hire, /£28\.00\/hr Event supervisors/);
-  assert.match(hire, /Deposit: 25% of the total, refundable, confirms your booking and goes towards the total\./);
+  assert.match(hire, /Payment: 25% deposit to book, the rest 7 days before\./);
   assert.match(terms, /Chefs and cooks: £28\.00 per hour, per person/);
   assert.match(terms, /Event supervisors: £28\.00 per hour, per person/);
   assert.match(terms, /deposit of 25% of the agreed total confirms your booking and goes towards the total/);

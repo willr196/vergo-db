@@ -1,6 +1,6 @@
 import { PRICING, SITE_TERMS, headlineRateText } from '../config/pricing';
 import { SITE, jobsEmail, largeBookingLines } from './content';
-import { LARGE_BOOKINGS, EARLY_BOOKING } from '../config/pricing';
+import { BOOKING_TERMS, LARGE_BOOKINGS, EARLY_BOOKING } from '../config/pricing';
 import { plannerConfig } from '../config/planner-rules';
 
 /**
@@ -61,6 +61,8 @@ export function siteConfig() {
       confirmationPromise: SITE_TERMS.confirmationPromise,
       paymentTerms: SITE_TERMS.paymentTerms,
       depositNote: SITE_TERMS.depositNote,
+      /** The balance is due this many days before; an event this close is paid in full to confirm. */
+      balanceDaysBefore: BOOKING_TERMS.balanceDaysBefore,
       cancellation: SITE_TERMS.cancellation,
       /** Empty until the owner sets a travel policy. */
       travel: SITE_TERMS.travel,

@@ -2,8 +2,9 @@ import crypto from 'node:crypto';
 import path from 'node:path';
 import { Eta } from 'eta';
 import type { Response } from 'express';
-import { PRICING, SITE_TERMS, EARLY_BOOKING, formatRate, headlineRateText, nationalLivingWage, PROPOSED_PAYMENT, paymentPolicy } from '../config/pricing';
-import { SITE, largeBookingLines, depositLine, exampleBooking, newYearsEveExample, overrunLine, paymentLine, seniorRolesLine, siteTokens } from './content';
+import { PRICING, SITE_TERMS, BOOKING_TERMS, EARLY_BOOKING, formatRate, headlineRateText, nationalLivingWage } from '../config/pricing';
+import { SITE, largeBookingLines, cancellationLine, cancellationParagraphs, paymentParagraphs, exampleBooking, newYearsEveExample, overrunLine, paymentLine, seniorRolesLine, siteTokens } from './content';
+import { termsUpdatedLabel } from './termsVersion';
 import { siteContent } from './store';
 import type { PhotoContent, PromoContent, TestimonialContent } from './defaults';
 import { londonToday, plannerConfig, plannerExamples } from '../config/planner-rules';
@@ -106,12 +107,11 @@ function bannerAllowed(pagePath: string): boolean {
 function rateTerms(): string[] {
   return [
     'No booking or uniform fees',
-    `Cancellation: ${SITE_TERMS.cancellation}`,
+    cancellationLine(),
     `${PRICING.minimumChargeHours}-hour minimum`,
     overrunLine(),
     `+${Math.round((PRICING.afterMidnightMultiplier - 1) * 100)}% after midnight`,
     seniorRolesLine(),
-    depositLine(),
     paymentLine(),
     EARLY_BOOKING.line,
     ...(SITE_TERMS.travel ? [`Travel: ${SITE_TERMS.travel}`] : []),
@@ -119,17 +119,28 @@ function rateTerms(): string[] {
   ];
 }
 
+/** Which reviews a page can show (Admin > Site content > Reviews, "Suits ..."). */
+export type ReviewTopic = 'parties' | 'kitchen' | 'general';
+interface PageReview { line: string; name: string; context: string; stars: number | null }
+
+/** The reviews that suit a page, in the admin's order, in full. None ticked for it: the general ones, then the homepage's. */
+export function reviewsFor(reviews: TestimonialContent[], topic: ReviewTopic): PageReview[] {
+  const suits = { parties: (t: TestimonialContent) => t.forParties, kitchen: (t: TestimonialContent) => t.forKitchen, general: (t: TestimonialContent) => t.forGeneral };
+  const found = [reviews.filter(suits[topic]), reviews.filter(suits.general), reviews.filter((t) => t.showOnHome)].find((l) => l.length) || [];
+  return found.map((r) => ({ line: r.quote.replace(/^[“"]|[”"]$/g, ''), name: r.name, context: r.context, stars: r.stars || null }));
+}
+
 /**
- * The line of praise shown beside a decision (the homepage hero, /book, the
- * service pages): the first homepage review, one with stars before one
- * without, its first sentence only, and only if that's short.
+ * The line of praise shown beside a decision (/book, the service and work pages): the page's
+ * review, its first sentence only, and only if that's short. nth picks between several that
+ * suit, so two neighbouring pages needn't quote the same client.
  */
-function leadReview(reviews: TestimonialContent[]): { line: string; name: string; context: string; stars: number | null } | null {
-  const home = reviews.filter((t) => t.showOnHome);
-  const review = home.find((t) => t.stars) || home[0];
+export function leadReview(reviews: TestimonialContent[], topic: ReviewTopic = 'general', nth = 0): PageReview | null {
+  const suited = reviewsFor(reviews, topic);
+  const review = suited[nth % (suited.length || 1)];
   if (!review) return null;
-  const line = review.quote.split(/(?<=[.!?])\s+/)[0].replace(/^[“"]|[”"]$/g, '');
-  return line && line.length <= 120 ? { line, name: review.name, context: review.context, stars: review.stars || null } : null;
+  const line = review.line.split(/(?<=[.!?])\s+/)[0];
+  return line && line.length <= 120 ? { ...review, line } : null;
 }
 
 /** Stored HTML (an FAQ answer with a link) as the plain text structured data wants. */
@@ -323,9 +334,11 @@ export function pageData(ctx: PageContext) {
     site: SITE,
     pricing: PRICING,
     terms: SITE_TERMS,
-    /** 'live', or 'proposed' on a local server reviewing the payment policy (pricing.ts). */
-    paymentPolicy: paymentPolicy(),
-    proposedPayment: PROPOSED_PAYMENT,
+    /** Sections 3 and 4 of the Terms, and when they last changed. */
+    paymentText: paymentParagraphs(),
+    cancellationText: cancellationParagraphs(),
+    termsUpdated: termsUpdatedLabel(),
+    balanceDaysBefore: BOOKING_TERMS.balanceDaysBefore,
     t: tokens,
     fmt: formatRate,
     headlineRateText: headlineRateText(),
@@ -334,7 +347,9 @@ export function pageData(ctx: PageContext) {
     exampleTeams,
     staffRoles: STAFF_ROLES,
     newYearsEveExample: newYearsEveExample(),
-    leadReview: leadReview(content.testimonials),
+    /** The review that suits this page: its first line, or (reviewsFor) all of them in full. */
+    leadReview: (topic?: ReviewTopic, nth?: number) => leadReview(content.testimonials, topic, nth),
+    reviewsFor: (topic: ReviewTopic) => reviewsFor(content.testimonials, topic),
     proof: {
       testimonials: content.testimonials,
       recentWork: content.recentWork,

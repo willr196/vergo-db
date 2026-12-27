@@ -103,7 +103,7 @@
         <h2 id="ow-how" class="svc-h2">How we work, whatever the job</h2>
 <%~ include('/partials/how-we-work', { terms: it.terms, employment: 'line' }) %>
         <p class="svc-more"><a href="/hire#rate">Rates and terms</a></p>
-        <%~ include('/partials/lead-review', { review: it.leadReview }) %>
+        <%~ include('/partials/lead-review', { review: it.leadReview() }) %>
       </section>
     </div>
 

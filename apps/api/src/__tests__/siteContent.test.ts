@@ -240,12 +240,16 @@ test('booking terms and company details are validated, then reach the pricing, t
 
   applySettings({
     ...s,
-    terms: { ...s.terms, minimumChargeHours: 5, overrunBlockMinutes: 15, newYearsEveFromHour: 20, cancellation: 'Free 72h+ before.' },
+    terms: { ...s.terms, minimumChargeHours: 5, overrunBlockMinutes: 15, newYearsEveFromHour: 20 },
     company: { ...s.company, companyNumber: 'SC123456' },
   });
   assert.equal(PRICING.minimumChargeHours, 5);
   assert.equal(PRICING.specialEvents.minimumChargeHours, 5);
-  assert.equal(SITE_TERMS.cancellation, 'Free 72h+ before.');
+  // A row saved before 27 Dec 2026 still loads, and its old wording is ignored.
+  const saved = parseSettings([{ key: 'terms', value: { ...s.terms, minimumChargeHours: 6, cancellation: 'Free 48h+ before.', paymentTerms: 'First booking paid upfront.' } }]);
+  assert.equal(saved.terms.minimumChargeHours, 6);
+  assert.ok(!('cancellation' in saved.terms) && !('paymentTerms' in saved.terms));
+  assert.match(SITE_TERMS.cancellation, /^Free up to 14 days before\./);
   const t = siteTokens();
   assert.equal(t.MIN_HOURS, '5');
   assert.equal(t.MIN_HOURS_WORD, 'five');

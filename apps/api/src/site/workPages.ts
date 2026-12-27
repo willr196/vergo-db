@@ -57,6 +57,8 @@ export interface WorkPage {
   plannerQuery: string;
   /** Which approved employment line the page carries (SITE_TERMS): the long one where it sells chefs or cooks. */
   employment: 'short' | 'line';
+  /** Which reviews suit it (view.ts leadReview); general if absent. */
+  review?: { topic: 'parties' | 'kitchen' | 'general'; nth?: number };
   /** Facts or photos waiting on the owner. HTML comments only. */
   confirm?: string[];
 }
@@ -107,6 +109,7 @@ export const WORK_PAGES: WorkPage[] = [
   },
   {
     slug: 'cocktails-and-bartending',
+    review: { topic: 'parties' },
     crumb: 'Cocktails and bartending',
     title: 'Our Work: Cocktails and Bartending | VERGO Staffing',
     description: 'Bartenders from VERGO working your drinks list, from beer and wine to a cocktail menu, at private parties, bars and Christmas drinks in London.',
@@ -141,6 +144,7 @@ export const WORK_PAGES: WorkPage[] = [
   },
   {
     slug: 'waiting-and-hosting',
+    review: { topic: 'parties', nth: 1 },
     crumb: 'Waiting and hosting',
     title: 'Our Work: Waiting and Hosting | VERGO Staffing',
     description: 'Waiting staff and hosts from VERGO at private parties, corporate receptions in Mayfair and trade shows at ExCeL London: canapés, service and the door.',
@@ -178,6 +182,7 @@ export const WORK_PAGES: WorkPage[] = [
   },
   {
     slug: 'kitchen-work',
+    review: { topic: 'kitchen' },
     crumb: 'Kitchen work',
     title: 'Our Work: Kitchen Work | VERGO Staffing',
     description: 'Chefs, cooks and kitchen porters from VERGO, including a weekly rota in a London film studio kitchen for the production caterer feeding cast and crew.',

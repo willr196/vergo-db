@@ -50,10 +50,10 @@ test('the rate terms lead with what is free, and leave nothing out', () => {
   const html = renderView('hire', { path: '/hire' });
   const list = html.slice(html.indexOf('class="rate-terms"'), html.indexOf('</ul>', html.indexOf('class="rate-terms"')));
   const items = [...list.matchAll(/<li>([^<]*)<\/li>/g)].map((m) => m[1]);
-  assert.equal(items.length, 10);
+  assert.equal(items.length, 9);
   assert.equal(items[0], 'No booking or uniform fees');
-  assert.equal(items[1], `Cancellation: ${SITE_TERMS.cancellation}`);
-  for (const part of ['minimum', 'Overruns', 'after midnight', 'Chefs', 'Deposit', 'Payment', 'Weddings booked 6 months', 'Travel: No travel charge in London']) assert.ok(items.some((i) => i.includes(part)), part);
+  assert.equal(items[1], 'Cancellation: free up to 14 days before. 25% inside 14 days, 50% inside 7 days, 100% inside 48 hours.');
+  for (const part of ['minimum', 'Overruns', 'after midnight', 'Chefs', 'Payment: 25% deposit to book, the rest 7 days before. Booking within 7 days? Paid in full to confirm.', 'Weddings booked 6 months', 'Travel: No travel charge in London']) assert.ok(items.some((i) => i.includes(part)), part);
 });
 
 test('/book gives the cancellation terms in full by the button; its rates come from the config, line by line, and the total is worked in the browser', () => {
@@ -117,7 +117,7 @@ test('security is off the self-service pages; the live Terms keep their wording,
 });
 
 test('the Terms carry the deposit the rates advertise', () => {
-  assert.ok(strip(renderView('terms', { path: '/terms' })).includes(`A refundable deposit of ${PRICING.depositPct}% of the agreed total confirms your booking and goes towards the total.`));
+  assert.ok(strip(renderView('terms', { path: '/terms' })).includes(`A deposit of ${PRICING.depositPct}% of the agreed total confirms your booking and goes towards the total.`));
 });
 
 test("New Year's Eve is priced: the usual rates, the surcharge and a worked night", () => {
@@ -179,31 +179,10 @@ test('/hire/weddings leads with 30, 75 and 150 guests, seated or buffet; 250 and
   assert.equal(amounts.length, 3);
   assert.equal(amounts.reduce((a, b) => a + b, 0), total);
   assert.equal(total, 1664);
-  assert.match(strip(worked), /25% deposit £416, balance £1,248\./);
+  assert.match(strip(worked), /25% deposit £416, balance £1,248 due 7 days before\./);
   assert.match(strip(worked), /Assumes: 15:00 to 23:00[^.]*Premium rate[^.]*seated meal, one waiting staff per 15 guests[^.]*no early-booking discount/);
   // No contradiction: an event manager from 100 guests, as the 150-guest team has and the 75 doesn't.
   assert.match(text, /with an event manager from 100 guests/);
   // The early-booking discount stays.
   assert.match(text, /Weddings booked 6 months or more ahead: 10% off waiting and bar staff\./);
-});
-
-test('the proposed payment policy is a local preview only: the live Terms stay the default, and production ignores the switch', () => {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const { paymentPolicy, PROPOSED_PAYMENT } = require('../config/pricing') as typeof import('../config/pricing');
-  const was = { policy: process.env.VERGO_PAYMENT_POLICY, env: process.env.NODE_ENV };
-  try {
-    delete process.env.VERGO_PAYMENT_POLICY;
-    assert.equal(paymentPolicy(), 'live');
-    const live = strip(renderView('terms', { path: '/terms' }));
-    assert.match(live, /Your first booking is paid in advance once we have confirmed it; after that, invoices are payable within 14 days of the invoice date\./);
-    assert.ok(!live.includes(PROPOSED_PAYMENT.termsParagraph));
-    process.env.VERGO_PAYMENT_POLICY = 'proposed';
-    assert.equal(paymentPolicy(), 'proposed');
-    assert.ok(strip(renderView('terms', { path: '/terms' })).includes(PROPOSED_PAYMENT.termsParagraph));
-    process.env.NODE_ENV = 'production';
-    assert.equal(paymentPolicy(), 'live', 'never in production');
-  } finally {
-    if (was.policy === undefined) delete process.env.VERGO_PAYMENT_POLICY; else process.env.VERGO_PAYMENT_POLICY = was.policy;
-    if (was.env === undefined) delete process.env.NODE_ENV; else process.env.NODE_ENV = was.env;
-  }
 });

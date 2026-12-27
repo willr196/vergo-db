@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { PRICING, SITE_TERMS, PROPOSED_PAYMENT, paymentPolicy } from '../config/pricing';
+import { PRICING, SITE_TERMS } from '../config/pricing';
 import { SITE } from './content';
 
 /**
@@ -52,10 +52,10 @@ export const SETTING_SCHEMAS = {
     overrunBlockMinutes: z.union([z.literal(15), z.literal(30), z.literal(60)]),
     /** The hour (24-hour clock) on 31 December the New Year's Eve surcharge starts. */
     newYearsEveFromHour: z.number().int().min(12).max(23),
-    cancellation: line(200).min(1),
-    paymentTerms: line(200).min(1),
     seniorRolesQuoted: line(200).min(1),
-  }).strict(),
+  // Not strict: rows saved before 27 Dec 2026 also hold payment and cancellation wording,
+  // which now comes from BOOKING_TERMS (config/pricing.ts) and is ignored here.
+  }),
   company: z.object({
     legalName: line(120).min(1),
     companyNumber: z.string().trim().regex(/^([0-9]{8}|[A-Z]{2}[0-9]{6})$/, 'eight digits, or two letters and six digits'),
@@ -114,8 +114,6 @@ export function defaultSettings(): SiteSettings {
       minimumChargeHours: DEFAULT_PRICING.minimumChargeHours,
       overrunBlockMinutes: DEFAULT_PRICING.overrunBlockMinutes as 15 | 30 | 60,
       newYearsEveFromHour: DEFAULT_PRICING.newYearsEveFromHour,
-      cancellation: DEFAULT_TERMS.cancellation,
-      paymentTerms: DEFAULT_TERMS.paymentTerms,
       seniorRolesQuoted: DEFAULT_TERMS.seniorRolesQuoted,
     },
     company: {
@@ -162,11 +160,7 @@ export function applySettings(s: SiteSettings): void {
   PRICING.newYearsEveFromHour = s.terms.newYearsEveFromHour;
 
   Object.assign(SITE_TERMS, s.promises, {
-    cancellation: s.terms.cancellation,
-    paymentTerms: s.terms.paymentTerms,
     seniorRolesQuoted: s.terms.seniorRolesQuoted,
   });
-  // The proposed payment policy, on a local server only (pricing.ts paymentPolicy): the live Terms otherwise.
-  if (paymentPolicy() === 'proposed') SITE_TERMS.paymentTerms = PROPOSED_PAYMENT.paymentTerms;
   Object.assign(SITE, s.contact, s.company, s.brand);
 }

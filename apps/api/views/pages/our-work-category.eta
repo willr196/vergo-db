@@ -139,7 +139,7 @@
 <%~ include('/partials/how-we-work', { terms: it.terms, employment: w.employment }) %>
         </section>
 
-        <%~ include('/partials/lead-review', { review: it.leadReview }) %>
+        <%~ include('/partials/lead-review', { review: it.leadReview((w.review || {}).topic, (w.review || {}).nth) }) %>
 
         <p class="svc-related">More of our work: <% others.forEach(function (o, i) { %><%= i === 0 ? '' : (i === others.length - 1 ? ' and ' : ', ') %><a href="<%= o.href %>"><%= o.crumb.toLowerCase() %></a><% }) %>.</p>
       </div>
