@@ -25,7 +25,8 @@ Monorepo with three apps:
 - API responses: web returns raw JSON, mobile wraps in `{ ok: true, ... }`
 - Theme (public site, "Greenroom", from 1 Dec 2026; muted 8 Dec): green ground
   (#173D33, deep #0E2A23), one soft emerald accent (#5ED6A2, ink #0B0B16),
-  foggy Paper (#ECEEEB) for light sections. Type (from 7 Dec 2026): Instrument Serif for headlines
+  foggy Paper (#ECEEEB) for light sections. The planner sentence alone is a royal
+  blue order banner with champagne gold, curtains to match (--vg-royal*, 28 Dec). Type (from 7 Dec 2026): Instrument Serif for headlines
   (one weight; keep it 24px and up), Inter for text, labels and prices
   (--vg-font-label), self-hosted; buttons softly squared, not pills. Every
   colour and type size is a --vg-* token in public/vergo-theme.css (loaded

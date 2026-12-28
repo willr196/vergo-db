@@ -906,6 +906,53 @@ em { font-style: normal; color: var(--vg-accent); }
   .planner-go { width: 100%; }
 }
 
+/* ------------------------------------------------------ the order banner */
+
+/* Owner, 28 Dec 2026: the sentence is a royal blue banner that takes the
+   client's order. The ground tokens change here and nowhere else, so all the
+   rules above follow: the banner, its call sheet preview and the pickers its
+   blanks open. Champagne gold stands in for the emerald, and the curtains
+   that part onto it match. Once the Call Sheet is showing (.has-sheet), the
+   page is green again. */
+.curtains,
+.planner-stage:not(.has-sheet),
+body:not(:has(.planner-stage.has-sheet)) .blank-pop {
+  --vg-green: var(--vg-royal);
+  --vg-green-deep: var(--vg-royal-deep);
+  --vg-green-raised: var(--vg-royal-raised);
+  --vg-sage: var(--vg-royal-soft);
+  --vg-shadow: var(--vg-royal-shadow);
+  --vg-accent: var(--vg-royal-gold);
+  --vg-accent-hover: var(--vg-royal-gold-hover);
+  --vg-accent-rgb: var(--vg-royal-gold-rgb);
+  /* The older names are worked out on :root, so the buttons need them here. */
+  --accent: var(--vg-royal-gold);
+  --accent-hover: var(--vg-royal-gold-hover);
+}
+/* A fine gold line where the banner meets the header. */
+.planner-stage:not(.has-sheet) { box-shadow: inset 0 1px 0 rgba(var(--vg-royal-gold-rgb), 0.55); }
+/* The glow in a lighter blue: the accent goes murky on this ground. */
+.planner-stage:not(.has-sheet) .planner-glow {
+  background:
+    radial-gradient(60% 70% at 12% 8%, var(--vg-royal-raised), transparent 70%),
+    radial-gradient(50% 60% at 100% 100%, var(--vg-royal-deep), transparent 75%),
+    repeating-linear-gradient(90deg, transparent 0 46px, var(--vg-wash-on-green) 46px 47px);
+}
+.planner-stage:not(.has-sheet) .planner-glow::before { content: none; }
+/* The comma and full stop sit beside a field, not on it. */
+.planner-stage .ps-tight { margin-left: 0.02em; }
+/* Each blank is a field on the order form: a fine rule to write on,
+   with a breath of light above it that deepens under the pointer. */
+.planner-stage .blank-btn {
+  background: linear-gradient(to top, var(--vg-wash-on-green), transparent 70%) center / 100% 86% no-repeat;
+  text-decoration-thickness: max(1px, 0.022em);
+}
+.planner-stage .blank-btn:hover, .planner-stage .blank-btn[aria-expanded="true"] {
+  background-image: linear-gradient(to top, var(--vg-line-on-green-strong), transparent);
+}
+/* An example still reads as one: pale on a fine dashed rule, not gold. */
+.planner-stage .blank-btn:not(.is-set) { color: var(--vg-royal-soft); text-decoration-color: rgba(var(--vg-royal-gold-rgb), 0.75); }
+
 /* The deposit beside the figure: total, deposit and balance, lined up like a bill. */
 .cs-deposit { display: grid; gap: 4px; max-width: 360px; margin: 14px 0 6px; padding: 12px 0 0; border-top: 1px solid var(--vg-line-on-green); }
 .cs-deposit div { display: flex; justify-content: space-between; gap: 16px; }

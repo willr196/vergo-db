@@ -69,6 +69,11 @@ which the server builds from `planner-rules.ts`. Nothing is copied into a script
 
 ## Change the palette
 
+The sentence sits on a royal blue order banner with champagne gold in place of
+the emerald, and the curtains match it (owner, 28 Dec 2026); the Call
+Sheet and the rest of the site are green. The blues are the `--vg-royal*`
+tokens in `vergo-theme.css`, applied under "the order banner" in `planner.css`.
+
 1. Try one first: add `?palette=mint` (or `ice`, or `emerald`) to any public URL.
    It lasts for the visit; `?palette=default` goes back. Search engines never
    see it: the canonical tag has no parameter.
