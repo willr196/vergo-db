@@ -12,7 +12,7 @@ import {
 import { requireClientJwt } from "../middleware/jwtAuth";
 import { signAccessToken, signRefreshToken, verifyRefreshToken, getTokenExpiresAt, hashToken } from "../utils/jwt";
 import { parseMobileImageUpload } from "../utils/mobileMediaUpload";
-import { failedLoginUpdate, loginAddressLimiter, endAccountSessions } from "../lib/loginSecurity";
+import { addressAndAccount, failedLoginUpdate, loginAddressLimiter, endAccountSessions } from "../lib/loginSecurity";
 
 const r = Router();
 
@@ -84,7 +84,7 @@ const loginLimiter = rateLimit({
   message: { error: "Too many login attempts. Try again in 15 minutes." },
   keyGenerator: (req) => {
     const email = normalizeRateLimitIdentity(req.body?.email);
-    return `${req.ip}-${email}`;
+    return addressAndAccount(req, email);
   }
 });
 

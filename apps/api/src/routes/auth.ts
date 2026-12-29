@@ -6,7 +6,7 @@ import { prisma } from "../prisma";
 import { adminAuth, adminSessionLapsed } from "../middleware/adminAuth";
 import { activityToWrite } from "../middleware/sessionActivity";
 import { generateCsrfToken } from "../middleware/csrf";
-import { failedLoginUpdate, loginAddressLimiter, LOCK_AFTER_FAILURES } from "../lib/loginSecurity";
+import { addressAndAccount, failedLoginUpdate, loginAddressLimiter, LOCK_AFTER_FAILURES } from "../lib/loginSecurity";
 
 const r = Router();
 
@@ -47,7 +47,7 @@ const loginLimiter = rateLimit({
   message: { error: "Too many login attempts. Try again in 15 minutes." },
   keyGenerator: (req) => {
     const username = normalizeRateLimitIdentity(req.body?.username);
-    return `${req.ip}-${username}`;
+    return addressAndAccount(req, username);
   }
 });
 

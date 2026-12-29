@@ -69,6 +69,7 @@ import { sendMedia } from './site/media';
 import webAuth from './routes/webAuth';
 import { logger, requestLogger } from './services/logger';
 import { startMemoryMonitoring, stopMemoryMonitoring } from './services/memory';
+import { PROXY_HOPS, pruneExpiredSessions } from './lib/loginSecurity';
 import { startSeriesFiller, stopSeriesFiller } from './ops/series';
 import { startShiftReminders, stopShiftReminders } from './ops/shiftReminders';
 import { startSheetSync, stopSheetSync } from './ops/sheetLinks';
@@ -137,11 +138,13 @@ async function checkDatabaseReadiness(): Promise<ReadinessCheck> {
     await withTimeout(prisma.$queryRaw`SELECT 1`, 1500, 'Database readiness check');
     return { status: 'ok', required: true, latencyMs: Date.now() - started };
   } catch (error) {
+    // The driver's message can name the database host, and this page is public.
+    logger.error({ err: error }, 'Database readiness check failed');
     return {
       status: 'error',
       required: true,
       latencyMs: Date.now() - started,
-      detail: error instanceof Error ? error.message : 'Database readiness check failed',
+      detail: 'Database readiness check failed',
     };
   }
 }
@@ -265,9 +268,9 @@ function buildJobPageCspHeader(nonce: string) {
   return parts.join('; ');
 }
 
-// Only trust proxy in production (needed for Fly/HTTPS)
+// Behind Fly, req.ip is the visitor (lib/loginSecurity.ts, PROXY_HOPS).
 if (process.env.NODE_ENV === 'production') {
-  app.set('trust proxy', 1);
+  app.set('trust proxy', PROXY_HOPS);
 }
 app.use(enforceHttpsRedirect({
   nodeEnv: env.nodeEnv,
@@ -495,8 +498,7 @@ const sessionStore = env.nodeEnv === 'test'
     ssl: sessionStoreSsl,
     // Disabled: the default 15-minute prune timer runs a DB query around the clock,
     // which keeps the Neon compute endpoint from ever hitting its scale-to-zero idle
-    // window. Expired rows are harmless to leave around for a low-traffic app; prune
-    // manually (DELETE FROM user_sessions WHERE expire < now()) if the table grows.
+    // window. Expired rows go once at each start instead (pruneExpiredSessions).
     pruneSessionInterval: false,
     // No UPDATE on every request that leaves the session unchanged. The cookie is
     // only re-sent when the session is saved, so a touch kept the row alive past
@@ -1099,6 +1101,7 @@ async function startServer() {
   startShiftReminders();
   startSheetSync();
   startWeeklyDigest();
+  void pruneExpiredSessions();
 
   // A new machine's first visitors get the site content from the database,
   // not the built-in defaults. If the database is slow or down this gives up

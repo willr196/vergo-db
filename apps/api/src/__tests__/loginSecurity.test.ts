@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import session from 'express-session';
 import { prisma } from '../prisma';
-import { failedLoginUpdate, endAccountSessions, LOCK_AFTER_FAILURES, LOCK_DURATION_MS } from '../lib/loginSecurity';
+import express from 'express';
+import { addressAndAccount, failedLoginUpdate, endAccountSessions, LOCK_AFTER_FAILURES, LOCK_DURATION_MS, PROXY_HOPS } from '../lib/loginSecurity';
 
 const now = new Date('2026-11-13T12:00:00Z');
 
@@ -70,4 +71,33 @@ test('ending an admin\'s sessions touches no app tokens', async () => {
   } finally {
     prismaAny.refreshToken.updateMany = original;
   }
+});
+
+/** req.ip as the app sees it behind Fly, for a given X-Forwarded-For. */
+async function seenAddress(forwardedFor: string): Promise<string> {
+  const app = express();
+  app.set('trust proxy', PROXY_HOPS);
+  app.get('/', (req, res) => res.send(req.ip));
+  const server = app.listen(0, '127.0.0.1');
+  await new Promise((resolve) => server.once('listening', resolve));
+  try {
+    const res = await fetch(`http://127.0.0.1:${(server.address() as any).port}/`, { headers: { 'x-forwarded-for': forwardedFor } });
+    return await res.text();
+  } finally {
+    server.close();
+  }
+}
+
+test("behind Fly each visitor counts as themselves, whatever they put in the header", async () => {
+  // Fly sends "<visitor>, <the app's own address>".
+  assert.equal(await seenAddress('203.0.113.7, 66.241.124.152'), '203.0.113.7');
+  assert.equal(await seenAddress('1.2.3.4, 203.0.113.7, 66.241.124.152'), '203.0.113.7');
+});
+
+test('the address-and-account key ignores case, and one IPv6 block is one visitor', () => {
+  const key = (ip: string, account: unknown) => addressAndAccount({ ip } as any, account);
+  assert.equal(key('203.0.113.7', ' Will@Example.com '), key('203.0.113.7', 'will@example.com'));
+  assert.notEqual(key('203.0.113.7', 'a'), key('203.0.113.8', 'a'));
+  assert.equal(key('2001:db8:1:1::1', 'a'), key('2001:db8:1:1:ffff::2', 'a'));
+  assert.doesNotThrow(() => key('203.0.113.7', { $ne: null }));
 });

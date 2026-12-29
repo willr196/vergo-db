@@ -13,7 +13,7 @@ import { signAccessToken, signRefreshToken, verifyRefreshToken, getTokenExpiresA
 import { parseMobileImageUpload, parseImageDataUrl } from "../utils/mobileMediaUpload";
 import { roleGroupLabel } from "../services/roleGroups";
 import { env } from "../env";
-import { failedLoginUpdate, loginAddressLimiter, endAccountSessions } from "../lib/loginSecurity";
+import { addressAndAccount, failedLoginUpdate, loginAddressLimiter, endAccountSessions } from "../lib/loginSecurity";
 import { hasOwnPassword } from "../services/staffLogin";
 
 const r = Router();
@@ -144,7 +144,7 @@ const loginLimiter = rateLimit({
   message: { error: "Too many login attempts. Try again in 15 minutes." },
   keyGenerator: (req) => {
     const email = normalizeRateLimitIdentity(req.body?.email);
-    return `${req.ip}-${email}`;
+    return addressAndAccount(req, email);
   }
 });
 
@@ -1672,13 +1672,24 @@ r.post(["/force-change-password", "/mobile/force-change-password"], loginAddress
         staffRating: true,
         staffReviewCount: true,
         staffHighlights: true,
+        failedAttempts: true,
+        lockedUntil: true,
       }
     });
 
     const hashToCompare = user?.passwordHash || DUMMY_HASH;
     const passwordMatches = await bcrypt.compare(currentPassword, hashToCompare);
 
+    // The same lock and count as the login: this checks a password too.
+    if (user?.lockedUntil && user.lockedUntil > new Date()) {
+      return res.status(423).json({ ok: false, error: "Account temporarily locked. Try again later." });
+    }
+
     if (!user || !passwordMatches) {
+      if (user) {
+        const { failedAttempts, lockedUntil } = failedLoginUpdate(user);
+        await prisma.user.update({ where: { id: user.id }, data: { failedAttempts, lockedUntil } });
+      }
       return res.status(401).json({ ok: false, error: "Invalid email or password" });
     }
 
@@ -2089,7 +2100,7 @@ const LOGIN_LINK_MINUTES = 15;
 const loginLinkLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,
   max: 5,
-  keyGenerator: (req) => `${req.ip}-${String(req.body?.email ?? '').toLowerCase().trim()}`,
+  keyGenerator: (req) => addressAndAccount(req, req.body?.email),
   message: { error: "Too many login links asked for. Wait a while, or log in with your password." }
 });
 

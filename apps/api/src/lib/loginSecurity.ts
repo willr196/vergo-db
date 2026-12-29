@@ -12,8 +12,16 @@
  *   or reset, so whoever held them before loses access.
  */
 import type { Store } from 'express-session';
-import rateLimit from 'express-rate-limit';
+import type { Request } from 'express';
+import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
 import { prisma } from '../prisma';
+
+// Fly's proxy adds two addresses to X-Forwarded-For: the visitor's, then the
+// app's own public one. Trusting two hops makes req.ip the visitor's. With one
+// (until 29 Dec 2026) it was the app's own address for everybody, so every
+// per-address limit was shared: a few wrong logins from anyone locked out all.
+// Anything a visitor puts in the header themselves sits further left, unread.
+export const PROXY_HOPS = 2;
 
 export const LOCK_AFTER_FAILURES = 20;
 export const LOCK_DURATION_MS = 15 * 60 * 1000;
@@ -49,6 +57,24 @@ export const loginAddressLimiter = rateLimit({
   legacyHeaders: false,
   message: { ok: false, error: 'Too many login attempts from your network. Try again in 15 minutes.' },
 });
+
+/**
+ * The key for a limit on one address and one account. An IPv6 visitor holds a
+ * whole block of addresses, so the block counts as one (ipKeyGenerator).
+ */
+export function addressAndAccount(req: Request, account: unknown): string {
+  const name = typeof account === 'string' ? account.trim().toLowerCase() : '';
+  return `${ipKeyGenerator(req.ip ?? '')}-${name}`;
+}
+
+/** Deletes sessions that have run out. Run once at start, never fatal. */
+export async function pruneExpiredSessions(): Promise<void> {
+  try {
+    await prisma.$executeRaw`DELETE FROM user_sessions WHERE expire < now()`;
+  } catch (err) {
+    console.warn('[SESSION] Could not clear expired sessions:', err instanceof Error ? err.message : err);
+  }
+}
 
 export type AccountKind = 'user' | 'client' | 'admin';
 

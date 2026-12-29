@@ -147,7 +147,9 @@ test('readyz returns 503 when database is unavailable', async () => {
     assert.equal(body.ok, false);
     assert.equal(body.status, 'not_ready');
     assert.equal(body.checks.database.status, 'error');
-    assert.match(String(body.checks.database.detail || ''), /db offline/i);
+    // The page is public: say it failed, never the driver's own words.
+    assert.equal(body.checks.database.detail, 'Database readiness check failed');
+    assert.doesNotMatch(res.body, /db offline/i);
   } finally {
     prismaAny.$queryRaw = originalQueryRaw;
     envAny.emailQueueEnabled = originalEmailQueueEnabled;

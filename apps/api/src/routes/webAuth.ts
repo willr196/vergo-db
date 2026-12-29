@@ -10,6 +10,7 @@ import {
   getTokenExpiresAt,
   hashToken,
 } from '../utils/jwt';
+import { addressAndAccount, endAccountSessions, failedLoginUpdate, loginAddressLimiter } from '../lib/loginSecurity';
 import { requireUserJwt, requireUserJwtOrSession, requireClientJwt } from '../middleware/jwtAuth';
 
 const r = Router();
@@ -60,8 +61,7 @@ const loginLimiter = rateLimit({
   skipSuccessfulRequests: true,
   message: { ok: false, error: 'Too many login attempts. Try again in 15 minutes.' },
   keyGenerator: (req) => {
-    const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
-    return `${req.ip}-${email}`;
+    return addressAndAccount(req, req.body?.email);
   },
 });
 
@@ -113,7 +113,7 @@ function establishWorkerSession(
 // ============================================
 // POST /api/v1/web/login — unified worker + client login
 // ============================================
-r.post('/login', loginLimiter, async (req, res) => {
+r.post('/login', loginAddressLimiter, loginLimiter, async (req, res) => {
   try {
     const parsed = loginSchema.safeParse(req.body);
     if (!parsed.success) {
@@ -151,14 +151,8 @@ r.post('/login', loginLimiter, async (req, res) => {
       const passwordMatches = await bcrypt.compare(password, user.passwordHash);
 
       if (!passwordMatches) {
-        const newAttempts = (user.failedAttempts || 0) + 1;
-        await prisma.user.update({
-          where: { id: user.id },
-          data: {
-            failedAttempts: newAttempts,
-            lockedUntil: newAttempts >= 8 ? new Date(Date.now() + 30 * 60 * 1000) : null,
-          },
-        });
+        const { failedAttempts, lockedUntil } = failedLoginUpdate(user);
+        await prisma.user.update({ where: { id: user.id }, data: { failedAttempts, lockedUntil } });
         return res.status(401).json({ ok: false, error: 'Invalid email or password' });
       }
 
@@ -242,14 +236,8 @@ r.post('/login', loginLimiter, async (req, res) => {
 
     if (!client || !clientPasswordMatches) {
       if (client) {
-        const newAttempts = (client.failedAttempts || 0) + 1;
-        await prisma.client.update({
-          where: { id: client.id },
-          data: {
-            failedAttempts: newAttempts,
-            lockedUntil: newAttempts >= 8 ? new Date(Date.now() + 30 * 60 * 1000) : null,
-          },
-        });
+        const { failedAttempts, lockedUntil } = failedLoginUpdate(client);
+        await prisma.client.update({ where: { id: client.id }, data: { failedAttempts, lockedUntil } });
       }
       return res.status(401).json({ ok: false, error: 'Invalid email or password' });
     }
@@ -411,7 +399,7 @@ r.post('/logout', async (req, res) => {
 // ============================================
 // POST /api/v1/web/force-change-password
 // ============================================
-r.post('/force-change-password', loginLimiter, async (req, res) => {
+r.post('/force-change-password', loginAddressLimiter, loginLimiter, async (req, res) => {
   try {
     const parsed = forceChangePasswordSchema.safeParse(req.body);
     if (!parsed.success) {
@@ -443,16 +431,15 @@ r.post('/force-change-password', loginLimiter, async (req, res) => {
     const hashToCompare = user?.passwordHash || DUMMY_HASH;
     const passwordMatches = await bcrypt.compare(currentPassword, hashToCompare);
 
+    // The same lock as the login: this checks a password too.
+    if (user?.lockedUntil && user.lockedUntil > new Date()) {
+      return res.status(423).json({ ok: false, error: 'Account temporarily locked. Try again later.' });
+    }
+
     if (!user || !passwordMatches) {
       if (user) {
-        const newAttempts = (user.failedAttempts || 0) + 1;
-        await prisma.user.update({
-          where: { id: user.id },
-          data: {
-            failedAttempts: newAttempts,
-            lockedUntil: newAttempts >= 8 ? new Date(Date.now() + 30 * 60 * 1000) : null,
-          },
-        });
+        const { failedAttempts, lockedUntil } = failedLoginUpdate(user);
+        await prisma.user.update({ where: { id: user.id }, data: { failedAttempts, lockedUntil } });
       }
       return res.status(401).json({ ok: false, error: 'Invalid email or password' });
     }
@@ -477,6 +464,7 @@ r.post('/force-change-password', loginLimiter, async (req, res) => {
         lastLoginAt: new Date(),
       },
     });
+    await endAccountSessions(req.sessionStore, 'user', user.id);
 
     console.log(`[WEB] Force password change completed: ${user.email}`);
 
