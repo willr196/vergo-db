@@ -1,95 +1,89 @@
 <%/*
-  The planner: one sentence with five blanks, and the Call Sheet it becomes.
+  The planner: a booking ribbon with five fields (owner, 28 Dec 2026, in place
+  of the sentence), and the Call Sheet it becomes.
   Used by the homepage and /plan (it.planPage).
 
   Without JavaScript this is a plain form of native selects that goes to
-  /plan, which shows the ways to reach us. With it, each blank is drawn from
-  the start as the example it will show (.blank-ph), so the sentence doesn't
+  /plan, which shows the ways to reach us. With it, each field is drawn from
+  the start as the example it will show (.blank-ph), so the ribbon doesn't
   change size, and the page doesn't jump, when planner.js takes over. pages/js/planner.js turns each
-  select into a blank you tap, draws the Call Sheet in [data-sheet] and keeps
+  select into a field you tap, draws the Call Sheet in [data-sheet] and keeps
   the share link in the address bar. Options come from it.planner (the same
   config the browser gets), so the two can't disagree.
 
-  The examples ("a Christmas party") are placeholders only: an unchosen blank
+  The examples ("Christmas party") are placeholders only: an unchosen blank
   sends nothing, shows nothing on the sheet and is not in the link.
 */%>
-<% const o = it.planner.options; const ex = o.examples; %>
+<% const o = it.planner.options; const ex = o.examples; const exEvent = o.events.find(function (e) { return e.key === ex.eventKey; }); %>
 <section class="planner-stage" id="plan" aria-labelledby="planner-title" data-planner<%~ it.planPage ? ' data-plan-page' : '' %>>
   <div class="planner-glow" aria-hidden="true"></div>
   <div class="planner-hero shell" data-planner-hero>
-    <%/* The h1 says plainly what VERGO is; the sentence below is how you ask for it. */%>
-    <h1 id="planner-title" class="planner-eyebrow">Event and hospitality staff in London and Birmingham</h1>
-    <div class="planner-ornament" aria-hidden="true"><span></span></div>
+    <%/* The h1 says plainly what VERGO is; the ribbon below is how you ask for it. */%>
+    <h1 id="planner-title" class="planner-title">Event and hospitality staff in London and Birmingham</h1>
     <form class="planner-form" action="/plan" method="get" data-planner-form data-example-event="<%= ex.eventKey || '' %>">
-      <p class="planner-sentence" id="planner-sentence">
-        <span class="ps-word">I'm planning</span>
-        <span class="blank" data-blank="event">
-          <label class="sr-only" for="pl-event">What you're planning</label>
-          <select id="pl-event" name="event">
-            <option value="">Choose an occasion</option>
-<% o.events.forEach(function (e) { %>
-            <option value="<%= e.key %>"><%= e.phrase %></option>
+      <div class="ribbon">
+        <div class="ribbon-band">
+          <div class="blank" data-blank="event">
+            <label class="rb-label" for="pl-event">Your event</label>
+            <select id="pl-event" name="event">
+              <option value="">Choose an occasion</option>
+<% o.events.forEach(function (x) { %>
+              <option value="<%= x.key %>"><%= x.label %></option>
 <% }) %>
-            <option value="custom">something different</option>
-          </select>
-          <span class="blank-btn blank-ph" aria-hidden="true"><%= ex.event %></span>
-        </span><%/* The occasion always ends its line, so the example can cycle (planner.js cycleExample) without moving the rest. */%><br class="ps-br">
-        <span class="ps-word">for</span>
-        <span class="blank" data-blank="guests">
-          <label class="sr-only" for="pl-guests">How many guests</label>
-          <select id="pl-guests" name="guests">
-            <option value="">Choose a number</option>
-<% o.guests.filter(function (g) { return !g.retired; }).forEach(function (g) { %>
-            <option value="<%= g.key %>"><%= g.phrase %></option>
+              <option value="custom">Something different</option>
+            </select>
+            <span class="blank-btn blank-ph" aria-hidden="true"><%= exEvent ? exEvent.label : ex.event %></span>
+          </div>
+          <div class="blank" data-blank="guests">
+            <label class="rb-label" for="pl-guests">Guests</label>
+            <select id="pl-guests" name="guests">
+              <option value="">Choose a number</option>
+<% o.guests.filter(function (g) { return !g.retired; }).forEach(function (x) { %>
+              <option value="<%= x.key %>"><%= x.label %></option>
 <% }) %>
-          </select>
-          <span class="blank-btn blank-ph" aria-hidden="true"><%= ex.guests %></span>
-        </span>
-        <span class="ps-word">guests on</span>
-        <span class="blank" data-blank="date">
-          <label class="sr-only" for="pl-date">The date</label>
-          <input id="pl-date" name="date" type="date">
-          <span class="blank-btn blank-ph" aria-hidden="true"><%= ex.date %></span>
-        </span>
-        <span class="ps-word">in</span>
-        <span class="blank" data-blank="city">
-          <label class="sr-only" for="pl-city">Where</label>
-          <select id="pl-city" name="city">
-            <option value="">Choose a city</option>
-<% o.cities.forEach(function (c) { %>
-            <option value="<%= c.key %>"><%= c.phrase %></option>
+            </select>
+            <span class="blank-btn blank-ph" aria-hidden="true"><%= ex.guests %></span>
+          </div>
+          <div class="blank" data-blank="date">
+            <label class="rb-label" for="pl-date">Date</label>
+            <input id="pl-date" name="date" type="date">
+            <span class="blank-btn blank-ph" aria-hidden="true"><%= ex.date %></span>
+          </div>
+          <div class="blank" data-blank="city">
+            <label class="rb-label" for="pl-city">Where</label>
+            <select id="pl-city" name="city">
+              <option value="">Choose a city</option>
+<% o.cities.forEach(function (x) { %>
+              <option value="<%= x.key %>"><%= x.label %></option>
 <% }) %>
-          </select>
-          <span class="blank-btn blank-ph" aria-hidden="true"><%= ex.city %></span></span><span class="ps-word ps-tight">, and I need</span>
-        <span class="ps-end"><span class="blank" data-blank="need">
-          <label class="sr-only" for="pl-need">Who you need</label>
-          <select id="pl-need" name="need">
-            <option value="">Choose who you need</option>
-<% o.needs.forEach(function (n) { %>
-            <option value="<%= n.key %>"><%= n.phrase %></option>
+            </select>
+            <span class="blank-btn blank-ph" aria-hidden="true"><%= ex.city %></span>
+          </div>
+          <div class="blank" data-blank="need">
+            <label class="rb-label" for="pl-need">Who you need</label>
+            <select id="pl-need" name="need">
+              <option value="">Choose who you need</option>
+<% o.needs.forEach(function (x) { %>
+              <option value="<%= x.key %>"><%= x.label %></option>
 <% }) %>
-            <option value="custom">something different</option>
-          </select>
-          <span class="blank-btn blank-ph" aria-hidden="true"><%= ex.need %></span></span><span class="ps-word ps-tight">.</span></span>
-      </p>
-      <div class="planner-actions">
-        <%/* See my plan opens their Call Sheet (or, with nothing chosen yet, the first blank's picker).
-             Sending the sheet from there is an enquiry, never a booking. */%>
-        <button type="submit" class="btn btn-primary planner-go" data-planner-go aria-describedby="planner-how">See my plan <span aria-hidden="true">→</span></button>
-        <p class="planner-how" id="planner-how">Tap any underlined word to make it yours, then see your team, timings and an estimate straight away. It's a plan, not a booking: nothing to sign.</p>
+              <option value="custom">Something different</option>
+            </select>
+            <span class="blank-btn blank-ph" aria-hidden="true"><%= ex.need %></span>
+          </div>
+          <div class="ribbon-go">
+            <%/* See my plan opens their Call Sheet (or, with nothing chosen yet, the first field's picker).
+                 Sending the sheet from there is an enquiry, never a booking. */%>
+            <button type="submit" class="btn btn-primary planner-go" data-planner-go aria-describedby="planner-how">See my plan <span aria-hidden="true">→</span></button>
+          </div>
+        </div>
+      </div>
+      <div class="planner-under">
+        <p class="planner-how" id="planner-how">Fill in what you know, then see your team, timings and an estimate straight away. It's a plan, not a booking: nothing to sign.</p>
         <%/* Two quiet shortcuts (website brief, 23 Dec 2026, in place of "no secondary links", 2 Dec): plain links,
              so they work without JavaScript. Call and WhatsApp stay in the header. */%>
         <p class="planner-shortcuts"><a href="/book">Already have a brief?</a> <span aria-hidden="true">·</span> <a href="/message?context=Regular%20staff">Need regular staff?</a></p>
       </div>
     </form>
-    <%/* A ticket that fills in as the blanks are chosen. Decorative; the sentence is the real control. */%>
-    <aside class="planner-ticket" aria-hidden="true" data-ticket hidden>
-      <p class="ticket-label">Your call sheet</p>
-      <p class="ticket-call"><span>Call</span> <b data-ticket-call>--:--</b></p>
-      <p class="ticket-rule"></p>
-      <ul class="ticket-lines" data-ticket-lines></ul>
-      <p class="ticket-foot">Wherever you go, VERGO.</p>
-    </aside>
   </div>
 
   <div class="sheet-stage" data-sheet hidden></div>

@@ -32,8 +32,8 @@ test("the ticks under How it works give the no-show promise's replacement and pa
   assert.ok(replacement, 'the default promise has a replacement clause');
   assert.ok(ticks.includes(`If someone drops out, we arrange a ${replacement} ${paid}`), ticks);
   assert.ok(ticks.includes('If someone drops out, we arrange a replacement wherever we can. You only pay for hours actually worked.'), ticks);
-  // The opening is the sentence and See my plan alone (owner, 22 Dec 2026); the ticks sit under How it works.
-  const hero = between(html, 'data-planner-hero', 'data-ticket');
+  // The opening is the headline and the booking ribbon alone (owner, 28 Dec 2026); the ticks sit under How it works.
+  const hero = between(html, 'data-planner-hero', 'class="sheet-stage"');
   assert.doesNotMatch(hero, /gr-trust|blockquote|<img|Google/);
   assert.ok(html.indexOf('class="gr-steps-list"') < html.indexOf('class="gr-trust"'));
 });
@@ -72,9 +72,9 @@ test('Before you book answers drop-outs, cancelling and cost from the terms, the
   assert.ok(html.indexOf('gr-founder') < html.indexOf('gr-faq') && html.indexOf('gr-faq') < html.indexOf('gr-closing'));
 });
 
-test('the first screen is the sentence, See my plan and two plain-link shortcuts; then three rows and one quiet line (website brief, 23 Dec 2026)', () => {
+test('the first screen is the booking ribbon, See my plan and two plain-link shortcuts; then three rows and one quiet line (website brief, 23 Dec 2026)', () => {
   const html = renderView('index', { path: '/' });
-  const hero = between(html, 'data-planner-hero', 'data-ticket');
+  const hero = between(html, 'data-planner-hero', 'class="sheet-stage"');
   assert.match(hero, /<h1[^>]*>Event and hospitality staff in London and Birmingham<\/h1>/);
   assert.match(hero, /<p class="planner-shortcuts"><a href="\/book">Already have a brief\?<\/a> <span aria-hidden="true">·<\/span> <a href="\/message\?context=Regular%20staff">Need regular staff\?<\/a><\/p>/);
   const services = between(html, 'class="gr-services-list"', '</section>');

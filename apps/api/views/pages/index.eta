@@ -1,4 +1,4 @@
-<%/* /: the planner first (partials/planner.eta: the sentence, a review, our photos), then how it works, what we do, recent work and reviews together, the founder, the questions people ask before booking (from the terms) and the closing call. No price is typed here: the planner prices through the rate card. Brief: VERGO-Codex-Brief v1.1, 1 Dec 2026. */%>
+<%/* /: the planner first (partials/planner.eta: the headline and the booking ribbon), then how it works, what we do, recent work and reviews together, the founder, the questions people ask before booking (from the terms) and the closing call. No price is typed here: the planner prices through the rate card. Brief: VERGO-Codex-Brief v1.1, 1 Dec 2026. */%>
 <% layout('/layouts/base', {
   meta: {
     "title": "Event Staff Hire London & Birmingham | VERGO Staffing",
@@ -7,7 +7,7 @@
     "canonical": "/"
   },
   styles: ["/pages/css/planner.css", "/pages/css/curtains.css"],
-  // The planner sentence must not re-wrap as the fonts land (partials/head.eta).
+  // The headline and the ribbon must not re-wrap as the fonts land (partials/head.eta).
   preloadFonts: true,
   scripts: ["/pages/js/quote-calc.js", "/pages/js/planner-engine.js", "/pages/js/planner.js"],
   bodyClass: "page-home",

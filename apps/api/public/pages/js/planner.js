@@ -1,11 +1,11 @@
 /**
- * The planner on the homepage and /plan: the sentence's blanks, the curtains,
+ * The planner on the homepage and /plan: the ribbon's fields, the curtains,
  * the Call Sheet and everything done on it (edit, share, print, WhatsApp,
  * send). The logic (what goes on the sheet, prices, the link, the enquiry)
  * is pages/js/planner-engine.js; this file only draws it and listens.
  *
  * Needs, in order: /vergo-site-config.js, quote-calc.js, planner-engine.js.
- * Without them, or without JavaScript, the sentence stays a plain form.
+ * Without them, or without JavaScript, the ribbon stays a plain form.
  */
 (function () {
   'use strict';
@@ -28,7 +28,7 @@
     var ex = {};
     for (var k in O.examples) if (Object.prototype.hasOwnProperty.call(O.examples, k)) ex[k] = O.examples[k];
     var event = form && find(O.events, form.getAttribute('data-example-event'));
-    if (event) ex.event = event.phrase;
+    if (event) ex.event = event.label;
     var now = E.londonToday();
     ex.dateIso = E.exampleDate(now);
     ex.date = E.dateLabel(ex.dateIso, now);
@@ -53,7 +53,6 @@
   }
   var stage = root.querySelector('[data-sheet]');
   var live = root.querySelector('[data-planner-live]');
-  var ticket = root.querySelector('[data-ticket]');
   var bar = document.querySelector('[data-contact-bar]');
   var whatsappBase = (cfg.contact && cfg.contact.whatsappUrl) || '';
   var generalWhatsapp = whatsappBase && whatsappBase + '?text=' + encodeURIComponent("Hi, I'd like to enquire about staff for an event."); // vergo-whatsapp.js
@@ -152,7 +151,7 @@
     return 'VG-' + h.toString(36).toUpperCase().slice(-4).padStart(4, '0');
   }
 
-  /* ------------------------------------------------------- the sentence */
+  /* ----------------------------------------------- the ribbon's fields */
 
   var BLANKS = ['event', 'guests', 'date', 'city', 'need'];
   var blanks = {};
@@ -160,25 +159,25 @@
   function blankText(name) {
     var ex = O.examples;
     if (name === 'event') {
-      if (state.event === 'custom') return { text: state.eventText || 'something different', set: true };
+      if (state.event === 'custom') return { text: state.eventText || 'Something different', set: true };
       var e = find(O.events, state.event);
-      return e ? { text: e.phrase, set: true } : { text: ex.event, set: false };
+      return e ? { text: e.label, set: true } : { text: ex.event, set: false };
     }
     if (name === 'guests') {
       if (state.guests && state.guests.exact) return { text: String(state.guests.exact), set: true };
       var g = state.guests && find(O.guests, state.guests.band);
-      return g ? { text: g.phrase, set: true } : { text: ex.guests, set: false };
+      return g ? { text: g.label, set: true } : { text: ex.guests, set: false };
     }
     if (name === 'date') {
-      if (state.date === 'tbc') return { text: 'a date still to fix', set: true };
+      if (state.date === 'tbc') return { text: 'Not fixed yet', set: true };
       if (state.date) return { text: E.dateLabel(state.date, today()), set: true };
       return { text: ex.date, set: false };
     }
     if (name === 'city') {
       var c = find(O.cities, state.city);
-      return c ? { text: c.phrase, set: true } : { text: ex.city, set: false };
+      return c ? { text: c.label, set: true } : { text: ex.city, set: false };
     }
-    if (state.need === 'custom') return { text: state.needText || 'something different', set: true };
+    if (state.need === 'custom') return { text: state.needText || 'Something different', set: true };
     var n = find(O.needs, state.need);
     if (!n) return { text: ex.need, set: false };
     // Only counts they set: a need's own 1 reads as "bar staff", as the sheet may suggest another number.
@@ -186,10 +185,10 @@
     if (counted.length && n.key !== 'right_team') {
       return { text: counted.map(function (r) { var role = find(P.roles, r.key); return r.count + ' ' + (r.count === 1 ? role.one : role.label.toLowerCase()); }).join(', '), set: true };
     }
-    return { text: n.phrase, set: true };
+    return { text: n.label, set: true };
   }
 
-  var BLANK_NAMES = { event: 'What you\'re planning', guests: 'How many guests', date: 'The date', city: 'Where', need: 'Who you need' };
+  var BLANK_NAMES = { event: 'Your event', guests: 'Guests', date: 'Date', city: 'Where', need: 'Who you need' };
 
   function setupBlanks() {
     form.classList.add('is-enhanced');
@@ -226,19 +225,6 @@
       b.btn.classList.toggle('is-set', t.set);
       b.btn.setAttribute('aria-label', BLANK_NAMES[name] + ': ' + (t.set ? t.text : 'not chosen yet, for example ' + t.text));
     });
-    refreshTicket();
-  }
-
-  function refreshTicket() {
-    if (!ticket) return;
-    ticket.hidden = false;
-    var sheet = E.buildSheet(state, cfg, calc, today());
-    var lines = sheet.summary.map(function (s) { return '<li><span>' + esc(s.label) + '</span> ' + esc(s.value) + '</li>'; });
-    if (!lines.length) lines = ['<li class="is-empty">Fill in the sentence.</li>', '<li class="is-empty">We\'ll draw up the plan.</li>'];
-    $('[data-ticket-lines]', ticket).innerHTML = lines.join('');
-    var call = $('[data-ticket-call]', ticket);
-    call.textContent = state.start || '--:--';
-    call.classList.toggle('is-empty', !state.start);
   }
 
   /* ---------------------------------------------------- the blank popover */
@@ -348,7 +334,8 @@
     var left = Math.max(16, Math.min(r.left + window.scrollX, window.scrollX + window.innerWidth - width - 16));
     pop.style.width = width + 'px';
     pop.style.left = left + 'px';
-    pop.style.top = (r.bottom + window.scrollY + 10) + 'px';
+    // Below the field's whole cell, clear of the ribbon's edge.
+    pop.style.top = (blanks[name].wrap.getBoundingClientRect().bottom + window.scrollY + 10) + 'px';
   }
 
   function openPop(name, keepFocusOn) {
@@ -603,7 +590,7 @@
       }).join('') + '</dl>');
     } else {
       h += row('sheet-summary sheet-summary--empty', '<p class="sum-empty">A blank sheet is a fine place to start. Fill in what you know and we\'ll do the rest.</p>' +
-        '<button type="button" class="btn btn-secondary" data-edit>Fill in the sentence</button>');
+        '<button type="button" class="btn btn-secondary" data-edit>Fill in your event</button>');
     }
 
     // Times and the rule.
@@ -834,7 +821,6 @@
         state[id === 'cs-start' ? 'start' : 'end'] = el.value || null;
         track('plan_edited', { change: 'times' });
         renderSheet();
-        refreshTicket();
       });
     });
     $$('[data-style]', stage).forEach(function (b) {
@@ -1018,7 +1004,7 @@
 
   /* --------------------------------------------- opening and closing */
 
-  // The curtains (partials/curtains.eta): close over the sentence, swap
+  // The curtains (partials/curtains.eta): close over the ribbon, swap
   // what's behind them, then part onto the Call Sheet. The moves match
   // curtain-l, curtain-r and pelmet-up in pages/css/curtains.css.
   var curtains = document.querySelector('[data-curtains]');
@@ -1100,7 +1086,7 @@
     if (curtainsShut) return; // A double tap on See my plan.
     // What they picked in the native controls before this script ran (or with it slow to load).
     readNativeControls();
-    // Nothing chosen yet: the words in the sentence are only examples, so open the first picker instead of an empty sheet.
+    // Nothing chosen yet: the words on the ribbon are only examples, so open the first picker instead of an empty sheet.
     // No guests and nobody on the team: ask for the guests, keeping what they chose.
     var open = E.blankToOpen(state, cfg);
     if (open && blanks[open]) {
@@ -1152,7 +1138,7 @@
     resetNativeControls();
     try { history.pushState({ plan: false }, '', isPlanPage ? '/plan' : '/'); } catch (e) { /* ignore */ }
     showSentence(true);
-    announce('Started again with a blank sentence.');
+    announce('Started again with nothing chosen.');
   }
 
   /* ------------------------------------------- native controls and URLs */
@@ -1273,20 +1259,17 @@
    * occasions once, then settles. Text only (its accessible name doesn't
    * change), never under reduced motion, and it stops at the first tap.
    *
-   * Nothing else moves while it does this. A shorter phrase used to re-wrap
-   * the sentence and push the page about (Google scored the homepage's layout
-   * shift 0.26-0.51, "poor"); a spacer to hold the width left a gap in the
-   * sentence. Instead the event blank always ends its line (the <br> after it
-   * in planner.eta), so a shorter phrase only shortens that line. Once the
-   * fonts are in, each phrase is measured and only those no wider than the
-   * example showing are used, so the blank never wraps differently.
+   * Nothing else moves while it does this: a layout shift here once scored
+   * the homepage "poor" with Google. The field's width is fixed by the ribbon,
+   * and once the fonts are in, only phrases that sit exactly where the example
+   * does are used.
    */
   function cycleExample() {
     if (reduced || state.event || sheetOpen || !blanks.event) return;
     var btn = blanks.event.btn;
     // Never a seasonal occasion: the example itself is the only one that can be.
     var phrases = ['wedding', 'corporate', 'private_party', 'dinner_party']
-      .map(function (k) { return find(O.events, k); }).filter(Boolean).map(function (e) { return e.phrase; });
+      .map(function (k) { return find(O.events, k); }).filter(Boolean).map(function (e) { return e.label; });
     var i = 0;
     var timer = null;
     var list = [];
@@ -1295,13 +1278,6 @@
       var rest = btn.textContent;
       // Split across two lines, a shorter phrase could wrap differently: leave it still.
       if (btn.getClientRects().length !== 1) return [];
-      // On a phone the occasion starts a line of its own; a shorter phrase would
-      // hop back up beside "I'm planning". A break before it (no change to how it
-      // looks now) keeps it where it is. It stays: taking it out later could move it.
-      var before = blanks.event.wrap.previousElementSibling;
-      if (before && btn.getBoundingClientRect().top > before.getBoundingClientRect().bottom - 1) {
-        blanks.event.wrap.parentNode.insertBefore(document.createElement('br'), blanks.event.wrap);
-      }
       var box = function (t) { btn.textContent = t; var r = btn.getBoundingClientRect(); return { top: r.top, left: r.left, width: r.width }; };
       var full = box(rest);
       // Only phrases no wider than the one showing, in the same spot.
@@ -1385,7 +1361,7 @@
     if (openFromHash(true)) return;
     var fromQuery = stateFromQuery();
     if (!fromQuery && !isPlanPage) {
-      // Pick up a sentence left unfinished on this device.
+      // Pick up a ribbon left unfinished on this device.
       var draft = readDraft();
       if (draft && draft.link) {
         var restored = E.decodeState('#' + draft.link, cfg);

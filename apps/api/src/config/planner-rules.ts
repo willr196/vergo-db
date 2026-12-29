@@ -188,7 +188,7 @@ export const PLANNER_OPTIONS = {
    * The placeholders shown before anything is chosen. Never a value. The
    * occasion and the date move with the calendar: see plannerExamples().
    */
-  examples: { event: 'a private party', guests: '80', date: '', dateIso: '', city: 'London', need: 'the right team' },
+  examples: { event: 'a private party', guests: '80', date: '', dateIso: '', city: 'London', need: 'The right team' },
   limits: { customEvent: 120, customNeed: 300, idea: 600, exactGuestsMax: 100000, roleCountMax: 200 },
 };
 

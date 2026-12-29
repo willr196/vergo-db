@@ -41,8 +41,10 @@ and the Call Sheet. /book shows its form straight away, with no curtains. They n
 reduced motion, or for a link into a plan. To see the arrival again, open the
 site in a new tab.
 
-The opening is the sentence and See my plan alone, centred in a fine double
-frame. The Google rating and the plain facts sit under How it works; the
+The opening is a headline and the booking ribbon (owner, 28 Dec 2026, in place
+of the sentence): a royal blue band with folded tails holding five fields (your
+event, guests, date, where, who you need) and See my plan. On a phone it hangs,
+a row to a field. The Google rating and the plain facts sit under How it works; the
 reviews and photos further down.
 
 A Call Sheet is a plan, not a booking. Nothing is reserved, charged or promised
@@ -58,7 +60,7 @@ until VERGO confirms it in writing.
 | The logic: sheet, prices, share link, enquiry | `apps/api/public/pages/js/planner-engine.js` (tested by `src/__tests__/planner.test.ts`) |
 | Drawing it, the curtains, sending | `apps/api/public/pages/js/planner.js` |
 | The curtains: the drapes, and when they part on arrival (homepage only) | `apps/api/views/partials/curtains.eta`, `public/pages/js/palette.js`; drawing and timing in `public/pages/css/curtains.css` |
-| The sentence and its no-JavaScript form | `apps/api/views/partials/planner.eta` |
+| The headline, the ribbon and its no-JavaScript form | `apps/api/views/partials/planner.eta` |
 | The homepage, and `/plan` | `apps/api/views/pages/index.eta`, `views/pages/plan.eta` |
 | Styles for both | `apps/api/public/pages/css/planner.css` |
 | Rating, founder's years, reply time | Admin > Site content > Settings > "Slogan, reviews and homepage lines" |
@@ -69,10 +71,9 @@ which the server builds from `planner-rules.ts`. Nothing is copied into a script
 
 ## Change the palette
 
-The sentence sits on a royal blue order banner with champagne gold in place of
-the emerald, and the curtains match it (owner, 28 Dec 2026); the Call
-Sheet and the rest of the site are green. The blues are the `--vg-royal*`
-tokens in `vergo-theme.css`, applied under "the order banner" in `planner.css`.
+The ribbon and the pickers it opens are royal blue with champagne gold; the
+page, the curtains and the Call Sheet are green. The blues are the `--vg-royal*`
+tokens in `vergo-theme.css`, applied under "the ribbon" in `planner.css`.
 
 1. Try one first: add `?palette=mint` (or `ice`, or `emerald`) to any public URL.
    It lasts for the visit; `?palette=default` goes back. Search engines never
@@ -122,8 +123,8 @@ switches every suggestion off again.
 
 Add an entry to the list in `PLANNER_OPTIONS` (`planner-rules.ts`):
 
-- `events`: `{ key, phrase, label }`. The phrase reads inside the sentence ("a
-  garden party"), the label on the sheet and in the enquiry ("Garden party").
+- `events`: `{ key, phrase, label }`. The phrase reads inside running text ("a
+  garden party"), the label on the ribbon, on the sheet and in the enquiry ("Garden party").
 - `guests`: bands, each with its `min` and `max`. No `max` is open-ended ("42+"). None is wider than
   100 guests below 500 (22 Dec 2026). A band no longer offered keeps its entry with `retired: true`,
   so old share links still open.
@@ -154,7 +155,7 @@ Admin > Site content > Recent work > Add an item.
 
 ## Links that open the planner
 
-A plain URL fills the blanks before the sentence is drawn (planner.js stateFromQuery),
+A plain URL fills the blanks before the ribbon is drawn (planner.js stateFromQuery),
 and is also what the no-JavaScript form sends: `/?event=wedding&guests=75&food=buffet&city=london&need=bar#plan`.
 `event` takes an occasion key or `custom` (the homepage's "Planning something different?"),
 `guests` a band key or an exact whole number up to the limit, `food` a style key

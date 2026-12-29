@@ -131,7 +131,7 @@ test('the photos stay off the pages that do not show them', () => {
 test('the planner opens with no photos and no review (owner, 22 Dec 2026: cleared from the top)', () => {
   for (const [page, path] of [['index', '/'], ['plan', '/plan']] as const) {
     const html = renderView(page, { path });
-    const hero = html.slice(html.indexOf('data-planner-hero'), html.indexOf('data-ticket'));
+    const hero = html.slice(html.indexOf('data-planner-hero'), html.indexOf('class="sheet-stage"'));
     assert.doesNotMatch(hero, /<img|<blockquote|planner-reel|planner-review/, page);
   }
 });

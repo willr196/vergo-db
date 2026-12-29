@@ -1,5 +1,5 @@
 /**
- * The homepage and /plan: the planner sentence, its blanks, the
+ * The homepage and /plan: the booking ribbon, its fields, the
  * Call Sheet, and the homepage's editorial sections. Colours and sizes are
  * tokens from vergo-theme.css only.
  */
@@ -12,7 +12,7 @@
   background: var(--vg-green);
   overflow: clip;
 }
-/* A low glow behind the sentence, and stage pleats at the far edges. */
+/* A low glow behind the headline, and stage pleats at the far edges. */
 .planner-glow {
   position: absolute;
   inset: 0;
@@ -32,184 +32,222 @@
   background: radial-gradient(60% 70% at 12% 8%, rgba(var(--vg-accent-rgb), 0.09), transparent 70%);
 }
 
-/* The entrance: big, but the sentence and See my plan always sit in the first
-   screen, cookie bar and all (checked at 390x844, 1280x720, 1440x900 and
-   1920x1080). Vertical rhythm follows the screen's height. */
+/* The opening (owner, 28 Dec 2026): what we are as a headline on the green,
+   and under it a royal blue ribbon that takes the booking details, ending in
+   See my plan. All of it sits in the first screen, cookie bar and all. */
 .planner-hero {
   position: relative;
   display: grid;
-  gap: clamp(14px, 2.4vh, 28px);
-  padding-block: clamp(20px, 4.2vh, 64px) clamp(32px, 6vw, 88px);
+  align-content: center;
+  justify-items: center;
+  text-align: center;
+  gap: clamp(28px, 6vh, 64px);
+  padding-block: clamp(32px, 7vh, 88px);
+  /* The whole first screen under the header, so no white shows until you scroll.
+     --stage-top: the header (and season banner) height, measured by planner.js;
+     the fallback is the header and banner on a laptop. */
+  min-height: max(460px, calc(100svh - var(--stage-top, 128px)));
 }
 .planner-hero[hidden] { display: none; }
-/* The call sheet preview only where it leaves the sentence a wide column. */
-@media (min-width: 1600px) {
-  .planner-hero {
-    max-width: 1480px;
-    grid-template-columns: minmax(0, 1fr) 250px;
-    column-gap: 56px;
-    align-items: start;
-  }
-  .planner-hero > :not(.planner-ticket) { grid-column: 1; }
-  .planner-ticket { grid-column: 2; grid-row: 1 / span 3; }
-}
-
-/* The eyebrow is the page's h1: what VERGO is, in plain words, set small so
-   the sentence stays the headline. Paper, not sage: it's the first thing a
-   new visitor needs to read. */
-.planner-eyebrow {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  margin: 0 0 clamp(4px, 1vh, 12px);
-  font-family: var(--vg-font-label);
-  font-size: var(--vg-step--1);
-  font-weight: 500;
-  line-height: 1.5;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--vg-paper);
-}
-.planner-eyebrow::before { content: ""; flex: 0 0 28px; height: 2px; background: var(--vg-accent); }
-
-/* ---------------------------------------------------------- the sentence */
-
-.planner-form { margin: 0; }
-.planner-sentence {
+.planner-title {
+  max-width: 24ch;
   margin: 0;
   font-family: var(--vg-font-display);
   font-weight: 600;
   font-size: var(--vg-step-hero);
-  line-height: 1.2;
+  line-height: 1.08;
+  letter-spacing: -0.01em;
+  color: var(--vg-paper);
+  text-wrap: balance;
+}
+.planner-form { width: 100%; margin: 0; }
+
+/* -------------------------------------------------------- the ribbon */
+
+/* Royal blue and champagne gold, on the ribbon and the pickers its fields
+   open. The ground tokens change here and nowhere else, so the page, the
+   curtains and the Call Sheet stay green (.has-sheet: pickers opened from it). */
+.ribbon,
+body:not(:has(.planner-stage.has-sheet)) .blank-pop {
+  --vg-green: var(--vg-royal);
+  --vg-green-deep: var(--vg-royal-deep);
+  --vg-green-raised: var(--vg-royal-raised);
+  --vg-sage: var(--vg-royal-soft);
+  --vg-shadow: var(--vg-royal-shadow);
+  --vg-accent: var(--vg-royal-gold);
+  --vg-accent-hover: var(--vg-royal-gold-hover);
+  --vg-accent-rgb: var(--vg-royal-gold-rgb);
+  /* The older names are worked out on :root, so the buttons need them here. */
+  --accent: var(--vg-royal-gold);
+  --accent-hover: var(--vg-royal-gold-hover);
+}
+.ribbon { position: relative; isolation: isolate; filter: drop-shadow(0 18px 22px var(--vg-ribbon-shade)); }
+/* The band: satin light across it, and a gold line stitched along each edge. */
+.ribbon-band {
+  position: relative;
+  display: grid;
+  background:
+    linear-gradient(var(--vg-royal-gold), var(--vg-royal-gold)) 0 7px / 100% 1px no-repeat,
+    linear-gradient(var(--vg-royal-gold), var(--vg-royal-gold)) 0 calc(100% - 7px) / 100% 1px no-repeat,
+    linear-gradient(180deg, var(--vg-royal-raised), var(--vg-royal) 38%, var(--vg-royal) 70%, color-mix(in srgb, var(--vg-royal) 70%, var(--vg-royal-deep)));
+  color: var(--vg-paper);
+  text-align: left;
+}
+
+/* A field: its name, then the answer. The whole cell is the button. */
+.blank { position: relative; display: block; min-width: 0; padding: 26px 18px 24px 22px; transition: background-color 0.15s ease; }
+.rb-label {
+  display: block;
+  margin: 0 0 6px;
+  font-family: var(--vg-font-label);
+  font-size: var(--vg-step--1);
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--vg-royal-gold);
+}
+.blank-btn {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  width: 100%;
+  margin: 0;
+  padding: 0 20px 0 0;
+  border: 0;
+  background: transparent;
+  font-family: var(--vg-font-display);
+  font-weight: 600;
+  font-size: 1.625rem;
+  line-height: 1.15;
   letter-spacing: 0;
   color: var(--vg-paper);
-  text-wrap: pretty;
-  overflow-wrap: anywhere;
-}
-.ps-word { white-space: normal; }
-/* The full stop never starts a line on its own. */
-.ps-end { white-space: nowrap; }
-.ps-end .blank-btn { white-space: normal; }
-/* Punctuation straight after a blank sits up against its swap mark. */
-.ps-tight { margin-left: -0.14em; }
-.blank { display: inline; }
-
-/* Without JavaScript: the native controls, inline and readable. */
-.planner-form:not(.is-enhanced) .blank select,
-.planner-form:not(.is-enhanced) .blank input {
-  font: 500 18px var(--vg-font-body);
-  color: var(--vg-ink);
-  background: var(--vg-paper);
-  border: 0;
-  border-radius: var(--vg-radius);
-  padding: 8px 10px;
-  margin: 4px 0;
-  vertical-align: middle;
-  max-width: 100%;
-}
-.planner-form.is-enhanced .blank select,
-.planner-form.is-enhanced .blank input,
-.planner-form.is-enhanced .blank label { display: none; }
-
-/* With JavaScript on (palette.js marks <html class="js"> before paint) but
-   planner.js not run yet: show each blank as the example it will become, the
-   same size, so nothing moves when the real buttons arrive. Without
-   JavaScript the native controls above stay. */
-.blank-btn.blank-ph { display: none; }
-.js .planner-form:not(.is-enhanced) .blank select,
-.js .planner-form:not(.is-enhanced) .blank input,
-.js .planner-form:not(.is-enhanced) .blank label { display: none; }
-/* inline-block, as the browser lays out the <button> that replaces it, so
-   the sentence breaks in the same places before and after. */
-.js .planner-form:not(.is-enhanced) .blank-ph { display: inline-block; cursor: default; }
-
-/* A blank: an underlined word in the sentence, like a form filled in by
-   hand. Two states you can tell apart at a glance:
-   - chosen (.is-set): bright accent text on a solid underline;
-   - still an example: dim text on a dashed underline, like a placeholder.
-   Both carry a small swap mark, so both read as "tap to change". It's a text
-   underline, not a border, so it runs under the words only (not the swap
-   mark) and choosing never shifts the line. */
-.blank-btn {
-  display: inline;
-  margin: 0 0.02em;
-  padding: 0 0.06em;
-  border: 0;
-  border-radius: 0.08em;
-  background: transparent;
-  font: inherit;
-  letter-spacing: inherit;
-  color: var(--vg-accent);
   text-align: left;
-  text-decoration: underline solid var(--vg-accent);
-  text-decoration-thickness: max(2px, 0.035em);
-  text-underline-offset: 0.14em;
-  text-decoration-skip-ink: none;
+  overflow-wrap: anywhere;
   cursor: pointer;
-  -webkit-box-decoration-break: clone;
-  box-decoration-break: clone;
-  transition: background-color 0.15s ease, color 0.15s ease, text-decoration-color 0.15s ease;
 }
-/* The swap mark: two arrows passing, drawn as a mask so it takes the text colour. */
+.blank-btn::before { content: ""; position: absolute; inset: 8px 0; }
+/* The mark that says it opens. */
 .blank-btn::after {
   content: "";
-  display: inline-block;
-  width: 0.36em;
-  height: 0.36em;
-  margin: 0 0 0.12em 0.16em;
-  vertical-align: middle;
-  background: currentColor;
-  opacity: 0.6;
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 4v15M3.5 15.5 7 19l3.5-3.5M17 20V5M13.5 8.5 17 5l3.5 3.5'/%3E%3C/svg%3E") center / contain no-repeat;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 4v15M3.5 15.5 7 19l3.5-3.5M17 20V5M13.5 8.5 17 5l3.5 3.5'/%3E%3C/svg%3E") center / contain no-repeat;
+  position: absolute;
+  right: 18px; bottom: 35px;
+  width: 8px; height: 8px;
+  border: solid var(--vg-royal-gold);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+  pointer-events: none;
 }
-/* An example: about half the contrast of a chosen word. */
-.blank-btn:not(.is-set) {
-  color: color-mix(in srgb, var(--vg-accent) 62%, var(--vg-green));
-  text-decoration-style: dashed;
-  text-decoration-color: color-mix(in srgb, var(--vg-accent) 55%, var(--vg-green));
-}
-.blank-btn:hover, .blank-btn[aria-expanded="true"] {
-  background: rgba(var(--vg-accent-rgb), 0.12);
-  color: var(--vg-accent);
-  text-decoration-color: var(--vg-accent);
-}
-.blank-btn:focus-visible { outline: 3px solid var(--vg-focus); outline-offset: 3px; }
-/* The example blank cycling on first load: a soft fade between occasions.
-   The event blank ends its line (.ps-br), so a shorter phrase moves nothing. */
+/* Still an example, not an answer: paler, until it's chosen. */
+.blank-btn:not(.is-set) { color: color-mix(in srgb, var(--vg-royal-soft) 78%, var(--vg-royal)); }
+.blank:has(.blank-btn:hover), .blank:has(.blank-btn[aria-expanded="true"]) { background: var(--vg-wash-on-green); }
+.blank-btn:focus-visible { outline: none; }
+.blank-btn:focus-visible::before { outline: 3px solid var(--vg-focus); outline-offset: -4px; }
+/* The example occasion changing on first load: a soft fade between them. */
 .blank-btn.is-cycling { transition: opacity 0.25s ease; }
 .blank-btn.is-fading { opacity: 0.25; }
 
-/* Under the button: what the sentence is for, in one quiet line. */
-.planner-how {
-  flex: 1 1 22ch;
-  max-width: 44ch;
-  margin: 0;
-  font-size: var(--vg-step-0);
-  line-height: 1.5;
-  color: var(--vg-sage);
+/* Without JavaScript: the native controls. */
+.planner-form:not(.is-enhanced) .blank select,
+.planner-form:not(.is-enhanced) .blank input {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: var(--vg-radius);
+  background: var(--vg-paper);
+  color: var(--vg-ink);
+  font: 500 16px var(--vg-font-body);
 }
+.planner-form.is-enhanced .blank select,
+.planner-form.is-enhanced .blank input { display: none; }
+/* With JavaScript on (palette.js marks <html class="js"> before paint) but
+   planner.js not run yet: each field shows its example in the button's exact
+   place, so nothing moves when the real buttons arrive. */
+.blank-btn.blank-ph { display: none; }
+.js .planner-form:not(.is-enhanced) .blank select,
+.js .planner-form:not(.is-enhanced) .blank input { display: none; }
+.js .planner-form:not(.is-enhanced) .blank-ph { display: -webkit-box; }
 
-.planner-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 18px 28px;
-  margin-top: clamp(18px, 3.2vh, 40px);
-}
-/* See my plan: the biggest thing after the sentence. */
+/* See my plan: the end of the ribbon. */
+.ribbon-go { display: grid; align-items: center; padding: 22px 24px; }
 .planner-go {
-  min-height: 64px;
-  min-width: 260px;
-  padding: 16px 36px;
+  min-height: 60px;
+  padding: 14px 26px;
   font-family: var(--vg-font-body);
   font-weight: 600;
-  font-size: var(--vg-step-1);
+  font-size: 1.125rem;
   letter-spacing: normal;
+  white-space: nowrap;
   box-shadow: none;
 }
 .planner-go span { transition: transform 0.2s var(--vg-ease); }
 .planner-go:hover span { transform: translateX(4px); }
+
+/* Wider than a phone: the ribbon lies across the page, its ends folded back
+   behind it and cut to a swallowtail. */
+@media (min-width: 641px) {
+  .ribbon { margin-inline: 34px; }
+  .ribbon-band { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ribbon::before, .ribbon::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    top: 16px; bottom: -16px;
+    width: 58px;
+    background: linear-gradient(90deg, var(--vg-royal), var(--vg-royal-deep) 85%);
+  }
+  .ribbon::before { left: -58px; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 24px 50%); }
+  .ribbon::after { right: -58px; transform: scaleX(-1); clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 24px 50%); }
+  .ribbon-band::before, .ribbon-band::after {
+    content: "";
+    position: absolute;
+    top: 100%;
+    width: 22px; height: 16px;
+    background: color-mix(in srgb, var(--vg-royal-deep) 55%, var(--vg-ink));
+  }
+  .ribbon-band::before { left: 0; clip-path: polygon(0 0, 100% 0, 0 100%); }
+  .ribbon-band::after { right: 0; clip-path: polygon(0 0, 100% 0, 100% 100%); }
+}
+/* The hairline between fields, clear of the stitching. */
+.blank + .blank::before { content: ""; position: absolute; left: 0; top: 24px; bottom: 24px; width: 1px; background: var(--vg-line-on-green-strong); }
+@media (min-width: 641px) and (max-width: 1239px) {
+  .blank[data-blank="city"]::before { content: none; }
+}
+@media (min-width: 1240px) {
+  .planner-hero { max-width: 1360px; }
+  .ribbon-band { grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.8fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.35fr) auto; }
+}
+
+@media (min-width: 1240px) and (max-width: 1399px) {
+  .blank { padding-inline: 18px 12px; }
+  .blank-btn { padding-right: 18px; font-size: 1.5rem; }
+  .blank-btn::after { right: 14px; }
+  .ribbon-go { padding-inline: 16px 20px; }
+  .planner-go { padding-inline: 20px; }
+}
+
+/* On a phone the ribbon hangs: a row for each field, the button, then the cut end. */
+@media (max-width: 640px) {
+  .planner-hero { padding-block: 24px 32px; gap: 22px; min-height: max(420px, calc(100svh - var(--stage-top, 64px))); }
+  .planner-title { font-size: clamp(1.75rem, 8.4vw, 2.25rem); }
+  .ribbon-band { padding: 12px 0 34px; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 22px), 0 100%); background:
+    linear-gradient(var(--vg-royal-gold), var(--vg-royal-gold)) 7px 0 / 1px 100% no-repeat,
+    linear-gradient(var(--vg-royal-gold), var(--vg-royal-gold)) calc(100% - 7px) 0 / 1px 100% no-repeat,
+    linear-gradient(90deg, var(--vg-royal-raised), var(--vg-royal) 38%, var(--vg-royal) 70%, color-mix(in srgb, var(--vg-royal) 70%, var(--vg-royal-deep))); }
+  .blank { display: grid; grid-template-columns: 8.2em minmax(0, 1fr); align-items: center; min-height: 52px; padding: 8px 22px; }
+  .blank + .blank::before { left: 22px; right: 22px; top: 0; bottom: auto; width: auto; height: 1px; }
+  .rb-label { margin: 0; }
+  .blank-btn { font-size: 1.375rem; }
+  .blank-btn::before { inset: 0 8px; }
+  .blank-btn::after { right: 24px; bottom: calc(50% - 2px); }
+  .ribbon-go { padding: 12px 22px 0; }
+  .planner-go { width: 100%; min-height: 56px; }
+}
+
+/* Under the ribbon: what it's for, in one quiet line, and two shortcuts. */
+.planner-under { display: grid; gap: 14px; justify-items: center; margin-top: clamp(24px, 5.5vh, 52px); }
+.planner-how { max-width: 60ch; margin: 0; font-size: var(--vg-step-0); line-height: 1.5; color: var(--vg-sage); text-wrap: balance; }
+@media (max-width: 640px) { .planner-under { margin-top: 18px; } .planner-how { font-size: 15px; } }
 
 /* How it works ends with the Google rating and the plain facts, then the way to start. */
 .gr-trust {
@@ -233,42 +271,6 @@
 .gr-steps-go { margin: 32px 0 0; }
 .planner-note { margin: 0 0 8px; padding: 12px 16px; border-left: 2px solid var(--vg-accent); background: var(--vg-wash-on-green); color: var(--vg-paper); }
 .planner-noscript p { margin: 0 0 40px; padding: 16px 18px; border: 1px solid var(--vg-line-on-green-strong); border-radius: var(--vg-radius); }
-
-/* The ticket beside the sentence on wide screens: fills in as you choose. */
-.planner-ticket { display: none; }
-@media (min-width: 1600px) {
-  .planner-ticket:not([hidden]) {
-    display: block;
-    position: relative;
-    margin-top: 44px;
-    padding: 24px 22px 18px;
-    background: var(--vg-green-deep);
-    border-radius: var(--vg-radius-lg);
-    box-shadow: 0 30px 60px -30px var(--vg-shadow);
-    transform: rotate(2.2deg);
-    font-family: var(--vg-font-label);
-    color: var(--vg-paper);
-  }
-  .planner-ticket::before, .planner-ticket::after {
-    content: "";
-    position: absolute;
-    left: -9px; right: -9px;
-    top: 112px;
-    height: 0;
-    border-top: 2px dashed var(--vg-line-on-green-strong);
-  }
-  .planner-ticket::after { top: auto; bottom: 50px; }
-  .ticket-label { margin: 0 0 16px; font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--vg-sage); }
-  .ticket-call { margin: 0; display: flex; align-items: baseline; gap: 12px; font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--vg-sage); }
-  .ticket-call b { font-family: var(--vg-font-display); font-size: 34px; letter-spacing: -0.01em; color: var(--vg-paper); }
-  .ticket-call b.is-empty { font-family: var(--vg-font-label); font-size: 26px; color: var(--vg-sage); }
-  .ticket-rule { height: 3px; margin: 10px 0 26px; background: var(--vg-accent); }
-  .ticket-lines { list-style: none; margin: 0; padding: 0; font-size: 13px; line-height: 1.5; }
-  .ticket-lines li { padding: 7px 0; border-bottom: 1px solid var(--vg-line-on-green); }
-  .ticket-lines li span { display: block; font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--vg-sage); }
-  .ticket-lines li.is-empty { color: var(--vg-sage); }
-  .ticket-foot { margin: 34px 0 0; font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--vg-sage); text-align: center; }
-}
 
 /* -------------------------------------------------------- the popovers */
 
@@ -655,15 +657,10 @@ em { font-style: normal; color: var(--vg-accent); }
 /* On the homepage it lines up with the section above, not centred in the page. */
 .page-home .season-feature-row { max-width: none; margin-inline: 0; }
 
-/* A phone's first screen is the sentence and its button: the season banner
+/* A phone's first screen is the headline and the ribbon: the season banner
    steps aside on the homepage (Christmas stays in the menu and below). */
 @media (max-width: 640px) {
   .page-home .season-banner, .page-plan .season-banner { display: none; }
-  .planner-hero { padding-block: 22px 36px; gap: 20px; }
-  .planner-sentence { line-height: 1.24; }
-  .planner-actions { gap: 14px; margin-top: 20px; }
-  .planner-go { width: 100%; min-width: 0; min-height: 64px; font-size: 21px; }
-  .planner-how { font-size: 15px; }
 }
 
 /* --------------------------------------------------------------- phones
@@ -676,9 +673,6 @@ em { font-style: normal; color: var(--vg-accent); }
   .gr-h2 { margin-bottom: 24px; font-size: clamp(30px, 9vw, 38px); }
   .cs-label { font-size: 11.5px; }
 
-  /* The hero: the sentence owns the screen. */
-  .planner-eyebrow { font-size: 11.5px; letter-spacing: 0.12em; }
-  .planner-eyebrow::before { flex-basis: 20px; }
   .gr-steps-go { margin-top: 28px; }
   .gr-steps-go .btn { width: 100%; }
 
@@ -859,99 +853,6 @@ em { font-style: normal; color: var(--vg-accent); }
 
 /* The early-booking discount, its own line under the figure. */
 .cs-discount { color: var(--vg-accent); font-weight: 600; }
-
-/* ------------------------------------------------- the opening, set fine */
-
-/* Owner, 22 Dec 2026: the planner "more elegant", opening behind curtains like
-   /book's card. Centred like an invitation: the line that says what we are
-   between two rules, a small diamond, the sentence, then See my plan. A fine
-   double frame on wider screens. Nothing else up here: the rating and the
-   plain facts sit under How it works, the reviews and photos further down. */
-.planner-hero {
-  justify-items: center;
-  align-content: center;
-  text-align: center;
-  /* The whole first screen under the header, so no white shows until you scroll.
-     --stage-top: the header (and season banner) height, measured by planner.js;
-     the fallback is the header and banner on a laptop. */
-  min-height: max(460px, calc(100svh - var(--stage-top, 128px)));
-}
-.planner-eyebrow { justify-content: center; }
-.planner-eyebrow::after { content: ""; flex: 0 0 28px; height: 2px; background: var(--vg-accent); }
-.planner-ornament { display: flex; align-items: center; justify-content: center; gap: 14px; width: min(220px, 60%); margin: 0 auto clamp(4px, 1.4vh, 16px); }
-.planner-ornament::before, .planner-ornament::after { content: ""; flex: 1; height: 1px; background: var(--vg-line-on-green-strong); }
-.planner-ornament span { width: 7px; height: 7px; transform: rotate(45deg); background: var(--vg-accent); }
-.planner-sentence { text-wrap: balance; max-width: 30ch; margin-inline: auto; }
-.planner-actions { flex-direction: column; justify-content: center; gap: 16px; }
-.planner-how { flex: none; text-align: center; }
-@media (min-width: 760px) {
-  .planner-hero { padding-block: clamp(56px, 9vh, 112px); }
-  .planner-hero::before {
-    content: "";
-    position: absolute;
-    inset: clamp(14px, 2.4vh, 28px) clamp(8px, 1.4vw, 20px);
-    border: 1px solid var(--vg-line-on-green-strong);
-    border-radius: var(--vg-radius);
-    box-shadow: inset 0 0 0 7px var(--vg-green), inset 0 0 0 8px var(--vg-line-on-green);
-    pointer-events: none;
-  }
-}
-@media (min-width: 1600px) {
-  /* Beside the call sheet preview, the frame holds the sentence's column only. */
-  .planner-hero::before { right: calc(250px + 28px); }
-}
-@media (max-width: 640px) {
-  .planner-eyebrow::after { flex-basis: 20px; }
-  .planner-hero { min-height: max(420px, calc(100svh - var(--stage-top, 64px))); }
-  .planner-go { width: 100%; }
-}
-
-/* ------------------------------------------------------ the order banner */
-
-/* Owner, 28 Dec 2026: the sentence is a royal blue banner that takes the
-   client's order. The ground tokens change here and nowhere else, so all the
-   rules above follow: the banner, its call sheet preview and the pickers its
-   blanks open. Champagne gold stands in for the emerald, and the curtains
-   that part onto it match. Once the Call Sheet is showing (.has-sheet), the
-   page is green again. */
-.curtains,
-.planner-stage:not(.has-sheet),
-body:not(:has(.planner-stage.has-sheet)) .blank-pop {
-  --vg-green: var(--vg-royal);
-  --vg-green-deep: var(--vg-royal-deep);
-  --vg-green-raised: var(--vg-royal-raised);
-  --vg-sage: var(--vg-royal-soft);
-  --vg-shadow: var(--vg-royal-shadow);
-  --vg-accent: var(--vg-royal-gold);
-  --vg-accent-hover: var(--vg-royal-gold-hover);
-  --vg-accent-rgb: var(--vg-royal-gold-rgb);
-  /* The older names are worked out on :root, so the buttons need them here. */
-  --accent: var(--vg-royal-gold);
-  --accent-hover: var(--vg-royal-gold-hover);
-}
-/* A fine gold line where the banner meets the header. */
-.planner-stage:not(.has-sheet) { box-shadow: inset 0 1px 0 rgba(var(--vg-royal-gold-rgb), 0.55); }
-/* The glow in a lighter blue: the accent goes murky on this ground. */
-.planner-stage:not(.has-sheet) .planner-glow {
-  background:
-    radial-gradient(60% 70% at 12% 8%, var(--vg-royal-raised), transparent 70%),
-    radial-gradient(50% 60% at 100% 100%, var(--vg-royal-deep), transparent 75%),
-    repeating-linear-gradient(90deg, transparent 0 46px, var(--vg-wash-on-green) 46px 47px);
-}
-.planner-stage:not(.has-sheet) .planner-glow::before { content: none; }
-/* The comma and full stop sit beside a field, not on it. */
-.planner-stage .ps-tight { margin-left: 0.02em; }
-/* Each blank is a field on the order form: a fine rule to write on,
-   with a breath of light above it that deepens under the pointer. */
-.planner-stage .blank-btn {
-  background: linear-gradient(to top, var(--vg-wash-on-green), transparent 70%) center / 100% 86% no-repeat;
-  text-decoration-thickness: max(1px, 0.022em);
-}
-.planner-stage .blank-btn:hover, .planner-stage .blank-btn[aria-expanded="true"] {
-  background-image: linear-gradient(to top, var(--vg-line-on-green-strong), transparent);
-}
-/* An example still reads as one: pale on a fine dashed rule, not gold. */
-.planner-stage .blank-btn:not(.is-set) { color: var(--vg-royal-soft); text-decoration-color: rgba(var(--vg-royal-gold-rgb), 0.75); }
 
 /* The deposit beside the figure: total, deposit and balance, lined up like a bill. */
 .cs-deposit { display: grid; gap: 4px; max-width: 360px; margin: 14px 0 6px; padding: 12px 0 0; border-top: 1px solid var(--vg-line-on-green); }
