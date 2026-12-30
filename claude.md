@@ -26,7 +26,7 @@ Monorepo with three apps:
 - Theme (public site, "Greenroom", from 1 Dec 2026; muted 8 Dec): green ground
   (#173D33, deep #0E2A23), one soft emerald accent (#5ED6A2, ink #0B0B16),
   foggy Paper (#ECEEEB) for light sections. The homepage booking banner alone is
-  royal blue with champagne gold (--vg-royal*, 28 Dec). Type (from 7 Dec 2026): Instrument Serif for headlines
+  blue-green with champagne gold (--vg-banner*, 30 Dec), under a large green VERGO. Type (from 7 Dec 2026): Instrument Serif for headlines
   (one weight; keep it 24px and up), Inter for text, labels and prices
   (--vg-font-label), self-hosted; buttons softly squared, not pills. Every
   colour and type size is a --vg-* token in public/vergo-theme.css (loaded
@@ -34,7 +34,7 @@ Monorepo with three apps:
   ?palette=mint|ice tries an accent preset. The Christmas page keeps its own
   seasonal palette. The login page (vergo-public-pages.css) and the admin
   panel (#D4AF37) have their own styles.
-- The homepage is the planner: a royal blue banner of five fields, four staff photo squares around it, that becomes a Call Sheet (/plan#v1...),
+- The homepage is the planner: a blue-green banner of five fields, four staff photo squares around it, that becomes a Call Sheet (/plan#v1...),
   sent as an ENQUIRY with context "Call sheet". Rules, options and roles in
   src/config/planner-rules.ts; logic in public/pages/js/planner-engine.js. See
   docs/planner.md.

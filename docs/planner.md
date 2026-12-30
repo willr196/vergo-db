@@ -35,7 +35,7 @@ booking can't come to two totals.
 Weddings are always Premium: no switch, and an old link that chose Standard opens at Premium.
 
 The opening is the banner (owner, 30 Dec 2026, in place of the thinner ribbon,
-the curtains, the text and links under it, and How it works): a royal blue banner
+the curtains, the text and links under it, and How it works): a blue-green banner
 that fills the first screen, with the headline, five fields (your event, guests,
 date, where, who you need) and See my plan. Around it, four photo squares link to
 the staff: Bartending, Waiting, Hosting and Kitchen. Two each side on a laptop; two
@@ -71,8 +71,8 @@ which the server builds from `planner-rules.ts`. Nothing is copied into a script
 
 ## Change the palette
 
-The banner and the pickers it opens are royal blue with champagne gold; the
-page and the Call Sheet are green. The blues are the `--vg-royal*`
+The banner and the pickers it opens are blue-green with champagne gold; the
+page and the Call Sheet are green. The blues are the `--vg-banner*`
 tokens in `vergo-theme.css`, applied under "the banner" in `planner.css`.
 
 1. Try one first: add `?palette=mint` (or `ice`, or `emerald`) to any public URL.

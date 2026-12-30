@@ -1,5 +1,5 @@
 <%/*
-  The planner: a royal blue banner that fills the first screen and takes the
+  The planner: a blue-green banner that fills the first screen and takes the
   booking in five fields, with a photo square for each kind of staff around it
   (owner, 30 Dec 2026), and the Call Sheet it becomes.
   Used by the homepage and /plan (it.planPage).
@@ -18,6 +18,8 @@
 <% const o = it.planner.options; const ex = o.examples; const exEvent = o.events.find(function (e) { return e.key === ex.eventKey; }); %>
 <section class="planner-stage" id="plan" aria-labelledby="planner-title" data-planner<%~ it.planPage ? ' data-plan-page' : '' %>>
   <div class="planner-hero" data-planner-hero>
+    <%/* The name, large, over the banner (owner, 30 Dec 2026). The header already says it to a screen reader. */%>
+    <p class="planner-name" aria-hidden="true">VERGO</p>
     <div class="ribbon">
     <%/* The h1 says plainly what VERGO is; the fields under it are how you ask for it. */%>
     <h1 id="planner-title" class="planner-title">Event and hospitality staff in London and Birmingham</h1>
