@@ -30,7 +30,7 @@ interface ServiceRole {
   /** What they do, in a line. */
   line: string;
   /** How it's priced: the standard rate, Premium, chefs' from-rate, event managers' rate, or per booking. */
-  price: 'standard' | 'premium' | 'chef' | 'manager' | 'barista' | 'quoted';
+  price: 'standard' | 'premium' | 'chef' | 'manager' | 'barista' | 'kp' | 'quoted';
 }
 
 export const SERVICE_ROLES: Record<ServiceRoleKey, ServiceRole> = {
@@ -41,7 +41,7 @@ export const SERVICE_ROLES: Record<ServiceRoleKey, ServiceRole> = {
   barista: { name: 'Baristas', line: 'Espresso and filter coffee, served at the bar or the table.', price: 'barista' },
   foh: { name: 'Hosts and front of house', line: 'On the door, the guest list and the cloakroom.', price: 'standard' },
   runner: { name: 'Runners', line: 'Food and drinks out, empties back, the floor kept clear.', price: 'standard' },
-  kp: { name: 'Kitchen porters', line: 'Wash-up, waste and the kitchen cleared down.', price: 'standard' },
+  kp: { name: 'Kitchen porters', line: 'Wash-up, waste and the kitchen cleared down.', price: 'kp' },
   chef: { name: 'Chefs and cooks', line: 'Prep and service, cooking your menu or your caterer’s.', price: 'chef' },
   manager: { name: 'Event managers', line: 'One person running the team and the timings on the day.', price: 'manager' },
   crew: { name: 'Set-up and pack-down crew', line: 'Tables, chairs and kit in before, and out again after.', price: 'quoted' },
@@ -103,16 +103,8 @@ export interface ServicePage {
   /** The opening: one or two sentences, what we supply and for whom. HTML. */
   intro: string;
   roles: ServiceRoleKey[];
-  /** The service level the page's standard roles are priced at: weddings are Premium, as in the planner. Standard if absent. */
-  level?: 'premium';
   /** Photos of our work (site/workPhotos.ts) in a strip under the hero. Captions say what the event was. */
   photos?: Array<{ name: string; alt: string; caption: string; position?: string }>;
-  /**
-   * Example teams by guest count, worked by the planner (site/exampleTeams.ts).
-   * worked: the guest count whose sum is set out line by line, with its assumptions.
-   * consultFrom: from this many guests, a conversation rather than a scenario.
-   */
-  examples?: { event: string; guests: number[]; worked?: number; consultFrom?: number };
   /** The body: a heading and one to three short paragraphs each. HTML, {{TOKENS}} filled. */
   sections: Array<{ heading: string; paragraphs: string[] }>;
   /** Real work this page can point to. Leave it out when there isn't any. */
@@ -146,52 +138,6 @@ export interface ServicePage {
 
 export const SERVICE_PAGES: ServicePage[] = [
   {
-    slug: 'weddings',
-    crumb: 'Weddings',
-    title: 'Wedding Staff Hire London | VERGO Staffing',
-    description: 'Waiting staff, bar staff and event managers for weddings in London and Birmingham. Example teams and prices for 30, 75 and 150 guests.',
-    h1: 'Wedding staff',
-    // Website brief (23 Dec 2026): 30, 75 and 150 guests lead; 250 and over is a conversation. An event manager from 100 guests, as the planner suggests.
-    intro: 'Waiting staff and bartenders for your wedding, in London and Birmingham, with an event manager from 100 guests. From the first drinks to the last table cleared.',
-    roles: ['waiting', 'bar', 'cocktail', 'manager', 'kp', 'chef', 'crew'],
-    level: 'premium',
-    examples: { event: 'wedding', guests: [30, 75, 150], worked: 75, consultFrom: 250 },
-    // Our own photos from private parties, captioned as what they were: none is a wedding.
-    photos: [
-      { name: 'garden-dinner-table', alt: 'A long dinner table dressed with flowers in a garden, laid for a private party', caption: 'Dinner laid for a garden party', position: 'center 55%' },
-      { name: 'private-party-waiter', alt: 'VERGO waiter serving food at a private party', caption: 'Food service, private party', position: 'center 25%' },
-      { name: 'garden-long-tables', alt: 'Long trestle tables set out in a garden at dusk', caption: 'Long tables, garden party', position: 'center 60%' },
-    ],
-    sections: [
-      {
-        heading: 'The day, start to finish',
-        paragraphs: [
-          'Drinks and canapés after the ceremony, the meal, the bar and the clear-down. Tell us the running order and we’ll plan who’s needed when.',
-          'Working with a caterer or a planner already? The team works to their service plan.',
-        ],
-      },
-      {
-        heading: 'One person in charge',
-        paragraphs: [
-          'An event manager runs the team and the timings, so nobody comes to you with questions. We suggest one from 100 guests.',
-        ],
-      },
-    ],
-    employment: 'line',
-    faqs: [
-      { question: 'How many staff does a wedding need?', answer: 'It depends on the guests, whether the meal is seated or a buffet, and the venue. The example teams above are a starting point, and we confirm yours in writing.' },
-      { question: 'Why are weddings Premium?', answer: 'A wedding needs people with at least two years’ event experience.', premiumOnly: true },
-      { question: 'What will they wear?', answer: 'Whatever your dress code says. We have no uniform, and there’s no uniform fee.' },
-      { question: 'What if someone drops out?', answer: '{{NO_SHOW_PROMISE}}' },
-    ],
-    related: ['waiting-staff', 'bar-staff'],
-    cta: 'planner',
-    plannerQuery: 'event=wedding',
-    serviceType: 'Wedding staff hire',
-    areaServed: ['London', 'Birmingham'],
-    confirm: ['Has VERGO staffed a wedding yet? The page makes no claim either way, and its photos are from private parties, captioned so. A line about a wedding, and a photo from one, would go here and on Our work.'],
-  },
-  {
     slug: 'production-catering',
     review: { topic: 'kitchen' },
     crumb: 'Production catering',
@@ -221,7 +167,7 @@ export const SERVICE_PAGES: ServicePage[] = [
     faqs: [
       { question: 'Can you supply the same people each week?', answer: 'We keep the same faces where we can, so the team knows your kitchen and the daily schedule.' },
       { question: 'Do you run the catering?', answer: 'No. We supply cooks and kitchen porters to caterers, and your team runs the menu, the kitchen and the client.' },
-      { question: 'What do cooks and porters cost?', answer: 'Chefs and cooks are {{CHEF_RATE}}/hr per person. Kitchen porters are {{STANDARD_RATE}}/hr per person, with a {{MIN_HOURS_WORD}}-hour minimum.' },
+      { question: 'What do cooks and porters cost?', answer: 'Chefs and cooks are {{CHEF_RATE}}/hr per person. Kitchen porters are {{KP_RATE}}/hr per person, with a {{MIN_HOURS_WORD}}-hour minimum.' },
       { question: 'Do early starts cost more?', answer: 'Only the hours before {{NIGHT_UNTIL}}, which carry the {{UPLIFT_PCT}}% night uplift. A shift from {{NIGHT_UNTIL}} onwards is charged at the normal rate.' },
     ],
     related: ['kitchen-porters', 'regular-staff'],
@@ -372,7 +318,7 @@ export const SERVICE_PAGES: ServicePage[] = [
     evidence: 'porter',
     employment: 'short',
     faqs: [
-      { question: 'What does a kitchen porter cost?', answer: '{{STANDARD_RATE}}/hr per person, with a {{MIN_HOURS_WORD}}-hour minimum. Time past the booked finish is billed in {{OVERRUN_MINUTES}}-minute blocks.' },
+      { question: 'What does a kitchen porter cost?', answer: '{{KP_RATE}}/hr per person, with a {{MIN_HOURS_WORD}}-hour minimum. Time past the booked finish is billed in {{OVERRUN_MINUTES}}-minute blocks.' },
       { question: 'Can I book a porter for one shift?', answer: 'Yes. Every booking has the same {{MIN_HOURS_WORD}}-hour minimum, whether it’s one shift or a weekly rota.' },
       { question: 'What should I tell you when I book?', answer: 'The kitchen address, the start and finish times, who they report to and what they’ll be washing. Any rules on kitchen clothing or footwear help too.' },
     ],

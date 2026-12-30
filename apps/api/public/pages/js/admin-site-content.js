@@ -114,7 +114,7 @@
     var html = '<h2>Rates</h2>';
     if (rates.premiumEnabled) {
       html += '<p><strong>From ' + money(rates.standardRate) + '/hr</strong> per person</p>' +
-        '<p><strong>Standard, ' + money(rates.standardRate) + '.</strong> Waiting, bar, kitchen porters, runners, hosts.</p>' +
+        '<p><strong>Standard, ' + money(rates.standardRate) + '.</strong> Waiting, bar, runners, hosts.</p>' +
         '<p><strong>Premium, ' + money(rates.premiumRate) + '.</strong> ' + esc(promises.premiumDefinition) + '</p>';
     } else {
       html += '<p><strong>' + money(rates.standardRate) + '</strong> per hour, per person</p>';

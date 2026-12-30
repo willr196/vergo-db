@@ -1,5 +1,5 @@
 /**
- * The homepage and /plan: the booking ribbon, its fields, the
+ * The homepage and /plan: the booking banner, its fields, the four squares, the
  * Call Sheet, and the homepage's editorial sections. Colours and sizes are
  * tokens from vergo-theme.css only.
  */
@@ -12,61 +12,70 @@
   background: var(--vg-green);
   overflow: clip;
 }
-/* A low glow behind the headline, and stage pleats at the far edges. */
-.planner-glow {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background:
-    radial-gradient(60% 70% at 12% 8%, rgba(var(--vg-accent-rgb), 0.10), transparent 70%),
-    radial-gradient(50% 60% at 100% 100%, var(--vg-green-deep), transparent 75%),
-    repeating-linear-gradient(90deg, transparent 0 46px, var(--vg-wash-on-green) 46px 47px);
-  mask-image: linear-gradient(90deg, #000 0, transparent 22%, transparent 78%, #000 100%);
-  -webkit-mask-image: linear-gradient(90deg, #000 0, transparent 22%, transparent 78%, #000 100%);
-}
-.planner-glow::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(60% 70% at 12% 8%, rgba(var(--vg-accent-rgb), 0.09), transparent 70%);
-}
-
-/* The opening (owner, 28 Dec 2026): what we are as a headline on the green,
-   and under it a royal blue ribbon that takes the booking details, ending in
-   See my plan. All of it sits in the first screen, cookie bar and all. */
+/* The opening (owner, 30 Dec 2026): the first screen is the banner. Royal blue
+   in the middle, taking the booking, with four photo squares around it:
+   two each side on a laptop, two above and two below on anything narrower. */
 .planner-hero {
   position: relative;
   display: grid;
-  align-content: center;
-  justify-items: center;
-  text-align: center;
-  gap: clamp(28px, 6vh, 64px);
-  padding-block: clamp(32px, 7vh, 88px);
+  /* 27vw wide and half the screen tall: near enough square on a laptop. */
+  grid-template-columns: minmax(0, 27fr) minmax(0, 46fr) minmax(0, 27fr);
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  grid-template-areas: "bar banner host" "wait banner kitchen";
   /* The whole first screen under the header, so no white shows until you scroll.
      --stage-top: the header (and season banner) height, measured by planner.js;
      the fallback is the header and banner on a laptop. */
-  min-height: max(460px, calc(100svh - var(--stage-top, 128px)));
+  min-height: max(620px, calc(100svh - var(--stage-top, 128px)));
 }
 .planner-hero[hidden] { display: none; }
 .planner-title {
-  max-width: 24ch;
+  max-width: 20ch;
   margin: 0;
   font-family: var(--vg-font-display);
   font-weight: 600;
-  font-size: var(--vg-step-hero);
-  line-height: 1.08;
+  font-size: clamp(2.25rem, min(3.7vw, 6.6vh), 4.5rem);
+  line-height: 1.06;
   letter-spacing: -0.01em;
   color: var(--vg-paper);
   text-wrap: balance;
 }
-.planner-form { width: 100%; margin: 0; }
+.planner-form { width: 100%; max-width: 900px; margin: 0; }
 
-/* -------------------------------------------------------- the ribbon */
+/* -------------------------------------------------------- the squares */
 
-/* Royal blue and champagne gold, on the ribbon and the pickers its fields
-   open. The ground tokens change here and nowhere else, so the page, the
-   curtains and the Call Sheet stay green (.has-sheet: pickers opened from it). */
+.role-tiles { display: contents; list-style: none; }
+.role-tile { position: relative; min-width: 0; min-height: 0; margin: 0; overflow: hidden; }
+.role-tile--bartending { grid-area: bar; }
+.role-tile--waiting { grid-area: wait; }
+.role-tile--hosting { grid-area: host; }
+.role-tile--kitchen { grid-area: kitchen; }
+.role-tile a { position: absolute; inset: 0; display: block; color: var(--vg-paper); text-decoration: none; }
+.role-tile img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.6s var(--vg-ease); }
+.role-tile--hosting img { object-position: 50% 30%; }
+/* Shade under the name, so it reads on any photo. */
+.role-tile a::after { content: ""; position: absolute; inset: 40% 0 0; background: linear-gradient(transparent, var(--vg-tile-shade)); }
+.role-tile-name {
+  position: absolute;
+  z-index: 1;
+  left: 28px; right: 28px; bottom: 24px;
+  font-family: var(--vg-font-label);
+  font-size: clamp(1rem, 1.5vw, 1.5rem);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.role-tile-name::after { content: ""; display: block; width: 36px; height: 2px; margin-top: 12px; background: var(--vg-royal-gold); transition: width 0.3s var(--vg-ease); }
+.role-tile a:hover img { transform: scale(1.04); }
+.role-tile a:hover .role-tile-name::after { width: 72px; }
+.role-tile a:focus-visible { outline: 3px solid var(--vg-focus); outline-offset: -5px; }
+@media (prefers-reduced-motion: reduce) { .role-tile img, .role-tile-name::after { transition: none; } .role-tile a:hover img { transform: none; } }
+
+/* -------------------------------------------------------- the banner */
+
+/* Royal blue and champagne gold, on the banner and the pickers its fields
+   open. The ground tokens change here and nowhere else, so the page and the
+   Call Sheet stay green (.has-sheet: pickers opened from it). */
 .ribbon,
 body:not(:has(.planner-stage.has-sheet)) .blank-pop {
   --vg-green: var(--vg-royal);
@@ -81,24 +90,37 @@ body:not(:has(.planner-stage.has-sheet)) .blank-pop {
   --accent: var(--vg-royal-gold);
   --accent-hover: var(--vg-royal-gold-hover);
 }
-.ribbon { position: relative; isolation: isolate; filter: drop-shadow(0 18px 22px var(--vg-ribbon-shade)); }
-/* The band: satin light across it, and a gold line stitched along each edge. */
-.ribbon-band {
+/* Satin light across it, a gold line stitched down each side, and its shadow on the photos. */
+.ribbon {
+  grid-area: banner;
   position: relative;
+  z-index: 1;
   display: grid;
-  background:
-    linear-gradient(var(--vg-royal-gold), var(--vg-royal-gold)) 0 7px / 100% 1px no-repeat,
-    linear-gradient(var(--vg-royal-gold), var(--vg-royal-gold)) 0 calc(100% - 7px) / 100% 1px no-repeat,
-    linear-gradient(180deg, var(--vg-royal-raised), var(--vg-royal) 38%, var(--vg-royal) 70%, color-mix(in srgb, var(--vg-royal) 70%, var(--vg-royal-deep)));
+  align-content: center;
+  justify-items: center;
+  gap: clamp(20px, 4vh, 44px);
+  padding: clamp(28px, 5vh, 64px) clamp(36px, 4vw, 84px);
+  text-align: center;
   color: var(--vg-paper);
+  background:
+    linear-gradient(var(--vg-royal-gold), var(--vg-royal-gold)) 12px 0 / 1px 100% no-repeat,
+    linear-gradient(var(--vg-royal-gold), var(--vg-royal-gold)) calc(100% - 12px) 0 / 1px 100% no-repeat,
+    linear-gradient(100deg, var(--vg-royal), var(--vg-royal-raised) 32%, var(--vg-royal) 64%, color-mix(in srgb, var(--vg-royal) 70%, var(--vg-royal-deep)));
+  box-shadow: 0 0 44px var(--vg-ribbon-shade);
+}
+/* The fields: two to a row, gold rules between, See my plan in the last cell. */
+.ribbon-band {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: clamp(24px, 2.6vw, 48px);
   text-align: left;
 }
 
 /* A field: its name, then the answer. The whole cell is the button. */
-.blank { position: relative; display: block; min-width: 0; padding: 40px 20px 38px 26px; transition: background-color 0.15s ease; }
+.blank { position: relative; display: block; min-width: 0; padding: clamp(12px, 1.9vh, 20px) 0; border-bottom: 1px solid color-mix(in srgb, var(--vg-royal-gold) 55%, transparent); transition: background-color 0.15s ease; }
 .rb-label {
   display: block;
-  margin: 0 0 8px;
+  margin: 0 0 6px;
   font-family: var(--vg-font-label);
   font-size: 0.9375rem;
   font-weight: 500;
@@ -112,12 +134,12 @@ body:not(:has(.planner-stage.has-sheet)) .blank-pop {
   overflow: hidden;
   width: 100%;
   margin: 0;
-  padding: 0 20px 0 0;
+  padding: 0 28px 0 0;
   border: 0;
   background: transparent;
   font-family: var(--vg-font-display);
   font-weight: 600;
-  font-size: 2rem;
+  font-size: clamp(1.625rem, 2.1vw, 2.375rem);
   line-height: 1.12;
   letter-spacing: 0;
   color: var(--vg-paper);
@@ -125,23 +147,23 @@ body:not(:has(.planner-stage.has-sheet)) .blank-pop {
   overflow-wrap: anywhere;
   cursor: pointer;
 }
-.blank-btn::before { content: ""; position: absolute; inset: 8px 0; }
+.blank-btn::before { content: ""; position: absolute; inset: 0; }
 /* The mark that says it opens. */
 .blank-btn::after {
   content: "";
   position: absolute;
-  right: 20px; bottom: 53px;
-  width: 9px; height: 9px;
+  right: 6px; bottom: calc(clamp(12px, 1.9vh, 20px) + 14px);
+  width: 10px; height: 10px;
   border: solid var(--vg-royal-gold);
   border-width: 0 1.5px 1.5px 0;
   transform: rotate(45deg);
   pointer-events: none;
 }
 /* Still an example, not an answer: paler, until it's chosen. */
-.blank-btn:not(.is-set) { color: color-mix(in srgb, var(--vg-royal-soft) 78%, var(--vg-royal)); }
+.blank-btn:not(.is-set) { color: color-mix(in srgb, var(--vg-royal-soft) 82%, var(--vg-royal)); }
 .blank:has(.blank-btn:hover), .blank:has(.blank-btn[aria-expanded="true"]) { background: var(--vg-wash-on-green); }
 .blank-btn:focus-visible { outline: none; }
-.blank-btn:focus-visible::before { outline: 3px solid var(--vg-focus); outline-offset: -4px; }
+.blank-btn:focus-visible::before { outline: 3px solid var(--vg-focus); outline-offset: 2px; }
 /* The example occasion changing on first load: a soft fade between them. */
 .blank-btn.is-cycling { transition: opacity 0.25s ease; }
 .blank-btn.is-fading { opacity: 0.25; }
@@ -168,11 +190,12 @@ body:not(:has(.planner-stage.has-sheet)) .blank-pop {
 .js .planner-form:not(.is-enhanced) .blank input { display: none; }
 .js .planner-form:not(.is-enhanced) .blank-ph { display: -webkit-box; }
 
-/* See my plan: the end of the ribbon. */
-.ribbon-go { display: grid; align-items: center; padding: 28px; }
+/* See my plan: the last cell of the banner. */
+.ribbon-go { display: grid; align-items: end; padding-top: clamp(12px, 1.9vh, 20px); }
 .planner-go {
-  min-height: 72px;
-  padding: 16px 32px;
+  width: 100%;
+  min-height: 64px;
+  padding: 14px 20px;
   font-family: var(--vg-font-body);
   font-weight: 600;
   font-size: 1.25rem;
@@ -183,88 +206,37 @@ body:not(:has(.planner-stage.has-sheet)) .blank-pop {
 .planner-go span { transition: transform 0.2s var(--vg-ease); }
 .planner-go:hover span { transform: translateX(4px); }
 
-/* Wider than a phone: the ribbon lies across the page, its ends folded back
-   behind it and cut to a swallowtail. */
-@media (min-width: 641px) {
-  .ribbon { margin-inline: 34px; }
-  .ribbon-band { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .ribbon::before, .ribbon::after {
-    content: "";
-    position: absolute;
-    z-index: -1;
-    top: 20px; bottom: -20px;
-    width: 58px;
-    background: linear-gradient(90deg, var(--vg-royal), var(--vg-royal-deep) 85%);
+/* Narrower than a laptop: two squares, the banner, two squares. */
+@media (max-width: 999px) {
+  .planner-hero {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: 26vw auto 40vw;
+    grid-template-areas: "bar wait" "banner banner" "host kitchen";
+    min-height: 0;
   }
-  .ribbon::before { left: -58px; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 24px 50%); }
-  .ribbon::after { right: -58px; transform: scaleX(-1); clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 24px 50%); }
-  .ribbon-band::before, .ribbon-band::after {
-    content: "";
-    position: absolute;
-    top: 100%;
-    width: 26px; height: 20px;
-    background: color-mix(in srgb, var(--vg-royal-deep) 55%, var(--vg-ink));
-  }
-  .ribbon-band::before { left: 0; clip-path: polygon(0 0, 100% 0, 0 100%); }
-  .ribbon-band::after { right: 0; clip-path: polygon(0 0, 100% 0, 100% 100%); }
+  .planner-title { font-size: clamp(1.75rem, 7.6vw, 3.5rem); }
+  .role-tile-name { left: 20px; right: 16px; bottom: 16px; }
 }
-/* The hairline between fields, clear of the stitching. */
-.blank + .blank::before { content: ""; position: absolute; left: 0; top: 36px; bottom: 36px; width: 1px; background: var(--vg-line-on-green-strong); }
-@media (min-width: 641px) and (max-width: 1239px) {
-  .planner-go { padding-inline: 18px; font-size: 1.125rem; }
-}
-@media (min-width: 900px) and (max-width: 1239px) {
-  .blank[data-blank="city"]::before { content: none; }
-}
-/* A tablet held upright: three rows of two, so the button keeps its room. */
-@media (min-width: 641px) and (max-width: 899px) {
-  .ribbon-band { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .blank { padding-block: 30px 28px; }
-  .blank-btn::after { bottom: 43px; }
-  .blank[data-blank="date"]::before, .blank[data-blank="need"]::before { content: none; }
-}
-@media (min-width: 1240px) {
-  .planner-hero { max-width: 1520px; }
-  .ribbon-band { grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.8fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.35fr) auto; }
-}
-
-@media (min-width: 1240px) and (max-width: 1519px) {
-  .blank { padding-inline: 18px 12px; }
-  .blank-btn { padding-right: 16px; font-size: 1.6875rem; }
-  .blank-btn::after { right: 14px; }
-  .ribbon-go { padding-inline: 14px 20px; }
-  .planner-go { padding-inline: 20px; font-size: 1.125rem; }
-}
-
-/* On a phone the ribbon hangs: a row for each field, the button, then the cut end. */
+/* On a phone: a row for each field, and the button across. */
 @media (max-width: 640px) {
-  .planner-hero { padding-block: 24px 32px; gap: 22px; min-height: max(420px, calc(100svh - var(--stage-top, 64px))); }
-  .planner-title { font-size: clamp(1.75rem, 8.4vw, 2.25rem); }
-  .ribbon-band { padding: 12px 0 34px; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 22px), 0 100%); background:
-    linear-gradient(var(--vg-royal-gold), var(--vg-royal-gold)) 7px 0 / 1px 100% no-repeat,
-    linear-gradient(var(--vg-royal-gold), var(--vg-royal-gold)) calc(100% - 7px) 0 / 1px 100% no-repeat,
-    linear-gradient(90deg, var(--vg-royal-raised), var(--vg-royal) 38%, var(--vg-royal) 70%, color-mix(in srgb, var(--vg-royal) 70%, var(--vg-royal-deep))); }
-  .blank { display: grid; grid-template-columns: 8.2em minmax(0, 1fr); align-items: center; min-height: 62px; padding: 9px 22px; }
-  .blank + .blank::before { left: 22px; right: 22px; top: 0; bottom: auto; width: auto; height: 1px; }
+  .ribbon { gap: 14px; padding: 24px 28px 28px; }
+  .ribbon-band { grid-template-columns: minmax(0, 1fr); }
+  .blank { display: grid; grid-template-columns: 7.6em minmax(0, 1fr); align-items: center; min-height: 58px; padding: 8px 0; }
   .rb-label { margin: 0; }
   .blank-btn { font-size: 1.5625rem; }
-  .blank-btn::before { inset: 0 8px; }
-  .blank-btn::after { right: 24px; bottom: calc(50% - 2px); }
-  .ribbon-go { padding: 12px 22px 0; }
-  .planner-go { width: 100%; min-height: 64px; }
+  .blank-btn::after { bottom: calc(50% - 2px); }
+  .ribbon-go { padding-top: 20px; }
+  .role-tile-name { left: 16px; right: 8px; bottom: 12px; font-size: 0.9375rem; letter-spacing: 0.1em; }
+  .role-tile-name::after { width: 28px; margin-top: 7px; }
 }
 
-/* Under the ribbon: what it's for, in one quiet line, and two shortcuts. */
-.planner-under { display: grid; gap: 14px; justify-items: center; margin-top: clamp(24px, 5.5vh, 52px); }
-.planner-how { max-width: 60ch; margin: 0; font-size: var(--vg-step-0); line-height: 1.5; color: var(--vg-sage); text-wrap: balance; }
-@media (max-width: 640px) { .planner-under { margin-top: 18px; } .planner-how { font-size: 15px; } }
-
-/* How it works ends with the Google rating and the plain facts, then the way to start. */
+/* Under the banner: the Google rating and the plain facts. */
+.gr-section.gr-facts { padding-block: clamp(28px, 4vw, 48px); }
 .gr-trust {
   display: flex;
   flex-wrap: wrap;
   gap: 12px 36px;
-  margin: 44px 0 0;
+  margin: 0;
   padding: 0;
   list-style: none;
   font-family: var(--vg-font-label);
@@ -278,7 +250,6 @@ body:not(:has(.planner-stage.has-sheet)) .blank-pop {
 .gr-trust li.gr-trust-google { padding-left: 0; }
 .gr-trust li.gr-trust-google::before { content: none; }
 .gr-trust a { color: var(--vg-ink); }
-.gr-steps-go { margin: 32px 0 0; }
 .planner-note { margin: 0 0 8px; padding: 12px 16px; border-left: 2px solid var(--vg-accent); background: var(--vg-wash-on-green); color: var(--vg-paper); }
 .planner-noscript p { margin: 0 0 40px; padding: 16px 18px; border: 1px solid var(--vg-line-on-green-strong); border-radius: var(--vg-radius); }
 
@@ -550,16 +521,6 @@ em { font-style: normal; color: var(--vg-accent); }
 .gr-section { padding-block: clamp(64px, 9vw, 128px); }
 .gr-h2 { margin: 0 0 clamp(28px, 4vw, 48px); font-size: var(--vg-step-4); font-weight: 800; letter-spacing: -0.01em; line-height: 1.02; max-width: 22ch; text-wrap: balance; }
 
-/* How it works: three steps on one line, each under a hairline. */
-.gr-steps-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 36px; counter-reset: none; }
-.gr-steps-list li { position: relative; padding-top: 22px; border-top: 1px solid var(--vg-ink); }
-.gr-step-no { display: block; margin-bottom: 18px; font-family: var(--vg-font-label); font-size: 14px; letter-spacing: 0.14em; color: var(--vg-link-on-paper); }
-.gr-step-title { margin: 0 0 12px; font-size: var(--vg-step-3); font-weight: 800; letter-spacing: -0.01em; line-height: 1.1; }
-.gr-steps-list p { margin: 0; max-width: 34ch; font-size: var(--vg-step-1); line-height: 1.45; color: var(--vg-ink); }
-@media (min-width: 860px) {
-  .gr-steps-list { grid-template-columns: repeat(3, 1fr); gap: 48px; }
-}
-
 /* What we do: three big words. */
 .gr-services-list { list-style: none; margin: 0; padding: 0; border-bottom: 1px solid var(--vg-line-on-green); }
 .gr-service {
@@ -589,9 +550,6 @@ em { font-style: normal; color: var(--vg-accent); }
 .gr-service-proof .gr-service-also { margin: 0; }
 .gr-services-other { margin: clamp(20px, 3vw, 32px) 0 0; font-size: var(--vg-step-1); color: var(--vg-sage); }
 .gr-services-other a { color: var(--vg-paper); text-decoration: underline; text-underline-offset: 3px; }
-/* The two shortcuts under See my plan: quiet, and plain links. */
-.planner-shortcuts { margin: 0; font-size: var(--vg-step-0); color: var(--vg-sage); }
-.planner-shortcuts a { color: var(--vg-paper); text-decoration: underline; text-underline-offset: 3px; }
 @media (min-width: 1000px) {
   .gr-service { grid-template-columns: minmax(max-content, 1.2fr) minmax(0, 1fr) auto; }
   .gr-service-line { grid-column: 2; }
@@ -682,17 +640,6 @@ em { font-style: normal; color: var(--vg-accent); }
   .gr-section { padding-block: 52px; }
   .gr-h2 { margin-bottom: 24px; font-size: clamp(30px, 9vw, 38px); }
   .cs-label { font-size: 11.5px; }
-
-  .gr-steps-go { margin-top: 28px; }
-  .gr-steps-go .btn { width: 100%; }
-
-  /* How it works: number beside the step, one rule between them. */
-  .gr-steps-list { gap: 0; margin-top: 4px; }
-  .gr-steps-list li { display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 10px; padding: 18px 0 20px; border-top-width: 1px; }
-  .gr-steps-list li:last-child { border-bottom: 1px solid var(--vg-ink); }
-  .gr-step-no { grid-row: 1 / span 2; margin: 5px 0 0; font-size: 13px; }
-  .gr-step-title { margin-bottom: 6px; font-size: 24px; }
-  .gr-steps-list p { font-size: 16px; }
 
   /* What we do: the word and its arrow on one line, the line beneath. */
   .gr-service { grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; padding: 20px 0 22px; }
@@ -824,7 +771,6 @@ em { font-style: normal; color: var(--vg-accent); }
   .sheet-actions, .sheet-head-actions, .cs-send, .cs-add, .cs-remove, .stepper .step-btn, .cs-level, .skip-link,
   main > :not(.planner-stage), [data-vergo-consent], .vergo-consent { display: none !important; }
   .planner-stage, .sheet-stage { background: #fff !important; padding: 0 !important; }
-  .planner-glow { display: none; }
   .sheet, .sheet * { color: #000 !important; background: transparent !important; border-color: #999 !important; box-shadow: none !important; animation: none !important; }
   .sheet > .sheet-shell > div { break-inside: avoid; padding-block: 10px; }
   .cs-rule { background: #000 !important; height: 2px; }

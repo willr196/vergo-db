@@ -195,7 +195,12 @@ test('timesheet: agree the hours once, or query them; the bell counts what is wa
   assert.deepEqual(after.body.data.items.map((i: any) => i.kind).filter((k: string) => k !== 'training'), ['offer'], 'nothing left to confirm');
 });
 
-test('early pay and swap requests reach the office and change nothing', async () => {
+test('early pay and swap requests reach the office and change nothing', async (t) => {
+  // Pay day about two weeks ago, whatever today is: only shifts since then can be paid early.
+  const value = Math.min(28, day(-15).getUTCDate());
+  await prisma.opsSetting.upsert({ where: { key: 'payDayOfMonth' }, create: { key: 'payDayOfMonth', value, updatedBy: 'test' }, update: { value } });
+  t.after(() => prisma.opsSetting.deleteMany({ where: { key: 'payDayOfMonth' } }));
+
   const worker = await verifiedWorker();
   const client = await createClient();
   const cookie = cookieOf(await call('POST', '/api/v1/user/login', { email: worker.email, password: 'CorrectHorse9!' })).pair;

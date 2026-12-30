@@ -1,11 +1,12 @@
 <%/*
-  The planner: a booking ribbon with five fields (owner, 28 Dec 2026, in place
-  of the sentence), and the Call Sheet it becomes.
+  The planner: a royal blue banner that fills the first screen and takes the
+  booking in five fields, with a photo square for each kind of staff around it
+  (owner, 30 Dec 2026), and the Call Sheet it becomes.
   Used by the homepage and /plan (it.planPage).
 
   Without JavaScript this is a plain form of native selects that goes to
   /plan, which shows the ways to reach us. With it, each field is drawn from
-  the start as the example it will show (.blank-ph), so the ribbon doesn't
+  the start as the example it will show (.blank-ph), so the banner doesn't
   change size, and the page doesn't jump, when planner.js takes over. pages/js/planner.js turns each
   select into a field you tap, draws the Call Sheet in [data-sheet] and keeps
   the share link in the address bar. Options come from it.planner (the same
@@ -16,18 +17,17 @@
 */%>
 <% const o = it.planner.options; const ex = o.examples; const exEvent = o.events.find(function (e) { return e.key === ex.eventKey; }); %>
 <section class="planner-stage" id="plan" aria-labelledby="planner-title" data-planner<%~ it.planPage ? ' data-plan-page' : '' %>>
-  <div class="planner-glow" aria-hidden="true"></div>
-  <div class="planner-hero shell" data-planner-hero>
-    <%/* The h1 says plainly what VERGO is; the ribbon below is how you ask for it. */%>
+  <div class="planner-hero" data-planner-hero>
+    <div class="ribbon">
+    <%/* The h1 says plainly what VERGO is; the fields under it are how you ask for it. */%>
     <h1 id="planner-title" class="planner-title">Event and hospitality staff in London and Birmingham</h1>
     <form class="planner-form" action="/plan" method="get" data-planner-form data-example-event="<%= ex.eventKey || '' %>">
-      <div class="ribbon">
         <div class="ribbon-band">
           <div class="blank" data-blank="event">
             <label class="rb-label" for="pl-event">Your event</label>
             <select id="pl-event" name="event">
               <option value="">Choose an occasion</option>
-<% o.events.forEach(function (x) { %>
+<% o.events.filter(function (e) { return !e.retired; }).forEach(function (x) { %>
               <option value="<%= x.key %>"><%= x.label %></option>
 <% }) %>
               <option value="custom">Something different</option>
@@ -73,17 +73,23 @@
           <div class="ribbon-go">
             <%/* See my plan opens their Call Sheet (or, with nothing chosen yet, the first field's picker).
                  Sending the sheet from there is an enquiry, never a booking. */%>
-            <button type="submit" class="btn btn-primary planner-go" data-planner-go aria-describedby="planner-how">See my plan <span aria-hidden="true">→</span></button>
+            <button type="submit" class="btn btn-primary planner-go" data-planner-go>See my plan <span aria-hidden="true">→</span></button>
           </div>
         </div>
-      </div>
-      <div class="planner-under">
-        <p class="planner-how" id="planner-how">Fill in what you know, then see your team, timings and an estimate straight away. It's a plan, not a booking: nothing to sign.</p>
-        <%/* Two quiet shortcuts (website brief, 23 Dec 2026, in place of "no secondary links", 2 Dec): plain links,
-             so they work without JavaScript. Call and WhatsApp stay in the header. */%>
-        <p class="planner-shortcuts"><a href="/book">Already have a brief?</a> <span aria-hidden="true">·</span> <a href="/message?context=Regular%20staff">Need regular staff?</a></p>
-      </div>
     </form>
+    </div>
+    <%/* The four squares: stock photos (Unsplash licence; who took them: docs/planner.md), not VERGO's own staff,
+         so nothing here says they are. The names are the links' text, so the photos need no alt of their own. */%>
+    <ul class="role-tiles" role="list" aria-label="Staff we supply">
+<% const roleTiles = [['bartending', 'Bartending', '/hire/bar-staff'], ['waiting', 'Waiting', '/hire/waiting-staff'], ['hosting', 'Hosting', '/hire#front-of-house'], ['kitchen', 'Kitchen', '/hire#event-chefs']]; roleTiles.forEach(function (r) { %>
+      <li class="role-tile role-tile--<%= r[0] %>">
+        <a href="<%= r[2] %>">
+          <img src="/images/roles/<%= r[0] %>-960.webp" srcset="/images/roles/<%= r[0] %>-480.webp 480w, /images/roles/<%= r[0] %>-960.webp 960w" sizes="(min-width: 1000px) 27vw, 50vw" width="960" height="960" alt="" decoding="async">
+          <span class="role-tile-name"><%= r[1] %></span>
+        </a>
+      </li>
+<% }) %>
+    </ul>
   </div>
 
   <div class="sheet-stage" data-sheet hidden></div>
@@ -97,8 +103,6 @@
   </noscript>
 <% } %>
 </section>
-
-<%~ include('/partials/curtains') %>
 
 <%/* On phones, after the hero: Call and WhatsApp; with a sheet open, Send plan and WhatsApp. */%>
 <div class="contact-bar" data-contact-bar hidden>

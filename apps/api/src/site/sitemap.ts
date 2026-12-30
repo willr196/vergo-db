@@ -28,7 +28,6 @@ interface SitemapPage {
 export const PAGES: SitemapPage[] = [
   { path: '/', lastmod: '2026-12-27', changefreq: 'weekly', priority: '1.0', shows: ['testimonials', 'recentWork', 'photos', 'promos'] },
   { path: '/hire', lastmod: '2026-12-27', changefreq: 'monthly', priority: '0.9', shows: ['testimonials'] },
-  { path: '/hire/weddings', lastmod: '2026-12-27', changefreq: 'monthly', priority: '0.8' },
   { path: '/hire/production-catering', lastmod: '2026-12-27', changefreq: 'monthly', priority: '0.8' },
   { path: '/hire/corporate-events', lastmod: '2026-12-27', changefreq: 'monthly', priority: '0.8' },
   { path: '/hire/bar-staff', lastmod: '2026-12-27', changefreq: 'monthly', priority: '0.8' },
@@ -47,7 +46,6 @@ export const PAGES: SitemapPage[] = [
   { path: '/work', lastmod: '2026-12-19', changefreq: 'monthly', priority: '0.9', shows: ['faqs:work'] },
   { path: '/about', lastmod: '2026-12-21', changefreq: 'monthly', priority: '0.6' },
   { path: '/special-events/christmas', lastmod: '2026-12-22', changefreq: 'weekly', priority: '0.9', shows: ['faqs:special-events/christmas', 'promos'] },
-  { path: '/special-events/new-years-eve', lastmod: '2026-12-22', changefreq: 'weekly', priority: '0.8', shows: ['faqs:special-events/new-years-eve', 'promos'] },
   { path: '/terms', lastmod: '2026-12-27', changefreq: 'monthly', priority: '0.3' },
   { path: '/privacy', lastmod: '2026-12-21', changefreq: 'monthly', priority: '0.3' },
   { path: '/legal', lastmod: '2026-09-27', changefreq: 'monthly', priority: '0.3' },

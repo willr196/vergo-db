@@ -28,7 +28,7 @@ export interface PlannerRole {
   one: string;
   pricing: RolePricing;
   /** A 'standard' role with an hourly rate of its own, whatever the service level: its name in VERGO_CONFIG.rates. */
-  rateKey?: 'eventManagerRate' | 'premiumRate' | 'baristaRate' | 'chefFromRate' | 'supervisorRate';
+  rateKey?: 'eventManagerRate' | 'premiumRate' | 'baristaRate' | 'chefFromRate' | 'supervisorRate' | 'kitchenPorterRate';
 }
 
 /** Every role the planner can put on a sheet. Labels match /hire. */
@@ -39,7 +39,7 @@ export const PLANNER_ROLES: PlannerRole[] = [
   { key: 'barista', label: 'Baristas', one: 'barista', pricing: 'standard', rateKey: 'baristaRate' },
   { key: 'foh', label: 'Hosts and front of house', one: 'host', pricing: 'standard' },
   { key: 'runner', label: 'Runners', one: 'runner', pricing: 'standard' },
-  { key: 'kp', label: 'Kitchen porters', one: 'kitchen porter', pricing: 'standard' },
+  { key: 'kp', label: 'Kitchen porters', one: 'kitchen porter', pricing: 'standard', rateKey: 'kitchenPorterRate' },
   { key: 'supervisor', label: 'Event supervisors', one: 'event supervisor', pricing: 'standard', rateKey: 'supervisorRate' },
   { key: 'manager', label: 'Event managers', one: 'event manager', pricing: 'standard', rateKey: 'eventManagerRate' },
   // A flat £28/hr since 22 Dec 2026 (was "from", priced by VERGO).
@@ -71,10 +71,8 @@ export interface BookGroup {
 }
 export const BOOK_GROUPS: BookGroup[] = [
   { key: 'floor', label: 'Waiting and front of house', hint: 'Waiting staff, hosts, runners', roles: ['waiting', 'foh', 'runner'] },
-  { key: 'bar', label: 'Bar', hint: 'Drinks service, cocktails, baristas', roles: ['bar', 'cocktail', 'barista'],
-    note: "Bar staff serve your drinks. The bar, the stock and the glasses are yours unless a written quote says otherwise." },
-  { key: 'kitchen', label: 'Kitchen', hint: 'Kitchen porters, chefs and cooks', roles: ['kp', 'chef'],
-    note: "Kitchen staff work in your kitchen, to your menu. Food, ingredients and equipment aren't included unless a written quote says so." },
+  { key: 'bar', label: 'Bar', hint: 'Drinks service, cocktails, baristas', roles: ['bar', 'cocktail', 'barista'] },
+  { key: 'kitchen', label: 'Kitchen', hint: 'Kitchen porters, chefs and cooks', roles: ['kp', 'chef'] },
   { key: 'lead', label: 'Event leadership', hint: 'Supervisor, manager', roles: ['supervisor', 'manager'],
     note: "We only add someone to lead if you ask for them." },
   { key: 'other', label: 'Other requirements', hint: 'Set-up, clear-down, cleaning, themed staff, something else', roles: ['crew', 'cleaner', 'themed'], custom: true },
@@ -85,7 +83,6 @@ export const ROLE_NOTES: Record<string, string> = {
   foh: 'Welcoming guests, guest lists and the cloakroom.',
   runner: 'Taking food and drinks from the kitchen or bar to the floor.',
   bar: 'Ordinary drinks service: beer, wine, spirits and simple mixed drinks.',
-  cocktail: 'A cocktail menu, made to order, by staff with 2+ years behind a bar.',
   barista: 'Espresso and coffee drinks, on your machine.',
   kp: 'Washing up and keeping the kitchen clean and stocked.',
   chef: 'Chefs and cooks, cooking to your menu.',
@@ -111,6 +108,8 @@ export interface PlannerOption {
   style?: 'seated' | 'buffet';
   /** The service level this occasion is always priced at, with no switch (owner, 27 Dec 2026: weddings). Absent: Standard, and the visitor can switch. */
   level?: 'premium';
+  /** No longer offered in the list: kept so an old share link still opens, and still prices. */
+  retired?: boolean;
 }
 
 export interface GuestBand extends PlannerOption {
@@ -141,7 +140,7 @@ export const PLANNER_OPTIONS = {
     { key: 'christmas_party', phrase: 'a Christmas party', label: 'Christmas party', season: 'christmas' },
     { key: 'brand_activation', phrase: 'a brand activation', label: 'Brand activation' },
     { key: 'exhibition', phrase: 'an exhibition', label: 'Exhibition' },
-    { key: 'new_years_eve', phrase: "a New Year's Eve party", label: "New Year's Eve", season: 'new-years-eve' },
+    { key: 'new_years_eve', phrase: "a New Year's Eve party", label: "New Year's Eve", season: 'new-years-eve', retired: true },
     { key: 'festival', phrase: 'a festival or outdoor event', label: 'Festival or outdoor event' },
   ] as PlannerOption[],
   /** Bands are never an exact count: "51–100" is shown and sent as a band. */

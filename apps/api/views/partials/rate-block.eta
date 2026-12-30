@@ -1,4 +1,4 @@
-<%/* The rate block, the same everywhere a price is shown. compact is the homepage cut, with a link to the full rates on /hire. */%>
+<%/* The rate block, the same everywhere a price is shown. compact is the homepage cut, with a link to the Terms. On no page since 30 Dec 2026 (owner); kept for Admin's preview and in case it comes back. */%>
 <% const compact = Boolean(it.attrs.compact); const id = it.attrs.id === undefined ? 'rate' : it.attrs.id; %>
 <section class="section shell rate-block<%= compact ? ' rate-block--compact' : '' %>"<%~ id ? ' id="' + it.esc(id) + '"' : '' %> data-block="rates" aria-labelledby="rates-heading">
       <h2 id="rates-heading" class="section-label">Rates</h2>
@@ -6,7 +6,7 @@
       <p class="rate-headline"><strong><%= it.headlineRateText %></strong> per person</p>
       <div class="rate-tiers">
         <div class="rate-tier">
-          <p><strong>Standard, <%= it.fmt(it.pricing.standardRate) %>.</strong> Waiting, bar, kitchen porters, runners, hosts.</p>
+          <p><strong>Standard, <%= it.fmt(it.pricing.standardRate) %>.</strong> Waiting, bar, runners, hosts.</p>
         </div>
         <div class="rate-tier rate-tier--premium">
           <p><strong>Premium, <%= it.fmt(it.pricing.premiumRate) %>.</strong> <%= it.terms.premiumDefinition %></p>
@@ -28,6 +28,6 @@
 <% }) %>
       </ul>
 <% if (compact) { %>
-      <p class="rate-more"><a href="/hire#rate">See full rates and terms</a></p>
+      <p class="rate-more"><a href="/terms">See full rates and terms</a></p>
 <% } %>
     </section>

@@ -34,18 +34,19 @@ booking can't come to two totals.
 
 Weddings are always Premium: no switch, and an old link that chose Standard opens at Premium.
 
-The **curtains** (owner, 22 Dec 2026, in place of the iron gates) part onto the
-sentence the first time a visit reaches the homepage (about three seconds; any
-tap, key or scroll hurries them), and close and part again between See my plan
-and the Call Sheet. /book shows its form straight away, with no curtains. They never play under
-reduced motion, or for a link into a plan. To see the arrival again, open the
-site in a new tab.
+The opening is the banner (owner, 30 Dec 2026, in place of the thinner ribbon,
+the curtains, the text and links under it, and How it works): a royal blue banner
+that fills the first screen, with the headline, five fields (your event, guests,
+date, where, who you need) and See my plan. Around it, four photo squares link to
+the staff: Bartending, Waiting, Hosting and Kitchen. Two each side on a laptop; two
+above and two below on a tablet or phone. The Google rating and the plain facts sit
+straight under it; the reviews and work photos further down.
 
-The opening is a headline and the booking ribbon (owner, 28 Dec 2026, in place
-of the sentence): a royal blue band with folded tails holding five fields (your
-event, guests, date, where, who you need) and See my plan. On a phone it hangs,
-a row to a field. The Google rating and the plain facts sit under How it works; the
-reviews and photos further down.
+The four photos are stock, free for business use under the Unsplash licence, and are
+not VERGO's staff, so don't caption them as if they were. They live in
+`public/images/roles/` (`<name>-480.webp` and `-960.webp`, square): Bartending by
+Lila Jimenez, Waiting by Sebastian Rurarz, Hosting by Rodrigo Rodrigues (cropped above
+the name badge), Kitchen by Sebastian Coman. To change one, save over both sizes.
 
 A Call Sheet is a plan, not a booking. Nothing is reserved, charged or promised
 until VERGO confirms it in writing.
@@ -58,9 +59,8 @@ until VERGO confirms it in writing.
 | What each blank offers, the roles, the rules | `apps/api/src/config/planner-rules.ts` |
 | Prices | `apps/api/src/config/pricing.ts` and Admin > Site content > Rates (never in the planner) |
 | The logic: sheet, prices, share link, enquiry | `apps/api/public/pages/js/planner-engine.js` (tested by `src/__tests__/planner.test.ts`) |
-| Drawing it, the curtains, sending | `apps/api/public/pages/js/planner.js` |
-| The curtains: the drapes, and when they part on arrival (homepage only) | `apps/api/views/partials/curtains.eta`, `public/pages/js/palette.js`; drawing and timing in `public/pages/css/curtains.css` |
-| The headline, the ribbon and its no-JavaScript form | `apps/api/views/partials/planner.eta` |
+| Drawing it, sending | `apps/api/public/pages/js/planner.js` |
+| The banner, the four squares and its no-JavaScript form | `apps/api/views/partials/planner.eta` |
 | The homepage, and `/plan` | `apps/api/views/pages/index.eta`, `views/pages/plan.eta` |
 | Styles for both | `apps/api/public/pages/css/planner.css` |
 | Rating, founder's years, reply time | Admin > Site content > Settings > "Slogan, reviews and homepage lines" |
@@ -71,9 +71,9 @@ which the server builds from `planner-rules.ts`. Nothing is copied into a script
 
 ## Change the palette
 
-The ribbon and the pickers it opens are royal blue with champagne gold; the
-page, the curtains and the Call Sheet are green. The blues are the `--vg-royal*`
-tokens in `vergo-theme.css`, applied under "the ribbon" in `planner.css`.
+The banner and the pickers it opens are royal blue with champagne gold; the
+page and the Call Sheet are green. The blues are the `--vg-royal*`
+tokens in `vergo-theme.css`, applied under "the banner" in `planner.css`.
 
 1. Try one first: add `?palette=mint` (or `ice`, or `emerald`) to any public URL.
    It lasts for the visit; `?palette=default` goes back. Search engines never
@@ -115,8 +115,6 @@ switches every suggestion off again.
 - `level: 'premium'` on an occasion (weddings) starts it at Premium. The visitor can switch.
 - Naming a need ("bar staff") suggests that role only. A team the visitor sets is never
   added to, and a suggestion they remove stays off.
-- The example teams on /hire/weddings are worked by the same code
-  (`src/site/exampleTeams.ts`), so changing a ratio or a rate changes them too.
 - Run `npm test` in `apps/api` afterwards: `planner.test.ts` checks the rules' behaviour.
 
 ## Add an option to a blank
@@ -159,8 +157,7 @@ A plain URL fills the blanks before the ribbon is drawn (planner.js stateFromQue
 and is also what the no-JavaScript form sends: `/?event=wedding&guests=75&food=buffet&city=london&need=bar#plan`.
 `event` takes an occasion key or `custom` (the homepage's "Planning something different?"),
 `guests` a band key or an exact whole number up to the limit, `food` a style key
-(seated, buffet, canapes, unsure). Anything else is ignored. The wedding page's
-scenarios link to the encoded share link instead (site/exampleTeams.ts).
+(seated, buffet, canapes, unsure). Anything else is ignored.
 
 ## The share link
 

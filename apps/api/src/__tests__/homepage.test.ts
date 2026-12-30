@@ -1,5 +1,5 @@
 /**
- * The homepage's persuasion is only ever the terms: the ticks under How it works, "Before you
+ * The homepage's persuasion is only ever the terms: the ticks under the banner, "Before you
  * book" and the closing line come from config and Admin > Site content, never typed copy.
  */
 import { test } from 'node:test';
@@ -19,7 +19,7 @@ const { PRICING, SITE_TERMS } = require('../config/pricing') as typeof import('.
 const strip = (html: string) => html.replace(/<[^>]+>/g, ' ').replace(/&#39;/g, "'").replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
 const between = (html: string, from: string, to: string) => { const i = html.indexOf(from); assert.ok(i >= 0, `has ${from}`); return html.slice(i, html.indexOf(to, i)); };
 
-test("the ticks under How it works give the no-show promise's replacement and pay sentences, and no hourly rate shows anywhere on the page", () => {
+test("the ticks under the banner give the no-show promise's replacement and pay sentences, and no hourly rate shows anywhere on the page", () => {
   const html = renderView('index', { path: '/' });
   const ticks = strip(between(html, 'class="gr-trust"', '</ul>'));
   // The owner took the rate off the homepage (21 Dec 2026): it's on /hire, and a plan gives an estimate.
@@ -32,29 +32,33 @@ test("the ticks under How it works give the no-show promise's replacement and pa
   assert.ok(replacement, 'the default promise has a replacement clause');
   assert.ok(ticks.includes(`If someone drops out, we arrange a ${replacement} ${paid}`), ticks);
   assert.ok(ticks.includes('If someone drops out, we arrange a replacement wherever we can. You only pay for hours actually worked.'), ticks);
-  // The opening is the headline and the booking ribbon alone (owner, 28 Dec 2026); the ticks sit under How it works.
+  // The opening is the banner and the four staff squares (owner, 30 Dec 2026); the ticks sit straight under it.
   const hero = between(html, 'data-planner-hero', 'class="sheet-stage"');
-  assert.doesNotMatch(hero, /gr-trust|blockquote|<img|Google/);
-  assert.ok(html.indexOf('class="gr-steps-list"') < html.indexOf('class="gr-trust"'));
+  assert.doesNotMatch(hero, /gr-trust|blockquote|Google/);
+  assert.ok(html.indexOf('class="gr-trust"') < html.indexOf('class="gr-services-list"'));
+  assert.doesNotMatch(html, /How it works|gr-steps/, 'taken off by the owner, 30 Dec 2026');
 });
 
-test('the curtains are decoration: hidden from screen readers, outside the planner form, and never waited on', () => {
+test('the banner has a square for each kind of staff around it, each linked, with its photo on disk (owner, 30 Dec 2026)', () => {
   for (const page of ['index', 'plan'] as const) {
     const html = renderView(page, { path: page === 'index' ? '/' : '/' + page });
-    assert.equal(html.match(/data-curtains/g)?.length, 1, page);
-    assert.match(html, /<div class="curtains" data-curtains aria-hidden="true">/);
-    assert.match(html, /\/pages\/css\/curtains\.css/);
-    assert.ok(html.indexOf('data-curtains') > html.indexOf('data-planner-live'), 'after the planner section');
-    assert.ok(!/curtains-arrive|data-gates/.test(html), 'only palette.js turns the arrival on, so no JavaScript means no curtains');
+    const tiles = between(html, 'class="role-tiles"', '</ul>');
+    assert.deepEqual([...tiles.matchAll(/class="role-tile-name">([^<]+)</g)].map((m) => m[1]), ['Bartending', 'Waiting', 'Hosting', 'Kitchen']);
+    const photos = [...new Set(tiles.match(/\/images\/roles\/[a-z]+-\d+\.webp/g))];
+    assert.equal(photos.length, 8, 'two sizes of four photos');
+    for (const p of photos) assert.ok(fs.existsSync(path.join(__dirname, '../../../public', p)), p);
+    const hire = renderView('hire', { path: '/hire' });
+    for (const [, id] of tiles.matchAll(/href="\/hire#([^"]+)"/g)) assert.ok(hire.includes(`id="${id}"`), `/hire has #${id}`);
+    assert.ok(!/curtain/i.test(html), 'no curtains');
   }
 });
 
-test('/book shows its form straight away: no curtains, no arrival', () => {
+test('no page opens behind curtains', () => {
   const html = renderView('book', { path: '/book' });
   assert.ok(!/data-curtains|curtains\.css|curtains-arrive/.test(html), 'no curtains on /book');
   assert.match(html, /id="bookForm"/);
   const palette = fs.readFileSync(path.join(__dirname, '../../../public/pages/js/palette.js'), 'utf8');
-  assert.ok(!/\/book/.test(palette.replace(/\/\/.*$/gm, '')), 'palette.js turns the arrival on for the homepage only');
+  assert.ok(!/curtain/i.test(palette), 'palette.js has no curtain code');
   const book = fs.readFileSync(path.join(__dirname, '../../../public/pages/js/book.js'), 'utf8');
   assert.ok(!/curtain/i.test(book), 'book.js has no curtain code');
 });
@@ -65,28 +69,28 @@ test('Before you book answers drop-outs, cancelling and cost from the terms, the
   assert.ok(faq.includes(`What if someone drops out? ${SITE_TERMS.noShowPromise}${SITE_TERMS.noShowExtra}`), faq);
   assert.ok(faq.includes(`Can I cancel? ${SITE_TERMS.cancellation}`), faq);
   assert.ok(faq.includes(`What does it cost? It depends on the team and the hours, with a ${PRICING.minimumChargeHours}-hour minimum.`), faq);
-  assert.match(between(html, 'class="gr-faq-list"', '</section>'), /<a href="\/hire">/);
+  assert.match(between(html, 'class="gr-faq-list"', '</section>'), /<a href="\/book">/);
   const close = strip(between(html, '<p class="gr-closing-assure"', '</p>') + '</p>');
   assert.equal(close, SITE_TERMS.confirmationPromise);
   // Order: the questions come straight before the closing call.
   assert.ok(html.indexOf('gr-founder') < html.indexOf('gr-faq') && html.indexOf('gr-faq') < html.indexOf('gr-closing'));
 });
 
-test('the first screen is the booking ribbon, See my plan and two plain-link shortcuts; then three rows and one quiet line (website brief, 23 Dec 2026)', () => {
+test('the first screen is the booking banner and See my plan, with no text under it; then three rows and one quiet line (website brief, 23 Dec 2026)', () => {
   const html = renderView('index', { path: '/' });
   const hero = between(html, 'data-planner-hero', 'class="sheet-stage"');
   assert.match(hero, /<h1[^>]*>Event and hospitality staff in London and Birmingham<\/h1>/);
-  assert.match(hero, /<p class="planner-shortcuts"><a href="\/book">Already have a brief\?<\/a> <span aria-hidden="true">·<\/span> <a href="\/message\?context=Regular%20staff">Need regular staff\?<\/a><\/p>/);
+  assert.doesNotMatch(hero, /Already have a brief|Need regular staff|nothing to sign/);
   const services = between(html, 'class="gr-services-list"', '</section>');
   const words = [...services.matchAll(/<span class="gr-service-word">([^<]*)</g)].map((m) => m[1]);
   assert.deepEqual(words, ['Staff', 'Events', 'Regular staffing']);
   assert.match(services, /<a class="gr-service" href="\/hire">/);
-  assert.match(services, /href="\/hire\/weddings">Weddings<\/a>[\s\S]*href="\/hire\/corporate-events">Corporate events<\/a>/);
+  assert.match(services, /href="\/hire\/corporate-events">Corporate events<\/a>/);
   assert.match(services, /<a class="gr-service" href="\/hire\/regular-staff">/);
   assert.match(services, /Planning something different\? <a href="\/message\?context=Something%20different" data-preset-event="custom">/);
   assert.doesNotMatch(strip(services), /Experiences|Hospitality\.|find the people/);
   // One regular-staff route on the page, not three.
-  assert.equal((html.match(/context=Regular%20staff/g) || []).length, 1, 'the shortcut; the row goes to the service page');
+  assert.equal((html.match(/context=Regular%20staff/g) || []).length, 0, 'the row goes to the service page');
 });
 
 test('/message?context=Regular staff is a short regular brief: no guests, date, upload or account, and no weekly price', () => {

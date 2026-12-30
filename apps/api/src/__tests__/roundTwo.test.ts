@@ -38,7 +38,7 @@ function onBook(event: string, date: string, start: string, end: string, team: T
 test('the same booking costs the same in the planner and on /book', () => {
   const cases: Array<[string, Parameters<typeof onBook>, number | null]> = [
     ['a wedding 6 months ahead', ['wedding', '2027-07-24', '15:00', '23:00', [['waiting', 5]]], 936],
-    ['a wedding, whole team', ['wedding', '2027-07-24', '15:00', '23:00', [['waiting', 5], ['bar', 2], ['kp', 1]]], 1518],
+    ['a wedding, whole team', ['wedding', '2027-07-24', '15:00', '23:00', [['waiting', 5], ['bar', 2], ['kp', 1]]], 1462],
     ['a wedding too soon for the discount', ['wedding', '2027-03-06', '15:00', '23:00', [['waiting', 5]]], 1040],
     ["New Year's Eve", ['private_party', '2026-12-31', '19:00', '01:00', [['waiting', 3], ['bar', 1]]], null],
     ['a finish after midnight', ['corporate', '2027-03-06', '18:00', '01:30', [['waiting', 4], ['chef', 1]]], null],
@@ -86,7 +86,7 @@ test('each page shows the review that suits it, word for word', () => {
   assert.deepEqual(quoted('/hire/waiting-staff'), ['Lorraine']);
   for (const p of ['kitchen-porters', 'production-catering', 'regular-staff']) assert.deepEqual(quoted(`/hire/${p}`), ['Jake'], p);
   assert.deepEqual(quoted('/our-work/kitchen-work', 'our-work-category'), ['Jake']);
-  for (const p of ['weddings', 'corporate-events', 'exhibitions', 'baristas']) assert.deepEqual(quoted(`/hire/${p}`), ['Dan Barraclough'], p);
+  for (const p of ['corporate-events', 'exhibitions', 'baristas']) assert.deepEqual(quoted(`/hire/${p}`), ['Dan Barraclough'], p);
   assert.deepEqual(quoted('/book', 'book'), ['Dan Barraclough']);
 
   const all = defaultTestimonials();

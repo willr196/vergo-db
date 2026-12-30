@@ -1,11 +1,11 @@
 /**
- * The planner on the homepage and /plan: the ribbon's fields, the curtains,
+ * The planner on the homepage and /plan: the banner's fields,
  * the Call Sheet and everything done on it (edit, share, print, WhatsApp,
  * send). The logic (what goes on the sheet, prices, the link, the enquiry)
  * is pages/js/planner-engine.js; this file only draws it and listens.
  *
  * Needs, in order: /vergo-site-config.js, quote-calc.js, planner-engine.js.
- * Without them, or without JavaScript, the ribbon stays a plain form.
+ * Without them, or without JavaScript, the banner stays a plain form.
  */
 (function () {
   'use strict';
@@ -151,7 +151,7 @@
     return 'VG-' + h.toString(36).toUpperCase().slice(-4).padStart(4, '0');
   }
 
-  /* ----------------------------------------------- the ribbon's fields */
+  /* ----------------------------------------------- the banner's fields */
 
   var BLANKS = ['event', 'guests', 'date', 'city', 'need'];
   var blanks = {};
@@ -272,7 +272,7 @@
   function popContent(name) {
     var h = '<p class="pop-title" id="pop-title">' + esc(BLANK_NAMES[name]) + '</p>';
     if (name === 'event') {
-      h += '<div class="pop-options">' + O.events.map(function (e) { return optionButton(e.key, e.label, state.event === e.key); }).join('') +
+      h += '<div class="pop-options">' + O.events.filter(function (e) { return !e.retired || state.event === e.key; }).map(function (e) { return optionButton(e.key, e.label, state.event === e.key); }).join('') +
         optionButton('custom', 'Something different…', state.event === 'custom') + '</div>';
       h += '<div class="pop-more" data-more="custom"' + (state.event === 'custom' ? '' : ' hidden') + '>' +
         '<label class="pop-label" for="pop-event-text">In a few words</label>' +
@@ -334,7 +334,7 @@
     var left = Math.max(16, Math.min(r.left + window.scrollX, window.scrollX + window.innerWidth - width - 16));
     pop.style.width = width + 'px';
     pop.style.left = left + 'px';
-    // Below the field's whole cell, clear of the ribbon's edge.
+    // Below the field's whole cell, clear of the banner's edge.
     pop.style.top = (blanks[name].wrap.getBoundingClientRect().bottom + window.scrollY + 10) + 'px';
   }
 
@@ -1004,89 +1004,28 @@
 
   /* --------------------------------------------- opening and closing */
 
-  // The curtains (partials/curtains.eta): close over the ribbon, swap
-  // what's behind them, then part onto the Call Sheet. The moves match
-  // curtain-l, curtain-r and pelmet-up in pages/css/curtains.css.
-  var curtains = document.querySelector('[data-curtains]');
-  var curtainsShut = false;
-  function moveCurtains(opening, ms) {
-    var parts = [
-      ['.curtain--l', 'translateX(-3%) scaleX(0.12)'],
-      ['.curtain--r', 'translateX(3%) scaleX(0.12)'],
-      ['.curtain-pelmet', 'translateY(-130%)']
-    ];
-    return parts.map(function (p) {
-      // Drawn in from out of sight, so the gathered drapes never sit at the edges.
-      var frames = [{ transform: p[1], opacity: 0 }, { transform: p[1], opacity: 1, offset: 0.08 }, { transform: 'none', opacity: 1 }];
-      return $(p[0], curtains).animate(opening ? frames.slice().reverse() : frames,
-        { duration: ms, easing: opening ? 'cubic-bezier(0.7, 0, 0.25, 1)' : 'cubic-bezier(0.4, 0, 0.3, 1)', fill: 'both' });
-    });
-  }
-  function playCurtains(swap) {
-    if (reduced || !curtains || !curtains.animate) { swap(); return; }
-    endArrival();
-    curtainsShut = true;
-    curtains.classList.add('is-playing');
-    var shut = moveCurtains(false, 620);
-    shut[0].onfinish = function () {
-      curtainsShut = false;
-      swap();
-      var open = moveCurtains(true, 1300);
-      shut.forEach(function (a) { a.cancel(); });
-      open[0].onfinish = function () {
-        curtains.classList.remove('is-playing');
-        open.forEach(function (a) { a.cancel(); });
-      };
-    };
-  }
-
-  // Arriving: the curtains part by themselves (curtains.css). Any tap, key or
-  // scroll hurries them, and the tap still lands on what it was aimed at.
-  var HURRY = ['pointerdown', 'keydown', 'wheel', 'touchmove'];
-  function hurryArrival() {
-    if (!curtains || !curtains.getAnimations) { endArrival(); return; }
-    curtains.getAnimations({ subtree: true }).forEach(function (a) { a.playbackRate = 4; });
-    document.querySelectorAll('main > :not(.curtains)').forEach(function (el) {
-      if (el.getAnimations) el.getAnimations().forEach(function (a) { a.playbackRate = 4; });
-    });
-  }
-  function endArrival() {
-    document.documentElement.classList.remove('curtains-arrive');
-    HURRY.forEach(function (t) { window.removeEventListener(t, hurryArrival); });
-  }
-  function watchArrival() {
-    if (!curtains || !document.documentElement.classList.contains('curtains-arrive')) return;
-    if (reduced) { endArrival(); return; }
-    curtains.addEventListener('animationend', function (e) { if (e.animationName === 'curtains-gone') endArrival(); });
-    HURRY.forEach(function (t) { window.addEventListener(t, hurryArrival, { passive: true }); });
-  }
-
   function showSheet(opts) {
     opts = opts || {};
     closePop(false);
     sheetOpen = true;
     printedOnce = Boolean(opts.instant);
-    function swap() {
-      if (!sheetOpen) return; // Back was pressed while the curtains were closing.
-      hero.hidden = true;
-      stage.hidden = false;
-      root.classList.add('has-sheet');
-      renderSheet();
-      window.scrollTo({ top: Math.max(0, root.getBoundingClientRect().top + window.scrollY - 70), behavior: 'auto' });
-      var head = $('#sheet-title', stage);
-      if (head) head.focus({ preventScroll: true });
-      announce('Your plan is ready.');
-    }
-    if (opts.instant) swap(); else playCurtains(swap);
+    hero.hidden = true;
+    stage.hidden = false;
+    root.classList.add('has-sheet');
+    renderSheet();
+    window.scrollTo({ top: Math.max(0, root.getBoundingClientRect().top + window.scrollY - 70), behavior: 'auto' });
+    var head = $('#sheet-title', stage);
+    if (head) head.focus({ preventScroll: true });
+    announce('Your plan is ready.');
   }
 
   var BLANK_PROMPTS = { event: 'Choose what you\'re planning', guests: 'Choose how many guests', date: 'Choose the date', city: 'Choose where', need: 'Choose who you need' };
 
   function generate() {
-    if (curtainsShut) return; // A double tap on See my plan.
+    if (sheetOpen) return; // A double tap on See my plan.
     // What they picked in the native controls before this script ran (or with it slow to load).
     readNativeControls();
-    // Nothing chosen yet: the words on the ribbon are only examples, so open the first picker instead of an empty sheet.
+    // Nothing chosen yet: the words on the banner are only examples, so open the first picker instead of an empty sheet.
     // No guests and nobody on the team: ask for the guests, keeping what they chose.
     var open = E.blankToOpen(state, cfg);
     if (open && blanks[open]) {
@@ -1260,7 +1199,7 @@
    * change), never under reduced motion, and it stops at the first tap.
    *
    * Nothing else moves while it does this: a layout shift here once scored
-   * the homepage "poor" with Google. The field's width is fixed by the ribbon,
+   * the homepage "poor" with Google. The field's width is fixed by the banner,
    * and once the fonts are in, only phrases that sit exactly where the example
    * does are used.
    */
@@ -1320,7 +1259,6 @@
   }
 
   function init() {
-    watchArrival();
     setupBlanks();
     form.addEventListener('submit', function (e) { e.preventDefault(); generate(); });
 
@@ -1361,7 +1299,7 @@
     if (openFromHash(true)) return;
     var fromQuery = stateFromQuery();
     if (!fromQuery && !isPlanPage) {
-      // Pick up a ribbon left unfinished on this device.
+      // Pick up a booking left unfinished on this device.
       var draft = readDraft();
       if (draft && draft.link) {
         var restored = E.decodeState('#' + draft.link, cfg);

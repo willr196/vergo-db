@@ -40,7 +40,7 @@ before relying on them.
 ## Third question
 
 Mid-post internal link goes somewhere natural in here: our
-[published rates and terms](/hire) are on the client page.
+[published rates and terms](/book) are on the booking form.
 
 ## What this means if you're booking staff
 

@@ -80,7 +80,7 @@ export function cancellationCharge(totalPence: number, start: string, cancelledA
 }
 
 export const PRICING = {
-  /** Waiting staff, bar staff, kitchen porters, runners, hosts and front of house. */
+  /** Waiting staff, bar staff, runners, hosts and front of house. */
   standardRate: 21.00,
   /**
    * The Premium pool: staff with 2+ years' event experience. Chosen for the
@@ -96,7 +96,7 @@ export const PRICING = {
    * hours are four at £26, £624. Set it true to preview per-role pricing: the
    * cocktail specialist at £26 and the rest at £21, £534. Off until the owner
    * decides. Roles with a rate of their own (chefs, supervisors, managers,
-   * baristas) keep it at either level and never drop to the Premium rate.
+   * baristas, kitchen porters) keep it at either level and never drop to the Premium rate.
    */
   mixedTeamPricing: false,
   /**
@@ -104,12 +104,14 @@ export const PRICING = {
    * The name is kept so older readers of /vergo-site-config.js still find it.
    */
   chefFromRate: 28.00,
-  /** Event supervisors: a lead on the floor, distinct from an event manager (owner, 22 Dec 2026). */
-  supervisorRate: 28.00,
+  /** Event supervisors: a lead on the floor, distinct from an event manager (owner: £28 on 22 Dec 2026, £26 from 30 Dec). */
+  supervisorRate: 26.00,
   /** One person running the team on the day. The same at either service level. */
   eventManagerRate: 32.00,
   /** Baristas, whatever the service level (owner, 22 Dec 2026). */
   baristaRate: 22.00,
+  /** Kitchen porters, whatever the service level (owner, 30 Dec 2026; they were on the standard rate). */
+  kitchenPorterRate: 19.00,
   minimumChargeHours: 4,
   /** Time past the booked hours is billed in blocks of this many minutes. */
   overrunBlockMinutes: 30,

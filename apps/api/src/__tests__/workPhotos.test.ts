@@ -57,7 +57,7 @@ test('the homepage case studies run in order, three with photos, one text only; 
   assert.ok(services.indexOf('Regular staffing') < services.indexOf('class="gr-service-proof"'));
   assert.match(proof, /Film and TV production catering, London/);
   assert.match(proof, /Recurring: 100\+ staff hours a week/);
-  assert.match(proof, /You run the kitchen and the menu; we supply and brief the staff\./);
+  assert.doesNotMatch(proof, /You run the kitchen and the menu; we supply and brief the staff\./);
   const imgs = images(section);
   assert.deepEqual(imgs.map((i) => i.alt), [
     'VERGO team in black suits at a trade show at ExCeL London',
@@ -128,11 +128,11 @@ test('the photos stay off the pages that do not show them', () => {
   assert.doesNotMatch(html, /stand-host|corporate-reception|halloween-makeup|trade-show-host|halloween-reaper/);
 });
 
-test('the planner opens with no photos and no review (owner, 22 Dec 2026: cleared from the top)', () => {
+test('the planner opens with no work photos and no review, only the four staff squares (owner, 30 Dec 2026)', () => {
   for (const [page, path] of [['index', '/'], ['plan', '/plan']] as const) {
     const html = renderView(page, { path });
     const hero = html.slice(html.indexOf('data-planner-hero'), html.indexOf('class="sheet-stage"'));
-    assert.doesNotMatch(hero, /<img|<blockquote|planner-reel|planner-review/, page);
+    assert.doesNotMatch(hero, /images\/work|<blockquote|planner-reel|planner-review/, page);
   }
 });
 

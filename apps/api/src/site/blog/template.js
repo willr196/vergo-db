@@ -247,7 +247,7 @@ function renderIndex(posts) {
         </article>`)
       .join('\n')
     : `        <div class="empty-state">
-          <p>The first posts are being written. In the meantime, the rates and terms are on <a href="/hire">the client page</a>.</p>
+          <p>The first posts are being written. In the meantime, the rates and terms are in <a href="/terms">our Terms</a>.</p>
         </div>`;
 
   const itemList = {

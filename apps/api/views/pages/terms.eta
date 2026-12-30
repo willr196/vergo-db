@@ -22,7 +22,7 @@
 
       <h2>2. Rates and charges</h2>
       <ul class="check-list">
-        <li>Standard: <%~ it.t.STANDARD_RATE %> per hour, per person, for waiting staff, bar staff, kitchen porters, runners, and hosts and front of house</li>
+        <li>Standard: <%~ it.t.STANDARD_RATE %> per hour, per person, for waiting staff, bar staff, runners, and hosts and front of house</li>
         <li>Premium: <%~ it.t.PREMIUM_RATE %> per hour, per person. <%~ it.t.PREMIUM_DEFINITION %> The service level is agreed for the whole booking</li>
         <li><%~ it.t.MIN_HOURS %>-hour minimum charge per person, per booking</li>
         <li>Time beyond the confirmed end is billed in <%~ it.t.OVERRUN_MINUTES %>-minute blocks</li>
@@ -32,6 +32,7 @@
         <li>Event supervisors: <%~ it.t.SUPERVISOR_RATE %> per hour, per person</li>
         <li>Event managers: <%~ it.t.EVENT_MANAGER_RATE %> per hour, per person</li>
         <li>Baristas: <%~ it.t.BARISTA_RATE %> per hour, per person</li>
+        <li>Kitchen porters: <%~ it.t.KP_RATE %> per hour, per person</li>
         <li><%~ it.t.EARLY_BOOKING_LINE %> The booking date is the day we confirm it in writing</li>
         <li>Cleaners and security are quoted and agreed individually before booking</li>
         <li>Full events (food, bar and staff) are quoted individually, and the quote sets out what's included</li>

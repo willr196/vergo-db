@@ -26,15 +26,15 @@ test('chefs start and event managers sit above a Premium waiter', () => {
 
 test('big-booking terms show nowhere until approved, then on the terms, the rates, the planner and the booking form', () => {
   assert.equal(LARGE_BOOKINGS.approved, false, 'off until the solicitor has checked them');
-  const pages = () => [strip(renderView('terms', { path: '/terms' })), strip(renderView('hire', { path: '/hire' }))];
+  const pages = () => [strip(renderView('terms', { path: '/terms' })), strip(renderView('service', { path: '/hire/bar-staff' }))];
   for (const p of pages()) assert.doesNotMatch(p, /Bookings of £/);
   assert.equal(siteConfig().terms.largeBookings, null);
   try {
     LARGE_BOOKINGS.approved = true;
-    const [terms, hire] = pages();
+    const [terms, rates] = pages();
     assert.match(terms, /Bookings of £2,000 or more: 25% to book, and the balance 30 days before the event\./);
     assert.match(terms, /Bookings of £2,000 or more: free 60\+ days before\./);
-    assert.match(hire, /Bookings of £2,000 or more: 25% to book/);
+    assert.match(rates, /Bookings of £2,000 or more: 25% to book/);
     assert.equal(siteConfig().terms.largeBookings?.fromGBP, 2000);
   } finally {
     LARGE_BOOKINGS.approved = false;

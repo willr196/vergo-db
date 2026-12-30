@@ -106,7 +106,8 @@ test('a booking from first worker to paid invoice, with every check on the way',
   // Ben has no right-to-work check at all.
   const client = await newClientOnTerms();
 
-  const shiftDay = daysFromToday(-2);
+  // Never New Year's Eve, which has its own rates.
+  const shiftDay = daysFromToday(-2).endsWith('-12-31') ? daysFromToday(-3) : daysFromToday(-2);
   const booking = ok(await admin('POST', '/bookings', {
     clientId: client.id, status: 'CONFIRMED', eventType: 'Gala dinner', venue: 'The Hall', address: '1 Hall St, London',
     eventDate: shiftDay, startTime: '18:00', expectedFinish: '01:00',
@@ -191,20 +192,27 @@ test('a booking from first worker to paid invoice, with every check on the way',
   const done = ok(await admin('POST', `/assignments/${catAssignmentId}/timesheet/approve`, { hours: 3 }));
   assert.equal(done.status, 'FULLY_STAFFED');
 
-  // Profit: Ana 7h, Cat 3h billed at the 4h minimum. Ana's checked times run
-  // to 01:30, so 1.5h after midnight; Cat has no clock times so her planned
-  // 18:00-01:00 gives 1h.
+  // Profit, charged by position (ops/positionBilling.ts). Ana: 18:00-01:30 less
+  // the break is 6.5h inside the booking's times and one started half hour past
+  // 01:00, so 7h, 1.5h of it after midnight. Cat: the 3h she worked; the
+  // booking is longer than the 4h minimum, so nothing is added, and she was
+  // gone before midnight.
   const costs = ok(await admin('POST', `/bookings/${booking.id}/costs`, { kind: 'CHARGE', category: 'charge', description: 'Late finish fee', amount: 25 }), 201);
   ok(await admin('POST', `/bookings/${booking.id}/costs`, { kind: 'COST', category: 'equipment', description: 'Trays hire', amount: 10 }), 201);
   const p = ok(await admin('GET', `/bookings/${booking.id}`)).profit;
   assert.ok(costs);
-  assert.equal(p.billableHours, 11);
-  assert.equal(p.revenue.hoursPence, 22000);
-  assert.equal(p.revenue.afterMidnightPence, Math.round(2000 * 1.5 * 0.25) + Math.round(2000 * 1 * 0.25));
+  assert.equal(p.billableHours, 10);
+  assert.equal(p.revenue.hoursPence, 2000 * 8.5, 'the hours before midnight');
+  assert.equal(p.revenue.afterMidnightPence, 2000 * 1.5 * 1.25, 'the hours after it, uplift included');
   assert.equal(p.revenue.chargesPence, 2500);
-  // £13 is all in: wages and holiday together come to 11 hours at £13.
-  assert.equal(p.workerWagesPence + p.holidayPayPence, 1300 * 7 + 1300 * 4);
-  assert.equal(p.holidayPayPence, (1300 * 7 - Math.round(1300 * 7 / 1.1207)) + (1300 * 4 - Math.round(1300 * 4 / 1.1207)));
+  // Staff pay is separate: Ana 7h, Cat her own 4h minimum, at £13, plus night
+  // pay of 25% after midnight (docs/run-o-night-pay.md). Ana's checked times give
+  // 1.5h; Cat has no clock times, so her planned 18:00-01:00 gives 1h.
+  const anaPay = 1300 * 7 + Math.round(1300 * 1.5 * 0.25);
+  const catPay = 1300 * 4 + Math.round(1300 * 1 * 0.25);
+  // The rate is all in: wages and holiday together come to the pay.
+  assert.equal(p.workerWagesPence + p.holidayPayPence, anaPay + catPay);
+  assert.equal(p.holidayPayPence, (anaPay - Math.round(anaPay / 1.1207)) + (catPay - Math.round(catPay / 1.1207)));
   assert.equal(p.workerTravelExpensesPence, 1000);
   assert.equal(p.otherDirectCostsPence, 1000);
   assert.equal(p.isEstimate, true);

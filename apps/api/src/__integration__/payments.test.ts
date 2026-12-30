@@ -88,10 +88,10 @@ async function clientOnTerms() {
 }
 
 /** A day's job: waiting staff charged at 21.00/h, paid 13.00/h, four-hour minimum. */
-async function job(clientId: string, date: string) {
+async function job(clientId: string, date: string, times = { startTime: '12:00', expectedFinish: '18:00' }) {
   const b = ok(await admin('POST', '/bookings', {
     clientId, status: 'CONFIRMED', eventType: 'Gala dinner', venue: 'The Hall', address: '1 Hall St, London',
-    eventDate: date, startTime: '12:00', expectedFinish: '18:00',
+    eventDate: date, ...times,
     requirement: { role: 'Waiting staff', quantity: 3, clientChargeRate: 21, workerPayRate: 13, minimumHours: 4 },
   }), 201);
   return { bookingId: b.id as string, requirementId: b.requirements[0].id as string };
@@ -133,7 +133,8 @@ test('everyone\'s recorded payments between two dates, named, for People > Payme
 test('record client payment: a 25% deposit, then the balance; paid in full only once settled, and no worker status moves', async () => {
   const ana = await readyWorker('Ana', 13);
   const client = await clientOnTerms();
-  const j = await job(client.id, daysFromToday(-3));
+  // Inside the booking's times and before midnight, so hours x rate is the whole charge.
+  const j = await job(client.id, daysFromToday(-3), { startTime: '06:00', expectedFinish: '22:00' });
   const shift = await workedShift(j, ana.id, 15.75); // 15.75h x 21.00 = 330.75
 
   let m = (await booking(j.bookingId)).clientMoney;
@@ -390,7 +391,8 @@ test('only admins allowed to record staff pay can mark staff paid; client paymen
 test('night pay: a 20:00 to 01:00 shift at £16 pays £84 in the pay run, the client is charged £110.25, and paying it settles it', async () => {
   const ana = await readyWorker('Ana', 16);
   const client = await clientOnTerms();
-  const date = daysFromToday(-1);
+  // Never New Year's Eve, which has its own rates.
+  const date = daysFromToday(-1).endsWith('-12-31') ? daysFromToday(-2) : daysFromToday(-1);
   const b = ok(await admin('POST', '/bookings', {
     clientId: client.id, status: 'CONFIRMED', eventType: 'Late party', venue: 'The Hall', address: '1 Hall St, London',
     eventDate: date, startTime: '20:00', expectedFinish: '01:00',

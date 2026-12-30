@@ -759,8 +759,9 @@ export const LEGACY_REDIRECTS: Record<string, string> = {
   '/staff/earnings': '/staff/shifts',
   '/hire-us': '/hire',
   '/hire-staff': '/hire',
-  '/rates': '/hire',
-  '/pricing': '/hire',
+  // Prices came off /hire on 30 Dec 2026: /book gives each role's rate.
+  '/rates': '/book',
+  '/pricing': '/book',
   '/quote': '/book',
   '/about-us': '/about',
   '/our-story': '/about',
@@ -775,26 +776,26 @@ export const LEGACY_REDIRECTS: Record<string, string> = {
   '/waiting-staff-london': '/hire/waiting-staff',
   '/temporary-bar-staff-london': '/hire/bar-staff',
   '/kitchen-porters-london': '/hire/kitchen-porters',
-  '/wedding-staff-london': '/hire/weddings',
-  '/weddings': '/hire/weddings',
-  '/wedding': '/hire/weddings',
+  '/wedding-staff-london': '/hire/private-parties',
+  '/weddings': '/hire/private-parties',
+  '/wedding': '/hire/private-parties',
   '/front-of-house-staff-london': '/hire#front-of-house',
   '/corporate-event-staff-london': '/hire/corporate-events',
   '/event-chefs-london': '/hire#event-chefs',
   '/festival-staff-london': '/hire',
   '/event-staffing-agency-london': '/hire',
   '/hospitality-staffing-agency-london': '/hire',
-  '/blog/event-staffing-costs-london-2026': '/hire',
+  '/blog/event-staffing-costs-london-2026': '/book',
 
   // Old blog posts, all removed. Two still show in Google as "VERGO Events"
   // with £17-30 pricing; they used to answer 410, which leaves the listing up.
-  '/blog/event-staffing-costs-london-2024': '/hire',
+  '/blog/event-staffing-costs-london-2024': '/book',
   '/blog/how-to-hire-bartenders-london': '/hire/bar-staff',
   '/blog/bartender-to-guest-ratio': '/hire/bar-staff',
   '/blog/corporate-event-planning-checklist': '/hire/corporate-events',
   '/blog/questions-to-ask-staffing-agency': '/hire',
   '/blog/how-vergo-books-a-night': '/hire',
-  '/blog/what-event-staff-cost-in-london': '/hire',
+  '/blog/what-event-staff-cost-in-london': '/book',
   '/blog/social-proof-components': '/blog',
 
   // The seasonal pages lived under /events before /special-events.
@@ -809,9 +810,13 @@ export const LEGACY_REDIRECTS: Record<string, string> = {
   '/book-an-event': '/hire',
   '/special-events': '/special-events/christmas',
 
+  // Taken off by the owner, 30 Dec 2026.
+  '/hire/weddings': '/hire/private-parties',
+  '/special-events/new-years-eve': '/book',
+
   // The role and occasion pages, folded into /hire the same day: a role lands
   // on its card, an occasion on the page. Waiting staff, bar staff, kitchen
-  // porters, production catering, corporate events, weddings and private parties came back
+  // porters, production catering, corporate events and private parties came back
   // as service pages in December (site/servicePages.ts), so they serve, not redirect.
   '/hire/front-of-house': '/hire#front-of-house',
   '/hire/event-chefs': '/hire#event-chefs',

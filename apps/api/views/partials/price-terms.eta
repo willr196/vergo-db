@@ -10,4 +10,4 @@
         <li><%= item %></li>
 <% }) %>
       </ul>
-      <p class="svc-more"><a href="/hire#rate">All rates and terms</a></p>
+      <p class="svc-more"><a href="/terms">Full terms</a></p>

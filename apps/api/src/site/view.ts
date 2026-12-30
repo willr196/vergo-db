@@ -3,13 +3,12 @@ import path from 'node:path';
 import { Eta } from 'eta';
 import type { Response } from 'express';
 import { PRICING, SITE_TERMS, BOOKING_TERMS, EARLY_BOOKING, formatRate, headlineRateText, nationalLivingWage } from '../config/pricing';
-import { SITE, largeBookingLines, cancellationLine, cancellationParagraphs, paymentParagraphs, exampleBooking, newYearsEveExample, overrunLine, paymentLine, seniorRolesLine, siteTokens } from './content';
+import { SITE, largeBookingLines, cancellationLine, cancellationParagraphs, paymentParagraphs, exampleBooking, overrunLine, paymentLine, seniorRolesLine, siteTokens } from './content';
 import { termsUpdatedLabel } from './termsVersion';
 import { siteContent } from './store';
 import type { PhotoContent, PromoContent, TestimonialContent } from './defaults';
 import { londonToday, plannerConfig, plannerExamples } from '../config/planner-rules';
 import { workPhoto } from './workPhotos';
-import { exampleTeams } from './exampleTeams';
 import { SERVICE_PAGES, SERVICE_ROLES, SERVICE_EVIDENCE, servicePageFor, servicePath, serviceLinkForWork } from './servicePages';
 import { OUR_WORK_PATH, THEMED_ROLE, WORK_PAGES, fallbackEvidence, workFor, workPageFor, workPageForEntry, workPagePath } from './workPages';
 import { TRAINING_INDEX, TRAINING_PATH } from '../config/training';
@@ -28,7 +27,7 @@ import { STAFF_ROLES } from '../config/staffRoles';
 
 export type PartialAttrs = Record<string, string>;
 export interface PageContext {
-  /** Clean URL of the page being served: "/", "/hire/weddings", "/blog/..." */
+  /** Clean URL of the page being served: "/", "/hire/bar-staff", "/blog/..." */
   path: string;
 }
 
@@ -69,14 +68,11 @@ interface NavItem {
   match: (p: string) => boolean;
 }
 
-const WEDDINGS_PATH = '/hire/weddings';
 
 const NAV: NavItem[] = [
-  { href: '/hire', label: 'Services', match: (p: string) => p === '/hire' || (p.startsWith('/hire/') && p !== WEDDINGS_PATH) || p === '/birmingham' },
-  { href: WEDDINGS_PATH, label: 'Weddings', match: (p: string) => p === WEDDINGS_PATH },
+  { href: '/hire', label: 'Services', match: (p: string) => p === '/hire' || p.startsWith('/hire/') || p === '/birmingham' },
   // /our-work and a page for each kind of work (site/workPages.ts).
   { href: OUR_WORK_PATH, label: 'Our work', match: (p: string) => p === OUR_WORK_PATH || p.startsWith(OUR_WORK_PATH + '/') },
-  { href: '/hire#rate', label: 'Prices', match: () => false },
   { href: '/about', label: 'About', match: (p: string) => p === '/about' },
   { href: '/work', label: 'Work for us', match: (p: string) => p === '/work' || p.startsWith('/work/') || p === '/staff' || p.startsWith('/staff/') },
 ];
@@ -344,9 +340,7 @@ export function pageData(ctx: PageContext) {
     headlineRateText: headlineRateText(),
     rateTerms: rateTerms(),
     exampleBooking: exampleBooking(),
-    exampleTeams,
     staffRoles: STAFF_ROLES,
-    newYearsEveExample: newYearsEveExample(),
     /** The review that suits this page: its first line, or (reviewsFor) all of them in full. */
     leadReview: (topic?: ReviewTopic, nth?: number) => leadReview(content.testimonials, topic, nth),
     reviewsFor: (topic: ReviewTopic) => reviewsFor(content.testimonials, topic),
@@ -460,7 +454,6 @@ export const VIEW_ROUTES: ViewRoute[] = [
   { path: '/hire', view: 'hire' },
   { path: '/birmingham', view: 'birmingham' },
   { path: '/special-events/christmas', view: 'special-events/christmas' },
-  { path: '/special-events/new-years-eve', view: 'special-events/new-years-eve' },
   // The service pages, /hire/<slug>, one template drawn from site/servicePages.ts.
   ...SERVICE_PAGES.map((page) => ({ path: servicePath(page), view: 'service' })),
   { path: '/', view: 'index' },

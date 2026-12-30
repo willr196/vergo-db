@@ -6,17 +6,17 @@
  *
  * Changing the terms means a new version, never an edit to an old one. Publish
  * it with a migration that inserts the version (as
- * prisma/migrations/20261227120000_terms_v10 does), or `npm run seed:terms`.
+ * prisma/migrations/20261230110000_terms_v11 does), or `npm run seed:terms`.
  * termsVersion.test.ts holds the migration to what this builds.
  */
-import { PRICING, SITE_TERMS, BOOKING_TERMS, formatRate, EARLY_BOOKING } from '../config/pricing';
+import { PRICING, SITE_TERMS, formatRate, EARLY_BOOKING } from '../config/pricing';
 import { largeBookingLines, cancellationParagraphs, paymentParagraphs } from './content';
 
-export const TERMS_VERSION = 'v10';
-/** The day they went live (BOOKING_TERMS.from). The migration dates the version the day it runs. */
-export const TERMS_EFFECTIVE_DATE = `${BOOKING_TERMS.from}T00:00:00.000Z`;
+export const TERMS_VERSION = 'v11';
+/** The day they went live. The migration dates the version the day it runs. */
+export const TERMS_EFFECTIVE_DATE = '2026-12-30T00:00:00.000Z';
 
-/** "27 December 2026", for "Last updated" on /terms. */
+/** "30 December 2026", for "Last updated" on /terms. */
 export function termsUpdatedLabel(): string {
   return new Date(TERMS_EFFECTIVE_DATE).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 }
@@ -31,7 +31,7 @@ export function termsSections(): TermsSection[] {
       key: 'rates-and-charges',
       heading: 'Rates and charges',
       items: [
-        `Standard: ${formatRate(PRICING.standardRate)} per hour, per person, for waiting staff, bar staff, kitchen porters, runners, and hosts and front of house`,
+        `Standard: ${formatRate(PRICING.standardRate)} per hour, per person, for waiting staff, bar staff, runners, and hosts and front of house`,
         ...(PRICING.premiumEnabled
           ? [`Premium: ${formatRate(PRICING.premiumRate)} per hour, per person. ${SITE_TERMS.premiumDefinition}`]
           : []),
@@ -40,6 +40,7 @@ export function termsSections(): TermsSection[] {
         `Hours worked after midnight are charged at +${Math.round((PRICING.afterMidnightMultiplier - 1) * 100)}%`,
         `Event managers: ${formatRate(PRICING.eventManagerRate)} per hour, per person`,
         `Baristas: ${formatRate(PRICING.baristaRate)} per hour, per person`,
+        `Kitchen porters: ${formatRate(PRICING.kitchenPorterRate)} per hour, per person`,
         `${EARLY_BOOKING.line} The booking date is the day we confirm it in writing`,
         `Chefs and cooks: ${formatRate(PRICING.chefFromRate)} per hour, per person`,
         `Event supervisors: ${formatRate(PRICING.supervisorRate)} per hour, per person`,

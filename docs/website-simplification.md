@@ -1,5 +1,10 @@
 # Website simplification and pricing (23 Dec 2026)
 
+> Changed by the owner on 30 Dec 2026: the weddings and New Year's Eve pages are
+> gone (both redirect), prices are off /hire and /birmingham (/book and /terms
+> have them), kitchen porters are £19 at either service level, event supervisors
+> £26. What follows is the record of the 23 Dec work.
+
 The brief "VERGO | Website simplification and pricing", built on the local
 branch `site-quick-fixes`. Nothing here has been pushed or deployed, no form
 was sent to the live site, and the live database and site content are

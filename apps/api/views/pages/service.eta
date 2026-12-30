@@ -17,17 +17,18 @@
      book: { href: '/book', label: 'Book staff', altHref: '/hire/regular-staff', alt: 'Or ask about regular staff', bar: 'Book staff', closing: 'Got a date?' }
    }[s.cta];
    const review = s.review || {};
-   const premiumLevel = premiumOn && s.level === 'premium';
-   const examples = s.examples ? it.exampleTeams(s.examples.event, s.examples.guests) : [];
    const priceOf = function (r) {
-     if (r.price === 'standard') return (premiumLevel ? it.t.PREMIUM_RATE : it.t.STANDARD_RATE) + '/hr';
+     if (r.price === 'standard') return it.t.STANDARD_RATE + '/hr';
      if (r.price === 'premium') return it.t.PREMIUM_RATE + '/hr';
      if (r.price === 'manager') return it.t.EVENT_MANAGER_RATE + '/hr';
+     if (r.price === 'kp') return it.t.KP_RATE + '/hr';
      if (r.price === 'barista') return it.t.BARISTA_RATE + '/hr';
      if (r.price === 'chef') return it.t.CHEF_RATE + '/hr';
      return 'Quoted per booking';
    };
    const roles = s.roles.filter(function (k) { return k !== 'premium' || premiumOn; }).map(function (k) { return it.serviceRoles[k]; });
+   /* The lowest rate among this page's own roles, so "from" is true on each. */
+   const lowest = Math.min.apply(null, roles.map(function (r) { return Number((priceOf(r).match(/[\d.]+/) || ['Infinity'])[0]); }));
    const faqs = s.faqs.filter(function (q) { return !q.premiumOnly || premiumOn; }).map(function (q) { return { question: f(q.question), answer: f(q.answer) }; });
    const evidence = s.evidence ? it.serviceEvidence[s.evidence] : null;
    const related = s.related.map(it.serviceBySlug).filter(Boolean);
@@ -85,7 +86,7 @@
       </div>
       <%/* The price and the way out, where the decision is made. Both from config. */%>
       <ul class="svc-assure">
-        <li><%= premiumLevel ? 'Waiting and bar staff ' + it.t.PREMIUM_RATE + '/hr' : s.roles.join() === 'barista' ? 'Baristas ' + it.t.BARISTA_RATE + '/hr' : 'Staff ' + it.t.HEADLINE_RATE_LOWER %> each, no booking or uniform fees</li>
+        <li><%= roles.length === 1 ? roles[0].name + ' ' + priceOf(roles[0]) : 'Staff from ' + it.fmt(lowest) + '/hr' %> each, no booking or uniform fees</li>
         <li><%= it.t.CANCELLATION_LINE %></li>
       </ul>
     </section>
@@ -100,57 +101,6 @@
 <% }) %>
       </ul>
     </div>
-<% } %>
-
-<% if (examples.length) { %>
-    <%/* Worked by the planner from its own rules and the rate card (site/exampleTeams.ts), so nothing here is typed. */%>
-    <section class="svc-examples shell" aria-labelledby="examples-heading">
-      <h2 id="examples-heading" class="cs-label">Example teams</h2>
-      <ul class="svc-example-list">
-<% examples.forEach(function (ex) { %>
-        <li class="svc-example">
-          <h3 class="svc-example-guests"><%= ex.guests %> guests</h3>
-          <ul class="svc-example-team">
-<% ex.team.forEach(function (line) { %>
-            <li><%= line %></li>
-<% }) %>
-          </ul>
-          <p class="svc-example-price"><strong>About <%= ex.price %></strong> for <%= ex.hours %><% if (ex.styleLabel) { %>, <%= ex.styleLabel.toLowerCase() %><% } %></p>
-<% if (ex.sameForBuffet) { %>
-          <p class="svc-example-alt">Seated or a buffet, it's the same team.</p>
-<% } %>
-<% if (ex.buffet) { %>
-          <p class="svc-example-alt">A buffet instead: <%= ex.buffet.team %>, about <%= ex.buffet.price %></p>
-<% } %>
-          <%/* Seated or buffet: each opens that plan in the planner, ready to change. */%>
-          <p class="svc-example-go"><a href="<%= ex.href %>"><%= ex.buffet ? 'Plan it seated' : 'Change this plan' %><span class="sr-only"> for <%= ex.guests %> guests</span> <span aria-hidden="true">→</span></a><% if (ex.buffet) { %> <span aria-hidden="true">·</span> <a href="<%= ex.buffet.href %>">Plan it as a buffet<span class="sr-only"> for <%= ex.guests %> guests</span> <span aria-hidden="true">→</span></a><% } %></p>
-        </li>
-<% }) %>
-      </ul>
-<% if (s.examples.consultFrom) { %>
-      <%/* The biggest weddings are a conversation, not a scenario (website brief, 23 Dec 2026). */%>
-      <p class="svc-consult"><strong><%= s.examples.consultFrom %> guests or more?</strong> Let's talk it through: <a href="/message?context=Large%20wedding">send us the details</a> or <a href="tel:<%= it.site.phoneE164 %>">call <%= it.site.phoneDisplay %></a>.</p>
-<% } %>
-<% const workedEx = s.examples.worked ? examples.filter(function (ex) { return ex.guests === s.examples.worked; })[0] : null; %>
-<% if (workedEx) { %>
-      <%/* One example set out in full, with what it assumes: every figure from the planner and the rate card. */%>
-      <details class="svc-worked">
-        <summary>How the <%= workedEx.guests %>-guest price is worked out</summary>
-        <ul class="svc-worked-lines">
-<% workedEx.worked.lines.forEach(function (l) { %>
-          <li><span><%= l.text %></span> <span><%= l.amount %></span></li>
-<% }) %>
-          <li class="svc-worked-total"><span>Estimated total</span> <span><%= workedEx.worked.total %></span></li>
-        </ul>
-<% if (workedEx.worked.deposit) { %>
-        <p><%= it.pricing.depositPct %>% deposit <%= workedEx.worked.deposit %>, balance <%= workedEx.worked.balance %> due <%= it.balanceDaysBefore %> days before.</p>
-        <p><%= it.terms.depositNote %></p>
-<% } %>
-        <p class="svc-worked-assume">Assumes: <%= workedEx.worked.assumptions.join('; ') %>.</p>
-      </details>
-<% } %>
-      <p class="svc-timing">Chefs and set-up crew aren't in these teams: add them if you need them. We confirm the team and the final price in writing.</p>
-    </section>
 <% } %>
 
     <section class="svc-included shell" aria-labelledby="included-heading">

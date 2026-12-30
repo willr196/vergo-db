@@ -34,7 +34,7 @@ export const MIN_RATE_PENCE = 1271;
 export const MAX_HOURLY_PENCE = 10_000;
 export const MAX_DAILY_PENCE = 200_000;
 
-type CoreKey = 'standard' | 'premium' | 'themed_hospitality' | 'character_performer' | 'santa_claus' | 'makeup_artist' | 'face_painting' | 'event_chef' | 'event_manager' | 'barista' | 'event_supervisor';
+type CoreKey = 'standard' | 'premium' | 'themed_hospitality' | 'character_performer' | 'santa_claus' | 'makeup_artist' | 'face_painting' | 'event_chef' | 'event_manager' | 'barista' | 'event_supervisor' | 'kitchen_porter';
 
 /** Core rate key -> how it reads and writes PRICING (pounds). */
 const CORE: Record<CoreKey, { get: () => number; set: (pounds: number) => void }> = {
@@ -49,6 +49,7 @@ const CORE: Record<CoreKey, { get: () => number; set: (pounds: number) => void }
   event_manager: { get: () => PRICING.eventManagerRate, set: (v) => { PRICING.eventManagerRate = v; } },
   barista: { get: () => PRICING.baristaRate, set: (v) => { PRICING.baristaRate = v; } },
   event_supervisor: { get: () => PRICING.supervisorRate, set: (v) => { PRICING.supervisorRate = v; } },
+  kitchen_porter: { get: () => PRICING.kitchenPorterRate, set: (v) => { PRICING.kitchenPorterRate = v; } },
 };
 export const CORE_KEYS = Object.keys(CORE) as CoreKey[];
 
@@ -70,7 +71,7 @@ export function defaultRates(): RateContent[] {
     key, label, amountPence: DEFAULT_PENCE[key], unit: 'hour', category, visibility: 'public', active: true, sortOrder,
   });
   return [
-    row('standard', 'Standard (waiting, bar, kitchen porters, runners, hosts)', 'standard', 0),
+    row('standard', 'Standard (waiting, bar, runners, hosts)', 'standard', 0),
     row('premium', 'Premium (2+ years\' event experience)', 'standard', 1),
     row('themed_hospitality', 'Themed staff (Christmas)', 'seasonal', 2),
     row('character_performer', 'Carollers (per singer)', 'seasonal', 3),
@@ -81,6 +82,7 @@ export function defaultRates(): RateContent[] {
     row('event_manager', 'Event managers', 'specialist', 8),
     row('barista', 'Baristas', 'specialist', 9),
     row('event_supervisor', 'Event supervisors', 'specialist', 10),
+    row('kitchen_porter', 'Kitchen porters', 'specialist', 11),
   ];
 }
 

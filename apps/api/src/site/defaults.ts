@@ -107,7 +107,7 @@ export function defaultPhotos(): PhotoContent[] {
   return [];
 }
 
-/** Every page's FAQs, keyed by page ("hire/weddings"), copied from the pages. */
+/** Every page's FAQs, keyed by page ("special-events/christmas"), copied from the pages. */
 export function defaultFaqs(): Record<string, FaqContent[]> {
   return structuredClone(faqsByPage as Record<string, FaqContent[]>);
 }
@@ -130,10 +130,9 @@ export function londonDayEnd(year: number, month: number, day: number): Date {
 
 /**
  * The season, with the windows vergo-site.js used: Christmas's banner 1
- * September to 20 December, with its header item for the same dates; New
- * Year's Eve's banner 1 November to 31 December, beside it. Dated for 2026;
- * next year's dates are set in the admin. When New Year's Eve ends, the
- * weddings and summer banner takes over by itself.
+ * September to 20 December, with its header item for the same dates. Dated for
+ * 2026; next year's dates are set in the admin. The weddings and summer banner
+ * takes over on 1 January. New Year's Eve has none (owner, 30 Dec 2026).
  */
 export function defaultPromos(year = 2026): PromoContent[] {
   return [
@@ -155,31 +154,15 @@ export function defaultPromos(year = 2026): PromoContent[] {
       pageUntil: londonDayEnd(year, 12, 31),
     },
     {
-      key: 'new-years-eve',
-      navLabel: 'New Year’s Eve',
-      bannerText: 'New Year’s Eve: ask about availability',
-      href: '/special-events/new-years-eve',
-      homeHeading: 'New Year’s Eve: teams for the biggest night of the year',
-      homeLines: [],
-      homeCtaLabel: 'New Year’s Eve staff',
-      homeCtaHref: '/special-events/new-years-eve',
-      startsAt: londonDay(year, 11, 1),
-      endsAt: londonDayEnd(year, 12, 31),
-      navStartsAt: null,
-      navEndsAt: null,
-      pageLine: null,
-      pageUntil: null,
-    },
-    {
       key: `weddings-summer-${year + 1}`,
-      // Banner only: Weddings is in the header all year.
+      // Banner only.
       navLabel: '',
       bannerText: `Weddings and summer ${year + 1}: now booking`,
-      href: '/hire/weddings',
+      href: '/book',
       homeHeading: `Weddings and summer ${year + 1}`,
       homeLines: [],
       homeCtaLabel: 'Wedding staff',
-      homeCtaHref: '/hire/weddings',
+      homeCtaHref: '/book',
       startsAt: londonDay(year + 1, 1, 1),
       endsAt: londonDayEnd(year + 1, 8, 31),
       navStartsAt: null,

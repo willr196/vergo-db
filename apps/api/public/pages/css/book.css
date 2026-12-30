@@ -46,41 +46,32 @@
 .page-book #bookForm h2.section-label::after,
 .page-book .book-roles legend.section-label::after { content: ''; flex: 1; height: 1px; background: var(--vg-line-on-green); align-self: center; }
 
-/* Fields: a label in small capitals over a single ruled line. */
+/* Fields: a label over a plain box, all the same height, lined up in rows. */
 .page-book .form-field label:not(.sr-only) {
-  font-family: var(--vg-font-label); font-size: 12px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: var(--vg-sage);
+  font-family: var(--vg-font-label); font-size: 14px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--vg-sage);
 }
-.page-book .form-field label .label-note { text-transform: none; letter-spacing: 0; font-size: 12px; }
 .page-book .form-field input:not([type="checkbox"]),
 .page-book .form-field select,
 .page-book .form-field textarea {
-  background: transparent;
-  border: 0; border-bottom: 1px solid var(--vg-line-on-green-strong); border-radius: 0;
-  padding: 10px 2px; font-size: 1.125rem; color-scheme: dark;
+  width: 100%; min-height: 52px; padding: 12px 14px; font-size: 1rem; color-scheme: dark;
+  background-color: var(--vg-green-deep);
+  border: 1px solid var(--vg-line-on-green-strong); border-radius: var(--vg-radius);
   transition: border-color 0.2s var(--vg-ease), box-shadow 0.2s var(--vg-ease);
 }
-.page-book .form-field textarea { border: 1px solid var(--vg-line-on-green-strong); border-radius: var(--vg-radius); padding: 12px 14px; }
 .page-book .form-field input:not([type="checkbox"]):focus,
 .page-book .form-field select:focus,
-.page-book .form-field textarea:focus { border-color: var(--vg-accent); box-shadow: 0 1px 0 var(--vg-accent); }
+.page-book .form-field textarea:focus { border-color: var(--vg-accent); box-shadow: 0 0 0 1px var(--vg-accent); }
 .page-book .form-field select option { background: var(--vg-green-deep); color: var(--vg-paper); }
-.page-book .form-row { gap: 22px; }
-
-/* Staff, set like a menu: the role, a dotted leader, the number. */
-.page-book .book-roles { gap: 6px; margin-top: 44px; }
-.page-book .book-roles legend.section-label { margin-top: 0; }
-.page-book .book-role { display: flex; align-items: flex-end; gap: 14px; }
-.page-book .book-roles .book-role label {
-  flex: 1; display: flex; align-items: baseline; gap: 12px; margin: 0;
-  font-family: var(--vg-font-body); font-size: 1.0625rem; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--vg-paper);
+.page-book .form-row { gap: 18px; }
+.page-book .book-row { display: grid; gap: 0 18px; }
+.page-book .book-row > .form-field { min-width: 0; }
+.page-book .book-row-3 { grid-template-columns: 1fr 1fr; }
+.page-book .book-row-3 > :first-child { grid-column: 1 / -1; }
+@media (min-width: 640px) {
+  .page-book .book-row-2 { grid-template-columns: 1fr 1fr; }
+  .page-book .book-row-3 { grid-template-columns: 1.4fr 1fr 1fr; }
+  .page-book .book-row-3 > :first-child { grid-column: auto; }
 }
-.page-book .book-roles .book-role label::after { content: ''; flex: 1; border-bottom: 1px dotted var(--vg-line-on-green-strong); transform: translateY(-5px); }
-.page-book .book-role input {
-  flex: none; width: 72px; min-height: 44px;
-  background: transparent; border: 0; border-bottom: 1px solid var(--vg-line-on-green-strong); border-radius: 0;
-  font-family: var(--vg-font-display); font-size: 1.75rem; line-height: 1; text-align: center; padding: 4px 0;
-}
-.page-book .book-role input:focus { border-color: var(--vg-accent); }
 
 /* What it comes to, ruled off like the foot of a bill. */
 .page-book .book-recap {
@@ -94,44 +85,64 @@
 .page-book #bookAsk { text-align: center; }
 
 /* ------------------------------------------------- the roles, in groups */
-/* Each group a <details>: the name, what's inside (or how many are chosen), a chevron. */
-.page-book .book-roles-hint { margin: -8px 0 14px; }
-.page-book .book-group { border-top: 1px solid var(--vg-line-on-green); }
-.page-book .book-group:last-of-type { border-bottom: 1px solid var(--vg-line-on-green); }
+/* Each group is a card of its own (owner, 30 Dec 2026: separate, not messy). Shut: its name, what's
+   inside or how many are chosen, a chevron. Open: a ruled header, then one row to a role. */
+.page-book .book-roles { gap: 12px; margin-top: 44px; }
+.page-book .book-roles legend.section-label { margin-top: 0; }
+.page-book .book-group {
+  border: 1px solid var(--vg-line-on-green-strong); border-radius: var(--vg-radius);
+  background: var(--vg-green-deep); overflow: hidden;
+}
+.page-book .book-group[open] { border-color: var(--vg-accent); }
 .page-book .book-group summary {
-  display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px;
-  min-height: 52px; padding: 14px 32px 14px 0; position: relative;
-  cursor: pointer; list-style: none;
+  display: flex; align-items: center; gap: 14px;
+  min-height: 68px; padding: 12px 18px; cursor: pointer; list-style: none;
 }
 .page-book .book-group summary::-webkit-details-marker { display: none; }
 .page-book .book-group summary::after {
-  content: ''; position: absolute; right: 6px; top: 50%; width: 9px; height: 9px;
+  content: ''; flex: none; width: 9px; height: 9px; margin: -4px 4px 0 0;
   border-right: 1.5px solid var(--vg-accent); border-bottom: 1.5px solid var(--vg-accent);
-  transform: translateY(-70%) rotate(45deg); transition: transform 0.2s var(--vg-ease);
+  transform: rotate(45deg); transition: transform 0.2s var(--vg-ease);
 }
-.page-book .book-group[open] summary::after { transform: translateY(-30%) rotate(-135deg); }
-.page-book .book-group summary:focus-visible { outline: 2px solid var(--vg-accent); outline-offset: 2px; }
-.page-book .book-group-name { font-size: 1.125rem; font-weight: 600; color: var(--vg-paper); }
-.page-book .book-group-hint { font-size: var(--vg-step-0); color: var(--vg-sage); }
+.page-book .book-group[open] summary::after { margin-top: 4px; transform: rotate(-135deg); }
+.page-book .book-group summary:focus-visible { outline: 2px solid var(--vg-accent); outline-offset: -3px; }
+.page-book .book-group-title { flex: 1; min-width: 0; }
+.page-book .book-group-name { display: block; font-size: 1.125rem; font-weight: 600; line-height: 1.3; color: var(--vg-paper); }
+.page-book .book-group-hint { display: block; font-size: 14px; line-height: 1.4; color: var(--vg-sage); }
+.page-book .book-group[open] .book-group-hint { display: none; }
 .page-book .book-group-count {
-  margin-left: auto; padding: 2px 10px; border-radius: var(--vg-radius);
+  flex: none; padding: 2px 10px; border-radius: var(--vg-radius);
   background: var(--vg-accent); color: var(--vg-ink); font-size: 13px; font-weight: 600;
 }
-.page-book .book-group-body { padding: 0 0 18px; }
-.page-book .book-group-note { margin: 0 0 10px; font-size: var(--vg-step-0); color: var(--vg-sage); }
+.page-book .book-group-body { background: var(--vg-green); border-top: 1px solid var(--vg-line-on-green-strong); }
+.page-book .book-group-note { margin: 0; padding: 14px 18px; border-bottom: 1px solid var(--vg-line-on-green); font-size: 14px; color: var(--vg-sage); }
 
-/* A role: name and rate on the leader line, the number at the end, what they do underneath. */
-.page-book .book-role { flex-wrap: wrap; padding: 8px 0; }
-/* The name may wrap; the rate and the leader never run under the number. */
-.page-book .book-roles .book-role label { flex: 1 1 0; min-width: 0; flex-wrap: wrap; row-gap: 2px; }
-.page-book .book-role-name { flex: 0 1 auto; min-width: 0; }
-.page-book .book-roles .book-role label::after { min-width: 12px; }
-.page-book .book-role-rate { order: 2; flex: none; font-family: var(--vg-font-label); font-size: 14px; font-weight: 500; color: var(--vg-accent); }
-.page-book .book-roles .book-role label::after { order: 1; }
-.page-book .book-role-note { flex: 1 0 100%; margin: 2px 0 0; font-size: 14px; line-height: 1.45; color: var(--vg-sage); }
-.page-book .book-custom-what { flex: 1 0 100%; }
-.page-book .book-custom-what input { width: 100%; background: transparent; border: 0; border-bottom: 1px solid var(--vg-line-on-green-strong); padding: 8px 2px; font-size: 1rem; color: var(--vg-paper); }
-.page-book .book-custom-what input:focus { border-color: var(--vg-accent); outline: none; }
+/* A role: its name and rate, what they do underneath, and the number in the same place on every row. */
+.page-book .book-role {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 18px; padding: 16px 18px;
+}
+.page-book .book-role + .book-role { border-top: 1px solid var(--vg-line-on-green); }
+.page-book .book-roles .book-role label:not(.sr-only) {
+  grid-column: 1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; margin: 0;
+  font-family: var(--vg-font-body); font-size: 1rem; font-weight: 600; color: var(--vg-paper);
+}
+.page-book .book-role-rate { font-family: var(--vg-font-label); font-size: 14px; font-weight: 500; color: var(--vg-accent); }
+.page-book .book-role-note { grid-column: 1; margin: 0; font-size: 14px; line-height: 1.45; color: var(--vg-sage); }
+.page-book .book-role-note:empty { display: none; }
+.page-book .book-role .stepper { grid-column: 2; grid-row: 1 / span 2; }
+.page-book .book-role-custom .stepper { grid-row: 1; }
+.page-book .book-role-custom .book-custom-what,
+.page-book .book-role-custom .book-role-note { grid-column: 1 / -1; margin-top: 8px; }
+
+.page-book .book-custom-what input:not([type="checkbox"]) { text-align: left; }
+/* Phones: the name and the number share a line, the description runs the full width under them. */
+@media (max-width: 560px) {
+  .page-book #bookForm { padding-inline: 18px; }
+  .page-book .book-role { padding: 14px; row-gap: 6px; }
+  .page-book .book-role .stepper { grid-row: 1; }
+  .page-book .book-role-note { grid-column: 1 / -1; }
+  .page-book .book-group summary { padding-inline: 14px; }
+}
 
 /* The recap: what they asked for, line by line, then the total. */
 .page-book .book-recap { text-align: left; }
@@ -158,7 +169,7 @@
 .page-book .step-btn { width: 44px; height: 44px; border: 0; border-radius: 50%; background: transparent; color: var(--vg-paper); font: 500 22px/1 var(--vg-font-body); cursor: pointer; touch-action: manipulation; }
 .page-book .step-btn:hover:not([disabled]) { color: var(--vg-accent); }
 .page-book .step-btn[disabled] { opacity: 0.35; cursor: default; }
-.page-book .book-role .stepper input { width: 38px; padding: 0; border: 0; font-family: var(--vg-font-label); font-size: 16px; appearance: textfield; -moz-appearance: textfield; }
+.page-book .book-role .stepper input:not([type="checkbox"]) { width: 38px; min-height: 44px; padding: 0; border: 0; box-shadow: none; background: transparent; font-family: var(--vg-font-label); font-size: 16px; font-weight: 600; text-align: center; appearance: textfield; -moz-appearance: textfield; }
 .page-book .book-role .stepper input::-webkit-inner-spin-button,
 .page-book .book-role .stepper input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 .page-book .book-line-discount, .page-book .book-line-discount .book-line-price { color: var(--vg-accent); }

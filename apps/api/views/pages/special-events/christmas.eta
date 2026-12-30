@@ -111,16 +111,12 @@
       <h2 id="prices-heading" class="se-h2">Prices</h2>
       <ul class="check-list">
         <li>Bar and waiting staff: <%~ it.t.STANDARD_RATE_SHORT %>/hr</li>
-        <li>Kitchen porters: <%~ it.t.STANDARD_RATE_SHORT %>/hr</li>
+        <li>Kitchen porters: <%~ it.t.RATE_KITCHEN_PORTER %>/hr</li>
         <li>Chefs: <%~ it.t.CHEF_RATE %>/hr</li>
         <li><%~ it.t.CANCELLATION_LINE %></li>
         <li><%~ it.t.PAYMENT_LINE %></li>
       </ul>
       <p class="se-caveat">Per person, per hour. <%~ it.t.MIN_HOURS_WORD.charAt(0).toUpperCase() + it.t.MIN_HOURS_WORD.slice(1) %>-hour minimum. London and Birmingham only.</p>
-    </section>
-
-    <section class="section shell" id="new-years-eve" aria-label="New Year's Eve">
-      <p class="se-nye-line">New Year's Eve? <a href="/special-events/new-years-eve">See our New Year's Eve page</a>. The same rates, with +<%~ it.t.NYE_UPLIFT_PCT %>% from <%~ it.t.NYE_FROM %>.</p>
     </section>
 
     <section class="section shell" aria-labelledby="faq-heading">

@@ -170,15 +170,6 @@ export function exampleBooking(): { team: string; standard: string; premium: str
   };
 }
 
-/** The same team on New Year's Eve, to 1am, with the surcharge in it. */
-export function newYearsEveExample(): { team: string; standard: string } {
-  const quote = quoteShift({
-    start: '18:00', end: '01:00', finishesNextDay: true, date: '2026-12-31', level: 'standard',
-    staff: [{ role: 'Waiting staff', count: 3 }, { role: 'Bar staff', count: 1 }],
-  })!;
-  return { team: '3 waiting staff and 1 bar staff, 6pm to 1am', standard: formatPriceLine(quote.total) };
-}
-
 /**
  * Every {{TOKEN}} a page may use, and what it becomes. The HTML on disk
  * carries the token; the page that ships carries the value, so search engines
@@ -250,6 +241,7 @@ export function siteTokens(): Record<string, string> {
     CHEF_FROM_RATE_NUMBER: PRICING.chefFromRate.toFixed(2),
     EVENT_MANAGER_RATE: formatRate(PRICING.eventManagerRate),
     BARISTA_RATE: formatRate(PRICING.baristaRate),
+    KP_RATE: formatRate(PRICING.kitchenPorterRate),
     EARLY_BOOKING_LINE: EARLY_BOOKING.line,
     COSTUME_FEE: wholePounds(PRICING.specialEvents.costumeFee),
     CAROLLER_MIN_HOURS_WORD: hoursWord(PRICING.specialEvents.carollerMinimumHours),

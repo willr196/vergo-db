@@ -22,7 +22,7 @@
    const rateOf = function (r) { return r.rateKey ? P[r.rateKey] : P.standardRate; };
    const money = function (n) { return '£' + (Number.isInteger(n) ? String(n) : n.toFixed(2)); };
    /* The rates this page was drawn with: book.js holds back the estimate if the browser config disagrees (a stale copy). */
-   const drawnRates = { standardRate: P.standardRate, premiumRate: P.premiumRate, chefFromRate: P.chefFromRate, supervisorRate: P.supervisorRate, eventManagerRate: P.eventManagerRate, baristaRate: P.baristaRate, mixedTeamPricing: P.mixedTeamPricing }; %>
+   const drawnRates = { standardRate: P.standardRate, premiumRate: P.premiumRate, chefFromRate: P.chefFromRate, supervisorRate: P.supervisorRate, eventManagerRate: P.eventManagerRate, baristaRate: P.baristaRate, kitchenPorterRate: P.kitchenPorterRate, mixedTeamPricing: P.mixedTeamPricing }; %>
     <section class="page-hero-plain shell-form">
       <h1>Book staff</h1>
       <div class="book-ornament" aria-hidden="true"><span></span></div>
@@ -41,11 +41,11 @@
         </div>
 
         <h2 class="section-label">When and where</h2>
-        <div class="form-field">
-          <label for="bookDate">Date</label>
-          <input type="date" id="bookDate" name="eventDate" required>
-        </div>
-        <div class="form-row form-row-2">
+        <div class="book-row book-row-3">
+          <div class="form-field">
+            <label for="bookDate">Date</label>
+            <input type="date" id="bookDate" name="eventDate" required>
+          </div>
           <div class="form-field">
             <label for="bookStart">Start</label>
             <input type="time" id="bookStart" name="shiftStart" required>
@@ -59,6 +59,7 @@
           <label for="bookVenue">Venue and postcode</label>
           <input type="text" id="bookVenue" name="location" maxlength="200" autocomplete="off" required>
         </div>
+        <div class="book-row book-row-2">
         <div class="form-field">
           <label for="bookType">Type of event</label>
           <select id="bookType" name="eventType" required>
@@ -79,13 +80,13 @@
           <label for="bookGuests">Number of guests <span class="label-note">optional</span></label>
           <input type="number" id="bookGuests" name="guestCount" min="1" max="100000" step="1" inputmode="numeric" placeholder="e.g. 120">
         </div>
+        </div>
 
-        <fieldset class="form-field book-roles" id="bookRoles" aria-describedby="bookRolesHint">
+        <fieldset class="form-field book-roles" id="bookRoles">
           <legend class="section-label">How many staff</legend>
-          <p class="form-hint book-roles-hint" id="bookRolesHint">Open the groups you need: you can fill in more than one. <%= P.premiumEnabled && !P.mixedTeamPricing ? 'The whole booking is at one rate: Standard, or Premium for weddings and cocktail service.' : '' %> Chefs, supervisors and managers keep their own rate.</p>
 <% it.planner.bookGroups.forEach(function (g) { %>
           <details class="book-group" id="bookGroup-<%= g.key %>" data-group="<%= g.key %>">
-            <summary><span class="book-group-name"><%= g.label %></span> <span class="book-group-hint" data-group-hint><%= g.hint %></span><span class="book-group-count" data-group-count hidden></span></summary>
+            <summary><span class="book-group-title"><span class="book-group-name"><%= g.label %></span> <span class="book-group-hint" data-group-hint><%= g.hint %></span></span><span class="book-group-count" data-group-count hidden></span></summary>
             <div class="book-group-body">
 <% if (g.note) { %>
               <p class="book-group-note"><%= g.note %></p>
@@ -94,7 +95,7 @@
               <div class="book-role">
                 <label for="<%= id %>"><span class="book-role-name"><%= r.label %></span><span class="book-role-rate" id="<%= id %>-rate"<%~ priced && !r.rateKey ? ' data-level-rate' : '' %>><%= priced ? money(rateOf(r)) + '/hr' : 'Quoted' %></span></label>
                 <div class="stepper" role="group" aria-label="<%= r.label.toLowerCase() %>"><button type="button" class="step-btn" data-step="-1" aria-label="One fewer: <%= r.label.toLowerCase() %>" disabled>−</button><input type="number" id="<%= id %>" data-role="<%= r.label %>" data-key="<%= key %>"<%~ priced ? '' : ' data-quoted' %><%~ r.rateKey ? ' data-rate="' + r.rateKey + '"' : '' %><%~ r.rateKey === 'premiumRate' ? ' data-premium-role' : '' %> min="0" max="500" step="1" inputmode="numeric" placeholder="0" aria-describedby="<%= id %>-rate <%= id %>-note"><button type="button" class="step-btn" data-step="1" aria-label="One more: <%= r.label.toLowerCase() %>">+</button></div>
-                <p class="book-role-note" id="<%= id %>-note"><%= it.planner.roleNotes[key] || '' %><%= priced ? '' : ' Quoted for each booking.' %></p>
+                <p class="book-role-note" id="<%= id %>-note"><%= it.planner.roleNotes[key] || '' %></p>
               </div>
 <% }) %>
 <% if (g.custom) { %>

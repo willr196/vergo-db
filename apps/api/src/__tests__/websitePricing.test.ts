@@ -51,10 +51,10 @@ function both(input: { start: string; end: string; date?: string; level?: 'stand
   }
 }
 
-test('the customer rates: £21, £22 barista, £26 cocktail and Premium, £28 chef and supervisor, £32 manager', () => {
+test('the customer rates: £21, £22 barista, £19 kitchen porter, £26 cocktail, supervisor and Premium, £28 chef, £32 manager', () => {
   assert.deepEqual(
-    [R.standardRate, R.baristaRate, R.premiumRate, R.chefFromRate, R.supervisorRate, R.eventManagerRate],
-    [21, 22, 26, 28, 28, 32]);
+    [R.standardRate, R.baristaRate, R.premiumRate, R.chefFromRate, R.supervisorRate, R.eventManagerRate, R.kitchenPorterRate],
+    [21, 22, 26, 28, 26, 32, 19]);
   assert.equal(R.depositPct, 25);
   assert.equal(R.mixedTeamPricing, false, 'per-role pricing is a preview, off by default');
 });
@@ -85,17 +85,18 @@ test('one level for the whole booking: a cocktail specialist makes it Premium; p
   assert.equal(bookingLevel('standard', [{ ...COCKTAIL(1), count: 0 }]), 'standard', 'a zero line changes nothing');
 });
 
-test('chefs, supervisors and managers keep their own rate under Premium; they never fall back to £26', () => {
+test('chefs, supervisors, managers, baristas and kitchen porters keep their own rate under Premium', () => {
   const four = (role: string, rate: number) => both({ start: '10:00', end: '14:00', level: 'premium', staff: [{ role, count: 1, rate }] }).total;
   assert.equal(four('Chefs', R.chefFromRate), 112);
-  assert.equal(four('Event supervisors', R.supervisorRate), 112);
+  assert.equal(four('Event supervisors', R.supervisorRate), 104);
+  assert.equal(four('Kitchen porters', R.kitchenPorterRate), 76, 'a kitchen porter stays £19 at Premium');
   assert.equal(four('Event managers', R.eventManagerRate), 128);
   // A barista stays £22 at Premium too (owner, 23 Dec 2026: "Keep it 22").
   assert.equal(four('Baristas', R.baristaRate), 88);
-  // Chef plus supervisor, standard: £28 each for four hours.
-  assert.equal(both({ start: '10:00', end: '14:00', staff: [{ role: 'Chefs', count: 1, rate: R.chefFromRate }, { role: 'Event supervisors', count: 1, rate: R.supervisorRate }] }).total, 224);
+  // Chef plus supervisor, standard: £28 and £26 for four hours.
+  assert.equal(both({ start: '10:00', end: '14:00', staff: [{ role: 'Chefs', count: 1, rate: R.chefFromRate }, { role: 'Event supervisors', count: 1, rate: R.supervisorRate }] }).total, 216);
   // Each standard role alone, four hours.
-  for (const role of ['Waiting staff', 'Bar staff', 'Hosts and front of house', 'Runners', 'Kitchen porters']) {
+  for (const role of ['Waiting staff', 'Bar staff', 'Hosts and front of house', 'Runners']) {
     assert.equal(both({ start: '10:00', end: '14:00', staff: [{ role, count: 1 }] }).total, 84, role);
   }
   assert.equal(both({ start: '10:00', end: '14:00', staff: [{ role: 'Baristas', count: 1, rate: R.baristaRate }] }).total, 88);

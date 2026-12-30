@@ -9,7 +9,7 @@
  *     [data-palette] block's values into :root.
  *   - Add a preset: copy a [data-palette="..."] block, rename it, change the
  *     accent, and add its name to PALETTES in public/pages/js/palette.js.
- *   - Rules: green is the ground and stays, except the booking ribbon on the
+ *   - Rules: green is the ground and stays, except the booking banner on the
  *     homepage, in royal blue and gold (--vg-royal*). The accent is for buttons, the
  *     blanks in the planner, one word per headline and the Call Sheet rule,
  *     never a large background, and never on Paper as text (use
@@ -105,7 +105,7 @@
 :root {
   /* Greenroom: the brand ground. Hero, header, Call Sheet, footer. */
   --vg-green: #173D33;
-  /* Depth: footer, curtain, sheet shadows. */
+  /* Depth: footer, sheet shadows. */
   --vg-green-deep: #0E2A23;
   /* A step up from green, for raised panels on green. */
   --vg-green-raised: #1D483D;
@@ -124,14 +124,16 @@
   --vg-line-on-green-strong: rgba(236, 238, 235, 0.28);
   --vg-wash-on-green: rgba(236, 238, 235, 0.06);
   --vg-shadow: rgba(6, 20, 16, 0.55);
-  /* The booking ribbon on the homepage and the pickers it opens, in royal blue
-     (owner, 28 Dec 2026). Only there: the page, the curtains and the Call
+  /* The booking banner on the homepage and the pickers it opens, in royal blue
+     (owner, 28 Dec 2026). Only there: the page and the Call
      Sheet are green. */
   --vg-royal: #1B389B;
   --vg-royal-deep: #11246B;
   --vg-royal-raised: #2749B8;
   --vg-royal-soft: #D3DCF7;
   --vg-royal-shadow: rgba(8, 16, 52, 0.6);
+  /* Under the names on the four staff photos. */
+  --vg-tile-shade: rgba(6, 12, 30, 0.86);
   --vg-ribbon-shade: rgba(4, 14, 11, 0.45);
   /* Its spark: champagne gold in place of the emerald. */
   --vg-royal-gold: #E8CF97;
@@ -165,7 +167,7 @@
   --vg-step-3: clamp(1.75rem, 1.4rem + 1.6vw, 2.75rem);
   --vg-step-4: clamp(2.125rem, 1.6rem + 2.6vw, 3.75rem);
   /* The homepage headline: as big as the screen allows while the headline, the
-     ribbon and See my plan stay above the fold with the cookie bar up. */
+     banner and See my plan stay above the fold with the cookie bar up. */
   --vg-step-hero: clamp(1.75rem, min(0.6rem + 6vw, 1rem + 5.4vh), 5rem);
   /* The footer wordmark: edge to edge. */
   --vg-step-wordmark: clamp(3.5rem, 17vw, 13.5rem);

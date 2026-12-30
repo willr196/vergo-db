@@ -109,7 +109,7 @@ test('weddings are always Premium, with no switch, even from an old Standard lin
   const opened = engine.decodeState('#' + old, config());
   const plan = engine.buildSheet(opened, config(), calc, '2027-03-01');
   assert.equal(plan.level, 'premium');
-  assert.equal(plan.estimate.amount, 1664);
+  assert.equal(plan.estimate.amount, 1608);
   assert.ok(!plan.estimate.notes.join(' ').includes('switch'));
   for (const event of ['private_party', 'corporate', 'christmas_party']) assert.equal(sheetFor({ event, guests }).level, 'standard', event);
 });
@@ -405,16 +405,16 @@ test('bar staff, then 18:00 to 23:00: 1 bar staff and a £105 estimated subtotal
   assert.equal(sheet.estimate.text, '£105', 'at the current Standard rate');
 });
 
-test('payment terms are one value: the sheet, /hire and /book all read SITE_TERMS.paymentTerms (fix 5)', () => {
+test('payment terms are one value: the sheet, the staff pages and /book all read SITE_TERMS.paymentTerms (fix 5)', () => {
   const original = SITE_TERMS.paymentTerms;
   const probe = 'Probe terms: paid on the night.';
   try {
     // Worked from BOOKING_TERMS (config/pricing.ts); every reader follows.
     SITE_TERMS.paymentTerms = probe;
     assert.equal(config().terms.paymentTerms, probe, 'the Call Sheet');
-    // /hire and /book carry it as their Payment line.
-    for (const view of ['hire', 'book']) {
-      assert.ok(renderView(view, { path: '/' + view }).includes('Payment: probe terms: paid on the night.'), `/${view}`);
+    // The staff pages and /book carry it as their Payment line.
+    for (const [view, path] of [['service', '/hire/bar-staff'], ['book', '/book']]) {
+      assert.ok(renderView(view, { path }).includes('Payment: probe terms: paid on the night.'), path);
     }
   } finally {
     SITE_TERMS.paymentTerms = original;

@@ -5,8 +5,7 @@ import { plannerConfig } from '../config/planner-rules';
 
 /**
  * The rate card, terms, contact details and planner, as the browser gets them
- * (siteConfigScript in render.ts) and as server code running the planner reads
- * them (exampleTeams.ts). On its own so view.ts can use it without going round
+ * (siteConfigScript in render.ts). On its own so view.ts can use it without going round
  * through render.ts, which imports view.ts.
  */
 export function siteConfig() {
@@ -35,6 +34,7 @@ export function siteConfig() {
       supervisorRate: PRICING.supervisorRate,
       eventManagerRate: PRICING.eventManagerRate,
       baristaRate: PRICING.baristaRate,
+      kitchenPorterRate: PRICING.kitchenPorterRate,
       premiumDefinition: SITE_TERMS.premiumDefinition,
       headlineRateText: headlineRateText(),
       minimumHours: PRICING.minimumChargeHours,

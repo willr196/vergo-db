@@ -1,6 +1,6 @@
 /**
  * The owner's rates and deposit of 22 Dec 2026 (VERGO-Joint-Build-Prompt.md, Run W):
- * standard £21, cocktail £26, chefs £28 flat, event supervisors £28; the deposit 25%
+ * standard £21, cocktail £26, chefs £28 flat, event supervisors £28 (£26 from 30 Dec); the deposit 25%
  * of the total, worked once in pence and rounded half up, counting towards the total.
  * Every figure here is the brief's own; the planner, /book's calculator and the
  * server's quoteShift must all reach it.
@@ -45,8 +45,9 @@ test("the owner's table: four daytime hours of each service", () => {
   assert.equal(PRICING.standardRate, 21);
   assert.equal(PRICING.premiumRate, 26);
   assert.equal(PRICING.chefFromRate, 28);
-  assert.equal(PRICING.supervisorRate, 28);
-  const four: Array<[string, number]> = [['waiting', 84], ['bar', 84], ['cocktail', 104], ['chef', 112], ['supervisor', 112]];
+  assert.equal(PRICING.supervisorRate, 26);
+  assert.equal(PRICING.kitchenPorterRate, 19);
+  const four: Array<[string, number]> = [['waiting', 84], ['bar', 84], ['cocktail', 104], ['chef', 112], ['supervisor', 104], ['kp', 76]];
   for (const [key, total] of four) assert.equal(sheet([[key, 1]]).estimate.amount, total, key);
   // Event managers keep their own rate: no new price was inferred for them.
   assert.equal(sheet([['manager', 1]]).estimate.amount, 4 * PRICING.eventManagerRate);
@@ -54,16 +55,16 @@ test("the owner's table: four daytime hours of each service", () => {
   assert.notEqual(PLANNER_ROLES.find((r) => r.key === 'chef')!.rateKey, PLANNER_ROLES.find((r) => r.key === 'supervisor')!.rateKey);
 });
 
-test('one of each of the four services for four hours: £432 at one level (a cocktail specialist makes it Premium), £412 per role', () => {
-  // One service level for the whole booking (website brief, 23 Dec 2026): the waiter goes to £26, chef and supervisor stay £28.
+test('one of each of the four services for four hours: £424 at one level (a cocktail specialist makes it Premium), £404 per role', () => {
+  // One service level for the whole booking (website brief, 23 Dec 2026): the waiter goes to £26, the chef stays £28 and the supervisor £26.
   const team = sheet([['waiting', 1], ['cocktail', 1], ['chef', 1], ['supervisor', 1]]);
-  assert.equal(team.estimate.amount, 432);
+  assert.equal(team.estimate.amount, 424);
   assert.equal(team.estimate.level, 'premium');
   assert.equal(team.estimate.label, 'Estimated total');
   assert.ok(team.estimate.notes.includes('Cocktail specialists put the whole booking at our Premium rate.'));
   assert.equal(sheet([['waiting', 1], ['cocktail', 1]], { start: '10:00', end: '16:00' }).estimate.amount, 312);
   // The per-role preview (PRICING.mixedTeamPricing): the 22 Dec table's figures.
-  assert.equal(sheet([['waiting', 1], ['cocktail', 1], ['chef', 1], ['supervisor', 1]], {}, true).estimate.amount, 412);
+  assert.equal(sheet([['waiting', 1], ['cocktail', 1], ['chef', 1], ['supervisor', 1]], {}, true).estimate.amount, 404);
   assert.equal(sheet([['waiting', 1], ['cocktail', 1]], { start: '10:00', end: '16:00' }, true).estimate.amount, 282);
   // The brief's daytime checks.
   assert.equal(sheet([['waiting', 2]], { start: '10:00', end: '15:00' }).estimate.amount, 210);
@@ -97,7 +98,7 @@ test('the browser calculator and the server agree on the four-role team, the nig
     { start: '20:00', end: '01:00', finishesNextDay: true, date: '2026-12-31', level: 'standard' as const, staff: [{ role: 'w', count: 3 }] },
   ];
   for (const c of cases) assert.equal(calc.quoteShift(c, rates).total, quoteShift(c)!.total, `${c.start}-${c.end} ${c.date}`);
-  assert.equal(quoteShift(cases[0])!.total, 412);
+  assert.equal(quoteShift(cases[0])!.total, 404);
   assert.equal(quoteShift({ ...cases[1], staff: [{ role: 'w', count: 3 }] })!.total, 330.75);
 });
 
@@ -141,17 +142,19 @@ test('every role keeps its own name on the sheet and in the enquiry: none become
   }
 });
 
-test('the public pages agree: chefs a flat £28, event supervisors £28, the deposit 25% of the total, no £50 deposit', () => {
-  const hire = strip(renderView('hire', { path: '/hire' }));
+test('the public pages agree: chefs a flat £28, event supervisors £26, kitchen porters £19, the deposit 25% of the total, no £50 deposit', () => {
+  const rates = strip(renderView('service', { path: '/hire/kitchen-porters' }));
   const terms = strip(renderView('terms', { path: '/terms' }));
-  for (const page of [hire, terms]) {
+  for (const page of [rates, terms]) {
     assert.doesNotMatch(page, /[Ff]rom £28/);
     assert.doesNotMatch(page, /deposit of £50|Deposit: £50/);
   }
-  assert.match(hire, /£28\.00\/hr Event supervisors/);
-  assert.match(hire, /Payment: 25% deposit to book, the rest 7 days before\./);
+  assert.match(rates, /Staff from £19\.00\/hr each, no booking or uniform fees/);
+  assert.match(rates, /event supervisors £26\/hr/);
+  assert.match(rates, /Payment: 25% deposit to book, the rest 7 days before\./);
   assert.match(terms, /Chefs and cooks: £28\.00 per hour, per person/);
-  assert.match(terms, /Event supervisors: £28\.00 per hour, per person/);
+  assert.match(terms, /Event supervisors: £26\.00 per hour, per person/);
+  assert.match(terms, /Kitchen porters: £19\.00 per hour, per person/);
   assert.match(terms, /deposit of 25% of the agreed total confirms your booking and goes towards the total/);
   const book = renderView('book', { path: '/book' });
   assert.match(book, /data-role="Event supervisors"[^>]*data-rate="supervisorRate"/);

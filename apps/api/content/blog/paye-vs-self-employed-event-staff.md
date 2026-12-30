@@ -56,7 +56,7 @@ The National Insurance line does not always bite. The secondary threshold is £5
 
 And the gap between the cost line and {{STANDARD_RATE}} is not margin. Insurance, the payroll itself and the cost of holding replacement cover all come out of it before anything is left. These figures are correct for 2026/27 and you should verify them on [GOV.UK](https://www.gov.uk/national-minimum-wage-rates) before relying on them. The holiday pay calculation is set out in the [holiday entitlement guidance](https://www.gov.uk/holiday-entitlement-rights).
 
-Our [published rates and terms](/hire) are on the client page, and the rate you are quoted is the rate on the invoice.
+Our [published rates and terms](/book) are on the booking form, and the rate you are quoted is the rate on the invoice.
 
 ## What happens when the Employment Allowance runs out?
 

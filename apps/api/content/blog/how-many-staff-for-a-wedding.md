@@ -41,7 +41,7 @@ If your caterer brings their own kitchen team, ask whether that includes porters
 
 From {{WEDDING_MANAGER_FROM}} guests the planner suggests one. An event manager runs the staff and the timings: when the canapés stop, when the room is turned around, when the bar closes. Without one, those questions go to whoever looks most in charge, which at a wedding is usually the couple or a parent.
 
-Event managers are {{EVENT_MANAGER_RATE}} an hour. Every other role on this page is priced at our Premium rate for a wedding, {{PREMIUM_RATE}} an hour per person, and every rate we charge is on [our rates page](/hire).
+Event managers are {{EVENT_MANAGER_RATE}} an hour. Every other role on this page is priced at our Premium rate for a wedding, {{PREMIUM_RATE}} an hour per person, and every rate we charge is on [the booking form](/book).
 
 ## What the starting points look like together
 
@@ -54,7 +54,7 @@ Event managers are {{EVENT_MANAGER_RATE}} an hour. Every other role on this page
 
 Every figure rounds up. A wedding of 130 guests with a seated meal starts with enough waiting staff to cover 130, not 120.
 
-Our [wedding staff page](/hire/weddings) works these through for 100, 250 and 450 guests, with a price for each team. The numbers there come from the same planner, so they move whenever the starting points or the rates do.
+[The planner](/#plan) works these through for your own guest numbers, with a price for the team.
 
 ## Does everyone need to work the same hours?
 

@@ -5,7 +5,7 @@
           <li><a href="/#plan">Plan an event</a></li>
           <li><a href="/book">Book staff</a></li>
           <li><a href="/message">Message us</a></li>
-          <li><a href="/hire">Services and prices</a></li>
+          <li><a href="/hire">Services</a></li>
           <li><a href="/birmingham">Birmingham</a></li>
           <li><a href="/about">About</a></li>
           <li><a href="/blog">Blog</a></li>
@@ -14,9 +14,7 @@
       </nav>
       <nav class="footer-col footer-col--services" aria-label="Special events">
         <ul class="footer-links">
-          <li><a href="/hire/weddings">Weddings</a></li>
           <li><a href="/special-events/christmas">Christmas parties</a></li>
-          <li><a href="/special-events/new-years-eve">New Year's Eve</a></li>
         </ul>
       </nav>
       <nav class="footer-col footer-col--legal" aria-label="Legal">

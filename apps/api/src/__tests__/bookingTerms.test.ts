@@ -1,6 +1,6 @@
 /**
  * Payment and cancellation for one-off events (owner, 27 Dec 2026): the brief's
- * own checks, on the 75-guest seated wedding, 15:00 to 23:00, £1,664.
+ * own checks, on the 75-guest seated wedding, 15:00 to 23:00, £1,608.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -15,7 +15,7 @@ const engine = require(path.join(process.cwd(), 'public', 'pages', 'js', 'planne
 const calc = require(path.join(process.cwd(), 'public', 'pages', 'js', 'quote-calc.js'));
 /* eslint-enable @typescript-eslint/no-require-imports */
 
-const TOTAL = 166400;
+const TOTAL = 160800;
 const START = '2027-07-24T15:00';
 // Booked under six months ahead, so there's no early-booking discount.
 const TODAY = '2027-03-01';
@@ -34,23 +34,23 @@ test('the short lines read as the brief has them', () => {
   assert.equal(cancellationSummary(other), 'Free up to 10 days before. 40% inside 10 days, 90% inside 24 hours.');
 });
 
-test('deposit £416, balance £1,248', () => {
-  assert.deepEqual(depositFor(1664), { deposit: 416, balance: 1248 });
-  assert.equal(wedding('2027-07-24').sheet.estimate.amount, 1664);
+test('deposit £402, balance £1,206', () => {
+  assert.deepEqual(depositFor(1608), { deposit: 402, balance: 1206 });
+  assert.equal(wedding('2027-07-24').sheet.estimate.amount, 1608);
 });
 
 test('what cancelling costs, by notice, to the minute at each edge', () => {
   const cases: Array<[string, string, number]> = [
     ['14 days before', '2027-07-10T15:00', 0],
-    ['a minute inside 14 days', '2027-07-10T15:01', 41600],
-    ['10 days before', '2027-07-14T15:00', 41600],
-    ['exactly 7 days before', '2027-07-17T15:00', 41600],
-    ['a minute inside 7 days', '2027-07-17T15:01', 83200],
-    ['3 days before', '2027-07-21T15:00', 83200],
-    ['exactly 48 hours before', '2027-07-22T15:00', 83200],
-    ['a minute inside 48 hours', '2027-07-22T15:01', 166400],
-    ['the day before', '2027-07-23T15:00', 166400],
-    ['after it started', '2027-07-24T16:00', 166400],
+    ['a minute inside 14 days', '2027-07-10T15:01', 40200],
+    ['10 days before', '2027-07-14T15:00', 40200],
+    ['exactly 7 days before', '2027-07-17T15:00', 40200],
+    ['a minute inside 7 days', '2027-07-17T15:01', 80400],
+    ['3 days before', '2027-07-21T15:00', 80400],
+    ['exactly 48 hours before', '2027-07-22T15:00', 80400],
+    ['a minute inside 48 hours', '2027-07-22T15:01', 160800],
+    ['the day before', '2027-07-23T15:00', 160800],
+    ['after it started', '2027-07-24T16:00', 160800],
   ];
   for (const [name, at, pence] of cases) assert.equal(cancellationCharge(TOTAL, START, at).chargePence, pence, name);
   // The clocks go forward on 28 March 2027: 7 days is still the same time a week earlier.
@@ -72,8 +72,8 @@ test('the balance date, on the server and in the browser', () => {
 test('the Call Sheet: deposit, balance and its date; the full amount when close; words with no date', () => {
   const far = wedding('2027-07-24');
   const d = far.sheet.estimate.deposit;
-  assert.deepEqual([d.deposit, d.balance, d.due], [416, 1248, 'Balance due Sat 17 Jul 2027']);
-  assert.match(engine.summaryText(far.state, far.sheet, far.cfg, ''), /25% deposit: £416\. Balance due Sat 17 Jul 2027: £1,248\./);
+  assert.deepEqual([d.deposit, d.balance, d.due], [402, 1206, 'Balance due Sat 17 Jul 2027']);
+  assert.match(engine.summaryText(far.state, far.sheet, far.cfg, ''), /25% deposit: £402\. Balance due Sat 17 Jul 2027: £1,206\./);
   // The year is on the sheet and in the WhatsApp message.
   assert.match(far.sheet.headline, /Sat 24 Jul 2027/);
   assert.equal(far.sheet.summary.find((s: { key: string }) => s.key === 'date').value, 'Sat 24 Jul 2027');
@@ -83,7 +83,7 @@ test('the Call Sheet: deposit, balance and its date; the full amount when close;
   assert.equal(near.sheet.estimate.deposit.full, true);
   assert.equal(near.sheet.estimate.deposit.text, 'Full amount due to confirm');
   assert.equal(near.sheet.estimate.deposit.deposit, undefined);
-  assert.match(engine.summaryText(near.state, near.sheet, near.cfg, ''), /Full amount due to confirm: £1,664\./);
+  assert.match(engine.summaryText(near.state, near.sheet, near.cfg, ''), /Full amount due to confirm: £1,608\./);
 
   for (const none of [null, 'tbc']) assert.equal(wedding(none).sheet.estimate.deposit.due, 'Balance due 7 days before your event');
 });

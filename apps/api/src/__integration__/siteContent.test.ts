@@ -45,8 +45,8 @@ test('an unseeded database leaves the built-in content in place', async () => {
 test('the seed copies the site in, once, and the store then reads the database', async () => {
   seed();
   seed(); // a second run must not duplicate anything
-  assert.equal(await prisma.faq.count({ where: { pageKey: 'special-events/christmas' } }), 3);
-  assert.equal(await prisma.seasonalPromo.count(), 3); // Christmas, New Year's Eve, then weddings and summer
+  assert.equal(await prisma.faq.count({ where: { pageKey: 'special-events/christmas' } }), 2);
+  assert.equal(await prisma.seasonalPromo.count(), 2); // Christmas, then weddings and summer
   const testimonials = await prisma.testimonial.count();
 
   await refreshContent();

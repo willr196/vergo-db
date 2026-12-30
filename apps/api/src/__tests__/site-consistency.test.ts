@@ -10,11 +10,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { PRICING, SITE_TERMS, formatRate, nationalLivingWage } from '../config/pricing';
 import { renderPublicSource } from '../lib/publicHtml';
-import { renderView, VIEW_ROUTES } from '../site/view';
+import { renderBlock, renderView, VIEW_ROUTES } from '../site/view';
 import { loadBlog, publishedPosts, renderBlogPage } from '../site/blog';
-import { cancellationLine, exampleBooking, newYearsEveExample, paymentLine, specialEventCharges } from '../site/content';
+import { cancellationLine, exampleBooking, paymentLine, specialEventCharges } from '../site/content';
 import { SERVICE_PAGES, servicePath } from '../site/servicePages';
-import { exampleTeams } from '../site/exampleTeams';
 
 function setRequiredEnv() {
   process.env.NODE_ENV = 'test';
@@ -359,16 +358,15 @@ test('every £ amount on a public page comes from config', () => {
     ...money(PRICING.chefFromRate),
     ...money(PRICING.eventManagerRate),
     ...money(PRICING.baristaRate),
+    ...money(PRICING.kitchenPorterRate),
     ...money(PRICING.supervisorRate),
     ...money(PRICING.specialEvents.costumeFee),
     // The worker pay line: the National Living Wage of the day.
     ...money(nationalLivingWage()),
-    // Example teams, worked by the planner (site/exampleTeams.ts).
-    ...SERVICE_PAGES.flatMap((s) => (s.examples ? exampleTeams(s.examples.event, s.examples.guests).flatMap((e) => [e.price, ...(e.buffet ? [e.buffet.price] : []), ...e.worked.lines.map((l) => l.amount), e.worked.total, e.worked.deposit || '', e.worked.balance || '']) : [])),
     // Worked from the special-events rates, so they move with them.
     ...Object.values(specialEventCharges()),
-    // The worked examples, under the rates and on the New Year's Eve page: sums done by quoteShift.
-    ...[...Object.values(exampleBooking()), ...Object.values(newYearsEveExample())].flatMap((v) => (v || '').match(/£[\d.,]+/g) || []),
+    // The worked example under the rates: sums done by quoteShift.
+    ...Object.values(exampleBooking()).flatMap((v) => (v || '').match(/£[\d.,]+/g) || []),
   ]);
   // The cost of employing someone at the 2026/27 statutory floor, worked in the
   // blog posts (which carry the "correct for 2026/27" caveat the lint requires).
@@ -405,16 +403,11 @@ test('no page keeps the payment, cancellation or self-employed wording replaced 
 });
 
 test('rate, guarantee and employment wording matches config exactly', () => {
-  const ratePages = ['/hire', '/birmingham'];
-  for (const url of ratePages) {
-    const p = page(url);
-    const blocks = all(p.root, (n) => n.attrs['data-block'] === 'rates');
-    assert.equal(blocks.length, 1, `${url}: one rate block`);
-    const t = text(blocks[0]).replace(/\s+/g, ' ');
-    assert.ok(t.includes(`Standard, ${formatRate(PRICING.standardRate)}.`), `${url}: standard rate`);
-    if (PRICING.premiumEnabled) assert.ok(t.includes(`Premium, ${formatRate(PRICING.premiumRate)}.`), `${url}: premium rate`);
-    assert.ok(t.includes(paymentLine()) && t.includes(cancellationLine()), `${url}: terms small print`);
-  }
+  // The block is on no page (owner, 30 Dec 2026), but still has to be right in Admin's preview.
+  const t = renderBlock('rates', {}, { path: '/' })!.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ');
+  assert.ok(t.includes(`Standard, ${formatRate(PRICING.standardRate)}.`), 'standard rate');
+  if (PRICING.premiumEnabled) assert.ok(t.includes(`Premium, ${formatRate(PRICING.premiumRate)}.`), 'premium rate');
+  assert.ok(t.includes(paymentLine()) && t.includes(cancellationLine()), 'terms small print');
 
   const problems: string[] = [];
   for (const p of pages) {

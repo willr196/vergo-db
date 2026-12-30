@@ -80,11 +80,19 @@ test('legacy hire-staff routes redirect permanently to hire', async () => {
   assert.equal(res.headers.location, '/hire');
 });
 
-test('retired rates page redirects permanently to hire', async () => {
+test('retired rates page redirects permanently to the booking form', async () => {
   const res = await inject(app, { method: 'GET', url: '/rates' });
 
   assert.equal(res.statusCode, 301);
-  assert.equal(res.headers.location, '/hire');
+  assert.equal(res.headers.location, '/book');
+});
+
+test('the weddings and New Year pages redirect, along with their older addresses (owner, 30 Dec 2026)', async () => {
+  for (const [from, to] of [['/hire/weddings', '/hire/private-parties'], ['/weddings', '/hire/private-parties'], ['/special-events/new-years-eve', '/book']]) {
+    const res = await inject(app, { method: 'GET', url: from });
+    assert.equal(res.statusCode, 301, from);
+    assert.equal(res.headers.location, to, from);
+  }
 });
 
 test('old blog URLs still in Google redirect permanently to their closest page', async () => {
@@ -93,7 +101,7 @@ test('old blog URLs still in Google redirect permanently to their closest page',
   const res3 = await inject(app, { method: 'GET', url: '/jobs' });
 
   assert.equal(res1.statusCode, 301);
-  assert.equal(res1.headers.location, '/hire');
+  assert.equal(res1.headers.location, '/book');
   assert.equal(res2.statusCode, 301);
   // Bartending has its own page again (SEO Run 1, Dec 2026).
   assert.equal(res2.headers.location, '/hire/bar-staff');

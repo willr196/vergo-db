@@ -28,7 +28,7 @@ test('the defaults are today\'s values', () => {
   assert.equal(s.rates.afterMidnightUpliftPct, 25);
   assert.deepEqual(
     defaultRates().map((r: { key: string; amountPence: number }) => [r.key, r.amountPence]),
-    [['standard', 2100], ['premium', 2600], ['themed_hospitality', 2500], ['character_performer', 2600], ['santa_claus', 3500], ['makeup_artist', 3500], ['face_painting', 5500], ['event_chef', 2800], ['event_manager', 3200], ['barista', 2200], ['event_supervisor', 2800]],
+    [['standard', 2100], ['premium', 2600], ['themed_hospitality', 2500], ['character_performer', 2600], ['santa_claus', 3500], ['makeup_artist', 3500], ['face_painting', 5500], ['event_chef', 2800], ['event_manager', 3200], ['barista', 2200], ['event_supervisor', 2600], ['kitchen_porter', 1900]],
   );
   assert.equal(s.contact.phoneDisplay, SITE.phoneDisplay);
   for (const key of Object.keys(SETTING_SCHEMAS)) {
@@ -88,7 +88,7 @@ test('only active, public rates reach the tokens and the public API', () => {
     { ...base, key: 'grotto', label: 'Grotto build', amountPence: null, unit: 'quote', visibility: 'public' },
   ]);
   const keys = publicRateList().map((r: { key: string }) => r.key);
-  assert.deepEqual(keys, ['standard', 'premium', 'themed_hospitality', 'character_performer', 'santa_claus', 'makeup_artist', 'face_painting', 'event_chef', 'event_manager', 'barista', 'santa', 'reindeer', 'event_supervisor']);
+  assert.deepEqual(keys, ['standard', 'premium', 'themed_hospitality', 'character_performer', 'santa_claus', 'makeup_artist', 'face_painting', 'event_chef', 'event_manager', 'barista', 'santa', 'reindeer', 'event_supervisor', 'kitchen_porter']);
   const t = siteTokens();
   assert.equal(t.RATE_SANTA, '£45');
   assert.equal(t.RATE_SANTA_NUMBER, '45.00');
@@ -184,15 +184,10 @@ test('the season decides the banner, the header item and the homepage section', 
   assert.deepEqual(at('2026-08-31T22:59:59Z'), { banner: '', header: '' }); // 31 Aug, 11:59pm BST
   assert.deepEqual(at('2026-08-31T23:00:00Z'), { banner: 'christmas', header: 'christmas' }); // 1 Sep
   assert.deepEqual(at('2026-10-30T12:00:00Z'), { banner: 'christmas', header: 'christmas' });
-  // New Year's Eve joins the banner on 1 November (GMT by then); Christmas,
-  // ending first, keeps the homepage section until its banner ends.
-  assert.deepEqual(at('2026-10-31T23:59:59Z'), { banner: 'christmas', header: 'christmas' });
-  assert.deepEqual(at('2026-11-01T00:00:00Z'), { banner: 'christmas+new-years-eve', header: 'christmas' });
-  assert.deepEqual(at('2026-12-20T23:59:59Z'), { banner: 'christmas+new-years-eve', header: 'christmas' });
-  assert.deepEqual(at('2026-12-21T00:00:00Z'), { banner: 'new-years-eve', header: 'new-years-eve' });
-  // Boxing Day: nothing Christmas in the banner, the header or the homepage section.
-  assert.deepEqual(at('2026-12-26T12:00:00Z'), { banner: 'new-years-eve', header: 'new-years-eve' });
-  assert.deepEqual(at('2026-12-31T23:59:59Z'), { banner: 'new-years-eve', header: 'new-years-eve' });
+  assert.deepEqual(at('2026-12-20T23:59:59Z'), { banner: 'christmas', header: 'christmas' });
+  // Then nothing until the new year: no New Year's Eve banner, header link or homepage section (owner, 30 Dec 2026).
+  assert.deepEqual(at('2026-12-21T00:00:00Z'), { banner: '', header: '' });
+  assert.deepEqual(at('2026-12-31T23:59:59Z'), { banner: '', header: '' });
   // From 1 January: weddings and summer, a banner only (Weddings is in the header all year).
   assert.deepEqual(at('2027-01-01T00:00:00Z'), { banner: 'weddings-summer-2027', header: '' });
   assert.deepEqual(at('2027-08-31T22:59:59Z'), { banner: 'weddings-summer-2027', header: '' });
@@ -213,10 +208,10 @@ test('the season decides the banner, the header item and the homepage section', 
     // Out of season the header has no season link at all, just the links and Book staff.
     assert.doesNotMatch(header, /href="\/special-events/);
     assert.match(header, /href="\/book">Book staff</);
-    // The event pages stay linked from the footer all year.
+    // Christmas stays linked from the footer all year; New Year's Eve is not linked (owner, 30 Dec 2026).
     const footer = renderBlock('footer', {}, { path: '/' });
     assert.match(footer, /href="\/special-events\/christmas"/);
-    assert.match(footer, /href="\/special-events\/new-years-eve"/);
+    assert.doesNotMatch(footer, /new-years-eve/);
   } finally {
     (global as any).Date = RealDate;
     Date.now = realNow;
@@ -270,8 +265,6 @@ test('event pages switch to next year once their season has passed, and stay up'
   assert.equal(at('christmas', '2026-12-21T12:00:00Z').inSeason, true);
   assert.equal(at('christmas', '2026-12-31T23:59:59Z').inSeason, true);
   assert.deepEqual(at('christmas', '2027-01-01T00:00:00Z'), { inSeason: false, year: 2027, label: 'Christmas', line: 'Now booking Christmas 2027.' });
-  assert.equal(at('new-years-eve', '2026-12-31T23:59:59Z').inSeason, true);
-  assert.equal(at('new-years-eve', '2027-01-01T00:00:00Z').line, 'Now booking New Year’s Eve 2027.');
   // No promo: the page shows as it is, with no dates line.
   assert.deepEqual(at('festival', '2026-11-01T00:00:00Z'), { inSeason: true, year: 2026, label: 'festival', line: null });
 
@@ -296,21 +289,6 @@ test('event pages switch to next year once their season has passed, and stay up'
   // Everything else stays, so the page keeps its rankings.
   assert.match(after, /<h1>Christmas Party Staff<\/h1>/);
   assert.match(after, /id="christmasForm"/);
-
-  (global as any).Date = class extends RealDate {
-    constructor(...args: any[]) { super(...(args.length ? args : [RealDate.parse('2027-01-02T12:00:00Z')]) as []); }
-    static now() { return RealDate.parse('2027-01-02T12:00:00Z'); }
-  };
-  let nye: string;
-  try {
-    nye = renderView('special-events/new-years-eve', { path: '/special-events/new-years-eve' });
-  } finally {
-    (global as any).Date = RealDate;
-  }
-  assert.match(nye, /<h2 id="season-heading">Now booking New Year’s Eve 2027<\/h2>/);
-  assert.match(nye, /id="nyeForm"/);
-  // The form dates the brief to next year's 31 December.
-  assert.match(nye, /name="eventDate" value="2027-12-31"/);
 });
 
 test('a page the stored content breaks renders from the built-in content; the 500 page stands on its own', () => {

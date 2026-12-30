@@ -54,8 +54,6 @@
 
     <div class="book-bar-track">
 
-    <%~ it.blocks["rates"]() %>
-
     <section class="section shell" aria-labelledby="where-heading">
       <h2 id="where-heading" class="section-label">Where we cover</h2>
       <p>Birmingham is new for us, and we're taking first bookings now across city-centre venues, the NEC and ICC, Digbeth, the Jewellery Quarter and private venues. Put the venue postcode on your booking and we'll confirm names.</p>

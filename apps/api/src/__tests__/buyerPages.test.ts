@@ -12,7 +12,7 @@ process.env.SESSION_SECRET ||= 'test-session-0123456789-abcdefghij';
 process.env.DATABASE_URL ||= 'postgresql://user:pass@127.0.0.1:1/none';
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const { renderView } = require('../site/view') as typeof import('../site/view');
+const { renderView, renderBlock } = require('../site/view') as typeof import('../site/view');
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { PRICING, SITE_TERMS } = require('../config/pricing') as typeof import('../config/pricing');
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -33,21 +33,21 @@ test("the rates show a whole night's price, worked from the rate card, with no g
   } finally {
     PRICING.standardRate = was;
   }
-  for (const [view, path] of [['hire', '/hire'], ['birmingham', '/birmingham']] as const) {
-    const html = renderView(view, { path });
-    assert.ok(strip(html).includes(`${ex.team}: ${ex.standard}`), path);
-  }
 });
 
-test('/hire shows the reviews ticked for it, before the rates', () => {
+test('/hire shows the staff and the reviews ticked for it, with no prices (owner, 30 Dec 2026)', () => {
   const html = renderView('hire', { path: '/hire' });
-  const reviews = html.indexOf('data-block="testimonials"');
-  assert.ok(reviews > 0 && reviews < html.indexOf('data-block="rates"'));
-  assert.ok(html.includes('Dan Barraclough'));
+  assert.ok(html.includes('data-block="testimonials"') && html.includes('Dan Barraclough'));
+  for (const [view, path] of [['hire', '/hire'], ['birmingham', '/birmingham']] as const) {
+    const page = renderView(view, { path });
+    assert.doesNotMatch(page, /data-block="rates"/, path);
+    assert.doesNotMatch(strip(page.slice(page.indexOf('<main'), page.indexOf('</main>'))), /£/, path);
+  }
+  assert.doesNotMatch(renderView('index', { path: '/' }), /hire#rate|>Prices</);
 });
 
 test('the rate terms lead with what is free, and leave nothing out', () => {
-  const html = renderView('hire', { path: '/hire' });
+  const html = renderBlock('rates', {}, { path: '/' })!;
   const list = html.slice(html.indexOf('class="rate-terms"'), html.indexOf('</ul>', html.indexOf('class="rate-terms"')));
   const items = [...list.matchAll(/<li>([^<]*)<\/li>/g)].map((m) => m[1]);
   assert.equal(items.length, 9);
@@ -73,8 +73,8 @@ test('/book gives the cancellation terms in full by the button; its rates come f
   assert.deepEqual(rows, [
     ['Waiting staff', '£21/hr'], ['Hosts and front of house', '£21/hr'], ['Runners', '£21/hr'],
     ['Bar staff', '£21/hr'], ['Cocktail specialists', '£26/hr'], ['Baristas', '£22/hr'],
-    ['Kitchen porters', '£21/hr'], ['Chefs', '£28/hr'],
-    ['Event supervisors', '£28/hr'], ['Event managers', '£32/hr'],
+    ['Kitchen porters', '£19/hr'], ['Chefs', '£28/hr'],
+    ['Event supervisors', '£26/hr'], ['Event managers', '£32/hr'],
     ['Set-up and pack-down crew', 'Quoted'], ['Cleaners', 'Quoted'], ['Themed staff and characters', 'Quoted'], ['Something else', 'Quoted'],
   ]);
   for (const [, rate] of rows) assert.doesNotMatch(rate, /£0\b/);
@@ -83,20 +83,19 @@ test('/book gives the cancellation terms in full by the button; its rates come f
   // Security came off the standard offering (owner, 23 Dec 2026).
   assert.doesNotMatch(strip(main), /Security/);
   // These have a rate of their own, read from the config by name (chefs priced from 22 Dec 2026).
-  assert.deepEqual([...main.matchAll(/data-role="([^"]*)" data-key="\w+" data-rate="(\w+)"/g)].map((m) => [m[1], m[2]]), [['Cocktail specialists', 'premiumRate'], ['Baristas', 'baristaRate'], ['Chefs', 'chefFromRate'], ['Event supervisors', 'supervisorRate'], ['Event managers', 'eventManagerRate']]);
+  assert.deepEqual([...main.matchAll(/data-role="([^"]*)" data-key="\w+" data-rate="(\w+)"/g)].map((m) => [m[1], m[2]]), [['Cocktail specialists', 'premiumRate'], ['Baristas', 'baristaRate'], ['Kitchen porters', 'kitchenPorterRate'], ['Chefs', 'chefFromRate'], ['Event supervisors', 'supervisorRate'], ['Event managers', 'eventManagerRate']]);
   // Ordinary bar versus cocktails, supervisor versus manager, staffing versus supply.
   const text = strip(main);
   assert.match(text, /Ordinary drinks service: beer, wine, spirits and simple mixed drinks\./);
-  assert.match(text, /A cocktail menu, made to order/);
   assert.match(text, /Leads the staff on the floor and works alongside them\./);
   assert.match(text, /Runs the whole team and the timings, and is your one contact on the day\./);
-  assert.match(text, /The bar, the stock and the glasses are yours unless a written quote says otherwise\./);
-  assert.match(text, /Food, ingredients and equipment aren't included unless a written quote says so\./);
+  // Taken off by the owner, 30 Dec 2026.
+  assert.doesNotMatch(text, /Kitchen staff work in your kitchen|Open the groups you need|Bar staff serve your drinks|A cocktail menu, made to order/);
   assert.match(text, /Help me choose/);
   assert.match(text, /You asked for[\s\S]*We suggest[\s\S]*We confirm/);
   // The rates it was drawn with, for book.js to compare with the browser's config.
   const drawn = JSON.parse(main.match(/data-rates="([^"]*)"/)![1].replace(/&quot;/g, '"'));
-  assert.deepEqual(drawn, { standardRate: 21, premiumRate: 26, chefFromRate: 28, supervisorRate: 28, eventManagerRate: 32, baristaRate: 22, mixedTeamPricing: false });
+  assert.deepEqual(drawn, { standardRate: 21, premiumRate: 26, chefFromRate: 28, supervisorRate: 26, eventManagerRate: 32, baristaRate: 22, kitchenPorterRate: 19, mixedTeamPricing: false });
   assert.match(main, /name="guestCount"/);
   assert.match(main, /<textarea[^>]*name="notes"/);
   assert.ok(html.indexOf('/pages/js/quote-calc.js') < html.indexOf('/pages/js/book.js'));
@@ -118,14 +117,6 @@ test('security is off the self-service pages; the live Terms keep their wording,
 
 test('the Terms carry the deposit the rates advertise', () => {
   assert.ok(strip(renderView('terms', { path: '/terms' })).includes(`A deposit of ${PRICING.depositPct}% of the agreed total confirms your booking and goes towards the total.`));
-});
-
-test("New Year's Eve is priced: the usual rates, the surcharge and a worked night", () => {
-  const text = strip(renderView('special-events/new-years-eve', { path: '/special-events/new-years-eve' }));
-  // 4 people x 7 hours, with half as much again on the 3 hours from 10pm.
-  assert.ok(text.includes(`6pm to 1am: £${4 * (7 * PRICING.standardRate + 3 * PRICING.standardRate * (PRICING.newYearsEveMultiplier - 1))}`));
-  assert.ok(text.includes('From 10pm to the end of the shift: +50%'));
-  assert.doesNotMatch(text, /quoted on request/i);
 });
 
 test('the homepage gives the Google rating with its count', () => {
@@ -158,31 +149,4 @@ test('the apply form checks every box it calls needed, the age and privacy ticks
   assert.deepEqual(needed, ['firstName', 'lastName', 'email', 'phone', 'postcode', 'ageConfirm', 'consent']); // The CV is optional (Dec 2026).
   const checks = js.slice(js.indexOf('function findProblems'), js.indexOf('function markProblem'));
   for (const name of needed) assert.ok(checks.includes(name === 'cvFile' ? 'cvFileInput' : name), name);
-});
-
-test('/hire/weddings leads with 30, 75 and 150 guests, seated or buffet; 250 and over is a conversation; one example is worked in full', () => {
-  const html = renderView('service', { path: '/hire/weddings' });
-  const main = html.slice(html.indexOf('<main'), html.indexOf('</main>'));
-  const text = strip(main);
-  assert.deepEqual([...main.matchAll(/<h3 class="svc-example-guests">(\d+) guests<\/h3>/g)].map((m) => Number(m[1])), [30, 75, 150]);
-  assert.doesNotMatch(text, /450/);
-  assert.match(html, /<meta name="description" content="[^"]*30, 75 and 150 guests/);
-  // Seated or buffet, each a plan to open.
-  assert.match(text, /Seated or a buffet, it's the same team\./);
-  assert.equal((main.match(/Plan it as a buffet/g) || []).length, 2);
-  assert.match(text, /250 guests or more\? Let's talk it through/);
-  assert.match(main, /href="\/message\?context=Large%20wedding"/);
-  // The worked example adds up, and says what it assumes.
-  const worked = main.slice(main.indexOf('class="svc-worked"'), main.indexOf('</details>', main.indexOf('class="svc-worked"')));
-  const amounts = [...worked.matchAll(/<li><span>[^<]*<\/span> <span>£([\d,.]+)<\/span><\/li>/g)].map((m) => Number(m[1].replace(/,/g, '')));
-  const total = Number(worked.match(/Estimated total<\/span> <span>£([\d,.]+)/)![1].replace(/,/g, ''));
-  assert.equal(amounts.length, 3);
-  assert.equal(amounts.reduce((a, b) => a + b, 0), total);
-  assert.equal(total, 1664);
-  assert.match(strip(worked), /25% deposit £416, balance £1,248 due 7 days before\./);
-  assert.match(strip(worked), /Assumes: 15:00 to 23:00[^.]*Premium rate[^.]*seated meal, one waiting staff per 15 guests[^.]*no early-booking discount/);
-  // No contradiction: an event manager from 100 guests, as the 150-guest team has and the 75 doesn't.
-  assert.match(text, /with an event manager from 100 guests/);
-  // The early-booking discount stays.
-  assert.match(text, /Weddings booked 6 months or more ahead: 10% off waiting and bar staff\./);
 });

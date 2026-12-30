@@ -90,9 +90,9 @@ export const WORK_PAGES: WorkPage[] = [
         ],
       },
       {
-        heading: 'Christmas and New Year',
+        heading: 'Christmas',
         paragraphs: [
-          'Bar and floor staff dressed for the season, with their own pages for <a href="/special-events/christmas">Christmas</a> and <a href="/special-events/new-years-eve">New Year’s Eve</a>.',
+          'Bar and floor staff dressed for the season, with <a href="/special-events/christmas">a page of their own</a>.',
         ],
       },
     ],
